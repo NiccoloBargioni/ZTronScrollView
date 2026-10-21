@@ -147,6 +147,11 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
    Options: (a) ZTronPages fallback on 15–17: drive the pager with a SwiftUI pan (or a recognizer outside the
    hosting view) while the participant drops the drag on `.container` — no API change; (b) revise the contract
    before 1.0.0 (e.g. an additive hand-off callback). The spike suggests (a). Don't tag until decided.
+   **Q3-s1 (2026-10-21, `docs/progress/Q3-s1.md`): container-side fix measured, Q3 = YES on 17.5.** Below 18 the pager grants
+   simultaneity to recognizers inside the touched page (`isDescendant(of:)`) and cancels them (`isEnabled` toggle) when
+   its pan begins: all 7 spike UI tests green. Simultaneity alone fires a Button under a container-owned drag. No
+   contract change. ZTronPages can adopt it on 15-17 once it pages with its own `UIScrollView` subclass instead of
+   `UIPageViewController` (the 18+ rule needs that too). Still open: 15/16 runs, and a ZTronScrollView page in a UIKit pager.
 2. Spike notes for ZTronPages: hosting views swallow `touchesBegan` (use a never-recognizing observer recognizer);
    the container's first ask can carry < 10 pt so rule 1 near 30° is noisy; on 18.6 an unnamed
    `UIKitResponderGestureRecognizer` reaches `.began` on taps, so key rule 5 on the arbiter's answer. Does ZTronPages

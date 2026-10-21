@@ -30,6 +30,8 @@ struct SeqRecord {
     var pEnd: Bool { fields["pEnd"] == "1" }
     var foreign: Bool { fields["foreign"] == "1" }
     var fn: String { fields["fn"] ?? "" }
+    var pAfter: Int { Int(fields["pAfter"] ?? "") ?? -1 }
+    var shouldBegin: String { fields["sb"] ?? "" }
 }
 
 @MainActor
@@ -37,11 +39,14 @@ final class SpikeApp {
     let app = XCUIApplication()
     var maxDelta = 0.0
     var firstCounts: [String: Int] = [:]
+    /// Pager rule below iOS 18 (`TEST_RUNNER_SPIKE_Q3` = off | descendant | cancel; nil = the app's default, cancel).
+    let q3 = ProcessInfo.processInfo.environment["SPIKE_Q3"] ?? "cancel"
 
     func launch(extra: [String] = []) {
         app.terminate()
         var args = extra
         if let mode = ProcessInfo.processInfo.environment["SPIKE_MODE"] { args += ["-gestureMode", mode] }
+        args += ["-q3Rule", q3]
         app.launchArguments = args
         app.launch()
         XCTAssertTrue(pager.waitForExistence(timeout: 10))

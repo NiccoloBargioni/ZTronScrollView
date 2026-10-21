@@ -364,7 +364,7 @@ with Xcode 26.6.
 |---|---|---|---|---|---|---|
 | 15.x (user) | n/a | n/a | | | | |
 | 16.x (user) | n/a | n/a | | | | |
-| 17.5 | n/a | n/a | NO: with the participant's unnamed SwiftUI gestures (touch observer `DragGesture(minimumDistance: 0)` + pan) attached via `.simultaneousGesture`, the paging pan never reaches `gestureRecognizerShouldBegin` (sb empty) and ends `possible>failed` even when the arbiter answers `.container` (canFollow off, 0/20 deg); pager never moved. Participant drags and the cached decision behave (decided=1, participant first). | 0.00 | yes: decided=1; participant always asked first (24), container never (its pan is blocked) | see note E |
+| 17.5 | n/a | n/a | NO: with the participant's unnamed SwiftUI gestures (touch observer `DragGesture(minimumDistance: 0)` + pan) attached via `.simultaneousGesture`, the paging pan never reaches `gestureRecognizerShouldBegin` (sb empty) and ends `possible>failed` even when the arbiter answers `.container` (canFollow off, 0/20 deg); pager never moved. Participant drags and the cached decision behave (decided=1, participant first). | 0.00 | yes: decided=1; participant always asked first (24), container never (its pan is blocked) | see note E. Q3 = YES with the container-side `cancel` rule (note E, Q3-s1, 2026-10-21): all 7 spike UI tests green |
 | 18.x (18.6) | yes: container ⇔ pan began, participant ⇔ never began; all drag tests green | PARTIAL/no on the state criterion: the Button still fires on taps (button=1) and never on drags (button=0), but an unnamed `UIKitResponderGestureRecognizer` is observed in `.began/.changed` during every plain tap (and during drags that start on the button) | n/a | 0.00 | yes: decided=1 in every drag; first asker both ways (container 66, participant 16, none 5) | see note D |
 | 26.5 | yes: container ⇔ pan began (sb=container-yes), participant ⇔ never began, on all page-0 drags, button drags, fling | yes: taps fire the button (button=1, foreign=0) and drags from it do not (button=0) | n/a | 0.00 | yes: decided=1; first asker both ways (container 16, participant 8, none 5) | testDragsPageOne: the harness's `-startPage 1` did not land on page 1 (pageIndex 0) on this run, so page-1 rows are unverified on 26.5 (harness issue, not contract) |
 | 27.0 | yes: container ⇔ pan began, participant ⇔ pan never began (possible>failed), 7 UI tests green | yes: 3 taps fired the button (button=1, foreign=0); drags from the button never fired it (button=0) | n/a | 0.00 (max over ~90 sequences) | yes: decided=1 in every drag; first asker both ways (container 66, participant 16, none 5 = taps/pinch without a drag) | see notes A-C below |
@@ -402,3 +402,40 @@ Also to record: `scripts/test-arbitration.sh` green on Xcode 27 and on Xcode 26.
   participant must hand the drag to the container itself, i.e. the participant ends its own DragGesture (state
   reset) when `owner(...)` answers `.container` and the container is driven by its own recognizer outside the
   SwiftUI page (or the pager is a SwiftUI-driven pan, not a UIScrollView). Needs a device/Xcode 26.6 run on 15/16.
+
+  **E, container-side fix (Q3-s1, 2026-10-21, iOS 17.5 simulator only; branch `claude/spike-q3-descendant-simultaneous`).**
+  Below iOS 18 the spike pager's `gestureRecognizer(_:shouldRecognizeSimultaneouslyWith:)` now returns
+  `other.view?.isDescendant(of: <page the touch started in>)`. Once its pan reaches `.began`, it also cancels every
+  enabled recognizer inside that page (`isEnabled = false; isEnabled = true`). Only public UIKit is used: no class names
+  and no SwiftUI introspection. The 18+ name rule is unchanged, and neither ScrollArbitration nor the library changed.
+  `-q3Rule off|descendant|cancel` (default `cancel`; tests read `TEST_RUNNER_SPIKE_Q3`) runs every variant from the
+  same build. Records gained `pAfter` (SwiftUI pan `onChanged` calls after the paging pan began), `sim` (simultaneity
+  granted inside the page) and `cx` (page recognizers reset). Runs were on private clones of the 17.5 iPhone 15 Pro,
+  with host load 550-900.
+
+  | `-q3Rule` | pan reaches `shouldBegin` | `.container` pages | `.participant` keeps the inner drag | page drag stops once the container owns | Button: taps fire, drags don't |
+  |---|---|---|---|---|---|
+  | `off` (old spike) | no: `sb=-` on every drag, `sim=0` | no: `owner=container`, but `pan=possible>failed`, page 0>0 | yes | n/a | taps yes; a container drag from the Button does not page |
+  | `descendant` | yes: `container-yes` / `participant-no`. The 90° drags fail inside UIScrollView before asking, as on 18+ | yes: `began>changed>ended`, page changes, `box=0`, `pEnd=1` | yes: `possible>failed`, box moves | **no**: `pAfter=9-10`, the page's DragGesture keeps tracking | taps yes; **no** on drags: a container-owned drag that starts on the Button pages *and* fires it (`button=1`, 2 of 2 runs), because the page moves with the finger and the lift lands on the Button |
+  | `cancel` | yes | yes | yes | yes: `pAfter=0`, `cx=8` | yes: `button=1` per tap, `button=0` on both button drags |
+
+  `cancel`: all 7 `ArbitrationSpikeUITests` are green on 17.5, including one clean run of all 7 on the default rule
+  (`Executed 7 tests, with 0 failures`, no runner restart). An earlier run was split by infrastructure (a runner restart
+  in `testDragsPageZero` and an AX error in `testDragStartingOnButton`); both were green when re-run alone. Q4: max
+  Δ = 0.00. Q5: `decided=1` on every drag. Both sides now ask first, because the container's pan is no longer excluded.
+  A harness fix also landed: the `pageIndex` label is refreshed after `-startPage` is applied. It showed 0 until the
+  first record, which probably explains the 26.5 page-1 row.
+
+  **Can ZTronPages adopt this on iOS 15-17? Yes, the `cancel` variant, under three conditions.** `descendant` alone
+  is not adoptable, because it fires Buttons. (1) ZTronPages must own its paging scroll view's pan delegate and
+  `gestureRecognizerShouldBegin`: a `UIScrollView` subclass, as in the spike. Today it pages with
+  `UIPageViewController`, whose private queuing scroll view is the pan's delegate (UIKit requires that), so neither
+  this rule nor the 18+ name rule can be installed there. The 18+ name rule has the same precondition. (2) The page
+  must treat a cancelled gesture as ended: on 17 the reset arrives without `onEnded`. The stand-in does (`pEnd=1`),
+  and ZTronScrollView maps the reset to `cancelIfActive()` (`PanGestureAdapter.swift`), but a ZTronScrollView page
+  inside a UIKit pager has not been measured. (3) Only 17.5 was measured. iOS 15/16 (Xcode 26.x on an older macOS)
+  and a device run are still open. On 15-16 the library's window-level `UIKitTouchObserverRecognizer` (D31) sits
+  outside the page, so this rule neither grants it simultaneity nor cancels it. It never recognizes, so it cannot
+  exclude the pan. No contract change is needed: option (b) of Open item 1 is not needed, and option (a) becomes this
+  container-side rule. `PagerUITests.testPagerArbitration` is not affected, because the demo pager is a SwiftUI
+  `DragGesture` pager (`Demo/ZTronScrollViewDemo/PagerScreen.swift`), not UIKit.

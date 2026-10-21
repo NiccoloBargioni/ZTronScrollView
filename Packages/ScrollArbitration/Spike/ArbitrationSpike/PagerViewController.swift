@@ -80,6 +80,7 @@ final class PagerViewController: UIViewController, UIScrollViewDelegate {
                 h.view.frame = CGRect(x: CGFloat(i) * pagerFrame.width, y: 0, width: pagerFrame.width, height: pagerFrame.height)
             }
             scrollView.contentOffset = CGPoint(x: CGFloat(index) * pagerFrame.width, y: 0)
+            refreshLog()  // the pageIndex label otherwise shows 0 after -startPage until the first record
         }
         let y = pagerFrame.maxY
         pageIndexLabel.frame = CGRect(x: safe.minX + 4, y: y, width: 60, height: 14)
