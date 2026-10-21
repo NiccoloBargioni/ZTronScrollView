@@ -30,7 +30,7 @@ final class ScrollDisabledUITests: XCTestCase {
         if anchorTop { args.append("-ZTronSDAnchorTop") }
         if forced { args.append("-ZTronForceAllFallbacks") }
         if uikit { args.append("-ZTronForceUIKitObserver") }
-        // Experiments (DBG-s7): `TEST_RUNNER_ZS_DEMO_PANMODE=gesture|high` attaches the pan the other way (DEBUG `PanGestureMode`).
+        // Experiments (DBG-s7): `TEST_RUNNER_ZS_DEMO_PANMODE=simultaneous|gesture|high|adaptive` attaches the pan the other way (DEBUG `PanGestureMode`).
         if let mode = ProcessInfo.processInfo.environment["ZS_DEMO_PANMODE"], !mode.isEmpty { args += ["-ZTronPanGestureMode", mode] }
         app.launchArguments = args
         app.launch()
@@ -191,10 +191,11 @@ final class ScrollDisabledUITests: XCTestCase {
     }
 
     /// Medium detent (SHEET-s1 V1/V7: the effect-only disabling in a sheet that is not at its largest detent). The enclosing sheet may
-    /// take the drag: SwiftUI shares a `.simultaneousGesture` drag with the sheet's own pan on iOS 18.x, so there the sheet expands and
-    /// collapses under the finger, while on 17.5, 26.5 and 27.0 it stays put (docs/progress/DBG-s7.md). A viewport that the sheet resizes moves
-    /// the offset by the S7 centre rule, which is not what this test is about: the view keeps its top (`-ZTronSDAnchorTop`, S7's one
-    /// documented override), so the oracle is the same on every OS: no drag, no callback, offset 0.
+    /// take the drag: until D47 SwiftUI 18.x shared our `.simultaneousGesture` drag with the sheet's own pan, so there the sheet expanded and
+    /// collapsed under the finger, while on 17.5, 26.5 and 27.0 it stays put (docs/progress/DBG-s7.md). The disabled view keeps its gestures
+    /// attached (a switched-off effect is not a yield), so from D47 the exclusive attach freezes the sheet on 18.x too. A viewport that the sheet
+    /// resizes moves the offset by the S7 centre rule, which is not what this test is about: the view keeps its top (`-ZTronSDAnchorTop`, S7's
+    /// one documented override), so the oracle is the same on every OS and attach: no drag, no callback, offset 0.
     func testSheetMediumScrollDisabledStopsTheView() throws {
         let app = try launch(mode: "native", sheet: true, medium: true, anchorTop: true)
         let (up, down) = upThenDown(app, "sheet medium scrollDisabled")

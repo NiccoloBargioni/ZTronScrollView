@@ -30,6 +30,9 @@ enum SheetArgs {
     static var plain: String? { value("-ZTronSheetPlain") }
     /// `-ZTronSheetIntrospect`: passive target/action hooks on every gesture recognizer from the sheet content up to the window.
     static var introspect: Bool { args.contains("-ZTronSheetIntrospect") }
+    /// `-ZTronSheetContent rows|carousel|buttons` (SHEET-s3, D47): what our scroll view shows. `rows` = 80 text rows (default); `carousel` = a
+    /// horizontal scroll view of cards (a view without a vertical axis); `buttons` = the 80 rows as `Button`s that count their taps.
+    static var content: String { value("-ZTronSheetContent") ?? "rows" }
 }
 
 /// Everything the sheet readout reports; a plain class (no view observes it), written by the display-link sampler, the
@@ -55,6 +58,8 @@ final class SheetProbe: ZTronScrollViewDelegate {
     var nativeOffset: CGFloat = 0
     var nativeCalls = 0
     var plainChanges = 0
+    /// Taps on the `buttons` content (SHEET-s3).
+    var taps = 0
     /// `-ZTronSheetYield pullRelease`: set by the presenting screen.
     var onPullRelease: (() -> Void)?
     var pullReleases = 0
@@ -75,7 +80,7 @@ final class SheetProbe: ZTronScrollViewDelegate {
     func reset() {
         sheetTopMin = sheetTop; sheetTopMax = sheetTop
         offMin = offset; offMax = offset
-        sheetOnly = 0; offsetOnly = 0; both = 0; tracking = 0; dragBegan = 0; dragEnded = 0; pullReleases = 0; plainChanges = 0
+        sheetOnly = 0; offsetOnly = 0; both = 0; tracking = 0; dragBegan = 0; dragEnded = 0; pullReleases = 0; plainChanges = 0; taps = 0
         #if DEBUG
         ZTronRenderCounters.reset()
         #endif
@@ -101,7 +106,7 @@ final class SheetProbe: ZTronScrollViewDelegate {
         func f(_ v: CGFloat) -> String { v.isFinite && abs(v) < 1e6 ? String(Int(v.rounded())) : "-" }
         var s = "det=\(detent) top=\(f(sheetTop)) topMin=\(f(sheetTopMin)) topMax=\(f(sheetTopMax)) h=\(f(sheetHeight)) "
         s += "off=\(f(offset)) offMin=\(f(offMin)) offMax=\(f(offMax)) shOnly=\(sheetOnly) offOnly=\(offsetOnly) both=\(both) "
-        s += "trk=\(tracking) dragBegan=\(dragBegan) dragEnded=\(dragEnded) dismissed=\(dismissCount) pull=\(pullReleases) nc=\(nativeCalls) pc=\(plainChanges)"
+        s += "trk=\(tracking) dragBegan=\(dragBegan) dragEnded=\(dragEnded) dismissed=\(dismissCount) pull=\(pullReleases) nc=\(nativeCalls) pc=\(plainChanges) taps=\(taps)"
         #if DEBUG
         let c = ZTronRenderCounters.snapshot
         for k in ["pan.ev.down", "pan.ev.drag", "pan.ev.cancel", "pan.ev.up", "pan.ev.dragEnd", "uikit.began", "uikit.cancelled"] {
@@ -207,6 +212,33 @@ private struct SheetRows: View {
                 Text("Row \(i)").frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
                     .background(i % 2 == 0 ? Color.blue.opacity(0.15) : Color.green.opacity(0.15))
                     .id("row.\(i)")
+            }
+        }
+    }
+}
+
+/// `-ZTronSheetContent carousel`: a horizontal row of cards, 30 of them.
+private struct SheetCards: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(0..<30, id: \.self) { i in
+                Text("Card \(i)").frame(width: 120, height: 100).background(i % 2 == 0 ? Color.blue.opacity(0.15) : Color.green.opacity(0.15))
+            }
+        }
+    }
+}
+
+/// `-ZTronSheetContent buttons`: the 80 rows as plain-style `Button`s; a tap is counted in `SheetProbe.taps`.
+private struct SheetButtonRows: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<80, id: \.self) { i in
+                Button { SheetProbe.shared.taps += 1 } label: {
+                    Text("Row \(i)").frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
+                        .background(i % 2 == 0 ? Color.blue.opacity(0.15) : Color.green.opacity(0.15))
+                }
+                .buttonStyle(.plain)
+                .id("row.\(i)")
             }
         }
     }
@@ -361,7 +393,11 @@ private struct SheetContent: View {
                 } else if SheetArgs.native {
                     SheetNativeList()
                 } else {
-                    ZTronScrollView(.vertical, state: state) { SheetRows() }
+                    switch SheetArgs.content {
+                    case "carousel": ZTronScrollView(.horizontal, state: state) { SheetCards() }.frame(height: 120)
+                    case "buttons": ZTronScrollView(.vertical, state: state) { SheetButtonRows() }
+                    default: ZTronScrollView(.vertical, state: state) { SheetRows() }
+                    }
                 }
             }
             .modifier(SheetYield(off: detent == "medium" && SheetArgs.detents.contains("large")))

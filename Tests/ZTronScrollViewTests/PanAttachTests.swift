@@ -6,7 +6,8 @@ import ZTronScrollPhysics
 import ScrollArbitration
 @testable import ZTronScrollView
 
-/// How the pan attaches (DBG-s5, D40): the `.adaptive` default from iOS 26, the container latch that keeps an outer
+/// How the pan attaches (DBG-s5, D40; SHEET-s3, D47): the `.adaptive` default from iOS 18 (from 26 for every view, 18 to 25 for
+/// the views with a vertical axis), the container latch that keeps an outer
 /// scroll view's pan simultaneous once a `ZTronScrollView` is inside it, and the "finger is down" reading that defers it.
 /// The attach itself is SwiftUI and is measured by the demo UI tests (`UIKitControlsUITests` wheel, `NestedPagerUITests`).
 @MainActor
@@ -14,9 +15,9 @@ import ScrollArbitration
 struct PanAttachTests {
     final class Counter { var n = 0 }
 
-    @Test func adaptiveIsTheDefaultFromIOS26AndSimultaneousBelow() {
-        #expect(PanGestureMode.current == (RunningOS.isAtLeast((26, 0)) ? .adaptive : .simultaneous),
-                "18.x keeps .simultaneous: .gesture would stop a ZTron view from sharing a drag with a native ScrollView around it")
+    @Test func adaptiveIsTheDefaultFromIOS18AndSimultaneousBelow() {
+        #expect(PanGestureMode.current == (RunningOS.isAtLeast((18, 0)) ? .adaptive : .simultaneous),
+                "17.x keeps .simultaneous: there the sheet is frozen by either attach and the wheel's recognizer wins anyway")
     }
 
     @Test func adaptiveNeedsTheArmedSwiftUIObserver() {
@@ -27,9 +28,29 @@ struct PanAttachTests {
                 "the D31 UIKit observer path keeps its attach")
         for mode in [PanGestureMode.simultaneous, .gesture, .high] {
             for spatial in [false, true] {
-                for uikit in [false, true] { #expect(mode.attached(usesSpatialEvents: spatial, usesUIKitObserver: uikit) == mode) }
+                for uikit in [false, true] {
+                    for axes: Axis.Set in [.vertical, .horizontal, [.horizontal, .vertical]] {
+                        #expect(mode.attached(usesSpatialEvents: spatial, usesUIKitObserver: uikit, axes: axes) == mode)
+                    }
+                }
             }
         }
+    }
+
+    /// D47: from 18 to 25 the exclusive pan is for the views that scroll along the vertical axis (the bottom sheet's drag is vertical;
+    /// an exclusive pan of a horizontal carousel would stop the native page around it from scrolling under the finger on 18.x).
+    /// From 26 the page is blocked by either attach and every view takes it.
+    @Test func belowIOS26AdaptiveIsForTheViewsWithAVerticalAxis() {
+        let exclusiveForHorizontal: PanGestureMode = RunningOS.isAtLeast((26, 0)) ? .adaptive : .simultaneous
+        for axes: Axis.Set in [.vertical, [.horizontal, .vertical]] {
+            #expect(PanGestureMode.adaptive.attached(usesSpatialEvents: false, usesUIKitObserver: false, axes: axes) == .adaptive)
+        }
+        #expect(PanGestureMode.adaptive.attached(usesSpatialEvents: false, usesUIKitObserver: false, axes: .horizontal)
+                == exclusiveForHorizontal)
+        #expect(PanGestureMode.adaptive.attached(usesSpatialEvents: false, usesUIKitObserver: false, axes: [])
+                == exclusiveForHorizontal, "a view without an axis has nothing to defend")
+        #expect(PanGestureMode.adaptive.attached(usesSpatialEvents: false, usesUIKitObserver: true, axes: .vertical) == .simultaneous,
+                "the observer exceptions beat the axis rule")
     }
 
     @Test func anInnerAppearingAtRestLatchesAndPublishesOnce() {

@@ -45,6 +45,27 @@ final class MixedTopologyUITests: XCTestCase {
 
     func testVerticalDragOverTheList() { drag("vertical-on-list", over: "mixed.list", by: CGVector(dx: 0, dy: -60)) }
 
+    /// SHEET-s3 (D47): a vertical ZTron list inside SwiftUI's own horizontal pager (`-ZTronMixedPager`): does a horizontal swipe that starts on the list
+    /// turn the page? Printed (`MIXED ... tab=`), not asserted: the attach decides (`.simultaneous` shares the swipe with the pager, `.gesture` starves it).
+    @discardableResult
+    func swipeOverTheListInAPager() -> Int {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ZTronScreen", "mixed", "-ZTronMixedPager"] + (forced ? ["-ZTronForceAllFallbacks"] : [])
+            + (mode.map { ["-ZTronPanGestureMode", $0] } ?? [])
+        app.launch()
+        let list = app.descendants(matching: .any)["mixed.list"].firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 8), "the pager page is up")
+        let a = list.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
+        a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: -240, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        Thread.sleep(forTimeInterval: 1.0)
+        let info = readout(app)
+        let tab = Int(info.components(separatedBy: " ").first { $0.hasPrefix("tab=") }.map { String($0.dropFirst(4)) } ?? "") ?? -1
+        print("MIXED \(UIDevice.current.systemVersion) \(forced ? "forced" : "preferred") mode=\(mode ?? "default") horizontal-on-list-in-pager: \(info)")
+        return tab
+    }
+
+    func testHorizontalSwipeOverAVerticalListInANativePager() { swipeOverTheListInAPager() }
+
     /// The oracle: a drag that starts on a native band (above the carousel) scrolls the page, on every OS and attach.
     func testVerticalDragOverANativeBand() {
         let page = drag("vertical-on-native-band", over: "mixed.carousel", from: CGVector(dx: 0, dy: -90), by: CGVector(dx: 0, dy: -60))

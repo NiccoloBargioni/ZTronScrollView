@@ -4,12 +4,14 @@ import ScrollArbitration
 /// How the pan and the observer attach to the viewport. The default is chosen empirically per OS (design §8).
 enum PanGestureMode: String {
     case gesture, simultaneous, high
-    /// The iOS 26+ default (DBG-s5, D40). While the view shares its drags with no other scroller the pan is a `.gesture`, so
-    /// a view under the finger that recognizes the drag itself (a wheel picker's UIKit scroll view) wins it, as it does
-    /// against a native `ScrollView`; the armed observer then sits INSIDE the same `.gesture` (a simultaneous observer beside
-    /// a `.gesture` pan starves the pan of any touch the observer saw go down: after a catch the drag is never delivered).
-    /// While the view answers an arbiter or holds scroll views itself (`GestureAttach.sharesDrag`) both stay
-    /// `.simultaneousGesture` as before, which the arbitration needs (SPEC S12).
+    /// The default from iOS 18 (DBG-s5, D40; 18.x: SHEET-s3, D47). While the view shares its drags with no other scroller the pan is
+    /// a `.gesture`, so a view under the finger that recognizes the drag itself (a wheel picker's UIKit scroll view) wins it, as it
+    /// does against a native `ScrollView`, and so does the enclosing bottom sheet on 18.x (SwiftUI 18.x shares a
+    /// `.simultaneousGesture` drag with the sheet's own pan and freezes the sheet for a `.gesture` one, as 17.5 / 26.x / 27.0 do for
+    /// both); the armed observer then sits INSIDE the same `.gesture` (a simultaneous observer beside a `.gesture` pan starves the
+    /// pan of any touch the observer saw go down: after a catch the drag is never delivered). While the view answers an arbiter or
+    /// holds scroll views itself (`GestureAttach.sharesDrag`) both stay `.simultaneousGesture` as before, which the arbitration
+    /// needs (SPEC S12). From 18 to 25 only a view with a vertical axis takes it (`attached(…axes:)`).
     case adaptive
 
     /// DEBUG launch argument `-ZTronPanGestureMode <gesture|simultaneous|high|adaptive>`.
@@ -19,11 +21,10 @@ enum PanGestureMode: String {
         if let i = args.firstIndex(of: "-ZTronPanGestureMode"), i + 1 < args.count,
            let m = PanGestureMode(rawValue: args[i + 1]) { return m }
         #endif
-        // From 26 only (D40). On 18.x `.gesture` also stops a ZTron view from sharing a drag with a native `ScrollView` around it
-        // (a horizontal carousel in a vertical page no longer lets the page scroll under the finger: 50 -> 0 pt on 18.5, while
-        // 26.5 and 27.0 already behave like that with either attach). Below 18 the wheel's recognizer takes the touch before the
-        // pan has used up its 10 pt hysteresis (at most 1 pt either way on 17.5) and 15-16 cannot be measured on a current Mac.
-        if #available(iOS 26, *) { return .adaptive }
+        // From 18 (D40 chose 26; D47 moved it down with the axis rule of `attached(…axes:)`). Below 18 SwiftUI does not share a drag
+        // with the sheet (17.5 freezes it for either attach), the wheel's recognizer takes the touch before the pan has used up its
+        // 10 pt hysteresis (at most 1 pt either way on 17.5) and 15-16 cannot be measured on a current Mac.
+        if #available(iOS 18, *) { return .adaptive }
         return .simultaneous
     }
 
@@ -32,8 +33,17 @@ enum PanGestureMode: String {
     /// `SpatialEventGesture` (iOS 28+: `UIKitControlsUITests` and the catch tests have to run on iOS 28 first, D37) and the
     /// passive UIKit touch observer of the iOS 15-16 path (D31; only reachable on 26+ through `-ZTronForceUIKitObserver`,
     /// where `UIKitObserverUITests` must keep measuring the D31 path as it is).
-    func attached(usesSpatialEvents: Bool, usesUIKitObserver: Bool) -> PanGestureMode {
-        self == .adaptive && (usesSpatialEvents || usesUIKitObserver) ? .simultaneous : self
+    ///
+    /// Axis rule (D47): on 18.x … 25.x the exclusive pan also stops a ZTron view from sharing a drag with a native `ScrollView`
+    /// around it (a horizontal carousel in a vertical page no longer lets the page scroll under the finger: 50 -> 0 pt on 18.5,
+    /// DBG-s5), while the drag the exclusive pan has to win, the bottom sheet's, is vertical. So there `.adaptive` is for the views
+    /// that scroll along the vertical axis; the others keep `.simultaneous`. From 26 the page is blocked by either attach, and
+    /// every view that shares its drags with no other scroller takes `.adaptive`.
+    func attached(usesSpatialEvents: Bool, usesUIKitObserver: Bool, axes: Axis.Set = [.vertical]) -> PanGestureMode {
+        guard self == .adaptive else { return self }
+        if usesSpatialEvents || usesUIKitObserver { return .simultaneous }
+        if #unavailable(iOS 26), !axes.contains(.vertical) { return .simultaneous }
+        return .adaptive
     }
 }
 
@@ -89,7 +99,7 @@ struct PanGestureAdapter: ViewModifier {
         // iOS 15-16 (D31): the window recognizer replaces the SwiftUI observer gesture, so nothing is armed or gated.
         let uikit = coordinator.state.usesUIKitTouchObserver
         let gated = !coordinator.state.usesSpatialEvents && !uikit
-        let attach = mode.attached(usesSpatialEvents: coordinator.state.usesSpatialEvents, usesUIKitObserver: uikit)
+        let attach = mode.attached(usesSpatialEvents: coordinator.state.usesSpatialEvents, usesUIKitObserver: uikit, axes: axes)
         let obs = observer
         let tap = doubleTap.map { PinchGestureAdapter.doubleTap(coordinator: coordinator, observer: obs, config: $0) }
         return content

@@ -13,7 +13,8 @@ final class SheetUITests: XCTestCase {
     // MARK: harness
 
     private func launch(native: Bool, detents: String = "medium,large", start: String, interaction: String = "default",
-                        noDismiss: Bool = false, introspect: Bool = false, yield: String = "none", plain: String? = nil) throws -> XCUIApplication {
+                        noDismiss: Bool = false, introspect: Bool = false, yield: String = "none", plain: String? = nil,
+                        content: String = "rows") throws -> XCUIApplication {
         try XCTSkipIf(native && (forced || uikit), "the native variant ignores the fallback switches: preferred run only")
         let app = XCUIApplication()
         var args = ["-ZTronScreen", "sheet", "-ZTronSheetDetents", detents, "-ZTronSheetStart", start, "-ZTronSheetInteraction", interaction]
@@ -22,9 +23,10 @@ final class SheetUITests: XCTestCase {
         if introspect { args.append("-ZTronSheetIntrospect") }
         if yield != "none" { args += ["-ZTronSheetYield", yield] }
         if let plain { args += ["-ZTronSheetPlain", plain] }
+        if content != "rows" { args += ["-ZTronSheetContent", content] }
         if forced { args.append("-ZTronForceAllFallbacks") }
         if uikit { args.append("-ZTronForceUIKitObserver") }
-        // Experiments (DBG-s7): `TEST_RUNNER_ZS_DEMO_PANMODE=gesture|high` attaches the pan the other way (DEBUG `PanGestureMode`).
+        // Experiments (DBG-s7): `TEST_RUNNER_ZS_DEMO_PANMODE=simultaneous|gesture|high|adaptive` attaches the pan the other way (DEBUG `PanGestureMode`).
         if let mode = ProcessInfo.processInfo.environment["ZS_DEMO_PANMODE"], !mode.isEmpty { args += ["-ZTronPanGestureMode", mode] }
         app.launchArguments = args
         app.launch()
@@ -37,6 +39,26 @@ final class SheetUITests: XCTestCase {
     private var osTag: String {
         let v = ProcessInfo.processInfo.operatingSystemVersion
         return "\(v.majorVersion).\(v.minorVersion)"
+    }
+
+    private var isIOS18x: Bool { ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 18 }
+
+    /// SPEC S12 default (SHEET-s1, and from D47 on 18.x too): a drag that starts on our vertical view scrolls or rubber-bands it and never moves, expands,
+    /// collapses or dismisses the sheet. Holds on every OS and path but one: the forced UIKit observer (D31) keeps the simultaneous attach, and on 18.x
+    /// SwiftUI shares a simultaneous drag with the sheet (SHEET-spike §7), so there the sheet moves with the view. That combination is not asserted.
+    private var contentWins: Bool { !(isIOS18x && uikit) }
+
+    private typealias Evidence = (dismissed: Bool, info: [String: String])
+
+    private func travel(_ e: Evidence) -> Int { (Int(e.info["topMax"] ?? "") ?? 0) - (Int(e.info["topMin"] ?? "") ?? 0) }
+    private func number(_ e: Evidence, _ key: String) -> Int { Int(e.info[key] ?? "") ?? Int.min }
+
+    /// Ours only: the sheet did not move (and was not dismissed) during the drag.
+    private func expectSheetFixed(_ e: Evidence, _ name: String, native: Bool, file: StaticString = #filePath, line: UInt = #line) {
+        guard !native, contentWins else { return }
+        XCTAssertFalse(e.dismissed, "\(name): a drag on the content does not dismiss the sheet", file: file, line: line)
+        XCTAssertLessThanOrEqual(travel(e), 2, "\(name): the sheet stays at its detent (top \(e.info["topMin"] ?? "?")...\(e.info["topMax"] ?? "?"))",
+                                 file: file, line: line)
     }
 
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
@@ -113,7 +135,7 @@ final class SheetUITests: XCTestCase {
         let app = try launch(native: native, start: "medium")
         resetProbe(app)
         drag(app, dy: 250)
-        evidence(app, "case=A1 variant=\(native ? "native" : "ours") medium offset0 downSlow250")
+        expectSheetFixed(evidence(app, "case=A1 variant=\(native ? "native" : "ours") medium offset0 downSlow250"), "A1", native: native)
     }
     func testA1_ours() throws { try caseA1(native: false) }
     func testA1_native() throws { try caseA1(native: true) }
@@ -122,7 +144,7 @@ final class SheetUITests: XCTestCase {
         let app = try launch(native: native, start: "medium")
         resetProbe(app)
         drag(app, dy: 250, flick: true)
-        evidence(app, "case=A2 variant=\(native ? "native" : "ours") medium offset0 downFlick250")
+        expectSheetFixed(evidence(app, "case=A2 variant=\(native ? "native" : "ours") medium offset0 downFlick250"), "A2", native: native)
     }
     func testA2_ours() throws { try caseA2(native: false) }
     func testA2_native() throws { try caseA2(native: true) }
@@ -131,7 +153,7 @@ final class SheetUITests: XCTestCase {
         let app = try launch(native: native, start: "large")
         resetProbe(app)
         drag(app, dy: 250)
-        evidence(app, "case=A3 variant=\(native ? "native" : "ours") large offset0 downSlow250")
+        expectSheetFixed(evidence(app, "case=A3 variant=\(native ? "native" : "ours") large offset0 downSlow250"), "A3", native: native)
     }
     func testA3_ours() throws { try caseA3(native: false) }
     func testA3_native() throws { try caseA3(native: true) }
@@ -140,7 +162,7 @@ final class SheetUITests: XCTestCase {
         let app = try launch(native: native, detents: "large", start: "large")
         resetProbe(app)
         drag(app, dy: 250)
-        evidence(app, "case=A4 variant=\(native ? "native" : "ours") largeOnly offset0 downSlow250")
+        expectSheetFixed(evidence(app, "case=A4 variant=\(native ? "native" : "ours") largeOnly offset0 downSlow250"), "A4", native: native)
     }
     func testA4_ours() throws { try caseA4(native: false) }
     func testA4_native() throws { try caseA4(native: true) }
@@ -152,7 +174,12 @@ final class SheetUITests: XCTestCase {
         tapButton(app, "sheet.mid")
         resetProbe(app)
         drag(app, dy: 150)
-        evidence(app, "case=B1 variant=\(native ? "native" : "ours") large offsetMid downSlow150")
+        let e = evidence(app, "case=B1 variant=\(native ? "native" : "ours") large offsetMid downSlow150")
+        expectSheetFixed(e, "B1", native: native)
+        if !native, contentWins {
+            // The 18.x failure before D47: sheet +140 pt and the content unchanged. Now the content follows the finger (660 -> ~520), like native.
+            XCTAssertLessThanOrEqual(number(e, "offMin"), 600, "B1: the content scrolled up toward its top under a 150 pt drag down (offMin \(e.info["offMin"] ?? "?"))")
+        }
     }
     func testB1_ours() throws { try caseB1(native: false) }
     func testB1_native() throws { try caseB1(native: true) }
@@ -162,7 +189,11 @@ final class SheetUITests: XCTestCase {
         tapButton(app, "sheet.mid")
         resetProbe(app)
         drag(app, dy: -150)
-        evidence(app, "case=B2 variant=\(native ? "native" : "ours") large offsetMid upSlow150")
+        let e = evidence(app, "case=B2 variant=\(native ? "native" : "ours") large offsetMid upSlow150")
+        expectSheetFixed(e, "B2", native: native)
+        if !native, contentWins {
+            XCTAssertGreaterThanOrEqual(number(e, "offMax"), 720, "B2: the content scrolled on under a 150 pt drag up (offMax \(e.info["offMax"] ?? "?"))")
+        }
     }
     func testB2_ours() throws { try caseB2(native: false) }
     func testB2_native() throws { try caseB2(native: true) }
@@ -173,7 +204,12 @@ final class SheetUITests: XCTestCase {
         let app = try launch(native: native, start: "medium", interaction: interaction)
         resetProbe(app)
         drag(app, dy: -250)
-        evidence(app, "case=\(name) variant=\(native ? "native" : "ours") medium offset0 upSlow250 interaction=\(interaction)")
+        let e = evidence(app, "case=\(name) variant=\(native ? "native" : "ours") medium offset0 upSlow250 interaction=\(interaction)")
+        // `.scrolls` / `.resizes` / default are one case for a view that is not a UIScrollView: ours scrolls and the sheet stays at medium (SPEC S12).
+        expectSheetFixed(e, name, native: native)
+        if !native, contentWins {
+            XCTAssertGreaterThanOrEqual(number(e, "offMax") - number(e, "offMin"), 150, "\(name): the content scrolled under a 250 pt drag up")
+        }
     }
     func testC1_ours() throws { try caseC(native: false, interaction: "default", name: "C1") }
     func testC1_native() throws { try caseC(native: true, interaction: "default", name: "C1") }
@@ -190,6 +226,10 @@ final class SheetUITests: XCTestCase {
         resetProbe(app)
         drag(app, dy: 700)
         let a = evidence(app, "case=D1a variant=\(native ? "native" : "ours") large offsetMid downSlow700 (content past the top)")
+        expectSheetFixed(a, "D1a", native: native)
+        if !native, contentWins {
+            XCTAssertLessThanOrEqual(number(a, "offMin"), 20, "D1a: the content scrolled to its top (and rubber-banded) under a 700 pt drag down, as native does (offMin \(a.info["offMin"] ?? "?"))")
+        }
         if a.dismissed {
             // iOS 18.x (docs/progress/DBG-s7.md): SwiftUI shares our `.simultaneousGesture` drag with the sheet's pan, the finger takes the
             // sheet along and dismisses it while the content stays put (on 17.5, 26.5 and 27.0 the content wins and the sheet is still up).
@@ -200,7 +240,7 @@ final class SheetUITests: XCTestCase {
         }
         resetProbe(app)
         drag(app, dy: 250)
-        evidence(app, "case=D1b variant=\(native ? "native" : "ours") large offsetTop downSlow250 (from the top)")
+        expectSheetFixed(evidence(app, "case=D1b variant=\(native ? "native" : "ours") large offsetTop downSlow250 (from the top)"), "D1b", native: native)
     }
     func testD1_ours() throws { try caseD1(native: false) }
     func testD1_native() throws { try caseD1(native: true) }
@@ -211,7 +251,11 @@ final class SheetUITests: XCTestCase {
         tapButton(app, "sheet.near")
         resetProbe(app)
         drag(app, dy: 520)
-        evidence(app, "case=D2 variant=\(native ? "native" : "ours") large offset220 downSlow520 (one gesture past the top)")
+        let e = evidence(app, "case=D2 variant=\(native ? "native" : "ours") large offset220 downSlow520 (one gesture past the top)")
+        expectSheetFixed(e, "D2", native: native)
+        if !native, contentWins {
+            XCTAssertLessThanOrEqual(number(e, "offMin"), 20, "D2: one gesture scrolls the content to its top and the sheet does not take over (offMin \(e.info["offMin"] ?? "?"))")
+        }
     }
     func testD2_ours() throws { try caseD2(native: false) }
     func testD2_native() throws { try caseD2(native: true) }
@@ -222,7 +266,7 @@ final class SheetUITests: XCTestCase {
         let app = try launch(native: native, start: "medium", noDismiss: true)
         resetProbe(app)
         drag(app, dy: 300)
-        evidence(app, "case=E1 variant=\(native ? "native" : "ours") medium offset0 downSlow300 noDismiss")
+        expectSheetFixed(evidence(app, "case=E1 variant=\(native ? "native" : "ours") medium offset0 downSlow300 noDismiss"), "E1", native: native)
     }
     func testE1_ours() throws { try caseE1(native: false) }
     func testE1_native() throws { try caseE1(native: true) }
@@ -231,7 +275,7 @@ final class SheetUITests: XCTestCase {
         let app = try launch(native: native, detents: "large", start: "large", noDismiss: true)
         resetProbe(app)
         drag(app, dy: 250)
-        evidence(app, "case=E2 variant=\(native ? "native" : "ours") largeOnly offset0 downSlow250 noDismiss")
+        expectSheetFixed(evidence(app, "case=E2 variant=\(native ? "native" : "ours") largeOnly offset0 downSlow250 noDismiss"), "E2", native: native)
     }
     func testE2_ours() throws { try caseE2(native: false) }
     func testE2_native() throws { try caseE2(native: true) }
@@ -245,7 +289,7 @@ final class SheetUITests: XCTestCase {
         if mid { tapButton(app, "sheet.mid") }
         resetProbe(app)
         drag(app, dy: dy)
-        evidence(app, "case=\(name) variant=\(native ? "native" : "ours") \(start) mid=\(mid) dy=\(Int(dy))")
+        expectSheetFixed(evidence(app, "case=\(name) variant=\(native ? "native" : "ours") \(start) mid=\(mid) dy=\(Int(dy))"), name, native: native)
     }
     func testM1_ours() throws { try caseM(native: false, name: "M1", start: "medium", mid: false, dy: 250) }
     func testM1_native() throws { try caseM(native: true, name: "M1", start: "medium", mid: false, dy: 250) }
@@ -336,24 +380,60 @@ final class SheetUITests: XCTestCase {
     func testP8_plainMaskedAtMedium() throws { try caseP(plain: "maskedAtMedium", name: "P8", dy: -250, then: 250) }
     func testP6_plainSimultaneousIntrospect() throws { try caseP(plain: "simultaneous", name: "P6", introspect: true) }
 
-    // MARK: DBG-s7: who decides whether the sheet gets the drag
+    // MARK: DBG-s7 / SHEET-s3: who decides whether the sheet gets the drag
 
-    /// Whether a drag that starts on the content moves the sheet is SwiftUI's decision, not the library's: ours does what a plain pane with
-    /// one `.simultaneousGesture(DragGesture)` does. On 17.5, 26.5 and 27.0 both freeze the sheet (SHEET-s1 P1); on 18.x (18.0 to 18.6 measured)
-    /// SwiftUI shares the drag with the sheet's pan and both move it (docs/progress/DBG-s7.md). `.gesture` (exclusive) is the control that
-    /// freezes the sheet on every OS measured: printed, not asserted, since the library does not attach that way.
-    func testTheSheetTreatsOursLikeAPlainSimultaneousDrag() throws {
+    /// Whether a drag that starts on the content moves the sheet is SwiftUI's decision about the attach, not a property of the view: on 17.5, 26.x and 27.0 every
+    /// recognized drag freezes the sheet (SHEET-s1); on 18.x (18.0 to 18.6 measured) SwiftUI shares a `.simultaneousGesture` drag with the sheet's own pan and both
+    /// move it, while a `.gesture` (exclusive) one freezes it (docs/progress/DBG-s7.md). Ours was the simultaneous kind there until D47; a vertical view now
+    /// attaches exclusively whenever it shares its drags with no other scroller (`PanGestureMode.adaptive`), so it behaves like the plain `.gesture` control.
+    /// The two controls pin the OS fact (a change of the 18.x sharing shows up here first), ours pins the contract: the sheet stays.
+    func testTheSheetTreatsOursLikeAnExclusiveDragOnEveryOS() throws {
         var moved: [String: Bool] = [:]
         for (name, plain) in [("ours", nil), ("plain-simultaneous", "simultaneous"), ("plain-gesture", "gesture")] as [(String, String?)] {
             let app = try launch(native: false, start: "medium", plain: plain)
             resetProbe(app)
             drag(app, dy: 250)
             let e = evidence(app, "case=S1 variant=\(name) medium downSlow250")
-            let travel = (Int(e.info["topMax"] ?? "") ?? 0) - (Int(e.info["topMin"] ?? "") ?? 0)
-            moved[name] = e.dismissed || travel > 40
+            moved[name] = e.dismissed || travel(e) > 40
             app.terminate()
         }
         print("SHEET os=\(osTag) path=\(uikit ? "uikit" : forced ? "forced" : "preferred") case=S1 sheetMoved \(moved.sorted { $0.key < $1.key })")
-        XCTAssertEqual(moved["ours"], moved["plain-simultaneous"], "the sheet treats our pan like a plain simultaneous drag")
+        XCTAssertEqual(moved["plain-gesture"], false, "an exclusive SwiftUI drag freezes the sheet on every OS")
+        XCTAssertEqual(moved["plain-simultaneous"], isIOS18x, "a simultaneous SwiftUI drag is shared with the sheet's pan on 18.x only (SHEET-spike §7)")
+        XCTAssertEqual(moved["ours"], !contentWins, "the sheet stays under a drag on our vertical view (everywhere but the forced UIKit observer on 18.x)")
+    }
+
+    /// D47: the exclusive attach is for the views with a vertical axis (the sheet's drag is vertical). A horizontal carousel keeps the simultaneous attach on 18.x
+    /// (what the native `ScrollView` around it needs, `MixedTopologyUITests`), so the sheet takes a vertical drag that starts on it, as it does under a native
+    /// horizontal `ScrollView`; from 26 either attach freezes the sheet and 17.5 freezes it too. Printed everywhere, asserted for 18.x.
+    func testACarouselKeepsSharingTheVerticalDragWithTheSheetOn18x() throws {
+        let app = try launch(native: false, start: "medium", content: "carousel")
+        resetProbe(app)
+        drag(app, dy: 250)
+        let e = evidence(app, "case=S2 variant=ours-carousel medium downSlow250")
+        let moved = e.dismissed || travel(e) > 40
+        print("SHEET os=\(osTag) path=\(uikit ? "uikit" : forced ? "forced" : "preferred") case=S2 carousel sheetMoved=\(moved)")
+        if isIOS18x { XCTAssertTrue(moved, "on 18.x a view without a vertical axis shares the vertical drag with the sheet") }
+    }
+
+    /// D47: the exclusive pan must not cost the content its Buttons: a tap on a row fires it, and a drag that starts on a row (a Button) still scrolls the content
+    /// and leaves the sheet where it is.
+    func testButtonRowsInTheSheetKeepTheirTapsAndScroll() throws {
+        let app = try launch(native: false, start: "large", content: "buttons")
+        resetProbe(app)
+        let row = app.buttons["Row 2"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the button rows are up")
+        row.tap()
+        Thread.sleep(forTimeInterval: 0.5)
+        let tapped = evidence(app, "case=S3 variant=ours-buttons large tap Row 2")
+        XCTAssertEqual(tapped.info["taps"], "1", "a tap on a row fires its Button")
+        resetProbe(app)
+        drag(app, dy: -300)
+        let e = evidence(app, "case=S3 variant=ours-buttons large upSlow300 (the drag starts on a row)")
+        expectSheetFixed(e, "S3", native: false)
+        if contentWins {
+            XCTAssertGreaterThanOrEqual(number(e, "offMax"), 200, "a drag that starts on a Button scrolls the content (offMax \(e.info["offMax"] ?? "?"))")
+        }
+        XCTAssertEqual(e.info["taps"], "0", "and does not fire it")
     }
 }
