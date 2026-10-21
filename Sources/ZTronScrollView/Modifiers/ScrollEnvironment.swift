@@ -91,13 +91,18 @@ extension View {
 }
 
 /// Reads SwiftUI's `isScrollEnabled` (16+) without making the adapter's availability conditional.
+///
+/// A 0x0 leaf in the viewport's background, like `TargetEnvironmentCapture`: its body runs when the environment value
+/// (or the adapter) changes and never touches the content. It is a `View` on purpose: a `ViewModifier` whose body only
+/// calls the sink and returns `content` is never evaluated (SwiftUI 16–27: the sink stayed silent, so `.scrollDisabled`
+/// above a `ZTronScrollView` never reached the pan; docs/progress/DBG-scrolldisabled.md).
 @available(iOS 16, *)
-struct NativeScrollEnabledReader: ViewModifier {
+struct NativeScrollEnabledReader: View {
     let sink: (Bool) -> Void
     @Environment(\.isScrollEnabled) private var enabled
-    func body(content: Content) -> some View {
+    var body: some View {
         sink(enabled)
-        return content
+        return Color.clear.frame(width: 0, height: 0).allowsHitTesting(false)
     }
 }
 

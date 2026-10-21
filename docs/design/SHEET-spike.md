@@ -106,5 +106,7 @@ the gesture starts, so "yield only for a downward drag at offset 0" cannot be ex
 - `.scrollDisabled(_:)` (SwiftUI) had no effect on a `ZTronScrollView` in the sheet (V1, V7: content scrolled 250 pt on 27.0 and 17.5 with it `true`);
   `.ztronScrollDisabled(_:)` works (V6, V8). Not isolated outside a sheet; PanCoordinator reads `nativeScrollEnabled` from `\.isScrollEnabled` on 16+, so
   this looks like a bridge that does not deliver. Follow-up for a debugger session.
+  **Resolved 2026-10-21 (docs/progress/DBG-scrolldisabled.md):** the bridge was a `ViewModifier` whose body returned `content` unchanged, which SwiftUI never evaluates (reproduces outside a sheet); fixed. V1/V7 now read like V6/V8 (no drag, content still) on 27.0 and 17.5; the sheet is still not freed by it.
 - After a drag with `.ztronScrollDisabled(true)` the offset reads 9 (V6b/V8b; 0 before): unexplained, probably the 10 pt slack of the pan.
+  **Explained 2026-10-21:** not the pan (`dragBegan=0`); the readout text above the scroller fills after the first Snapshot and shrinks the viewport by 18 pt, the resize keeps the visible centre (S7): 18 / 2 = 9.
 - Under load (up to 634) every run was green; no flake seen in these tests.

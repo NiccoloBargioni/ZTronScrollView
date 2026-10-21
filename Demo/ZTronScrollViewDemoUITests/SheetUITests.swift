@@ -288,6 +288,23 @@ final class SheetUITests: XCTestCase {
     func testV7_scrollDisabledAlways() throws { try caseV7(yield: "scrollDisabledAlways", name: "V7") }
     func testV8_ztronScrollDisabledAlways() throws { try caseV7(yield: "ztronScrollDisabledAlways", name: "V8") }
 
+    /// DBG-scrolldisabled (docs/progress/DBG-scrolldisabled.md), the only test of this file that asserts: SwiftUI's
+    /// `.scrollDisabled(true)` above the view stops the pan, as the twin does (V8). The drag never begins, nothing
+    /// tracks, the content offset never moves (the 9 pt `off` of the later V-cases is the readout text shrinking the
+    /// viewport by 18 pt, not a drag). Before the fix V7 scrolled 0→250 and `dragBegan` was 1.
+    func testV9_scrollDisabledStopsThePan() throws {
+        let app = try launch(native: false, start: "medium", yield: "scrollDisabledAlways")
+        for (i, dy) in [CGFloat(-250), 250, -250].enumerated() {
+            resetProbe(app)
+            drag(app, dy: dy)
+            let r = evidence(app, "case=V9.\(i) variant=ours scrollDisabledAlways dy=\(Int(dy))")
+            XCTAssertFalse(r.dismissed, "the sheet stays up")
+            XCTAssertEqual(r.info["dragBegan"], "0", "drag \(i): the pan never began a drag")
+            XCTAssertEqual(r.info["trk"], "0", "drag \(i): nothing tracked the finger")
+            XCTAssertEqual(r.info["offOnly"], "0", "drag \(i): the content offset did not move")
+        }
+    }
+
     /// Pull release: an overscroll > 60 pt at the lift hands the sheet to a detent change / dismissal.
     private func caseV3(start: String, noDismiss: Bool, name: String) throws {
         let app = try launch(native: false, start: start, noDismiss: noDismiss, yield: "pullRelease")
