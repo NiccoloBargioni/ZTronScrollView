@@ -100,19 +100,55 @@ final class ArbitratedPagingScrollView: UIScrollView, UIGestureRecognizerDelegat
         return result
     }
 
+    /// iOS ≤ 17 container-side rule for spike Q3 (MC-contract section 6 note E). The page's SwiftUI gestures run
+    /// on recognizers inside its hosting view and carry no name below 18; once one recognizes, a pan that refuses
+    /// simultaneity fails by exclusion before `gestureRecognizerShouldBegin` can ask the arbiter. `-q3Rule`:
+    /// `off` = refuse (the original spike), `descendant` = recognize simultaneously with any recognizer inside the
+    /// page the touch started in, `cancel` (default) = `descendant` plus cancelling those recognizers (public
+    /// `isEnabled` toggle) when the pan begins, so the page's gestures stop once the container owns. `descendant`
+    /// alone lets a container-owned drag from a Button fire it on lift (17.5 run, note E).
+    enum Q3Rule: String { case off, descendant, cancel }
+    static let q3Rule: Q3Rule = {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-q3Rule"), i + 1 < args.count else { return .cancel }
+        return Q3Rule(rawValue: args[i + 1]) ?? .cancel
+    }()
+
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
         if !seenOthers.contains(where: { $0.recognizer.value === other }) {
             seenOthers.append((WeakRecognizer(other), String(describing: type(of: other))))
         }
         if #available(iOS 18, *) { return other.name == scrollArbitrationGestureName }
-        return false
+        // The observer may see touchesBegan after a page recognizer began, so fall back to the pan's location.
+        guard Self.q3Rule != .off, let view = other.view,
+              let p = activePage ?? page(containing: gestureRecognizer.location(in: self)) else { return false }
+        let inPage = view.isDescendant(of: pageViews[p])
+        if inPage { recorder.mutate { $0.simultaneousInPage += 1 } }
+        return inPage
+    }
+
+    /// `cancel` rule: once the paging pan began, cancel every enabled recognizer inside the touched page
+    /// (toggling `isEnabled` resets it; public API, no class checks).
+    private func cancelPageRecognizers() {
+        guard Self.q3Rule == .cancel, let p = activePage else { return }
+        if #available(iOS 18, *) { return }
+        var cancelled = 0
+        func scan(_ view: UIView) {
+            for g in view.gestureRecognizers ?? [] where g.isEnabled {
+                g.isEnabled = false; g.isEnabled = true; cancelled += 1
+            }
+            view.subviews.forEach(scan)
+        }
+        scan(pageViews[p])
+        recorder.mutate { $0.cancelledInPage = cancelled }
     }
 
     // MARK: recording
 
     @objc private func panChanged(_ pan: UIPanGestureRecognizer) {
         recorder.panState(Self.name(pan.state))
+        if pan.state == .began { cancelPageRecognizers() }
         pollForeign()
     }
 

@@ -4,6 +4,8 @@ import XCTest
 final class ArbitrationSpikeUITests: XCTestCase {
     private let s = SpikeApp()
     private var is18: Bool { if #available(iOS 18, *) { return true } else { return false } }
+    /// Q1 holds below 18 too once the pager recognizes simultaneously with the page (q3Rule descendant/cancel).
+    private var q1Applies: Bool { is18 || s.q3 != "off" }
 
     override func setUp() async throws { continueAfterFailure = true }
 
@@ -34,13 +36,21 @@ final class ArbitrationSpikeUITests: XCTestCase {
             XCTAssertFalse(r.pagerMoved, "\(tag) pagerMoved: \(r.raw)")
             XCTAssertEqual(a, b, "\(tag) page: \(r.raw)")
             XCTAssertTrue(r.box, "\(tag) box: \(r.raw)")
-            if is18 { XCTAssertFalse(r.panBegan, "\(tag) Q1 pan must not begin: \(r.raw)") }
+            if q1Applies { XCTAssertFalse(r.panBegan, "\(tag) Q1 pan must not begin: \(r.raw)") }
+            if !is18, s.q3 != "off" {
+                // Near-horizontal drags must reach the pager's shouldBegin (and be refused there); steeper ones may
+                // fail inside UIScrollView before asking, so they are recorded only.
+                if name == "0" || name == "20" {
+                    XCTAssertTrue(r.shouldBegin.hasPrefix("participant-no"), "\(tag) Q3 shouldBegin reached: \(r.raw)")
+                } else { print("SPIKE-Q3 \(tag) q3=\(s.q3) sb=\(r.shouldBegin)") }
+            }
         } else {
             XCTAssertTrue(r.pagerMoved, "\(tag) pagerMoved: \(r.raw)")
             XCTAssertNotEqual(a, b, "\(tag) page: \(r.raw)")
             XCTAssertFalse(r.box, "\(tag) box: \(r.raw)")
             XCTAssertTrue(r.panBegan, "\(tag) pan began: \(r.raw)")
             XCTAssertTrue(r.pEnd, "\(tag) Q3 pEnd: \(r.raw)")
+            if !is18 { print("SPIKE-Q3 \(tag) q3=\(s.q3) pAfter=\(r.pAfter) sb=\(r.shouldBegin)") }
         }
         if let d = r.delta { XCTAssertLessThanOrEqual(d, 0.5, "\(tag) Q4 delta: \(r.raw)") }
         s.dump(self, tag.replacingOccurrences(of: " ", with: "_"))

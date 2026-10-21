@@ -104,6 +104,7 @@ struct StandInPage: View {
         DragGesture(minimumDistance: 10, coordinateSpace: space)
             .updating($panTouching) { _, state, _ in state = true }
             .onChanged { value in
+                recorder.participantChanged()
                 if model.panOwner == nil {
                     recorder.panStartedSwiftUI()
                     recorder.swiftuiStart(value.startLocation, fromPan: true)

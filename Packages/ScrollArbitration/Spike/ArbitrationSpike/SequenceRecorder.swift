@@ -22,6 +22,10 @@ struct SequenceRecord {
     var panEnded = false
     var foreignNames: Set<String> = []
     var shouldBegin: [String] = []
+    var pagerBegan = false
+    var participantChangesAfterPager = 0  // SwiftUI pan onChanged calls after the paging pan began
+    var simultaneousInPage = 0            // q3Rule: simultaneity granted to recognizers inside the page (< 18)
+    var cancelledInPage = 0               // q3Rule cancel: page recognizers reset when the pan began
 }
 
 /// Fed by the pager (UIKit side), the stand-in pages (SwiftUI side) and the arbiters' logs.
@@ -49,7 +53,7 @@ struct SequenceRecord {
     }
 
     func panState(_ name: String) {
-        mutate { if $0.panStates.last != name { $0.panStates.append(name) }; if name == "began" { $0.pagerMoved = false } }
+        mutate { if $0.panStates.last != name { $0.panStates.append(name) }; if name == "began" { $0.pagerMoved = false; $0.pagerBegan = true } }
     }
 
     // MARK: derived
@@ -75,7 +79,8 @@ struct SequenceRecord {
         let foreign = r.foreignNames.isEmpty ? "" : " fn=" + r.foreignNames.sorted().joined(separator: ",")
         return "seq=\(r.id) first=\(o.first) owner=\(o.owner) decided=\(o.decided) pan=\(r.panStates.joined(separator: ">")) "
             + "pagerMoved=\(r.pagerMoved ? 1 : 0) page=\(r.pageBefore)>\(r.pageAfter) box=\(r.boxMoved ? 1 : 0) "
-            + "button=\(r.buttonTaps) delta=\(delta) sb=\(r.shouldBegin.isEmpty ? "-" : r.shouldBegin.joined(separator: ",")) pEnd=\(pEnd) dt=\(o.dt) foreign=\(r.foreignNames.isEmpty ? 0 : 1)\(foreign)"
+            + "button=\(r.buttonTaps) delta=\(delta) sb=\(r.shouldBegin.isEmpty ? "-" : r.shouldBegin.joined(separator: ",")) pEnd=\(pEnd) pAfter=\(r.participantChangesAfterPager) "
+            + "sim=\(r.simultaneousInPage) cx=\(r.cancelledInPage) dt=\(o.dt) foreign=\(r.foreignNames.isEmpty ? 0 : 1)\(foreign)"
     }
 
     // MARK: SwiftUI side
@@ -88,5 +93,6 @@ struct SequenceRecord {
     func panStartedSwiftUI() { mutate { $0.panStarted = true } }
     func panEndedSwiftUI() { mutate { $0.panEnded = true } }
     func boxMoved() { mutate { $0.boxMoved = true } }
+    func participantChanged() { if records.last?.pagerBegan == true { mutate { $0.participantChangesAfterPager += 1 } } }
     func buttonTapped() { mutate { $0.buttonTaps += 1 } }
 }
