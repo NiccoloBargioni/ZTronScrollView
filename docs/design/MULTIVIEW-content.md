@@ -1,149 +1,142 @@
-# MULTIVIEW · Content built from several views — design, no code (2026-10-21, Architect, Opus 5.5)
+# MULTIVIEW · Content built from several views, and layout parity with SwiftUI's ScrollView (2026-10-21, Opus 5.5)
 
-Scope: `ZTronScrollView { A; B }`: a tuple, a top-level `ForEach`, an `if` beside a view. SPEC S4 (render contract), S5 (tree),
-S8 "Creation" row, S16 (allowed API). Builds on M2 §4 (layout host, R6) and M6b (content-integral overlay). Evidence:
-`Tests/ZTronScrollViewTests/MultiViewContentTests.swift` (this session, measurement only). Proposed decision: **D42** (free on main
-and in `git log --all` on 2026-10-21).
+Scope: `ZTronScrollView { A; B }` (a tuple, a top-level `ForEach`, an `if` beside a view), and how big the scroll view is and where
+small content sits. SPEC S4 (render contract), S5 (tree), S6 (defaults match SwiftUI's ScrollView), S8 "Creation", S16.
+Builds on M2 §4 (layout host, R6) and M6b (content-integral overlay). Decisions: **D44** (implicit stack) and **D45**
+(sizing and small-content placement). D42 and D43 were taken meanwhile by ERASE-s1/s2 on other branches (`git log --all`, 2026-10-21).
 
-## 1. Measured today
+Status: **implemented** on branch `claude/unruffled-tesla-e0c4b5`. The user's direction (2026-10-21): fix the iOS 15 path to
+behave exactly like SwiftUI's ScrollView, and settle the open questions by parity. §7 records how each was settled.
 
-Rig: 200 × 200 window, A = `Color` 120 × 300, B = `Color` 80 × 500, frame probes in `.global` and `"ztronScroll.content"`, SwiftUI's
-`ScrollView` in the same rig. iOS 27.0 (iPhone 18 Pro) and 17.5 (iPhone 15), `OSPath.preferred` and `.forcedFallback` (the iOS 15
-code; the 15 runtime itself does not run on macOS 27). 9/9 green on both runtimes. The two runtimes print the same table, apart from
-safe-area offsets.
+## 1. Measured before the change
 
-| | SwiftUI `ScrollView` | ZTron preferred (16+) | ZTron forced (iOS 15 path) |
+Rig: 200 × 200 window; A = `Color` 120 × 300, B = `Color` 80 × 500; frame probes in `.global` and `"ztronScroll.content"`.
+SwiftUI's `ScrollView` runs in the same rig. Runtimes 17.5, 18.0, 26.0, 26.5 and 27.0; `OSPath.preferred` and `.forcedFallback`
+(the iOS 15 code). The 15.0 runtime is unavailable on macOS 27 (simctl: "not supported on hosts after macOS 14.99").
+
+| | SwiftUI `ScrollView` (every runtime) | ZTron preferred (16+) | ZTron forced (iOS 15 path) |
 |---|---|---|---|
-| A, B layout | **VStack**: B 8 pt below A, centres aligned, on `.vertical`, `.horizontal` **and** both axes | same as native (B−A: dy 308, dMidX 0) | implicit **ZStack (centre)**: overlap, A drawn 100 pt below B's top |
-| content size | — | 120 × 808 (the union) | 120 × 300 (A only) |
-| frames in the content space | — | A (0, 0), B (20, 308) | A (0, 0), B (0, 0): one content space per element |
-| container (viewport, TransformHost, indicators, refresh, clock) | 1 | 1 (host-body counts equal to the one-root rig, `clock.dupTick` 0) | 1 (same) |
-| content-integral overlay host (`.fillMaxSize`) | — | **2**: one per element, sized to it | **2** |
-| top-level `ForEach` (3 rows) | VStack, 48 pt step | (as the tuple) | (as the tuple) |
-| axis flip `.vertical` ↔ `.horizontal`, content `@State` | kept | kept | kept |
+| `{ A; B }` | **VStack**: B 8 pt below A, centres aligned, on `.vertical`, `.horizontal` and both axes | already a VStack (by accident, see below) | implicit **centred ZStack**: the views overlap |
+| content size | — | 120 × 808 | 120 × 300 (one element only) |
+| content-space frames | — | A (0, 0), B (20, 308) | both (0, 0): one content space per element |
+| content-integral overlay host | — | one per element | one per element |
+| container (viewport, transform, indicators, refresh, clock) | 1 | 1 | 1 |
+| axis flip, content `@State` | kept | kept | kept |
+| size on the axis it does not scroll | **the content's**, even past the proposal (v: 120 or 600 wide; h: 80 or 500 tall) | the proposal | the proposal |
+| size on a scroll axis | the proposal | the proposal | the proposal |
+| one-axis, small content | top / leading | top-leading | top-leading |
+| two-axis, small content | **centred** on 17.5, 18.0, 26.0, 26.5; **top-leading** on 27.0 | top-leading | top-leading |
+| empty content | the view stays, 0 wide (v) | the view stays | the view stays |
 
-Interpretation:
-- A list stays a list through every modifier until the first unary one. Up to that point each modifier applies once per element.
-  - `.overlay { ContentOverlayHost }` is per element on every path.
-  - On 15, so are `ContentSizeMeasure` (`.background` + preference) and both `NamedSpaceModifier`s.
-  - On 16+, the first unary node is `onGeometryChange` in `ContentSizeMeasure`. SwiftUI wraps the list there in its default implicit
-    VStack. This is inferred: the overlay in front of it is per element, while the size it measures is the union.
-  - On 15, the first unary node is the fallback layout host's `Color.clear.overlay { content.fixedSize }`. SwiftUI makes the
-    multi-view content of an overlay an implicit centred ZStack.
-- This corrects the open item in M6b-s1. The elements overlap only on the 15 path, and the container (TransformHost and everything
-  outside it) is never instantiated per element. What is per element on every path is the overlay host.
-- A finding outside this item's scope: SwiftUI centres content that is narrower than the viewport on the cross axis (A at x = 40).
-  ZTron draws it at x = 0, for every content shape. Native 17.5 also centres in the two-axis case, while 27.0 does not (Q3).
+Why the 16+ path already stacked:
+- A list stays a list through each modifier until the first unary one, and each of those modifiers applies once per element.
+- On 16+, the first unary modifier is `onGeometryChange` (size measurement). SwiftUI wraps the list there in its default VStack.
+- On 15, the first unary node is the fallback host's `Color.clear.overlay { … }`. SwiftUI makes multi-view overlay content an
+  implicit centred ZStack, hence the overlap.
+- The M6b overlay comes before both, so it was per element on every path.
 
-## 2. Proposal (D42): one implicit VStack, always, at the head of the chain
+## 2. D44: the implicit VStack
 
-```swift
-// ScrollContainer.body: the only change
-return VStack { content }   // implicit stack (D42): SwiftUI ScrollView's, every axis set; one unary content node for the chain
-    .overlay(alignment: .topLeading) { ContentOverlayHost(state: state, decls: …) }
-    .environment(\.ztronTargetRegistry, state.targets)        // … the rest unchanged
-```
+`ZTronScrollView.init` stores `ImplicitScrollStack(content: content())`, a tiny view whose body is `VStack { content }`, and
+`ScrollContainer.body` starts its chain with it:
+content (in the stack) → content overlays → size measurement → content spaces → layout host → TransformHost.
+- **A VStack for every axis set**, with the defaults `alignment: .center, spacing: nil`. This is what SwiftUI measures: a
+  `.horizontal` scroll view also stacks vertically, with adaptive spacing.
+- **Always applied**, single-view content included. A one-child stack changes no size (8 shapes × 4 wrappers × 2 paths × 2
+  runtimes), and SwiftUI also keeps its scroll view for empty content.
+- **A wrapper view, built in the initializer.** Body counts on 17.5, measured as a stateful child whose sibling resizes, 4
+  runs per variant:
+  - built in `ScrollContainer.body`: the child's body re-ran on every resize;
+  - stored as a bare `VStack`: 4 of 4 runs;
+  - the wrapper: 1 of 4.
 
-- **VStack for every axis set**, with the defaults `alignment: .center, spacing: nil`: that is the measured native behaviour. SwiftUI
-  stacks vertically in a `.horizontal` scroll view too, with adaptive spacing. No per-axis HStack or ZStack, for three reasons:
-  - native doesn't use one;
-  - a stack type that depends on the axes needs an `if` around the content (15) or `AnyLayout` (16+) to survive an axis flip, which
-    native survives because its type is fixed;
-  - S4.2 forbids conditionals around the content.
-- **Always applied**, single-view content included:
-  - (a) a one-child VStack is layout-neutral. Measured: 8 single-view shapes × {none, VStack, HStack, ZStack} × 2 paths × 2 runtimes
-    gave identical content sizes. The shapes: a flexible `Color` under a nil proposal, a fixed height, a fixed width on `.horizontal`,
-    `maxHeight: .infinity`, wrapping `Text`, `GeometryReader`, `LazyVStack`, and a two-axis rect.
-  - (b) "only for several views" cannot be decided on 15–17 without `_VariadicView`, an underscored API excluded by S16 and
-    CLAUDE.md. On 18+, `Group(subviews:)` would need a conditional that changes the content's identity whenever an `if` sibling
-    appears or disappears (1 ↔ 2 children).
-  - (c) on 16+ the same VStack already exists one modifier later, so frames there do not move.
-- **In `ScrollContainer`, not in `ZTronScrollView.init`:** the public `ZTronScrollView<Content>` keeps the caller's type, and both
-  inits go through one place. The spec's pipeline becomes: content → **implicit VStack** → overlay host → size measurement → content
-  spaces → layout host → TransformHost (M2 §4, S5 tree comment).
+  `ScrollContainer.body` also re-runs on cold state changes (a content-size change) and hands its content on again. The wrapper
+  is compared by its stored `content`, so SwiftUI keeps the child. For reference, SwiftUI's own `ScrollView` and a plain `VStack`
+  in the same rig re-ran the child 1 of 4 on 27.0 (0 of 4 on 17.5): SwiftUI reports `@self changed` for a value whose fields are
+  equal, at a low rate.
 - Rejected:
-  - Making `ScrollContentLayout` stack its subviews. It exists on 16+ only, and the overlay and the 15 measurement run before it and
-    would stay per element.
-  - Documenting "use a single root". The result is silently wrong on 15, and native accepts lists.
+  - A per-axis HStack or ZStack: not what SwiftUI does, and an axis-dependent type needs an `if` around the content (S4.2).
+  - Applying the stack only to multi-view content: undecidable on 15–17 without `_VariadicView` (S16).
 
-## 3. Identity, `@State` and the S4 render contract
+## 3. D45: size on the non-scrolling axis, and small-content placement
 
-- **Structure (S4.2, M2 R6).** `VStack<Content>` is an unconditional, fixed type: no `AnyView`, no `if`, no `.id`. It does not
-  depend on the axes, the OS path or any runtime value. The content gains one structural level once, at compile time; nothing changes
-  it at runtime. An axis flip changes no type: content `@State` survives it today (measured), and the VStack keeps it that way.
-- **Bodies.** A VStack is a primitive with no body of its own. Its children's bodies run only when their own inputs change: a
-  sibling resize is a stack layout pass, not a body of the other children. Nothing new reads hot values, and the container body reads
-  none (S4.3).
-- **Motion (S4.1).** Offset and zoom stay render-time transforms in `TransformHost`, outside the stack. The stack's proposal does
-  not change while scrolling, zooming, refreshing or collapsing a header, so the stack is not even re-laid out.
-- **Measured** with the stack written out in the content (`wrappedMultiViewKeepsTheRenderContract`: both paths, both runtimes):
-  - 0 content bodies over 10 scroll/zoom frames, and 0 bodies of the stateful child when its sibling resizes;
-  - 1 `@State` id and 1 `onAppear`;
-  - content size 1108 → 1208, so a sibling's resize now reaches the content size on 15 as well;
-  - the M6b host: one instance, laid out over the union (`contentOverlay.host.body` 1 instead of 2; overlay 120 × 800 at (0, 0)).
+- **Sizing** (`ContentLayoutHost`, one frames composition on every OS path, no branch). The content gets `fixedSize` on the
+  scroll axes, then a zero frame on those axes, then a flexible frame on them.
+  - On a scroll axis the content takes its ideal size and overflows from the top-leading corner without counting, and the host
+    takes the parent's proposal.
+  - On an axis the view does not scroll, the content gets the proposal and the host takes the content's size, past the proposal
+    when the content is bigger. This is SwiftUI's rule on every measured runtime.
+  - The viewport is this frame, so the viewport, indicators, refresh and insets follow it.
+  - **The 16+ `Layout` is removed.** To size itself from the content it had to call `subviews.first?.sizeThatFits`, and on 17.5
+    that call re-ran content bodies on a sibling's resize: 2 of 4 runs, 0 of 4 with the call removed. The old `Layout` never
+    measured its subview (it returned the proposal), and frames measure inside SwiftUI's own layout.
+- **Placement** of content smaller than the viewport (`ZTronScrollState.nativeAlignment`):
+  - zoom enabled: `.center` (SPEC S6);
+  - an explicit `defaultScrollAnchor(_:for: .alignment)`: unchanged;
+  - otherwise SwiftUI's default on the running OS: a two-axis view centres before iOS 27 and is top-leading from 27; a one-axis
+    view is top-leading. It goes through the existing alignment padding, so it is a render-time transform, not layout.
+  - The value depends on the running OS, not the code path, so the forced lane on 27.0 uses 27's default. For iOS 15–16 it
+    assumes the 17.5–26.5 behaviour, which is not measured (§7).
 
-## 4. Tests that gate it (17.5 + 27.0, `OSPath.allCases`)
+## 4. Identity, `@State` and the S4 render contract
 
-- **LayoutHostTests**, all 10, unchanged. Their content is single-view, so they are the neutrality proof in the library's own terms:
-  - a nil proposal on the scroll axes and the viewport length on the cross axis;
-  - sizes measured unscaled, and nested measurements isolated;
-  - no content body and one `@State` through motion;
-  - presentation writes don't wake the host, and content-space frames are stable;
-  - clock pauses, and `withAnimation` settles.
-- **ParentReevaluationTests.siblingResizeKeepsContentIdentity**, unchanged. Its content **is** `{ StatefulContent; sibling }`. Today
-  on 15 the sibling's resize does not even reach the measured size; afterwards it is a real content-size change on both paths. Add
-  two expectations: `counts.bodies` unchanged by the resize, and `contentSize.height` grows by 100.
-- **ContentOverlayTests**, the hosted ones unchanged (single-root content: formula, reflow without bodies, no body during motion or
-  refresh, identity). Add `multiViewContentHasOneOverlayHost`: `{ A; B }` with `.fillMaxSize` gives one host and a frame equal to the
-  union.
-- **MultiViewContentTests** becomes the parity gate:
-  - for each axis set and path, ZTron's B−A relation equals native's;
-  - content size = union on both paths, and content-space frames are stacked;
-  - `ForEach` rows are stacked, and the root is a single view.
-- Then the full unit suite (milestone end), and `ProofUITests` + `ContentOverlayUITests` as a single-root smoke test.
+- **Structure.** `ImplicitScrollStack<Content>` is an unconditional, fixed type: no `AnyView`, no `if`, no `.id`. It never
+  depends on the axes, the OS path or a runtime value. The layout host lost its branch, since it is the same frames on every path,
+  so it is even more stable than R6 requires.
+- **Bodies.** The wrapper's body, which is library code, runs when the caller's parent re-renders. The `VStack` is a primitive, and
+  the caller's children run only when SwiftUI sees new inputs (§2 has the measured rates). Nothing new reads hot values.
+- **Motion.** Offset, zoom and the alignment padding remain render-time transforms in `TransformHost`, outside the stack and the
+  host. The proposal does not change during motion, so nothing is laid out again. `LayoutHostTests` and the multi-view suite
+  assert 0 content bodies through motion.
 
-## 5. Migration risks for existing callers
+## 5. Tests that gate it (`OSPath.allCases`)
 
-1. **iOS 15 with multi-view content.** Also the forced DEBUG lane on 16+. The layout goes from overlapping (centred ZStack) to
-   stacked. The content size, scroll range, initial and size-change anchors, `ztronScrollID` frames, `proxy.scrollTo` and visibility
-   callbacks all change, and become correct. A caller who relied on the overlap must write `ZStack`.
-2. **16+ with multi-view content and content-integral overlays.** N overlays, each anchored on its own element, become one overlay
-   anchored on the union. Twins behave the same way. Frames of the content itself do not move on 16+.
-3. **Spacing** is adaptive system spacing: 8 pt between these `Color`s, and it depends on the views. Callers who want none write
-   `VStack(spacing: 0)`, exactly as with native.
-4. **A horizontal scroll view with `{ A; B }` stacks vertically** (native parity). Callers who expected a row need an explicit
-   `HStack`, as they do natively.
-5. **A top-level `ForEach` over large data stays eager**: it already is on 16+, and so is native's implicit VStack. Virtualization is
-   M9's `ZTronLazyVStack`. M9 must read the lazy stack's own frame in the content space rather than assume it sits at the origin
-   (`{ Header(); ZTronLazyVStack { … } }`).
-6. **One more layout node per scroll view.** It has no body and costs one stack pass per content layout, never during motion
-   (measured: `transformHost.body` and `clock.tick` unchanged between the wrapped and unwrapped rigs).
-7. **This repo.** A scan of Sources, Tests and Demo found one multi-view caller: `ParentReevaluationTests`. The demo and UI tests
-   use single roots.
+- `ScrollLayoutParityTests` (new) is the SwiftUI parity gate. It runs 18 cases × {alone, in a VStack beside a flexible view}:
+  - single content: narrow, wide, short and flexible, plus empty;
+  - two-axis small content;
+  - pairs on every axis set, a top-level `ForEach`, text pairs, and text beside a color.
+  
+  Each case hosts the same content in `ScrollView` and in `ZTronScrollView`. It asserts that the scroll view's size and each
+  tagged view's frame relative to it agree within 0.5 pt. The comparison is relational, so the same test checks parity on an
+  iOS 15 or 16 runtime (simctl: 15.0 needs macOS 14 or older; 15.5 and 16.0 run up to macOS 26).
+- `MultiViewContentTests` (now assertions):
+  - one content space, content size = the stack;
+  - stacked `ForEach` rows;
+  - one overlay host laid out over the whole content;
+  - an empty content keeps the view;
+  - `@State` survives an axis flip;
+  - a one-child stack is layout-neutral;
+  - no content body during motion or on a sibling's resize.
+- `ParentReevaluationTests.siblingResizeKeepsContentIdentity`: adds the body count and the content-size growth (+100).
+- Unchanged and green: `LayoutHostTests` (10) and `ContentOverlayTests`. The full unit suite and the demo UI smoke tests are listed
+  in the handoff.
 
-## 6. Plan
+## 6. Migration risks for existing callers
 
-One builder session, about 0.5–1 % of the budget:
-- `ScrollContainer.body`: one line plus a comment, and the pipeline comment above it.
-- The test additions in §4: touched suites on 17.5 + 27.0, both paths, then the full unit suite.
+1. **iOS 15 multi-view content.** It goes from overlapping to stacked. Content size, scroll range, anchors, `ztronScrollID` frames,
+   `scrollTo` and visibility all change, and become correct. A caller who relied on the overlap writes `ZStack`.
+2. **Multi-view content with content-integral overlays**, every OS: N overlays, each on its own element, become one overlay on the
+   whole content.
+3. **One-axis views hug the content on the other axis.**
+   - A `.horizontal` carousel 120 pt tall no longer fills a 140 pt frame; it is 120 pt, centred by that frame, exactly as natively.
+     The demo's horizontal refresh screen is the one in-repo case.
+   - A vertical scroll view whose content is narrower or wider than the parent becomes that wide. Most content is flexible on the
+     cross axis (rows, `maxWidth: .infinity`, text), so it sees no change.
+   - Pinned axes with zoom on a one-axis view: the viewport is the content's width, so zoom bounds follow it.
+4. **Two-axis views without zoom on iOS 15–26** now centre small content. On 27+ they stay top-leading.
+5. **Spacing** is SwiftUI's adaptive spacing (8 pt between these colors). `VStack(spacing: 0)` gives none, as natively.
+6. **A horizontal view with `{ A; B }` stacks vertically**, as SwiftUI's does. A row needs an explicit `HStack`.
+7. **A top-level `ForEach` stays eager**, as SwiftUI's implicit VStack is. Virtualization is M9: `ZTronLazyVStack` must read its own
+   frame in the content space rather than assume it sits at the origin.
 
-Clerk:
-- SPEC S8 "Creation" row: the implicit VStack.
-- A parity-matrix row.
-- Correct the M6b-s1 open item and the overlay wording in M6b §1 (per element today, one host afterwards).
-- Record D42 in Orchestration.
+## 7. Open questions, settled by parity (user, 2026-10-21)
 
-Order: before M9, so `ZTronLazyVStack` is designed against a stacked content root.
-
-## 7. Open questions for the user
-
-- **Q1 · Axis.** Strict parity, i.e. a VStack for `.horizontal` too, as measured natively? Or an HStack for horizontal? The HStack
-  is more intuitive, but it breaks parity and needs `AnyLayout` on 16+ and an identity reset on an axis flip on 15. *Recommended:
-  strict parity.*
-- **Q2 · Scope.** Always applied, or only when the content has several views? The second cannot be detected on 15–17 within S16.
-  *Recommended: always.*
-- **Q3 · Cross-axis centring.** SwiftUI centres narrower content and ZTron draws it at the leading edge, for every content shape.
-  This interacts with zoom padding and `defaultScrollAnchor(for: .alignment)`. Native also differs between 17.5 and 27.0 in the
-  two-axis case. *Recommended: its own parity item, not part of D42.*
-- **Q4 · Compatibility.** Ship as a behaviour change for iOS 15 multi-view callers, with no opt-out switch? *Recommended: yes, with
-  a release note.*
+- **Q1 · Axis.** A VStack on every axis set, as SwiftUI measures on 17.5–27.0.
+- **Q2 · Scope.** Always applied, as SwiftUI's scroll view does: it keeps an empty content and treats one view like a one-child
+  stack.
+- **Q3 · Cross axis.** My first reading, that SwiftUI centres narrower content, was wrong. SwiftUI's scroll view takes the
+  content's size on the axis it doesn't scroll, and its parent places it. D45 does the same, and also adopts SwiftUI's per-OS
+  two-axis placement.
+- **Q4 · Compatibility.** No opt-out switch; SwiftUI has none.
+- **Still open:** the iOS 15.0, 15.5 and 16.0 runtimes are unmeasured. `ScrollLayoutParityTests` on those runtimes (15.0 needs
+  macOS 14 or older; 15.5 and 16.0 run up to macOS 26) confirms or corrects the two-axis centring assumption below 17.5.

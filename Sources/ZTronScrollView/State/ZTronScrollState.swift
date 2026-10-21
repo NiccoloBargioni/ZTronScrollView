@@ -513,8 +513,17 @@ public final class ZTronScrollState {
     }
 
     /// Where content sits on an axis where it is smaller than the viewport (design M2 section 5). Not observed.
-    /// Centered once zooming is enabled (SPEC S6), the native top-leading default otherwise.
-    var contentAlignment: UnitPoint { alignmentAnchor ?? (isZoomEnabled ? .center : .topLeading) }
+    /// Centered once zooming is enabled (SPEC S6), SwiftUI's ScrollView default on the running OS otherwise.
+    var contentAlignment: UnitPoint { alignmentAnchor ?? (isZoomEnabled ? .center : Self.nativeAlignment(scrollAxes)) }
+
+    /// SwiftUI's ScrollView centres content smaller than a two-axis viewport before iOS 27 and pins it top-leading from 27
+    /// (measured 17.5, 18.0, 26.0, 26.5 vs 27.0, D45). A one-axis view takes the content's size on its other axis, so only
+    /// the scroll axis has room, and content starts there at the top / leading edge on every release.
+    static func nativeAlignment(_ axes: Axis.Set) -> UnitPoint {
+        guard axes == [.horizontal, .vertical] else { return .topLeading }
+        if #available(iOS 27, *) { return .topLeading }
+        return .center
+    }
 
     /// Solver geometry for `metrics` (adjusted insets included).
     func makeZoomGeometry(_ m: ScrollMetrics? = nil) -> ZoomGeometry {

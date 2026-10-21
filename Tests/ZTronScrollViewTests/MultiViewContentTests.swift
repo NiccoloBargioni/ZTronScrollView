@@ -3,9 +3,9 @@ import Testing
 import UIKit
 @testable import ZTronScrollView
 
-// docs/design/MULTIVIEW-content.md §1: how content built from several views (`ZTronScrollView { A; B }`) is laid out today,
-// next to SwiftUI's `ScrollView { A; B }`, on both OS paths. Measurement: every test prints `MULTIVIEW|…` lines (grep the
-// full test log) and asserts only what the design relies on. D42's builder turns it into the parity gate (design §4).
+// Content built from several views (`ZTronScrollView { A; B }`, design MULTIVIEW-content, D44): one implicit VStack at the
+// head of the chain, on both OS paths. The frames against SwiftUI's ScrollView are `ScrollLayoutParityTests`; this suite
+// gates what the library does with the stack: one content space, one measured size, one overlay host, identity and S4.
 
 /// Latest frame per probe instance; a probe's `@State` id tells instances apart.
 final class ProbeLog {
@@ -17,9 +17,6 @@ final class ProbeLog {
     }
     func instances(_ key: String) -> Int { frames[key]?.count ?? 0 }
     func rects(_ key: String) -> [CGRect] { (order[key] ?? []).compactMap { frames[key]?[$0] } }
-    func describe(_ key: String) -> String {
-        "\(key)×\(instances(key))=" + rects(key).map { "(\(Int($0.minX)),\(Int($0.minY)) \(Int($0.width))x\(Int($0.height)))" }.joined()
-    }
 }
 
 private struct Probe: View {
@@ -35,26 +32,13 @@ private struct Probe: View {
     }
 }
 
-@MainActor
-private func probed(_ v: some View, _ key: String, _ log: ProbeLog, content: Bool) -> some View {
-    v.background(Probe(key: key, log: log))
-        .background(Group { if content { Probe(key: key + ".content", log: log, space: ZTronCoordinateSpaces.content) } })
-}
-
-/// A = 120 × 300, B = 80 × 500: different sizes on both axes, so stacking, spacing and alignment show in the frames.
+/// A = 120 × 300, B = 80 × 500, each probed in the content space.
 private struct PairContent: View {
     let log: ProbeLog
-    var content = true
     var body: some View {
-        probed(Color.red.frame(width: 120, height: 300), "A", log, content: content)
-        probed(Color.blue.frame(width: 80, height: 500), "B", log, content: content)
+        Color.red.frame(width: 120, height: 300).background(Probe(key: "A", log: log, space: ZTronCoordinateSpaces.content))
+        Color.blue.frame(width: 80, height: 500).background(Probe(key: "B", log: log, space: ZTronCoordinateSpaces.content))
     }
-}
-
-private func relation(_ log: ProbeLog) -> String {
-    guard let a = log.rects("A").first, let b = log.rects("B").first else { return "B-A: missing" }
-    return "B-A: dMinX=\(b.minX - a.minX) dMinY=\(b.minY - a.minY) gapX=\(b.minX - a.maxX) gapY=\(b.minY - a.maxY) "
-        + "dMidX=\(b.midX - a.midX) dMidY=\(b.midY - a.midY)"
 }
 
 private let axisSets: [(String, Axis.Set)] = [("v", .vertical), ("h", .horizontal), ("vh", [.horizontal, .vertical])]
@@ -62,42 +46,14 @@ private let axisSets: [(String, Axis.Set)] = [("v", .vertical), ("h", .horizonta
 @MainActor
 final class AxesModel: ObservableObject { @Published var horizontal = false }
 
-private struct NativeAxisFlip: View {
-    @ObservedObject var model: AxesModel
-    let counts: BodyCount
-    let pair: Bool
-    var body: some View {
-        ScrollView(model.horizontal ? .horizontal : .vertical) {
-            StatefulContent(counts: counts)
-            if pair { Color.blue.frame(width: 50, height: 50) }
-        }
-    }
-}
-
 private struct ZTronAxisFlip: View {
     @ObservedObject var model: AxesModel
     let state: ZTronScrollState
     let counts: BodyCount
-    let pair: Bool
     var body: some View {
         ZTronScrollView(model.horizontal ? .horizontal : .vertical, state: state) {
             StatefulContent(counts: counts)
-            if pair { Color.blue.frame(width: 50, height: 50) }
-        }
-    }
-}
-
-/// `SiblingResizeParent` of `ParentReevaluationTests` with the implicit stack written out (the proposed change).
-private struct WrappedSiblingResizeParent: View {
-    @ObservedObject var model: TallModel
-    let state: ZTronScrollState
-    let counts: BodyCount
-    var body: some View {
-        ZTronScrollView(.vertical, state: state) {
-            VStack {
-                StatefulContent(counts: counts)
-                Color.blue.frame(height: model.tall ? 200 : 100)
-            }
+            Color.blue.frame(width: 50, height: 50)
         }
     }
 }
@@ -105,124 +61,79 @@ private struct WrappedSiblingResizeParent: View {
 @MainActor
 @Suite(.serialized)
 struct MultiViewContentTests {
-    // MARK: SwiftUI's ScrollView (the parity target)
-
-    @Test func nativeScrollViewStacksItsChildren() {
-        for (name, axes) in axisSets {
-            let log = ProbeLog()
-            let w = host(ScrollView(axes) { PairContent(log: log, content: false) }.background(Probe(key: "root", log: log)))
-            pump(0.1)
-            print("MULTIVIEW|native|\(name)|\(log.describe("root")) \(log.describe("A")) \(log.describe("B")) \(relation(log))")
-            #expect(log.instances("root") == 1)
-            _ = w
-        }
-        let log = ProbeLog()
-        let w = host(ScrollView { ForEach(0..<3) { i in Color.green.frame(width: 50, height: 40).background(Probe(key: "F", log: log)) } })
-        pump(0.1)
-        print("MULTIVIEW|native|forEach|\(log.describe("F"))")
-        _ = w
-        let empty = ProbeLog()
-        let we = host(ScrollView { if empty.instances("x") < 0 { Color.red } }.background(Probe(key: "root", log: empty)))
-        pump(0.1)
-        print("MULTIVIEW|native|empty|\(empty.describe("root"))")
-        _ = we
-    }
-
-    @Test(arguments: [false, true]) func nativeAxisFlipAndContentState(pair: Bool) {
-        let counts = BodyCount(), model = AxesModel()
-        let w = host(NativeAxisFlip(model: model, counts: counts, pair: pair))
-        model.horizontal = true; pump(0.15)
-        model.horizontal = false; pump(0.15)
-        print("MULTIVIEW|native|axisFlip pair=\(pair)|ids=\(counts.ids.count) appears=\(counts.appears)")
-        _ = w
-    }
-
-    // MARK: ZTronScrollView today
-
-    @Test(arguments: OSPath.allCases) func multiViewContentToday(path: OSPath) {
+    /// One content space, one measured size (the stack's), one scroll view (before D44 the iOS 15 path measured A alone,
+    /// gave each element its own content space at the origin and overlapped them).
+    @Test(arguments: OSPath.allCases) func severalViewsAreStackedInOneContentSpace(path: OSPath) {
         for (name, axes) in axisSets {
             let s = makeState(path), log = ProbeLog()
             let w = withOSPath(path) {
                 host(ZTronScrollView(axes, state: s) { PairContent(log: log) }.background(Probe(key: "root", log: log)))
             }
             pump(0.15)
-            let m = s.peek.metrics
-            print("MULTIVIEW|ztron|\(path)|\(name)|\(log.describe("root")) \(log.describe("A")) \(log.describe("B")) "
-                  + "\(log.describe("A.content")) \(log.describe("B.content")) \(relation(log)) "
-                  + "contentSize=\(m.contentSize) viewport=\(m.viewportSize)")
+            #expect(log.instances("root") == 1, "\(name)")
+            #expect(log.rects("A") == [CGRect(x: 0, y: 0, width: 120, height: 300)], "\(name): \(log.rects("A"))")
+            #expect(log.rects("B") == [CGRect(x: 20, y: 308, width: 80, height: 500)], "\(name): \(log.rects("B"))")
+            #expect(s.peek.metrics.contentSize == CGSize(width: 120, height: 808), "\(name): \(s.peek.metrics.contentSize)")
             _ = w
         }
     }
 
-    /// A parent that stacks the scroll view shows how many viewports it contributes.
-    @Test(arguments: OSPath.allCases) func multiViewContentInsideAVStack(path: OSPath) {
+    @Test(arguments: OSPath.allCases) func topLevelForEachRowsAreStacked(path: OSPath) {
         let s = makeState(path), log = ProbeLog()
         let w = withOSPath(path) {
-            host(VStack(spacing: 0) {
-                ZTronScrollView(.vertical, state: s) { PairContent(log: log) }.background(Probe(key: "root", log: log))
+            host(ZTronScrollView(.vertical, state: s) {
+                ForEach(0..<3) { i in
+                    Color.green.frame(width: 50, height: 40).background(Probe(key: "F\(i)", log: log, space: ZTronCoordinateSpaces.content))
+                }
             })
         }
         pump(0.15)
-        print("MULTIVIEW|ztron|\(path)|inVStack|\(log.describe("root")) \(log.describe("A")) \(log.describe("B")) "
-              + "viewport=\(s.peek.metrics.viewportSize) contentSize=\(s.peek.metrics.contentSize)")
+        #expect((0..<3).map { log.rects("F\($0)").first?.minY } == [0, 48, 96])
+        #expect(s.peek.metrics.contentSize == CGSize(width: 50, height: 136))
         _ = w
     }
 
-    /// The container's pieces (transform host, indicators, refresh overlay, frame clock, content-integral overlay host)
-    /// counted for `{ A; B }` against the same views in one explicit stack.
-    @Test(arguments: OSPath.allCases) func containerPiecesPerElement(path: OSPath) {
-        for wrapped in [true, false] {
-            let s = makeState(path), log = ProbeLog()
-            ZTronRenderCounters.reset()
-            let w = withOSPath(path) {
-                host(Group {
-                    if wrapped {
-                        ZTronScrollView(.vertical, state: s) { VStack(spacing: 0) { PairContent(log: log) } }
-                            .scrollContentIntegralOverlay { Probe(key: "ov", log: log, space: ZTronCoordinateSpaces.content) }
-                    } else {
-                        ZTronScrollView(.vertical, state: s) { PairContent(log: log) }
-                            .scrollContentIntegralOverlay { Probe(key: "ov", log: log, space: ZTronCoordinateSpaces.content) }
-                    }
-                })
-            }
-            pump(0.2)
-            let atHost = ["transformHost.body", "indicators.host.body", "refresh.host.body", "contentOverlay.host.body"]
-                .map { "\($0)=\(ZTronRenderCounters.value($0))" }.joined(separator: " ")
-            ZTronRenderCounters.reset()
-            s.setContentOffset(CGPoint(x: 0, y: 300), animated: true)
-            pump(1.2)
-            print("MULTIVIEW|ztron|\(path)|pieces wrapped=\(wrapped)|atHost: \(atHost) | animatedScroll: "
-                  + "clock.tick=\(ZTronRenderCounters.value("clock.tick")) clock.dupTick=\(ZTronRenderCounters.value("clock.dupTick")) "
-                  + "transformHost.body=\(ZTronRenderCounters.value("transformHost.body")) | \(log.describe("ov")) "
-                  + "contentSize=\(s.peek.metrics.contentSize) offset=\(s.contentOffset)")
-            _ = w
+    /// The content-integral overlay host is instantiated once and laid out over the whole stack (before D44: one host per
+    /// element, each sized to its element).
+    @Test(arguments: OSPath.allCases) func oneOverlayHostOverTheWholeContent(path: OSPath) {
+        let s = makeState(path), log = ProbeLog()
+        ZTronRenderCounters.reset()
+        let w = withOSPath(path) {
+            host(ZTronScrollView(.vertical, state: s) { PairContent(log: log) }
+                .scrollContentIntegralOverlay { Probe(key: "ov", log: log, space: ZTronCoordinateSpaces.content) })
         }
+        pump(0.2)
+        #expect(log.instances("ov") == 1)
+        #expect(log.rects("ov") == [CGRect(x: 0, y: 0, width: 120, height: 808)])
+        #expect(ZTronRenderCounters.value("contentOverlay.host.body") == 1)
+        _ = w
     }
 
-    @Test(arguments: OSPath.allCases) func emptyContentToday(path: OSPath) {
+    /// Empty content keeps the scroll view, as SwiftUI's ScrollView does: an empty stack, a zero content size, and a zero
+    /// width (the axis it does not scroll takes the content's size, D45; native 0 × 138 on 17.5 and 27.0).
+    @Test(arguments: OSPath.allCases) func emptyContentKeepsTheScrollView(path: OSPath) {
         let s = makeState(path), log = ProbeLog()
         let w = withOSPath(path) {
             host(ZTronScrollView(.vertical, state: s) { if log.instances("x") < 0 { Color.red } }
                 .background(Probe(key: "root", log: log)))
         }
         pump(0.15)
-        print("MULTIVIEW|ztron|\(path)|empty|\(log.describe("root")) viewport=\(s.peek.metrics.viewportSize)")
+        #expect(log.instances("root") == 1)
+        #expect(s.peek.metrics.viewportSize == CGSize(width: 0, height: 200))
+        #expect(s.peek.metrics.contentSize.height == 0)
         _ = w
     }
 
-    @Test(arguments: OSPath.allCases) func axisFlipAndContentStateToday(path: OSPath) {
-        for pair in [false, true] {
-            let s = makeState(path), counts = BodyCount(), model = AxesModel()
-            let w = withOSPath(path) { host(ZTronAxisFlip(model: model, state: s, counts: counts, pair: pair)) }
-            withOSPath(path) { model.horizontal = true; pump(0.15); model.horizontal = false; pump(0.15) }
-            print("MULTIVIEW|ztron|\(path)|axisFlip pair=\(pair)|ids=\(counts.ids.count) appears=\(counts.appears)")
-            _ = w
-        }
+    /// The stack's type does not depend on the axes: content `@State` survives an axis flip, as in SwiftUI's ScrollView.
+    @Test(arguments: OSPath.allCases) func axisFlipKeepsContentState(path: OSPath) {
+        let s = makeState(path), counts = BodyCount(), model = AxesModel()
+        let w = withOSPath(path) { host(ZTronAxisFlip(model: model, state: s, counts: counts)) }
+        withOSPath(path) { model.horizontal = true; pump(0.15); model.horizontal = false; pump(0.15) }
+        #expect(counts.ids.count == 1 && counts.appears == 1)
+        _ = w
     }
 
-    // MARK: The proposed change, simulated with an explicit stack in the content
-
-    /// Single-view content measures the same with and without a one-child stack around it (the "always apply" case).
+    /// A stack around one view changes no size (the stack is always applied, D44).
     @Test(arguments: OSPath.allCases) func aOneChildStackIsLayoutNeutral(path: OSPath) {
         func sizes<V: View>(_ name: String, _ axes: Axis.Set, _ v: @escaping () -> V) {
             var out: [String] = []
@@ -242,7 +153,6 @@ struct MultiViewContentTests {
                 out.append("\(wrap)=\(s.peek.metrics.contentSize)")
                 _ = w
             }
-            print("MULTIVIEW|ztron|\(path)|neutral|\(name)|" + out.joined(separator: " "))
             #expect(Set(out.map { $0.split(separator: "=")[1] }).count == 1, "\(name): \(out)")
         }
         sizes("color.v", .vertical) { Color.red }
@@ -255,22 +165,20 @@ struct MultiViewContentTests {
         sizes("image.vh", [.horizontal, .vertical]) { Color.red.frame(width: 600, height: 900) }
     }
 
-    /// Multi-view content in an explicit stack: no content body during motion, one identity across a sibling resize.
-    @Test(arguments: OSPath.allCases) func wrappedMultiViewKeepsTheRenderContract(path: OSPath) {
+    /// S4 with several views: no content body during motion, none of a child when its sibling resizes, one identity; the
+    /// sibling's resize reaches the measured size on both paths.
+    @Test(arguments: OSPath.allCases) func severalViewsKeepTheRenderContract(path: OSPath) {
         let s = makeState(path), counts = BodyCount(), model = TallModel()
-        let w = withOSPath(path) { host(WrappedSiblingResizeParent(model: model, state: s, counts: counts)) }
+        let w = withOSPath(path) { host(SiblingResizeParent(model: model, state: s, counts: counts)) }
         pump(0.1)
         let base = counts.bodies
-        let size0 = s.peek.metrics.contentSize
-        ZTronRenderCounters.reset()
+        #expect(s.peek.metrics.contentSize.height == 1108)
         for y in stride(from: 10.0, through: 200.0, by: 20) { s.track(offset: CGPoint(x: 0, y: y), zoom: 1 + y / 400); pump(0.03) }
         pump(0.1)
-        let motionBodies = counts.bodies - base
+        #expect(counts.bodies == base, "motion")
         withOSPath(path) { model.tall = true; pump(0.15) }
-        print("MULTIVIEW|ztron|\(path)|wrappedContract|motionBodies=\(motionBodies) "
-              + "transformHost.body=\(ZTronRenderCounters.value("transformHost.body")) siblingResizeBodies=\(counts.bodies - base) "
-              + "ids=\(counts.ids.count) appears=\(counts.appears) size \(size0) -> \(s.peek.metrics.contentSize)")
-        #expect(motionBodies == 0)
+        #expect(counts.bodies == base, "sibling resize")
+        #expect(s.peek.metrics.contentSize.height == 1208)
         #expect(counts.ids.count == 1 && counts.appears == 1)
         _ = w
     }

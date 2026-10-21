@@ -6,8 +6,9 @@ import UIKit
 @MainActor
 final class TallModel: ObservableObject { @Published var tall = false }
 
-/// A parent re-evaluation that resizes a sibling of the content (M6-s1 Open 3, Orchestration open item 6).
-private struct SiblingResizeParent: View {
+/// A parent re-evaluation that resizes a sibling of the content (M6-s1 Open 3, Orchestration open item 6). The content is
+/// two views: the implicit stack (D44) makes the resize a real content-size change on both paths.
+struct SiblingResizeParent: View {
     @ObservedObject var model: TallModel
     let state: ZTronScrollState
     let counts: BodyCount
@@ -30,7 +31,10 @@ struct ParentReevaluationTests {
         let model = TallModel()
         let w = withOSPath(path) { host(SiblingResizeParent(model: model, state: s, counts: counts)) }
         #expect(counts.ids.count == 1 && counts.appears == 1)
+        let bodies = counts.bodies, height = s.peek.metrics.contentSize.height
         withOSPath(path) { model.tall = true; pump(0.15) }
+        #expect(counts.bodies == bodies, "the stateful child's body does not run for its sibling's resize")
+        #expect(s.peek.metrics.contentSize.height == height + 100)
         #expect(counts.ids.count == 1, "inside scope")
         #expect(counts.appears == 1, "inside scope")
         model.tall = false; pump(0.15)

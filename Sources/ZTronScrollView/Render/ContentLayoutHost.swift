@@ -1,39 +1,23 @@
 import SwiftUI
 
-/// Proposes nil on scrollable axes (content takes its ideal size) and the viewport length on the others; fills the
-/// parent's proposal itself; places the content at the origin (design §4).
-@available(iOS 16, *)
-struct ScrollContentLayout: Layout {
-    let axes: Axis.Set
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        CGSize(width: proposal.width ?? 0, height: proposal.height ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let p = ProposedViewSize(width: axes.contains(.horizontal) ? nil : bounds.width,
-                                 height: axes.contains(.vertical) ? nil : bounds.height)
-        for sub in subviews { sub.place(at: bounds.origin, anchor: .topLeading, proposal: p) }
-    }
-}
-
-/// Path selection is an `if` on `let` flags fixed at state creation around the placeholder, so the content's
-/// identity never changes (R6).
+/// Sizes and places the content like SwiftUI's ScrollView (measured 17.5-27.0, D45): on a scrollable axis the content is
+/// proposed nil (its ideal size), overflows from the top-leading corner without counting, and the host takes the parent's
+/// proposal (nil becomes 0); on an axis the view does not scroll the content gets the parent's proposal and the host takes
+/// the content's size, past the proposal when the content is bigger. (A flexible frame straight around the fixed-size
+/// content would adopt the overflowing size and get centered by the parent: hence the zero frame in between.)
+///
+/// Frames on every OS path, no `Layout`: a `Layout` that sizes itself from `subviews.first?.sizeThatFits` (needed for
+/// the second rule) re-ran content bodies on 17.5 when a sibling resized (2 of 4 runs, 0 of 4 without that call; design
+/// MULTIVIEW §3). No branch, so the content's identity never depends on the path (R6).
 struct ContentLayoutHost: ViewModifier {
     let axes: Axis.Set
-    let useLayout: Bool
 
-    @ViewBuilder
     func body(content: Content) -> some View {
-        if useLayout, #available(iOS 16, *) {
-            ScrollContentLayout(axes: axes) { content }
-        } else {
-            // The host takes the parent's proposal; the content overflows it from the top-leading corner. (A flexible
-            // frame around the fixed-size content would adopt the overflowing size and get centered by the parent.)
-            Color.clear.overlay(alignment: .topLeading) {
-                content.fixedSize(horizontal: axes.contains(.horizontal), vertical: axes.contains(.vertical))
-            }
-        }
+        let h = axes.contains(.horizontal), v = axes.contains(.vertical)
+        return content
+            .fixedSize(horizontal: h, vertical: v)
+            .frame(width: h ? 0 : nil, height: v ? 0 : nil, alignment: .topLeading)
+            .frame(maxWidth: h ? .infinity : nil, maxHeight: v ? .infinity : nil, alignment: .topLeading)
     }
 }
 

@@ -291,6 +291,10 @@ SwiftUI's own implementations are private and tied to its UIKit-backed ScrollVie
 
 - **Creation**
   - `ScrollView(_:showsIndicators:content:)` / `ScrollView(_:content:)` shapes; default axis `.vertical`.
+  - Content layout as ScrollView's (amendment 2026-10-21 (user), D44/D45, `docs/design/MULTIVIEW-content.md`): content built from several
+    views sits in an implicit VStack on every axis set (always applied); the view takes the content's size on an axis it does not scroll
+    (past the proposal when bigger) and the proposal on a scroll axis; content smaller than a two-axis viewport is centred before
+    iOS 27 and top-leading from 27 (zoom enabled: centred; `defaultScrollAnchor(for: .alignment)` wins).
   - `ScrollViewReader` / `ScrollViewProxy.scrollTo(_:anchor:)` → `ZoomScrollViewReader` / `ZoomScrollViewProxy` with the identical API. The proxy:
     - searches every ZoomScrollView inside the reader (first match wins, like SwiftUI)
     - forwards to native ScrollViews inside through an internal SwiftUI ScrollViewReader

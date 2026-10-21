@@ -7,7 +7,8 @@ public struct ZTronScrollView<Content: View>: View {
     private let axes: Axis.Set
     private let showsIndicators: Bool
     private let externalState: ZTronScrollState?
-    private let content: Content
+    /// The caller's content in SwiftUI ScrollView's implicit VStack (D44), built in the caller's body.
+    private let content: ImplicitScrollStack<Content>
     private var zoomLimits: ZoomLimits?
     private var doubleTap: DoubleTapZoom?
     private var nestedPolicy: ZTronNestedScrollPolicy?
@@ -20,7 +21,7 @@ public struct ZTronScrollView<Content: View>: View {
         self.axes = axes
         self.showsIndicators = showsIndicators
         self.externalState = nil
-        self.content = content()
+        self.content = ImplicitScrollStack(content: content())
         if !showsIndicators { chrome.showsIndicators = false }
     }
 
@@ -28,7 +29,7 @@ public struct ZTronScrollView<Content: View>: View {
         self.axes = axes
         self.showsIndicators = true
         self.externalState = state
-        self.content = content()
+        self.content = ImplicitScrollStack(content: content())
     }
 
     public var body: some View {
@@ -64,14 +65,25 @@ extension ZTronScrollView {
     }
 }
 
+/// SwiftUI ScrollView's implicit VStack (D44): content built from several views is stacked on every axis set, one view is
+/// a one-child stack (layout-neutral). A view of its own rather than a stored `VStack`: `ScrollContainer.body` re-runs on
+/// cold state changes (a content-size change) and hands its content on again; a stored `VStack` let a stateful child of
+/// `{ A; B }` re-run its body on a sibling's resize (17.5: 4 of 4 runs). The wrapper is compared by its `content`, which
+/// brings that to 1 of 4, the rate of SwiftUI's own ScrollView and a plain VStack in the same rig on 27.0 (design
+/// MULTIVIEW §2).
+struct ImplicitScrollStack<Content: View>: View {
+    let content: Content
+    var body: some View { VStack { content } }
+}
+
 /// Owns the state created by `init(_:showsIndicators:content:)`; created once per view identity.
 @MainActor
 final class StateHolder: ObservableObject {
     let state = ZTronScrollState()
 }
 
-/// content -> size measurement -> content space -> layout host -> TransformHost (the viewport-sized effect, M5 C1)
-/// -> viewport space -> safe-area policy -> observer, clip, hit shape.
+/// content (in the implicit VStack, D44) -> content overlays -> size measurement -> content space -> layout host
+/// -> TransformHost (the viewport-sized effect, M5 C1) -> viewport space -> safe-area policy -> observer, clip, hit shape.
 struct ScrollContainer<Content: View>: View {
     let axes: Axis.Set
     let state: ZTronScrollState
@@ -123,6 +135,9 @@ struct ScrollContainer<Content: View>: View {
         // identity, so the environment write never re-evaluates content bodies.
         let nested = coordinator.nestedArbiter
         let observerBoxes = observerStore.boxes(for: envConfig.observers + config.observers)
+        // `content` is already SwiftUI ScrollView's implicit VStack (D44, `ZTronScrollView.content`): unconditional, so the
+        // content's identity never depends on the axes or the OS path, and one view, so every modifier below applies once
+        // (a list would get each of them once per element).
         return content
             // Content-integral overlays (M6b): laid out from the content's own size, inside both content spaces and under
             // the transform; twins below members. Always applied (an empty list draws nothing).
@@ -134,7 +149,7 @@ struct ScrollContainer<Content: View>: View {
             .modifier(ContentSizeMeasure(state: state))
             .modifier(NamedSpaceModifier(name: "ztronScroll.content", useNew: state.usesNamedCoordinateSpace))
             .modifier(NamedSpaceModifier(name: nested.coordinateSpaceName, useNew: state.usesNamedCoordinateSpace))
-            .modifier(ContentLayoutHost(axes: axes, useLayout: state.usesLayoutProtocol))
+            .modifier(ContentLayoutHost(axes: axes))
             .modifier(TransformHost(state: state, axes: axes))
             .modifier(NamedSpaceModifier(name: "ztronScroll.viewport", useNew: state.usesNamedCoordinateSpace))
             .overlay(RefreshOverlay(state: state, pan: coordinator, axes: axes, member: config.refreshers))   // refresh indicators (M8b)
