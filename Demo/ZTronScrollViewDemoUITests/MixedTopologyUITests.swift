@@ -66,6 +66,30 @@ final class MixedTopologyUITests: XCTestCase {
 
     func testHorizontalSwipeOverAVerticalListInANativePager() { swipeOverTheListInAPager() }
 
+    /// SHEET-s3 (D47): the interactive back swipe of a navigation stack starts at the left edge, over a full-screen vertical ZTron list on the pushed
+    /// screen. Printed (`MIXED ... edge-back: popped=`), not asserted until measured on every OS.
+    @discardableResult
+    func edgeBackSwipeOverAFullScreenList() -> Bool {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ZTronScreen", "mixed", "-ZTronMixedNav"] + (forced ? ["-ZTronForceAllFallbacks"] : [])
+            + (mode.map { ["-ZTronPanGestureMode", $0] } ?? [])
+        app.launch()
+        let push = app.descendants(matching: .any)["mixed.push"].firstMatch
+        XCTAssertTrue(push.waitForExistence(timeout: 8), "the navigation root is up")
+        push.tap()
+        let list = app.descendants(matching: .any)["mixed.list"].firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 8), "the pushed screen is up")
+        Thread.sleep(forTimeInterval: 1.0)
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 0.1)
+        Thread.sleep(forTimeInterval: 1.0)
+        let popped = push.waitForExistence(timeout: 3) && push.isHittable
+        print("MIXED \(UIDevice.current.systemVersion) \(forced ? "forced" : "preferred") mode=\(mode ?? "default") edge-back: popped=\(popped)")
+        return popped
+    }
+
+    func testEdgeBackSwipeOverAFullScreenVerticalList() { edgeBackSwipeOverAFullScreenList() }
+
     /// The oracle: a drag that starts on a native band (above the carousel) scrolls the page, on every OS and attach.
     func testVerticalDragOverANativeBand() {
         let page = drag("vertical-on-native-band", over: "mixed.carousel", from: CGVector(dx: 0, dy: -90), by: CGVector(dx: 0, dy: -60))

@@ -7,12 +7,15 @@ import ZTronScrollView
 ///
 /// `-ZTronMixedPager` (SHEET-s3, D47): a vertical ZTron list inside SwiftUI's own horizontal pager (`TabView` with the page style)
 /// instead; `Info` then also prints `tab=` (the pager's selection), which a horizontal swipe over the list changes or not.
+/// `-ZTronMixedNav`: a navigation stack whose pushed screen is a full-screen vertical ZTron list (the interactive back swipe starts
+/// at the left edge, over the list).
 struct MixedTopologyScreen: View {
     @State private var carousel = ZTronScrollState()
     @State private var list = ZTronScrollState()
     @State private var info = ""
     @State private var tab = 0
     private let pager = ProcessInfo.processInfo.arguments.contains("-ZTronMixedPager")
+    private let nav = ProcessInfo.processInfo.arguments.contains("-ZTronMixedNav")
 
     var body: some View {
         VStack(spacing: 4) {
@@ -21,7 +24,7 @@ struct MixedTopologyScreen: View {
             }
             .accessibilityIdentifier("Info")
             Text(info).font(.caption2).accessibilityIdentifier("mixedInfo").accessibilityValue(info)
-            if pager { pagerBody } else { pageBody }
+            if nav { navBody } else if pager { pagerBody } else { pageBody }
         }
         .padding(8)
     }
@@ -53,6 +56,16 @@ struct MixedTopologyScreen: View {
             }
         }
         .border(Color.gray)
+    }
+
+    private var navBody: some View {
+        NavigationView {
+            NavigationLink("Push", destination: ZTronScrollView(.vertical, state: list) { rows }
+                .accessibilityIdentifier("mixed.list")
+                .navigationBarTitleDisplayMode(.inline))
+                .accessibilityIdentifier("mixed.push")
+        }
+        .navigationViewStyle(.stack)
     }
 
     private var pagerBody: some View {
