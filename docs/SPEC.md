@@ -826,8 +826,20 @@ Coexistence with a delegate object:
   - A tap on a Button in the content fires. A pan that starts on a Button scrolls and doesn't fire it.
   - These keep working inside the content: Toggle, Slider (horizontal drag vs. vertical scroll), TextField, a nested horizontal native ScrollView, and (27+) swipe-action and reorderable rows.
     `UIKitControlsUITests` (DBG-s4) adds Stepper (tap, hold), `Picker(.segmented)` (tap), `DatePicker` (compact, wheel turns), Menu (tap, press-drag-release) and ColorPicker. Known
-    limitations of a pure-SwiftUI pan, expected failures in that suite: a drag across a segmented control is cancelled (the pan's recognizer begins after 10 pt and
-    cancels the touch of the touch-based `UISegmentedControl`; taps work), and a vertical drag on a wheel picker also scrolls the content (50 pt on 18+, 1 pt on 17.5).
+    limitation of a pure-SwiftUI pan, an expected failure in that suite: a drag across a segmented control is cancelled (the pan's recognizer begins after 10 pt and
+    cancels the touch of the touch-based `UISegmentedControl`; taps work).
+  - **A vertical drag on a wheel picker is the wheel's own** (`Picker(.wheel)`, `DatePicker(.wheel)`; the content stays put, as in a native `ScrollView`) **from iOS 26** (DBG-s5, D40).
+    With the pan a `.simultaneousGesture` the wheel's UIKit recognizer and the pan both follow the finger (60 pt drag: 50 pt of scroll on 18.x, 26.x, 27.0; ≤ 1 pt on 17.5). The pan is
+    therefore attached as a plain `.gesture` (mode `.adaptive`; the armed observer sits inside that same `.gesture`: beside it, as a separate simultaneous gesture, it starves the pan of every
+    touch it saw go down, so a drag that follows a catch is never delivered), which defers to a recognizer of a view under the finger, **except**
+    while the view shares its drags with another scroller, where it stays `.simultaneousGesture` so that both recognizers see the swipe the arbiter decides:
+    the view answers an arbiter (a pager's, an outer `ZTronScrollView`'s, also with `.independent`), or a `ZTronScrollView` has appeared in its content (latched; it takes effect while
+    no finger is down). SwiftUI starves an ancestor's `.gesture` by any gesture of a view inside it, simultaneous ones included (`NestedPagerUITests`: 7 of 13 red otherwise).
+    Below 26 the pan stays simultaneous: on 18.x `.gesture` would also stop a ZTron view from sharing a drag with a native `ScrollView` around it (a horizontal carousel in a vertical
+    page: the page scrolls 50 pt under a vertical drag over the carousel with `.simultaneousGesture`, 0 with `.gesture`, 18.5; 26.5 and 27.0 give 0 with either), 17.x has nothing to fix
+    (the wheel's recognizer takes the touch before the 10 pt hysteresis is used up: ≤ 1 pt either way), 15–16 cannot be measured on a current Mac. The always-on `SpatialEventGesture`
+    observer (iOS 28+) and the UIKit observer of the 15–16 path keep the simultaneous pan until measured inside a `.gesture`. Still scrolls the content, by design:
+    a wheel inside a nested inner, a pager page, or a scroll view that holds scroll views.
   - Buttons in a scaling header work, and drags that start on the header scroll the content.
   - Lifting one finger mid-pinch continues as a pan.
   - Content scrolled outside the viewport receives no touches.

@@ -144,10 +144,10 @@ final class UIKitControlsUITests: XCTestCase {
     }
 
     /// Wheel style: a vertical drag on the month wheel turns it. The wheel is a UIKit scroll view, so the drag is its own: a native
-    /// `ScrollView` stays put, and so does the ZTron scroll view since DBG-s5 (D38): from iOS 18 its pan is a `.gesture` while the
-    /// view shares its drags with no one, so the wheel's recognizer wins the drag (it was y = 50 with `.simultaneousGesture`, DBG-s4
-    /// Open 3). Below 18 the wheel's recognizer takes the touch before the pan has used up its 10 pt hysteresis: at most 1 pt (17.5).
-    func testWheelDatePickerTurnsTheMonthWheel() {
+    /// `ScrollView` stays put, and so does the ZTron scroll view from iOS 26 (DBG-s5, D40: its pan is a `.gesture` while the view
+    /// shares its drags with no one, so the wheel's recognizer wins the drag; it was y = 50 with `.simultaneousGesture`, DBG-s4
+    /// Open 3). Below 26 the pan stays simultaneous: y = 50 on 18.x (not strict: a fix would show), at most 1 pt on 17.5.
+        func testWheelDatePickerTurnsTheMonthWheel() {
         let app = launch()
         // The month is the one wheel whose value is not a number (the wheel order and the month names follow the locale).
         let month = app.datePickers["ctl.date.wheel"].pickerWheels.matching(NSPredicate(format: "NOT (value MATCHES %@)", "[0-9]+")).firstMatch
@@ -157,8 +157,13 @@ final class UIKitControlsUITests: XCTestCase {
         let v = waitValues(app) { $0["wheel"] != "2026-03-15" }
         XCTAssertNotEqual(v["wheel"], "2026-03-15", "dragging the month wheel up changes the date")
         XCTAssertGreaterThan(v["wheel"] ?? "", "2026-03-15", "up is later")
-        assertStayedAtTop(app, "a wheel drag", tolerance: ProcessInfo.processInfo.isOperatingSystemAtLeast(
-            OperatingSystemVersion(majorVersion: 18, minorVersion: 0, patchVersion: 0)) ? 0 : 2)
+        if ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)) {
+            assertStayedAtTop(app, "a wheel drag")
+        } else {
+            knownLimitation("the content follows a drag on a UIKit scroll view below iOS 26 (DBG-s4 Open 3, D40)", strict: false) {
+                assertStayedAtTop(app, "a wheel drag", tolerance: 2)
+            }
+        }
     }
 
     // MARK: Menu

@@ -6,7 +6,7 @@ import ZTronScrollPhysics
 import ScrollArbitration
 @testable import ZTronScrollView
 
-/// How the pan attaches (DBG-s5, D38): the `.adaptive` default from iOS 18, the container latch that keeps an outer
+/// How the pan attaches (DBG-s5, D40): the `.adaptive` default from iOS 26, the container latch that keeps an outer
 /// scroll view's pan simultaneous once a `ZTronScrollView` is inside it, and the "finger is down" reading that defers it.
 /// The attach itself is SwiftUI and is measured by the demo UI tests (`UIKitControlsUITests` wheel, `NestedPagerUITests`).
 @MainActor
@@ -14,8 +14,22 @@ import ScrollArbitration
 struct PanAttachTests {
     final class Counter { var n = 0 }
 
-    @Test func adaptiveIsTheDefaultFromIOS18AndSimultaneousBelow() {
-        #expect(PanGestureMode.current == (RunningOS.isAtLeast((18, 0)) ? .adaptive : .simultaneous))
+    @Test func adaptiveIsTheDefaultFromIOS26AndSimultaneousBelow() {
+        #expect(PanGestureMode.current == (RunningOS.isAtLeast((26, 0)) ? .adaptive : .simultaneous),
+                "18.x keeps .simultaneous: .gesture would stop a ZTron view from sharing a drag with a native ScrollView around it")
+    }
+
+    @Test func adaptiveNeedsTheArmedSwiftUIObserver() {
+        #expect(PanGestureMode.adaptive.attached(usesSpatialEvents: false, usesUIKitObserver: false) == .adaptive)
+        #expect(PanGestureMode.adaptive.attached(usesSpatialEvents: true, usesUIKitObserver: false) == .simultaneous,
+                "iOS 28+: the always-on SpatialEventGesture inside a .gesture is unmeasured")
+        #expect(PanGestureMode.adaptive.attached(usesSpatialEvents: false, usesUIKitObserver: true) == .simultaneous,
+                "the D31 UIKit observer path keeps its attach")
+        for mode in [PanGestureMode.simultaneous, .gesture, .high] {
+            for spatial in [false, true] {
+                for uikit in [false, true] { #expect(mode.attached(usesSpatialEvents: spatial, usesUIKitObserver: uikit) == mode) }
+            }
+        }
     }
 
     @Test func anInnerAppearingAtRestLatchesAndPublishesOnce() {
