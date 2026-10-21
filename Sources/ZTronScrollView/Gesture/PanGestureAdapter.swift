@@ -4,8 +4,11 @@ import ScrollArbitration
 /// How the pan and the observer attach to the viewport. The default is chosen empirically per OS (design §8).
 enum PanGestureMode: String {
     case gesture, simultaneous, high
+    /// DBG-s5 candidates for the wheel-picker drag: the pan via `.gesture` with the observer kept simultaneous and armed
+    /// (`gesturePan`), or one `.gesture` that holds the observer only while it is armed (`gestureArmed`).
+    case gesturePan, gestureArmed
 
-    /// DEBUG launch argument `-ZTronPanGestureMode <gesture|simultaneous|high>`.
+    /// DEBUG launch argument `-ZTronPanGestureMode <gesture|simultaneous|high|gesturePan|gestureArmed>`.
     static var current: PanGestureMode {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
@@ -137,6 +140,13 @@ struct GestureAttach<P: Gesture>: ViewModifier {
                 content.gesture(observer.simultaneously(with: pan), name: n)
             case (.high, let observer?):
                 content.highPriorityGesture(observer.simultaneously(with: pan), name: n)
+            case (.gesturePan, let observer?):
+                content.simultaneousGesture(observer, name: n, isEnabled: observerEnabled).gesture(pan, name: n)
+            case (.gestureArmed, let observer?):
+                content.gesture(observerEnabled ? AnyGesture(observer.simultaneously(with: pan).map { _ in () })
+                                                : AnyGesture(pan.map { _ in () }), name: n)
+            case (.gesturePan, nil), (.gestureArmed, nil):
+                content.gesture(pan, name: n)
             case (_, nil):
                 content.simultaneousGesture(pan, name: n)
             }
@@ -149,6 +159,13 @@ struct GestureAttach<P: Gesture>: ViewModifier {
                 content.gesture(observer.simultaneously(with: pan))
             case (.high, let observer?):
                 content.highPriorityGesture(observer.simultaneously(with: pan))
+            case (.gesturePan, let observer?):
+                content.simultaneousGesture(observer, including: observerEnabled ? .all : .subviews).gesture(pan)
+            case (.gestureArmed, let observer?):
+                content.gesture(observerEnabled ? AnyGesture(observer.simultaneously(with: pan).map { _ in () })
+                                                : AnyGesture(pan.map { _ in () }))
+            case (.gesturePan, nil), (.gestureArmed, nil):
+                content.gesture(pan)
             case (_, nil):
                 content.simultaneousGesture(pan)
             }
