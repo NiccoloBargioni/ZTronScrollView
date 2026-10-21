@@ -10,7 +10,7 @@ struct RefresherSpec {
     /// Refreshing ends when it returns.
     var action: @MainActor (Edge) async -> Void
     /// A custom indicator; `nil` = the built-in one of `style`.
-    var indicator: ((Binding<ZTronRefreshState>) -> AnyView)?
+    var indicator: ((Binding<ZTronRefreshState>) -> ErasedUserView)?
 
     func sameValues(as other: RefresherSpec) -> Bool {
         style == other.style && overlay == other.overlay && configuration == other.configuration
@@ -62,6 +62,8 @@ final class RefreshCoordinator: ObservableObject {
     private(set) var triggerSerial = 0
     /// Accessibility announcements ("Refreshing", "Refresh complete"); wired by the accessibility layer.
     var announce: ((String) -> Void)?
+    /// The custom indicators' views per edge: an `Equatable` one equal to the one shown keeps its `AnyView` (D42).
+    let indicatorViews = ErasedViewCache()
     /// One-shot timer for the minimum visible time; tests replace it to drive the clock by hand.
     var schedule: (_ delay: TimeInterval, _ fire: @escaping @MainActor () -> Void) -> Void = { delay, fire in
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { MainActor.assumeIsolated { fire() } }
@@ -101,6 +103,7 @@ final class RefreshCoordinator: ObservableObject {
     /// values changed gets a fresh engine as soon as it is idle (a running refresh keeps its configuration).
     func setSpecs(_ new: [Edge: RefresherSpec]) {
         for edge in Self.order where specs[edge] != nil && new[edge] == nil { remove(edge) }
+        indicatorViews.retain(Set(new.keys.map { AnyHashable($0) }))
         for edge in Self.order {
             guard let spec = new[edge] else { continue }
             let isNew = specs[edge] == nil
@@ -137,6 +140,30 @@ final class RefreshCoordinator: ObservableObject {
             objectWillChange.send()
             states[edge] = nil
         }
+    }
+
+    // MARK: Custom indicators
+
+    /// What a custom indicator's binding reads and writes: the live state of `edge`; a write of `.refreshing` /
+    /// `.notRefreshing` begins / ends the refresh (no action run, as `beginRefreshing()`), the other fields are read-only.
+    subscript(indicatorState edge: Edge) -> ZTronRefreshState {
+        get { states[edge] ?? ZTronRefreshState(edge: edge) }
+        set {
+            let current = states[edge]?.mode
+            if newValue.mode == .refreshing, current != .refreshing {
+                begin(edge, runAction: false)
+            } else if newValue.mode == .notRefreshing, current == .refreshing {
+                end(edge)
+            }
+        }
+    }
+
+    /// The binding handed to a custom indicator, built on this object and a key path (D42): SwiftUI can compare two such
+    /// bindings by object, key path and value, so a view holding it keeps its body on an indicator evaluation that did
+    /// not change the state (measured on 17.5 and 27.0's forced path; 27.0's preferred path still re-ran it once per
+    /// container evaluation). A `Binding(get:set:)` is a new location every time: its holder re-ran on every evaluation.
+    func indicatorBinding(_ edge: Edge) -> Binding<ZTronRefreshState> {
+        ObservedObject(wrappedValue: self).projectedValue[dynamicMember: \.[indicatorState: edge]]
     }
 
     /// A refresher on a vertical (horizontal) edge makes that axis bounce even when the content fits, as UIKit does

@@ -17,7 +17,7 @@ struct RefresherDecl {
     var spec: RefresherSpec
 
     static func async(edges: Edge.Set? = nil, style: ZTronRefreshStyle, overlay: Bool, configuration: ZTronRefreshConfiguration,
-                      indicator: ((Binding<ZTronRefreshState>) -> AnyView)? = nil,
+                      indicator: ((Binding<ZTronRefreshState>) -> ErasedUserView)? = nil,
                       action: @escaping @MainActor (Edge) async -> Void) -> RefresherDecl {
         RefresherDecl(edges: edges, spec: RefresherSpec(style: style, overlay: overlay, configuration: configuration,
                                                         action: action, indicator: indicator))
@@ -25,7 +25,7 @@ struct RefresherDecl {
 
     /// A completion-handler action: the refresh ends when `done` is called (idempotent, any thread).
     static func completion(style: ZTronRefreshStyle, overlay: Bool, configuration: ZTronRefreshConfiguration,
-                           indicator: ((Binding<ZTronRefreshState>) -> AnyView)? = nil,
+                           indicator: ((Binding<ZTronRefreshState>) -> ErasedUserView)? = nil,
                            action: @escaping @MainActor (_ done: @escaping @Sendable () -> Void) -> Void) -> RefresherDecl {
         RefresherDecl(edges: nil, spec: RefresherSpec(style: style, overlay: overlay, configuration: configuration,
                                                       action: RefresherSpec.awaiting(action), indicator: indicator))
@@ -56,11 +56,14 @@ extension ZTronScrollView {
 
     /// A custom indicator built from a binding to the refresh state. Writing `.mode = .refreshing` / `.notRefreshing`
     /// through the binding begins / ends the refresh (no action is run, as `beginRefreshing()`); other writes are ignored.
+    /// The view's body never runs on scroll frames alone; it runs when the refresh state changes (every frame of a pull)
+    /// or a parent evaluation hands over a different view. An `Equatable` view `==` to the one shown keeps its body; a view
+    /// that only reads the state can take `$0.wrappedValue` instead of the binding.
     public func refresher<RefreshView: View>(@ViewBuilder refreshView: @escaping (Binding<ZTronRefreshState>) -> RefreshView,
                                              overlay: Bool = false, configuration: ZTronRefreshConfiguration = .default,
                                              action: @escaping @MainActor () async -> Void) -> Self {
         adding(.async(style: .default, overlay: overlay, configuration: configuration,
-                      indicator: { AnyView(refreshView($0)) }, action: { _ in await action() }))
+                      indicator: { ErasedUserView(refreshView($0)) }, action: { _ in await action() }))
     }
 
     /// A custom indicator with a completion-handler action.
@@ -68,7 +71,7 @@ extension ZTronScrollView {
                                              overlay: Bool = false, configuration: ZTronRefreshConfiguration = .default,
                                              action: @escaping @MainActor (_ done: @escaping @Sendable () -> Void) -> Void) -> Self {
         adding(.completion(style: .default, overlay: overlay, configuration: configuration,
-                           indicator: { AnyView(refreshView($0)) }, action: action))
+                           indicator: { ErasedUserView(refreshView($0)) }, action: action))
     }
 
     /// The edge-aware form: one action for every edge in `edges` (the configuration's `allowedEdges` is ignored); the

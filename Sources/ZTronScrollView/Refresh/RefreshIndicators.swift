@@ -237,45 +237,39 @@ struct RefreshEdgeIndicator: View {
     var retract: RefreshEngine.RetractLook?
 
     var body: some View {
-        ChromeLeaf(state, channels: [.offset, .metrics]) { sample in
+        // The custom view is built here, once per evaluation of this indicator (a refresh state change, a container
+        // evaluation), never in the leaf: the leaf runs on every offset frame (a pull, the hold's reveal, a scroll while
+        // refreshing) and hands SwiftUI this same `AnyView` each time, which SwiftUI does not diff (D42).
+        #if DEBUG
+        ZTronRenderCounters.increment("refresh.indicator.body")
+        #endif
+        let custom = spec.indicator.map { coordinator.indicatorViews.stable(edge, $0(coordinator.indicatorBinding(edge))) }
+        return ChromeLeaf(state, channels: [.offset, .metrics]) { sample in
+            #if DEBUG
+            let _ = ZTronRenderCounters.increment("refresh.leaf")
+            #endif
             let m = sample.metrics
             let pull = RefreshMath.signedPull(edge: edge, offset: sample.offset, zoom: sample.zoom, metrics: m,
                                               alignment: state.contentAlignment)
             let aci = m.adjustedContentInset, hold = m.refreshHold
             let base = EdgeInsets(top: aci.top - hold.top, leading: aci.leading - hold.leading,
                                   bottom: aci.bottom - hold.bottom, trailing: aci.trailing - hold.trailing)
-            indicator.modifier(RefreshPlacementEffect(
+            indicator(custom).modifier(RefreshPlacementEffect(
                 pull: pull, edge: edge, style: spec.style, overlay: spec.overlay, length: spec.configuration.indicatorHeight,
                 refreshing: refresh.mode == .refreshing || (retract == .spinner && !spec.overlay), refresh: refresh, retract: retract,
                 viewport: m.viewportSize, base: base))
         }
     }
 
-    @ViewBuilder private var indicator: some View {
-        if let custom = spec.indicator {
-            custom(binding)
+    /// The user's view (stable: an `Equatable` one equal to the one shown keeps its `AnyView`, the binding is the
+    /// coordinator's) or the built-in look.
+    @ViewBuilder private func indicator(_ custom: AnyView?) -> some View {
+        if let custom {
+            custom
         } else {
             BuiltInRefreshIndicator(refresh: refresh, edge: edge, spinner: retract == .spinner)
                 .accessibilityHidden(true)      // the named element carries the state; a custom view decides for itself
         }
-    }
-
-    /// The custom view's binding: reads the live state; a write of `.refreshing` / `.notRefreshing` begins / ends the
-    /// refresh (no action run, as `beginRefreshing()`), the other fields are read-only.
-    private var binding: Binding<ZTronRefreshState> {
-        let edge = edge, coordinator = coordinator
-        return Binding(
-            get: { MainActor.assumeIsolated { coordinator.states[edge] ?? ZTronRefreshState(edge: edge) } },
-            set: { new in
-                MainActor.assumeIsolated {
-                    let current = coordinator.states[edge]?.mode
-                    if new.mode == .refreshing, current != .refreshing {
-                        coordinator.begin(edge, runAction: false)
-                    } else if new.mode == .notRefreshing, current == .refreshing {
-                        coordinator.end(edge)
-                    }
-                }
-            })
     }
 }
 

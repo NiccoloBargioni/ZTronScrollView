@@ -59,7 +59,7 @@ extension View {
                                                   overlay: Bool = false, configuration: ZTronRefreshConfiguration = .default,
                                                   action: @escaping @MainActor () async -> Void) -> some View {
         declaring(.async(style: .default, overlay: overlay, configuration: configuration,
-                         indicator: { AnyView(refreshView($0)) }, action: { _ in await action() }))
+                         indicator: { ErasedUserView(refreshView($0)) }, action: { _ in await action() }))
     }
 
     /// Twin with a custom indicator and a completion-handler action.
@@ -67,7 +67,7 @@ extension View {
                                                   overlay: Bool = false, configuration: ZTronRefreshConfiguration = .default,
                                                   action: @escaping @MainActor (_ done: @escaping @Sendable () -> Void) -> Void) -> some View {
         declaring(.completion(style: .default, overlay: overlay, configuration: configuration,
-                              indicator: { AnyView(refreshView($0)) }, action: action))
+                              indicator: { ErasedUserView(refreshView($0)) }, action: action))
     }
 
     /// Twin of the edge-aware form.

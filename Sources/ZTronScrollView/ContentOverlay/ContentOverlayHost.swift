@@ -13,7 +13,7 @@ struct ContentOverlayHost: View {
     let state: ZTronScrollState
     let decls: [ContentOverlayDecl]
     /// Created once per identity (`@StateObject`'s autoclosure): no allocation per container evaluation. Never publishes.
-    @StateObject private var cache = ContentOverlayViewCache()
+    @StateObject private var cache = ErasedViewCache()
 
     /// Runs on a container body evaluation only (a parent re-render, a cold config change): never on motion, refresh,
     /// collapse or a content-size change (`contentOverlay.host.body`). The user's overlay bodies do not run with it

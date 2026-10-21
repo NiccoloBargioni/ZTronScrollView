@@ -110,6 +110,7 @@ Requirements:
    | content with no dependency | never, due to scroll, zoom, refresh or header collapse |
    | transform modifier, scroll indicators | every frame of motion |
    | refresh indicator, header subviews reading collapse progress | every frame of a pull or a collapse |
+   | custom refresh indicator view (S9, D42) | when its own inputs change: the refresh state it reads (every frame of a pull) or a container evaluation that hands over a different view; never on an offset frame alone (the leaf reuses the erased view); an `Equatable` view `==` to the one shown keeps its body. Measured gap: a view holding the binding re-ran once per container evaluation on 27.0's preferred path |
    | view reading only zoom | zoom changes only, not pure panning |
    | `ZoomScrollReader` / geometry-change modifiers | only when the derived Equatable value changes |
    | view reading phase / flags | phase transitions only |

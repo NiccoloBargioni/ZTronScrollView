@@ -86,7 +86,7 @@ struct ContentOverlayDecl {
     var scaling: ZTronContentOverlayScaling
     var view: AnyView
     /// Set when the user's view is `Equatable`: the host keeps the previous erased view while the new value is `==` to it.
-    var equality: ContentOverlayEquality? = nil
+    var equality: ErasedViewEquality? = nil
 
     /// One call's declaration: the user's `view` wrapped once (`wrap`), with its `==` when it is `Equatable`.
     @MainActor
@@ -98,7 +98,7 @@ struct ContentOverlayDecl {
         self.size = size
         self.scaling = scaling
         self.view = Self.wrap(view)
-        self.equality = ContentOverlayEquality.make(view)
+        self.equality = ErasedViewEquality.make(view)
     }
 
     /// What layout needs (the view excluded).
@@ -135,51 +135,16 @@ struct ContentOverlayLeaf<V: View>: View {
     }
 }
 
-/// The `==` of an `Equatable` overlay, type-erased. `EquatableView` alone does not gate a body inside `AnyView`: measured
-/// in M6b L1, an `AnyView(EquatableView(v))` rebuilt with an equal value re-ran `v`'s body on a parent re-evaluation on
-/// iOS 17.5 and 27.0 (on 27.0 even a bare `EquatableView` did), so the host compares the values itself and hands SwiftUI
-/// the very same `AnyView` when they are equal (`ContentOverlayViewCache`), which SwiftUI does not diff at all. Detected
-/// at the call (`make`), so the public API is the single SPEC S11 overload per name: a `Text`, an `Image` or a `Color`
-/// (all `Equatable`) takes this path too.
-struct ContentOverlayEquality {
-    let value: Any
-    let isEqual: (Any) -> Bool
-
-    init<V: Equatable>(_ value: V) {
-        self.value = value
-        self.isEqual = { ($0 as? V) == value }
-    }
-
-    /// The `==` of `view` when its type is `Equatable`, else `nil`.
-    static func make<V>(_ view: V) -> ContentOverlayEquality? {
-        guard let equatable = view as? any Equatable else { return nil }
-        return opened(equatable)
-    }
-
-    private static func opened<E: Equatable>(_ value: E) -> ContentOverlayEquality { ContentOverlayEquality(value) }
-}
-
-/// The host's memory of the `Equatable` overlays it drew: per key, the value and the erased view shown for it.
-@MainActor
-final class ContentOverlayViewCache: ObservableObject {
-    private var entries: [AnyHashable: (value: Any, view: AnyView)] = [:]
-
-    /// `decls` with every `Equatable` overlay whose value is `==` to the one shown under the same key carrying the
-    /// previous `AnyView` (and value, as `EquatableView` keeps the old value). Entries of vanished keys are dropped.
+extension ErasedViewCache {
+    /// The content overlay host's pass (`ErasedUserView.swift`): `decls` with every `Equatable` overlay whose value is `==` to
+    /// the one shown under the same key carrying the previous `AnyView`. Entries of vanished keys are dropped.
     func stabilized(_ decls: [ContentOverlayDecl]) -> [ContentOverlayDecl] {
-        var next: [AnyHashable: (value: Any, view: AnyView)] = [:]
         let out = decls.map { decl -> ContentOverlayDecl in
-            guard let equality = decl.equality else { return decl }
             var d = decl
-            if let kept = entries[d.key], equality.isEqual(kept.value) {
-                d.view = kept.view
-                next[d.key] = kept
-            } else {
-                next[d.key] = (equality.value, d.view)
-            }
+            d.view = stable(d.key, ErasedUserView(view: d.view, equality: d.equality))
             return d
         }
-        entries = next
+        retain(Set(decls.map(\.key)))
         return out
     }
 }
