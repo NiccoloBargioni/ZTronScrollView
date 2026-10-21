@@ -37,6 +37,10 @@ final class NestedScrollArbiter: ScrollArbiter {
 
     /// At least one inner is registered; the outer asks only then (an outer without inners behaves as today).
     var hasParticipants: Bool { !tokens.isEmpty }
+    /// Told when a `ZTronScrollView` appears in the content, registered or not (`.independent` does not register): the
+    /// outer then keeps its pan simultaneous (`InnerScrollViews`).
+    var onInnerAppeared: (() -> Void)?
+    func innerAppeared() { onInnerAppeared?() }
     /// False while the outer cannot take a swipe (scroll disabled, no axis): its inners behave as if alone (no ask,
     /// tracking from touch-down: `PanEnvironment.hasArbiter` reads this), and an ask that still arrives is answered
     /// `.participant` without a sequence, a decision or a log entry.
@@ -51,6 +55,7 @@ final class NestedScrollArbiter: ScrollArbiter {
     func register(_ participant: any ScrollArbitrationParticipant, frame: CGRect) -> ScrollArbitrationToken {
         let token = reference.register(participant, frame: frame)
         tokens.insert(token)
+        innerAppeared()
         return token
     }
 
