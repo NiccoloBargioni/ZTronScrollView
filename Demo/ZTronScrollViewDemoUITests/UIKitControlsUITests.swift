@@ -63,6 +63,7 @@ final class UIKitControlsUITests: XCTestCase {
 
     private func assertStayedAtTop(_ app: XCUIApplication, _ what: String, file: StaticString = #filePath, line: UInt = #line) {
         let y = offsetY(app)
+        print("UICTL offset \(native ? "native" : forced ? "forced" : "preferred") mode=\(mode ?? "default") \(what): y=\(y.map(String.init) ?? "?")")
         XCTAssertEqual(y, 0, "\(what) did not scroll the content (y=\(y.map(String.init) ?? "?"))", file: file, line: line)
     }
 
@@ -152,9 +153,7 @@ final class UIKitControlsUITests: XCTestCase {
         let v = waitValues(app) { $0["wheel"] != "2026-03-15" }
         XCTAssertNotEqual(v["wheel"], "2026-03-15", "dragging the month wheel up changes the date")
         XCTAssertGreaterThan(v["wheel"] ?? "", "2026-03-15", "up is later")
-        knownLimitation("the content follows a drag on a UIKit scroll view (DBG-s4 Open 3)", strict: false) {
-            assertStayedAtTop(app, "a wheel drag")
-        }
+        assertStayedAtTop(app, "a wheel drag")
     }
 
     // MARK: Menu
