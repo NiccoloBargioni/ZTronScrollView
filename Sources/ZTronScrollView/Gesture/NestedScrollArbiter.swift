@@ -37,6 +37,8 @@ final class NestedScrollArbiter: ScrollArbiter {
 
     /// At least one inner is registered; the outer asks only then (an outer without inners behaves as today).
     var hasParticipants: Bool { !tokens.isEmpty }
+    /// Told when the first inner registers (`true`) and when the last one leaves (`false`): the outer's pan attach follows.
+    var onParticipantsChange: ((Bool) -> Void)?
     /// False while the outer cannot take a swipe (scroll disabled, no axis): its inners behave as if alone (no ask,
     /// tracking from touch-down: `PanEnvironment.hasArbiter` reads this), and an ask that still arrives is answered
     /// `.participant` without a sequence, a decision or a log entry.
@@ -50,7 +52,9 @@ final class NestedScrollArbiter: ScrollArbiter {
 
     func register(_ participant: any ScrollArbitrationParticipant, frame: CGRect) -> ScrollArbitrationToken {
         let token = reference.register(participant, frame: frame)
+        let wasEmpty = tokens.isEmpty
         tokens.insert(token)
+        if wasEmpty { onParticipantsChange?(true) }
         return token
     }
 
@@ -59,8 +63,10 @@ final class NestedScrollArbiter: ScrollArbiter {
     }
 
     func unregister(_ token: ScrollArbitrationToken) {
+        let wasEmpty = tokens.isEmpty
         tokens.remove(token)
         reference.unregister(token)
+        if !wasEmpty, tokens.isEmpty { onParticipantsChange?(false) }
     }
 
     func owner(ofDragFrom start: CGPoint, translation: CGSize, touchCount: Int,

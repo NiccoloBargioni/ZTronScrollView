@@ -39,6 +39,8 @@ struct PanGestureAdapter: ViewModifier {
     /// Fallback observer gating (iOS < 28, D34, D37): the zero-distance drag steals touches from UIKit-backed controls, so
     /// it is attached only while the content moves without a finger, or while a touch it saw is still down.
     @State private var armed = CatchArming()
+    /// Whether a `ZTronScrollView` has registered in this view's content (container role): then the pan stays simultaneous.
+    @State private var inners = InnerScrollViews()
     @GestureState private var panActive: Bool
 
     init(coordinator: PanCoordinator, axes: Axis.Set, doubleTap: DoubleTapZoom? = nil,
@@ -60,9 +62,14 @@ struct PanGestureAdapter: ViewModifier {
         coordinator.settings.bounceY = bounceY.physics
         coordinator.settings.displayScale = displayScale
         let arming = armed
+        let containers = inners
         let send: @MainActor (PanEvent) -> Void = { [coordinator] event in
             coordinator.handle(event)
             if case .touchesEnded = event { arming.touchEnded() }
+            containers.settle(touchActive: coordinator.isSequenceActive)
+        }
+        coordinator.nestedArbiter.onParticipantsChange = { [weak coordinator] has in
+            containers.noted(has, touchActive: coordinator?.isSequenceActive ?? false)
         }
         // iOS 15-16 (D31): the window recognizer replaces the SwiftUI observer gesture, so nothing is armed or gated.
         let uikit = coordinator.state.usesUIKitTouchObserver
@@ -74,7 +81,8 @@ struct PanGestureAdapter: ViewModifier {
             .modifier(ArbitrationRegistration(coordinator: coordinator, policy: nestedPolicy))
             .modifier(GatedGestureAttach(mode: mode, pan: pan(send: send),
                                          observer: uikit ? nil : observerGestureBox(send: send), arming: arming, gated: gated,
-                                         arbitrated: arbiter.map { (nestedPolicy ?? envPolicy).joins($0) } ?? false))
+                                         arbitrated: arbiter.map { (nestedPolicy ?? envPolicy).joins($0) } ?? false,
+                                         containers: containers))
             .modifier(PinchGestureAttach(pinch: PinchGestureAdapter.gesture(coordinator: coordinator, observer: observer),
                                          doubleTap: tap))
             .modifier(CatchArmingProbe(state: gated ? coordinator.state : nil, arming: arming, observer: observer))
@@ -226,6 +234,28 @@ final class CatchArming: ObservableObject, @unchecked Sendable {
     }
 }
 
+/// Latches that a `ZTronScrollView` registered in this view's content, so the pan can stay simultaneous for the arbiter.
+/// Publishes once, and never while a touch is being handled (a mid-drag change of the attach would cancel the drag).
+final class InnerScrollViews: ObservableObject, @unchecked Sendable {
+    private(set) var hasSeenInner = false
+    private var pending = false
+
+    func noted(_ has: Bool, touchActive: Bool) {
+        guard has, !hasSeenInner else { return }
+        if touchActive { pending = true } else { apply() }
+    }
+
+    func settle(touchActive: Bool) {
+        if pending, !touchActive { apply() }
+    }
+
+    private func apply() {
+        pending = false
+        objectWillChange.send()
+        hasSeenInner = true
+    }
+}
+
 /// Feeds `CatchArming` from the phase channel without waking the content.
 struct CatchArmingProbe: ViewModifier {
     let state: ZTronScrollState?
@@ -254,10 +284,12 @@ struct GatedGestureAttach<P: Gesture>: ViewModifier {
     @ObservedObject var arming: CatchArming
     let gated: Bool
     var arbitrated = false
+    @ObservedObject var containers: InnerScrollViews
 
     func body(content: Content) -> some View {
         content.modifier(GestureAttach(mode: mode, pan: pan, observer: observer,
-                                       observerEnabled: !gated || arming.isArmed, arbitrated: arbitrated))
+                                       observerEnabled: !gated || arming.isArmed,
+                                       arbitrated: arbitrated || containers.hasSeenInner))
     }
 }
 
