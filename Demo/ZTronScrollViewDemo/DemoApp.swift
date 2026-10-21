@@ -27,6 +27,7 @@ struct DemoApp: App {
             switch DemoApp.screenName {
             case "pan": PanScreen()
             case "controls": ControlsScreen()
+            case "uikitControls": UIKitControlsScreen()
             case "pager": PagerScreen()
             case "nestedPager": NestedPagerScreen()
             case "targets": TargetsScreen()
@@ -37,6 +38,7 @@ struct DemoApp: App {
             case "calibrate": CalibrateScreen()
             case "resize": ResizeScreen()
             case "sheet": SheetScreen()
+            case "mixed": MixedTopologyScreen()
             case "scrollDisabled": ScrollDisabledScreen()
             default: ProofScreen()
             }
