@@ -4,7 +4,9 @@ import ZTronScrollView
 /// N-b: nested arbitration (docs/design/NESTED-arbitration.md). An outer paging `ZTronScrollView` (3 pages) whose page 0
 /// is a 16:9 zoomer (`ZTronScrollView([.horizontal, .vertical])`, zoom 1…4, double tap), page 1 a plain vertical list,
 /// page 2 static text. The inner's policy comes from `-ZTronNestedPolicy automatic|innerWhenZoomed|independent|inner|outer`
-/// (default `.automatic`). The readout (Snapshot) lives outside both scrollers and reads their states.
+/// (default `.automatic`). The readout (Snapshot) lives outside both scrollers and reads their states. `-ZTronNestedLone`
+/// makes page 1 plain text, so the zoomer is the only `ZTronScrollView` inside the outer (DBG-s5: an `.independent` inner never
+/// registers with the outer, which must still keep its pan simultaneous).
 struct NestedPagerScreen: View {
     static let page = CGSize(width: 300, height: 220)
     private static let keys = ["content.body", "pan.catch"]
@@ -19,6 +21,8 @@ struct NestedPagerScreen: View {
         s.isPagingEnabled = true
         _outer = State(initialValue: s)
     }
+
+    private static let lone = ProcessInfo.processInfo.arguments.contains("-ZTronNestedLone")
 
     private static var policyName: String {
         let a = ProcessInfo.processInfo.arguments
@@ -64,10 +68,14 @@ struct NestedPagerScreen: View {
                 .frame(width: Self.page.width, height: Self.page.height)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("nested.zoomer")
-            ZTronScrollView(.vertical, state: list) { NestedListContent() }
-                .frame(width: Self.page.width, height: Self.page.height)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("nested.list")
+            if Self.lone {
+                NestedTextContent().frame(width: Self.page.width, height: Self.page.height)
+            } else {
+                ZTronScrollView(.vertical, state: list) { NestedListContent() }
+                    .frame(width: Self.page.width, height: Self.page.height)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("nested.list")
+            }
             NestedTextContent()
                 .frame(width: Self.page.width, height: Self.page.height)
         }

@@ -97,6 +97,14 @@ final class PanCoordinator: ObservableObject {
         return true
     }
 
+    /// A finger is down on this view (not merely coasting after a release).
+    var isTouchActive: Bool {
+        switch session.phase {
+        case .touching, .awaitingDecision, .ignored, .dragging: return true
+        case .idle, .released: return false
+        }
+    }
+
     /// `isContainerMoving` for the nested arbiter: live motion, or motion this sequence caught and nobody decided yet.
     var isMovingForNestedArbiter: Bool { caughtUndecided || peekEnvironment().isMovingWithoutFinger }
     /// Could this view take a swipe now (enabled, with an axis)? The nested arbiter answers `.participant` to its

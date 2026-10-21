@@ -121,6 +121,9 @@ struct ArbitrationRegistration: ViewModifier {
                             .onChange(of: frame) { coordinator.participant?.update(frame: $0) }
                             .onDisappear { coordinator.participant?.unregister() }
                     }
+                } else if let nested = arbiter as? NestedScrollArbiter {
+                    // `.independent`: not a participant, but the outer must still know that a scroll view sits in its content.
+                    Color.clear.onAppear { nested.innerAppeared() }
                 }
             })
     }

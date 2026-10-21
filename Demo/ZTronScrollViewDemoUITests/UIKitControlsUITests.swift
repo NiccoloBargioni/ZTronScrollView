@@ -61,10 +61,12 @@ final class UIKitControlsUITests: XCTestCase {
         return nil
     }
 
-    private func assertStayedAtTop(_ app: XCUIApplication, _ what: String, file: StaticString = #filePath, line: UInt = #line) {
+    private func assertStayedAtTop(_ app: XCUIApplication, _ what: String, tolerance: Int = 0, file: StaticString = #filePath,
+                                   line: UInt = #line) {
         let y = offsetY(app)
         print("UICTL offset \(native ? "native" : forced ? "forced" : "preferred") mode=\(mode ?? "default") \(what): y=\(y.map(String.init) ?? "?")")
-        XCTAssertEqual(y, 0, "\(what) did not scroll the content (y=\(y.map(String.init) ?? "?"))", file: file, line: line)
+        XCTAssertTrue(y.map { abs($0) <= tolerance } ?? false, "\(what) did not scroll the content (y=\(y.map(String.init) ?? "?"))",
+                      file: file, line: line)
     }
 
     /// A limitation of the pure-SwiftUI scroller that the baseline lane does not have (docs/progress/DBG-s4.md): it is asserted
@@ -142,7 +144,9 @@ final class UIKitControlsUITests: XCTestCase {
     }
 
     /// Wheel style: a vertical drag on the month wheel turns it. The wheel is a UIKit scroll view, so the drag is its own: a native
-    /// `ScrollView` stays put, the ZTron scroll view follows the finger too (y = 50 on 18+, 1 on 17.5; DBG-s4 Open 3).
+    /// `ScrollView` stays put, and so does the ZTron scroll view since DBG-s5 (D38): from iOS 18 its pan is a `.gesture` while the
+    /// view shares its drags with no one, so the wheel's recognizer wins the drag (it was y = 50 with `.simultaneousGesture`, DBG-s4
+    /// Open 3). Below 18 the wheel's recognizer takes the touch before the pan has used up its 10 pt hysteresis: at most 1 pt (17.5).
     func testWheelDatePickerTurnsTheMonthWheel() {
         let app = launch()
         // The month is the one wheel whose value is not a number (the wheel order and the month names follow the locale).
@@ -153,7 +157,8 @@ final class UIKitControlsUITests: XCTestCase {
         let v = waitValues(app) { $0["wheel"] != "2026-03-15" }
         XCTAssertNotEqual(v["wheel"], "2026-03-15", "dragging the month wheel up changes the date")
         XCTAssertGreaterThan(v["wheel"] ?? "", "2026-03-15", "up is later")
-        assertStayedAtTop(app, "a wheel drag")
+        assertStayedAtTop(app, "a wheel drag", tolerance: ProcessInfo.processInfo.isOperatingSystemAtLeast(
+            OperatingSystemVersion(majorVersion: 18, minorVersion: 0, patchVersion: 0)) ? 0 : 2)
     }
 
     // MARK: Menu

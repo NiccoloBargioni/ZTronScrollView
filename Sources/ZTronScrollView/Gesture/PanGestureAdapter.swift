@@ -4,19 +4,22 @@ import ScrollArbitration
 /// How the pan and the observer attach to the viewport. The default is chosen empirically per OS (design §8).
 enum PanGestureMode: String {
     case gesture, simultaneous, high
-    /// DBG-s5 candidates for the wheel-picker drag: the pan via `.gesture` with the observer kept simultaneous and armed
-    /// (`gesturePan`), or one `.gesture` that holds the observer only while it is armed (`gestureArmed`).
-    case gesturePan, gestureArmed
-    /// `gesturePan` for a view that answers no arbiter, `simultaneous` for one that does (a pager's or an outer scroll view's).
+    /// The iOS 18+ default (DBG-s5, D38). The observer stays simultaneous and armed; the pan is a `.gesture` while the view
+    /// shares its drags with no other scroller, so a view under the finger that recognizes the drag itself (a wheel picker's
+    /// UIKit scroll view) wins it, as it does against a native `ScrollView`; it is simultaneous while the view answers an
+    /// arbiter or holds scroll views itself (`GestureAttach.sharesDrag`), which the arbitration needs (SPEC S12).
     case adaptive
 
-    /// DEBUG launch argument `-ZTronPanGestureMode <gesture|simultaneous|high|gesturePan|gestureArmed|adaptive>`.
+    /// DEBUG launch argument `-ZTronPanGestureMode <gesture|simultaneous|high|adaptive>`.
     static var current: PanGestureMode {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         if let i = args.firstIndex(of: "-ZTronPanGestureMode"), i + 1 < args.count,
            let m = PanGestureMode(rawValue: args[i + 1]) { return m }
         #endif
+        // Below 18 the wheel's recognizer takes the touch before the pan has used up its 10 pt hysteresis (≤ 1 pt of
+        // offset under either attach, measured on 17.5), and 15-16 cannot be measured on a current Mac: unchanged there.
+        if #available(iOS 18, *) { return .adaptive }
         return .simultaneous
     }
 }
@@ -34,12 +37,11 @@ struct PanGestureAdapter: ViewModifier {
     @Environment(\.ztronVerticalBounce) private var bounceY
     @Environment(\.displayScale) private var displayScale
     @Environment(\.scrollArbiter) private var arbiter
-    @Environment(\.ztronNestedScrollPolicy) private var envPolicy
     @State private var observer = CatchObserverState()
     /// Fallback observer gating (iOS < 28, D34, D37): the zero-distance drag steals touches from UIKit-backed controls, so
     /// it is attached only while the content moves without a finger, or while a touch it saw is still down.
     @State private var armed = CatchArming()
-    /// Whether a `ZTronScrollView` has registered in this view's content (container role): then the pan stays simultaneous.
+    /// Whether a `ZTronScrollView` has appeared in this view's content (container role): then the pan stays simultaneous.
     @State private var inners = InnerScrollViews()
     @GestureState private var panActive: Bool
 
@@ -66,10 +68,10 @@ struct PanGestureAdapter: ViewModifier {
         let send: @MainActor (PanEvent) -> Void = { [coordinator] event in
             coordinator.handle(event)
             if case .touchesEnded = event { arming.touchEnded() }
-            containers.settle(touchActive: coordinator.isSequenceActive)
+            containers.settle(touchActive: coordinator.isTouchActive)
         }
-        coordinator.nestedArbiter.onParticipantsChange = { [weak coordinator] has in
-            containers.noted(has, touchActive: coordinator?.isSequenceActive ?? false)
+        coordinator.nestedArbiter.onInnerAppeared = { [weak coordinator] in
+            containers.appeared(touchActive: coordinator?.isTouchActive ?? false)
         }
         // iOS 15-16 (D31): the window recognizer replaces the SwiftUI observer gesture, so nothing is armed or gated.
         let uikit = coordinator.state.usesUIKitTouchObserver
@@ -81,8 +83,7 @@ struct PanGestureAdapter: ViewModifier {
             .modifier(ArbitrationRegistration(coordinator: coordinator, policy: nestedPolicy))
             .modifier(GatedGestureAttach(mode: mode, pan: pan(send: send),
                                          observer: uikit ? nil : observerGestureBox(send: send), arming: arming, gated: gated,
-                                         arbitrated: arbiter.map { (nestedPolicy ?? envPolicy).joins($0) } ?? false,
-                                         containers: containers))
+                                         sharesDrag: arbiter != nil, containers: containers))
             .modifier(PinchGestureAttach(pinch: PinchGestureAdapter.gesture(coordinator: coordinator, observer: observer),
                                          doubleTap: tap))
             .modifier(CatchArmingProbe(state: gated ? coordinator.state : nil, arming: arming, observer: observer))
@@ -138,7 +139,11 @@ struct GestureAttach<P: Gesture>: ViewModifier {
     let pan: P
     let observer: AnyGesture<Void>?
     var observerEnabled = true
-    var arbitrated = false
+    /// The drag can go to another scroller: the view answers an arbiter (a pager's, or an outer `ZTronScrollView`'s) or holds
+    /// `ZTronScrollView`s itself. `.adaptive` then keeps the pan simultaneous: with the arbiter deciding the owner of a swipe,
+    /// both recognizers have to see it, and a `.gesture` outer is starved by any gesture of a view inside it (measured:
+    /// `NestedPagerUITests` 7 of 13 red). A view that shares its drags with no one takes the `.gesture` priority.
+    var sharesDrag = false
 
     @ViewBuilder
     func body(content: Content) -> some View {
@@ -154,42 +159,25 @@ struct GestureAttach<P: Gesture>: ViewModifier {
                 content.gesture(observer.simultaneously(with: pan), name: n)
             case (.high, let observer?):
                 content.highPriorityGesture(observer.simultaneously(with: pan), name: n)
-            case (.gesturePan, let observer?):
-                content.simultaneousGesture(observer, name: n, isEnabled: observerEnabled).gesture(pan, name: n)
-            case (.gestureArmed, let observer?):
-                content.gesture(observerEnabled ? AnyGesture(observer.simultaneously(with: pan).map { _ in () })
-                                                : AnyGesture(pan.map { _ in () }), name: n)
             case (.adaptive, let observer?):
+                // Both attachments are always there and one is enabled, so the content's identity never changes.
                 content.simultaneousGesture(observer, name: n, isEnabled: observerEnabled)
-                    .gesture(pan, name: n, isEnabled: !arbitrated).simultaneousGesture(pan, name: n, isEnabled: arbitrated)
-            case (.gesturePan, nil), (.gestureArmed, nil):
-                content.gesture(pan, name: n)
+                    .gesture(pan, name: n, isEnabled: !sharesDrag).simultaneousGesture(pan, name: n, isEnabled: sharesDrag)
             case (.adaptive, nil):
-                content.gesture(pan, name: n, isEnabled: !arbitrated).simultaneousGesture(pan, name: n, isEnabled: arbitrated)
+                content.gesture(pan, name: n, isEnabled: !sharesDrag).simultaneousGesture(pan, name: n, isEnabled: sharesDrag)
             case (_, nil):
                 content.simultaneousGesture(pan, name: n)
             }
         } else {
+            // `.adaptive` is not selected below 18 (`PanGestureMode.current`); a DEBUG override gets `.simultaneous`.
             switch (mode, observer) {
-            case (.simultaneous, let observer?):
+            case (.simultaneous, let observer?), (.adaptive, let observer?):
                 content.simultaneousGesture(observer, including: observerEnabled ? .all : .subviews)
                     .simultaneousGesture(pan)
             case (.gesture, let observer?):
                 content.gesture(observer.simultaneously(with: pan))
             case (.high, let observer?):
                 content.highPriorityGesture(observer.simultaneously(with: pan))
-            case (.gesturePan, let observer?):
-                content.simultaneousGesture(observer, including: observerEnabled ? .all : .subviews).gesture(pan)
-            case (.gestureArmed, let observer?):
-                content.gesture(observerEnabled ? AnyGesture(observer.simultaneously(with: pan).map { _ in () })
-                                                : AnyGesture(pan.map { _ in () }))
-            case (.adaptive, let observer?):
-                content.simultaneousGesture(observer, including: observerEnabled ? .all : .subviews)
-                    .gesture(pan, including: arbitrated ? .subviews : .all).simultaneousGesture(pan, including: arbitrated ? .all : .subviews)
-            case (.gesturePan, nil), (.gestureArmed, nil):
-                content.gesture(pan)
-            case (.adaptive, nil):
-                content.gesture(pan, including: arbitrated ? .subviews : .all).simultaneousGesture(pan, including: arbitrated ? .all : .subviews)
             case (_, nil):
                 content.simultaneousGesture(pan)
             }
@@ -234,17 +222,19 @@ final class CatchArming: ObservableObject, @unchecked Sendable {
     }
 }
 
-/// Latches that a `ZTronScrollView` registered in this view's content, so the pan can stay simultaneous for the arbiter.
-/// Publishes once, and never while a touch is being handled (a mid-drag change of the attach would cancel the drag).
+/// Latches that a `ZTronScrollView` appeared in this view's content, so its pan can stay simultaneous for the arbiter.
+/// Publishes once, and never while a finger is down (changing the attach under a drag would cancel it): a first inner that
+/// appears mid-drag (lazy content) waits for the lift. Observed by `GatedGestureAttach` only, never by the content.
 final class InnerScrollViews: ObservableObject, @unchecked Sendable {
     private(set) var hasSeenInner = false
     private var pending = false
 
-    func noted(_ has: Bool, touchActive: Bool) {
-        guard has, !hasSeenInner else { return }
+    func appeared(touchActive: Bool) {
+        guard !hasSeenInner else { return }
         if touchActive { pending = true } else { apply() }
     }
 
+    /// After every pan event: the deferred latch takes effect once no finger is down.
     func settle(touchActive: Bool) {
         if pending, !touchActive { apply() }
     }
@@ -283,13 +273,13 @@ struct GatedGestureAttach<P: Gesture>: ViewModifier {
     let observer: AnyGesture<Void>?
     @ObservedObject var arming: CatchArming
     let gated: Bool
-    var arbitrated = false
+    var sharesDrag = false
     @ObservedObject var containers: InnerScrollViews
 
     func body(content: Content) -> some View {
         content.modifier(GestureAttach(mode: mode, pan: pan, observer: observer,
                                        observerEnabled: !gated || arming.isArmed,
-                                       arbitrated: arbitrated || containers.hasSeenInner))
+                                       sharesDrag: sharesDrag || containers.hasSeenInner))
     }
 }
 

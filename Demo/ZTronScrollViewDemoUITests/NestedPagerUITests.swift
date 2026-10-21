@@ -10,10 +10,10 @@ final class NestedPagerUITests: XCTestCase {
 
     override func setUp() { continueAfterFailure = false }
 
-    private func launch(_ policy: String?) -> XCUIApplication {
+    private func launch(_ policy: String?, lone: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ZTronScreen", "nestedPager"] + (forced ? ["-ZTronForceAllFallbacks"] : [])
-            + (policy.map { ["-ZTronNestedPolicy", $0] } ?? [])
+            + (policy.map { ["-ZTronNestedPolicy", $0] } ?? []) + (lone ? ["-ZTronNestedLone"] : [])
             + (ProcessInfo.processInfo.environment["ZS_NESTED_ARGS"]?.split(separator: " ").map(String.init) ?? [])
         app.launch()
         app.buttons["Reset"].tap()
@@ -209,5 +209,17 @@ final class NestedPagerUITests: XCTestCase {
         print("NESTED independent zoomed swipe: inner x \(z.ix) -> \(i.ix), outer x 0 -> \(i.ox), page \(i.page)")
         XCTAssertEqual(i.page, 1, "no arbitration: the outer takes the swipe although the image could follow")
         XCTAssertLessThan(i.ix - z.ix, 100, "the outer's drag lock cuts the inner short")
+    }
+
+    /// DBG-s5 (D38): the zoomer is the only `ZTronScrollView` in the outer and opts out with `.independent`, so it never registers
+    /// with the outer's arbiter; the outer must still know a scroll view sits in its content and keep its pan simultaneous, or
+    /// the zoomer's pan starves it (the outer's pan is a `.gesture` from iOS 18 while nothing is inside it). Same outcome as above.
+    func testIndependentLoneInnerStillLetsTheOuterPage() {
+        let app = launch("independent", lone: true)
+        _ = zoomIn(app)
+        swipeLeft(app)
+        let i = info(app)
+        print("NESTED independent lone inner, zoomed swipe: outer x 0 -> \(i.ox), page \(i.page)")
+        XCTAssertEqual(i.page, 1, "no arbitration, and no other inner to make the outer simultaneous: the outer still takes the swipe")
     }
 }
