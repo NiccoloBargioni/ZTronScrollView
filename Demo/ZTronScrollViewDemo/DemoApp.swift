@@ -39,6 +39,7 @@ struct DemoApp: App {
             case "resize": ResizeScreen()
             case "sheet": SheetScreen()
             case "mixed": MixedTopologyScreen()
+            case "presentation": PresentationProbeScreen()
             case "scrollDisabled": ScrollDisabledScreen()
             default: ProofScreen()
             }
