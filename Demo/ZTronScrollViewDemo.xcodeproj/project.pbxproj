@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A10000000000000000000020 /* ZTronScrollView in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000001C /* ZTronScrollView */; };
 		A10000000000000000000021 /* ScrollArbitration in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000001E /* ScrollArbitration */; };
+		A10000000000000000000032 /* BottomSheet in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000031 /* BottomSheet */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -46,6 +47,7 @@
 			files = (
 				A10000000000000000000020 /* ZTronScrollView in Frameworks */,
 				A10000000000000000000021 /* ScrollArbitration in Frameworks */,
+				A10000000000000000000032 /* BottomSheet in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -99,6 +101,7 @@
 			packageProductDependencies = (
 				A1000000000000000000001C /* ZTronScrollView */,
 				A1000000000000000000001E /* ScrollArbitration */,
+				A10000000000000000000031 /* BottomSheet */,
 			);
 			productName = ZTronScrollViewDemo;
 			productReference = A10000000000000000000001 /* ZTronScrollViewDemo.app */;
@@ -158,6 +161,7 @@
 			packageReferences = (
 				A1000000000000000000001B /* XCLocalSwiftPackageReference ".." */,
 				A1000000000000000000001D /* XCLocalSwiftPackageReference "../Packages/ScrollArbitration" */,
+				A10000000000000000000030 /* XCRemoteSwiftPackageReference "BottomSheet" */,
 			);
 			productRefGroup = A10000000000000000000006 /* Products */;
 			projectDirPath = "";
@@ -333,6 +337,17 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		A10000000000000000000030 /* XCRemoteSwiftPackageReference "BottomSheet" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/lucaszischka/BottomSheet.git";
+			requirement = {
+				kind = revision;
+				revision = 3d1238dce6dbbf01de3cdee13e117eeeaf9e7952;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		A1000000000000000000001C /* ZTronScrollView */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -341,6 +356,11 @@
 		A1000000000000000000001E /* ScrollArbitration */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = ScrollArbitration;
+		};
+		A10000000000000000000031 /* BottomSheet */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000030 /* XCRemoteSwiftPackageReference "BottomSheet" */;
+			productName = BottomSheet;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

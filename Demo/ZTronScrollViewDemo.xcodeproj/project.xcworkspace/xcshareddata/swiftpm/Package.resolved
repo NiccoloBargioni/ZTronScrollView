@@ -1,0 +1,14 @@
+{
+  "originHash" : "b77e392647d0891fe47f972d4165025d06d9cd40acff99f8f8f31d0411ef169c",
+  "pins" : [
+    {
+      "identity" : "bottomsheet",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/lucaszischka/BottomSheet.git",
+      "state" : {
+        "revision" : "3d1238dce6dbbf01de3cdee13e117eeeaf9e7952"
+      }
+    }
+  ],
+  "version" : 3
+}
