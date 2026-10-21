@@ -148,6 +148,9 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
    Options: (a) ZTronPages fallback on 15–17: drive the pager with a SwiftUI pan (or a recognizer outside the
    hosting view) while the participant drops the drag on `.container` — no API change; (b) revise the contract
    before 1.0.0 (e.g. an additive hand-off callback). The spike suggests (a). Don't tag until decided.
+   Untried (MULTIVIEW-s1, 2026-10-21): on < 18 the spike pager answers `false` to every simultaneity request
+   (`ArbitratedPagingScrollView.swift:108`). Answering `true` for recognizers whose `view` is inside a page may let the paging pan
+   reach `gestureRecognizerShouldBegin` and the arbiter (public UIKit API, container-side only). Spike it on 17.5 first.
 2. Spike notes for ZTronPages: hosting views swallow `touchesBegan` (use a never-recognizing observer recognizer);
    the container's first ask can carry < 10 pt so rule 1 near 30° is noisy; on 18.6 an unnamed
    `UIKitResponderGestureRecognizer` reaches `.began` on taps, so key rule 5 on the arbiter's answer. Does ZTronPages

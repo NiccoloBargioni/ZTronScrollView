@@ -107,7 +107,8 @@ content (in the stack) → content overlays → size measurement → content spa
   - `@State` survives an axis flip;
   - a one-child stack is layout-neutral;
   - no content body during motion or on a sibling's resize.
-- `ParentReevaluationTests.siblingResizeKeepsContentIdentity`: adds the body count and the content-size growth (+100).
+- `ParentReevaluationTests.siblingResizeKeepsContentIdentity`: adds the content-size growth (+100). The body count is asserted
+  after the view settles, in `MultiViewContentTests`. Right after hosting, SwiftUI itself sometimes re-runs an unchanged child.
 - Unchanged and green: `LayoutHostTests` (10) and `ContentOverlayTests`. The full unit suite and the demo UI smoke tests are listed
   in the handoff.
 
