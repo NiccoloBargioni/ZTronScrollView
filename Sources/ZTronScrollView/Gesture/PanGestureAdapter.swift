@@ -7,8 +7,10 @@ enum PanGestureMode: String {
     /// DBG-s5 candidates for the wheel-picker drag: the pan via `.gesture` with the observer kept simultaneous and armed
     /// (`gesturePan`), or one `.gesture` that holds the observer only while it is armed (`gestureArmed`).
     case gesturePan, gestureArmed
+    /// `gesturePan` for a view that answers no arbiter, `simultaneous` for one that does (a pager's or an outer scroll view's).
+    case adaptive
 
-    /// DEBUG launch argument `-ZTronPanGestureMode <gesture|simultaneous|high|gesturePan|gestureArmed>`.
+    /// DEBUG launch argument `-ZTronPanGestureMode <gesture|simultaneous|high|gesturePan|gestureArmed|adaptive>`.
     static var current: PanGestureMode {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
@@ -31,6 +33,8 @@ struct PanGestureAdapter: ViewModifier {
     @Environment(\.ztronHorizontalBounce) private var bounceX
     @Environment(\.ztronVerticalBounce) private var bounceY
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.scrollArbiter) private var arbiter
+    @Environment(\.ztronNestedScrollPolicy) private var envPolicy
     @State private var observer = CatchObserverState()
     /// Fallback observer gating (iOS < 28, D34, D37): the zero-distance drag steals touches from UIKit-backed controls, so
     /// it is attached only while the content moves without a finger, or while a touch it saw is still down.
@@ -69,7 +73,8 @@ struct PanGestureAdapter: ViewModifier {
             .modifier(NativeEnabledBridge(coordinator: coordinator))
             .modifier(ArbitrationRegistration(coordinator: coordinator, policy: nestedPolicy))
             .modifier(GatedGestureAttach(mode: mode, pan: pan(send: send),
-                                         observer: uikit ? nil : observerGestureBox(send: send), arming: arming, gated: gated))
+                                         observer: uikit ? nil : observerGestureBox(send: send), arming: arming, gated: gated,
+                                         arbitrated: arbiter.map { (nestedPolicy ?? envPolicy).joins($0) } ?? false))
             .modifier(PinchGestureAttach(pinch: PinchGestureAdapter.gesture(coordinator: coordinator, observer: observer),
                                          doubleTap: tap))
             .modifier(CatchArmingProbe(state: gated ? coordinator.state : nil, arming: arming, observer: observer))
@@ -125,6 +130,7 @@ struct GestureAttach<P: Gesture>: ViewModifier {
     let pan: P
     let observer: AnyGesture<Void>?
     var observerEnabled = true
+    var arbitrated = false
 
     @ViewBuilder
     func body(content: Content) -> some View {
@@ -145,8 +151,13 @@ struct GestureAttach<P: Gesture>: ViewModifier {
             case (.gestureArmed, let observer?):
                 content.gesture(observerEnabled ? AnyGesture(observer.simultaneously(with: pan).map { _ in () })
                                                 : AnyGesture(pan.map { _ in () }), name: n)
+            case (.adaptive, let observer?):
+                content.simultaneousGesture(observer, name: n, isEnabled: observerEnabled)
+                    .gesture(pan, name: n, isEnabled: !arbitrated).simultaneousGesture(pan, name: n, isEnabled: arbitrated)
             case (.gesturePan, nil), (.gestureArmed, nil):
                 content.gesture(pan, name: n)
+            case (.adaptive, nil):
+                content.gesture(pan, name: n, isEnabled: !arbitrated).simultaneousGesture(pan, name: n, isEnabled: arbitrated)
             case (_, nil):
                 content.simultaneousGesture(pan, name: n)
             }
@@ -164,8 +175,13 @@ struct GestureAttach<P: Gesture>: ViewModifier {
             case (.gestureArmed, let observer?):
                 content.gesture(observerEnabled ? AnyGesture(observer.simultaneously(with: pan).map { _ in () })
                                                 : AnyGesture(pan.map { _ in () }))
+            case (.adaptive, let observer?):
+                content.simultaneousGesture(observer, including: observerEnabled ? .all : .subviews)
+                    .gesture(pan, including: arbitrated ? .subviews : .all).simultaneousGesture(pan, including: arbitrated ? .all : .subviews)
             case (.gesturePan, nil), (.gestureArmed, nil):
                 content.gesture(pan)
+            case (.adaptive, nil):
+                content.gesture(pan, including: arbitrated ? .subviews : .all).simultaneousGesture(pan, including: arbitrated ? .all : .subviews)
             case (_, nil):
                 content.simultaneousGesture(pan)
             }
@@ -237,10 +253,11 @@ struct GatedGestureAttach<P: Gesture>: ViewModifier {
     let observer: AnyGesture<Void>?
     @ObservedObject var arming: CatchArming
     let gated: Bool
+    var arbitrated = false
 
     func body(content: Content) -> some View {
         content.modifier(GestureAttach(mode: mode, pan: pan, observer: observer,
-                                       observerEnabled: !gated || arming.isArmed))
+                                       observerEnabled: !gated || arming.isArmed, arbitrated: arbitrated))
     }
 }
 
