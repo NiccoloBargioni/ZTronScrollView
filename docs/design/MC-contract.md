@@ -364,7 +364,7 @@ with Xcode 26.6.
 |---|---|---|---|---|---|---|
 | 15.x (user) | n/a | n/a | | | | |
 | 16.x (user) | n/a | n/a | | | | |
-| 17.5 | n/a | n/a | NO: with the participant's unnamed SwiftUI gestures (touch observer `DragGesture(minimumDistance: 0)` + pan) attached via `.simultaneousGesture`, the paging pan never reaches `gestureRecognizerShouldBegin` (sb empty) and ends `possible>failed` even when the arbiter answers `.container` (canFollow off, 0/20 deg); pager never moved. Participant drags and the cached decision behave (decided=1, participant first). | 0.00 | yes: decided=1; participant always asked first (24), container never (its pan is blocked) | see note E. Q3 = YES with the container-side `cancel` rule (note E, Q3-s1, 2026-10-21): all 7 spike UI tests green |
+| 17.5 | n/a | n/a | NO: with the participant's unnamed SwiftUI gestures (touch observer `DragGesture(minimumDistance: 0)` + pan) attached via `.simultaneousGesture`, the paging pan never reaches `gestureRecognizerShouldBegin` (sb empty) and ends `possible>failed` even when the arbiter answers `.container` (canFollow off, 0/20 deg); pager never moved. Participant drags and the cached decision behave (decided=1, participant first). | 0.00 | yes: decided=1; participant always asked first (24), container never (its pan is blocked) | see note E. Q3 = YES with the container-side `cancel` rule (note E, Q3-s1, 2026-10-21): all 7 spike UI tests green. A real ZTronScrollView page also behaves under it (note E, Q3-s2): 12/12 |
 | 18.x (18.6) | yes: container ⇔ pan began, participant ⇔ never began; all drag tests green | PARTIAL/no on the state criterion: the Button still fires on taps (button=1) and never on drags (button=0), but an unnamed `UIKitResponderGestureRecognizer` is observed in `.began/.changed` during every plain tap (and during drags that start on the button) | n/a | 0.00 | yes: decided=1 in every drag; first asker both ways (container 66, participant 16, none 5) | see note D |
 | 26.5 | yes: container ⇔ pan began (sb=container-yes), participant ⇔ never began, on all page-0 drags, button drags, fling | yes: taps fire the button (button=1, foreign=0) and drags from it do not (button=0) | n/a | 0.00 | yes: decided=1; first asker both ways (container 16, participant 8, none 5) | testDragsPageOne: the harness's `-startPage 1` did not land on page 1 (pageIndex 0) on this run, so page-1 rows are unverified on 26.5 (harness issue, not contract) |
 | 27.0 | yes: container ⇔ pan began, participant ⇔ pan never began (possible>failed), 7 UI tests green | yes: 3 taps fired the button (button=1, foreign=0); drags from the button never fired it (button=0) | n/a | 0.00 (max over ~90 sequences) | yes: decided=1 in every drag; first asker both ways (container 66, participant 16, none 5 = taps/pinch without a drag) | see notes A-C below |
@@ -439,3 +439,37 @@ Also to record: `scripts/test-arbitration.sh` green on Xcode 27 and on Xcode 26.
   exclude the pan. No contract change is needed: option (b) of Open item 1 is not needed, and option (a) becomes this
   container-side rule. `PagerUITests.testPagerArbitration` is not affected, because the demo pager is a SwiftUI
   `DragGesture` pager (`Demo/ZTronScrollViewDemo/PagerScreen.swift`), not UIKit.
+
+  **E, a real ZTronScrollView page (Q3-s2, 2026-10-21, iOS 17.5 simulator, default `-q3Rule cancel`).** This measures
+  condition (2). Page 3 of the spike pager is now a real two-axis `ZTronScrollView` (`ZTronPage.swift`): 900 × 1600
+  content that starts at 0,0, with a `Button` at its top-left. It joins the page's `ReferenceScrollArbiter` only
+  through the library (`\.scrollArbiter` and the named coordinate space). The spike adds no gesture to it, and neither
+  the library nor ScrollArbitration changed. Page-3 records gained three fields: `z=<offset at touch-down>><latest
+  offset>`, `zMoved` (moved > 0.5 pt) and `zAfter` (offset changes after the paging pan began). The pager footer adds
+  `z.state`: offset, phase, tracking, dragging, decelerating. The new suite is `ZTronPageUITests` (5 tests). Two
+  harness fixes landed. A record's `first`/`owner`/`decided` now read only its own slice of the arbiter log; before,
+  earlier records in dumps showed later sequences' decisions. The foreign probe now skips the pager's own pan, which
+  reached `seenOthers` through the scroll view's other recognizers and showed `fn=UIScrollViewPanGestureRecognizer`
+  on every container drag.
+
+  **Result: YES, a ZTronScrollView page behaves under the `cancel` rule on 17.5.** 12/12 spike UI tests (7 stand-in +
+  5 page-3) are green on a private iPhone 15 Pro clone at host load 550-990. One run of all 12 had 11 green;
+  `testDragsPageOne` failed on "Failed to terminate" the app, then the runner restarted, and it was green when re-run
+  alone. Record lines from that run (`delta`, `pEnd`, `box`, `dt` dropped; `pEnd` is the stand-in's observer):
+
+  | check | record (abridged) |
+  |---|---|
+  | 1. finger right at x = 0, at 0° and 20° up-right: pages, the offset never moves | `owner=container decided=1 pan=possible>began>changed>ended pagerMoved=1 page=3>2 sb=container-yes cx=2 z=0,0>0,0 zMoved=0 zAfter=0`, rest `x=0 y=0 phase=idle`, both angles |
+  | 2. the scroller can follow: it scrolls, the pager never moves | finger left: `owner=participant pan=possible>failed pagerMoved=0 page=3>3 sb=participant-no cx=0 z=0,0>313,0 zMoved=1` (20°: `z=330,0>507,40`). Finger right at x = 507, the swipe that pages at x = 0: `owner=participant pagerMoved=0 page=3>3 z=507,40>150,40` |
+  | 3. vertical swipes scroll | up `z=0,0>0,357` (rest y = 381), down `z=0,381>0,70`; `owner=participant pagerMoved=0 sb=-` |
+  | 4. no stuck state on the next touch | snap-back drag (the pager owns, then settles back on 3): `owner=container page=3>3 cx=2 zMoved=0`. Next touches: vertical `decided=1 owner=participant z=0,0>0,357`, horizontal `z=0,381>363,381`. Page out and back (`page=3>2`, then `page=2>3`), then the same two scroll again. Every sequence decides afresh (`decided=1`) and ends at `phase=idle trk=0 drg=0 dec=0` |
+  | 5. Button | 3 taps: `button=1` each, no arbiter ask (`sim=1 cx=0`), counter 3. Container drag from it: `owner=container page=3>2 button=0 cx=2`, counter still 3 after paging back. Scroller drag from it: `owner=participant button=0 z=0,0>56,0` |
+
+  The cancel step resets 2 recognizers inside the ZTronScrollView page (`cx=2`). The library's reset (`cancelIfActive()`)
+  leaves no tracking or dragging behind, and the offset never moves after the paging pan began (`zAfter=0` on every
+  record). Q1 holds on every scroller drag (the paging pan never begins), and the 0°/20° drags reach `shouldBegin`
+  (`participant-no`). One side observation, not caused by the rule: a scroller-owned drag that starts on the Button
+  moves the content 56 pt with no fling. The same 120 pt finger move from the background moves it 312-384 pt.
+  `-q3Rule off` gives the same numbers (2 runs each), so this is a library or SwiftUI behavior on 17.5, outside this
+  contract. Still open: condition (3), i.e. iOS 15/16 and a device run, and condition (1), ZTronPages paging with its
+  own `UIScrollView` subclass.

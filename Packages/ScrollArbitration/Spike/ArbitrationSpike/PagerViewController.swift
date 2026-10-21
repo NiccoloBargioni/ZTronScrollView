@@ -1,6 +1,7 @@
 import UIKit
 import SwiftUI
 import ScrollArbitration
+import ZTronScrollView
 
 final class PagerViewController: UIViewController, UIScrollViewDelegate {
     private let recorder = SequenceRecorder()
@@ -14,27 +15,38 @@ final class PagerViewController: UIViewController, UIScrollViewDelegate {
     private let clearButton = UIButton(type: .system)
     private var lineLabels: [UILabel] = []
     private var didApplyStartPage = false
+    /// Pages 0-2 are stand-ins; page 3 is a real `ZTronScrollView` (`ZTronPage`).
+    private let pageCount = 4
+    private let ztronPage = 3
+    private let ztronState = ZTronScrollState()
+    private let ztronLabel = UILabel()
+    private var ztronTimer: Timer?
 
-    private var currentPage: Int { max(0, min(2, Int((scrollView.contentOffset.x / max(1, scrollView.bounds.width)).rounded()))) }
+    private var currentPage: Int {
+        max(0, min(pageCount - 1, Int((scrollView.contentOffset.x / max(1, scrollView.bounds.width)).rounded())))
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
 
-        for i in 0..<3 {
+        for i in 0..<pageCount {
             let arbiter = ReferenceScrollArbiter(pagingAxis: .horizontal, directionTolerance: 30,
                                                  coordinateSpaceName: "ScrollArbitration.page")
             arbiters.append(arbiter)
-            let root = StandInPage(index: i, arbiter: arbiter, recorder: recorder)
-                .environment(\.scrollArbiter, arbiter)
-            let host = UIHostingController(rootView: AnyView(root))
-            host.view.backgroundColor = [UIColor.systemYellow, .systemTeal, .systemPink][i].withAlphaComponent(0.2)
+            let page = i == ztronPage
+                ? AnyView(ZTronPage(index: i, arbiter: arbiter, recorder: recorder, state: ztronState))
+                : AnyView(StandInPage(index: i, arbiter: arbiter, recorder: recorder))
+            let host = UIHostingController(rootView: AnyView(page.environment(\.scrollArbiter, arbiter)))
+            host.view.backgroundColor = [UIColor.systemYellow, .systemTeal, .systemPink, .systemGray][i].withAlphaComponent(0.2)
             addChild(host)
             scrollView.addSubview(host.view)
             host.didMove(toParent: self)
             hostings.append(host)
         }
         recorder.arbiters = arbiters
+        recorder.ztronPage = ztronPage
+        recorder.ztronOffset = { [ztronState] in ztronState.contentOffset }
         recorder.onChange = { [weak self] in self?.refreshLog() }
 
         scrollView.isPagingEnabled = true
@@ -50,7 +62,8 @@ final class PagerViewController: UIViewController, UIScrollViewDelegate {
         scrollView.accessibilityIdentifier = "pager"
         view.addSubview(scrollView)
 
-        for (label, id) in [(pageIndexLabel, "pageIndex"), (countLabel, "log.count"), (lastLabel, "log.last")] {
+        for (label, id) in [(pageIndexLabel, "pageIndex"), (countLabel, "log.count"), (lastLabel, "log.last"),
+                            (ztronLabel, "z.state")] {
             label.accessibilityIdentifier = id
             label.isAccessibilityElement = true
             label.font = .monospacedSystemFont(ofSize: 9, weight: .regular)
@@ -64,6 +77,19 @@ final class PagerViewController: UIViewController, UIScrollViewDelegate {
         clearButton.addTarget(self, action: #selector(clearLog), for: .touchUpInside)
         view.addSubview(clearButton)
         refreshLog()
+        // Cold readout of the ZTronScrollView state for the "no stuck pan state" checks (phase has no callback).
+        ztronTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshZTron() }
+        }
+    }
+
+    private func refreshZTron() {
+        let s = ztronState
+        let text = String(format: "x=%.0f y=%.0f", s.contentOffset.x, s.contentOffset.y)
+            + " phase=\(s.phase) trk=\(s.isTracking ? 1 : 0) drg=\(s.isDragging ? 1 : 0) dec=\(s.isDecelerating ? 1 : 0)"
+        guard ztronLabel.accessibilityLabel != text else { return }
+        ztronLabel.text = text
+        ztronLabel.accessibilityLabel = text
     }
 
     override func viewDidLayoutSubviews() {
@@ -75,7 +101,7 @@ final class PagerViewController: UIViewController, UIScrollViewDelegate {
             let index = didApplyStartPage ? currentPage : UserDefaults.standard.integer(forKey: "startPage")
             didApplyStartPage = true
             scrollView.frame = pagerFrame
-            scrollView.contentSize = CGSize(width: pagerFrame.width * 3, height: pagerFrame.height)
+            scrollView.contentSize = CGSize(width: pagerFrame.width * CGFloat(pageCount), height: pagerFrame.height)
             for (i, h) in hostings.enumerated() {
                 h.view.frame = CGRect(x: CGFloat(i) * pagerFrame.width, y: 0, width: pagerFrame.width, height: pagerFrame.height)
             }
@@ -85,6 +111,7 @@ final class PagerViewController: UIViewController, UIScrollViewDelegate {
         let y = pagerFrame.maxY
         pageIndexLabel.frame = CGRect(x: safe.minX + 4, y: y, width: 60, height: 14)
         countLabel.frame = CGRect(x: safe.minX + 70, y: y, width: 60, height: 14)
+        ztronLabel.frame = CGRect(x: safe.minX + 130, y: y, width: safe.width - 210, height: 14)
         clearButton.frame = CGRect(x: safe.maxX - 70, y: y - 4, width: 60, height: 24)
         lastLabel.frame = CGRect(x: safe.minX + 4, y: y + 16, width: safe.width - 8, height: 50)
         lineHost.frame = CGRect(x: safe.minX, y: y + 66, width: 1, height: 1)

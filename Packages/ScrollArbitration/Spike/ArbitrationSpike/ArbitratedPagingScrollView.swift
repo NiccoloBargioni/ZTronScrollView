@@ -181,7 +181,8 @@ final class ArbitratedPagingScrollView: UIScrollView, UIGestureRecognizerDelegat
             view.subviews.forEach(scan)
         }
         scan(pageViews[p])
-        for o in seenOthers { if let g = o.recognizer.value { consider(g, &names) } }
+        // The pager's own pan reaches seenOthers through the scroll view's other recognizers (it is their delegate).
+        for o in seenOthers { if let g = o.recognizer.value, g !== panGestureRecognizer { consider(g, &names) } }
         if !names.isEmpty { recorder.mutate { $0.foreignNames.formUnion(names) } }
     }
 

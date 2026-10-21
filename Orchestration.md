@@ -151,7 +151,9 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
    simultaneity to recognizers inside the touched page (`isDescendant(of:)`) and cancels them (`isEnabled` toggle) when
    its pan begins: all 7 spike UI tests green. Simultaneity alone fires a Button under a container-owned drag. No
    contract change. ZTronPages can adopt it on 15-17 once it pages with its own `UIScrollView` subclass instead of
-   `UIPageViewController` (the 18+ rule needs that too). Still open: 15/16 runs, and a ZTronScrollView page in a UIKit pager.
+   `UIPageViewController` (the 18+ rule needs that too). Still open: 15/16 runs.
+   **Q3-s2 (2026-10-21, `docs/progress/Q3-s2.md`): a real ZTronScrollView page behaves under the cancel rule on 17.5**
+   (spike page 3, 12/12 spike UI tests): it pages, scrolls and taps correctly, and no state sticks. Condition (2) of note E is met.
 2. Spike notes for ZTronPages: hosting views swallow `touchesBegan` (use a never-recognizing observer recognizer);
    the container's first ask can carry < 10 pt so rule 1 near 30° is noisy; on 18.6 an unnamed
    `UIKitResponderGestureRecognizer` reaches `.began` on taps, so key rule 5 on the arbiter's answer. Does ZTronPages

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A10000000000000000000020 /* ScrollArbitration in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000001C /* ScrollArbitration */; };
+		A10000000000000000000021 /* ZTronScrollView in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000023 /* ZTronScrollView */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -44,6 +45,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000020 /* ScrollArbitration in Frameworks */,
+				A10000000000000000000021 /* ZTronScrollView in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -96,6 +98,7 @@
 			name = ArbitrationSpike;
 			packageProductDependencies = (
 				A1000000000000000000001C /* ScrollArbitration */,
+				A10000000000000000000023 /* ZTronScrollView */,
 			);
 			productName = ArbitrationSpike;
 			productReference = A10000000000000000000001 /* ArbitrationSpike.app */;
@@ -154,6 +157,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A1000000000000000000001B /* XCLocalSwiftPackageReference ".." */,
+				A10000000000000000000022 /* XCLocalSwiftPackageReference "../../.." */,
 			);
 			productRefGroup = A10000000000000000000006 /* Products */;
 			projectDirPath = "";
@@ -327,12 +331,20 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ..;
 		};
+		A10000000000000000000022 /* XCLocalSwiftPackageReference "../../.." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../..;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		A1000000000000000000001C /* ScrollArbitration */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = ScrollArbitration;
+		};
+		A10000000000000000000023 /* ZTronScrollView */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ZTronScrollView;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
