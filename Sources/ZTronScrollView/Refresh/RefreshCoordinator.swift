@@ -64,6 +64,8 @@ final class RefreshCoordinator: ObservableObject {
     var announce: ((String) -> Void)?
     /// The custom indicators' views per edge: an `Equatable` one equal to the one shown keeps its `AnyView` (D42).
     let indicatorViews = ErasedViewCache()
+    /// The binding each custom indicator was last handed, per edge, and the state it was made at (`indicatorBinding(_:)`).
+    private var indicatorBindings: [Edge: (state: ZTronRefreshState, binding: Binding<ZTronRefreshState>)] = [:]
     /// One-shot timer for the minimum visible time; tests replace it to drive the clock by hand.
     var schedule: (_ delay: TimeInterval, _ fire: @escaping @MainActor () -> Void) -> Void = { delay, fire in
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { MainActor.assumeIsolated { fire() } }
@@ -136,6 +138,7 @@ final class RefreshCoordinator: ObservableObject {
         specs[edge] = nil
         engines[edge] = nil
         retractions[edge] = nil
+        indicatorBindings[edge] = nil
         if states[edge] != nil {
             objectWillChange.send()
             states[edge] = nil
@@ -158,12 +161,19 @@ final class RefreshCoordinator: ObservableObject {
         }
     }
 
-    /// The binding handed to a custom indicator, built on this object and a key path (D42): SwiftUI can compare two such
-    /// bindings by object, key path and value, so a view holding it keeps its body on an indicator evaluation that did
-    /// not change the state (measured on 17.5 and 27.0's forced path; 27.0's preferred path still re-ran it once per
-    /// container evaluation). A `Binding(get:set:)` is a new location every time: its holder re-ran on every evaluation.
+    /// The binding handed to a custom indicator: the very same `Binding` (same location, same value) for as long as the
+    /// state of `edge` stays the same, a new one when it changes (D42, D43). A view holding it keeps its body on an
+    /// indicator evaluation that did not change the state, whatever SwiftUI's diff makes of two different locations: an
+    /// object + key path binding built anew on each evaluation re-ran its holder when SwiftUI had only just met the view's
+    /// type (27.0, and 17.5 rarely; ERASE-s2). The closures hold the coordinator weakly: it keeps the binding.
     func indicatorBinding(_ edge: Edge) -> Binding<ZTronRefreshState> {
-        ObservedObject(wrappedValue: self).projectedValue[dynamicMember: \.[indicatorState: edge]]
+        let current = self[indicatorState: edge]
+        if let kept = indicatorBindings[edge], kept.state == current { return kept.binding }
+        let binding = Binding<ZTronRefreshState>(
+            get: { [weak self] in self?[indicatorState: edge] ?? ZTronRefreshState(edge: edge) },
+            set: { [weak self] in self?[indicatorState: edge] = $0 })
+        indicatorBindings[edge] = (current, binding)
+        return binding
     }
 
     /// A refresher on a vertical (horizontal) edge makes that axis bounce even when the content fits, as UIKit does

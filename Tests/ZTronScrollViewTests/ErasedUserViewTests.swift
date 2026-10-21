@@ -34,11 +34,48 @@ private struct BindingIndicator: View {
     }
 }
 
+/// `BindingIndicator` once more, one type per `Tag`: a view type SwiftUI has not compared yet.
+private struct FirstSeenBindingIndicator<Tag>: View {
+    @Binding var refresh: ZTronRefreshState
+    var body: some View {
+        IndicatorBodies.runs += 1
+        return Color.orange.opacity(refresh.mode == .refreshing ? 1 : 0.5)
+    }
+}
+
+/// One tag per case of `aParentReevaluationDoesNotRunAFirstSeenBindingHolder`.
+private enum FirstSeen {
+    enum PreferredMember {}
+    enum PreferredTwin {}
+    enum ForcedMember {}
+    enum ForcedTwin {}
+}
+
+/// `IndicatorParent` for the binding kinds, holding `FirstSeenBindingIndicator<Tag>`.
+private struct FirstSeenParent<Tag>: View {
+    @ObservedObject var model: LabelModel
+    let state: ZTronScrollState
+    let twin: Bool
+
+    var body: some View {
+        scroll.accessibilityLabel(model.label)
+    }
+
+    @ViewBuilder private var scroll: some View {
+        let label = model.label
+        let view = ZTronScrollView(.vertical, state: state) { Color.red.frame(width: 200, height: 1000) }
+        if twin {
+            view.ztronRefresher(refreshView: { let _ = label; FirstSeenBindingIndicator<Tag>(refresh: $0) }) { }
+        } else {
+            view.refresher(refreshView: { let _ = label; FirstSeenBindingIndicator<Tag>(refresh: $0) }) { }
+        }
+    }
+}
+
 /// Which user view, declared by the member or by the environment twin.
 enum ErasedIndicatorCase: String, CaseIterable, CustomStringConvertible, Sendable {
     case memberPlain, memberEquatable, memberBinding, twinPlain, twinEquatable, twinBinding
     var description: String { rawValue }
-    var holdsBinding: Bool { self == .memberBinding || self == .twinBinding }
 }
 
 /// A parent re-evaluation that changes nothing about the indicator view, yet hands the library new closures: they capture
@@ -83,8 +120,8 @@ struct ErasedUserViewTests {
     }
 
     /// The container re-evaluates (new declarations, new closures) and the indicator calls the user's closure again.
-    /// A binding holder is SwiftUI's own `Binding` diff: 0 on 17.5 and on 27.0's forced path, but 27.0's preferred path
-    /// re-ran it once per container evaluation (ERASE-s1 Open), so it is bounded, not zero; never per frame (next test).
+    /// A binding holder gets the very same binding while the state is unchanged (D43); the next test covers the case
+    /// where that matters most.
     @Test(arguments: OSPath.allCases, ErasedIndicatorCase.allCases)
     func aParentReevaluationDoesNotRunTheCustomIndicatorBody(path: OSPath, kind: ErasedIndicatorCase) {
         let model = LabelModel()
@@ -92,14 +129,49 @@ struct ErasedUserViewTests {
         let refresh = s.refresh?.states[.top]
         IndicatorBodies.runs = 0
         ZTronRenderCounters.reset()
-        withOSPath(path) { model.label = "b"; pump(0.2) }
-        #expect(ZTronRenderCounters.value("refresh.indicator.body") >= 1, "the user's closure ran again")
-        #expect(s.refresh?.states[.top] == refresh, "the refresh state did not change")
-        if kind.holdsBinding {
-            #expect(IndicatorBodies.runs <= 1)
-        } else {
-            #expect(IndicatorBodies.runs == 0)
+        for label in ["b", "c", "d"] {
+            withOSPath(path) { model.label = label; pump(0.2) }
         }
+        #expect(ZTronRenderCounters.value("refresh.indicator.body") >= 3, "the user's closure ran again")
+        #expect(s.refresh?.states[.top] == refresh, "the refresh state did not change")
+        #expect(IndicatorBodies.runs == 0)
+        unhost(w)
+    }
+
+    /// A binding holder of a view type SwiftUI has only just met, one type per case. Measured with a binding built anew on
+    /// each evaluation (ERASE-s2): such a holder re-ran on parent evaluations (27.0 preferred 10 of 12 cases, forced 2 of
+    /// 12; 17.5 preferred 1 of 6), while a holder of a type compared for a while did not. The same binding over a state
+    /// with padding inside still re-ran; the same binding over a padding-free state did not (D43). Only the first
+    /// iteration of a test process meets the types first.
+    @Test(arguments: OSPath.allCases, [ErasedIndicatorCase.memberBinding, .twinBinding])
+    func aParentReevaluationDoesNotRunAFirstSeenBindingHolder(path: OSPath, kind: ErasedIndicatorCase) {
+        let model = LabelModel()
+        let s = makeState(path)
+        let twin = kind == .twinBinding
+        func parent<Tag>(_: Tag.Type) -> UIWindow { host(FirstSeenParent<Tag>(model: model, state: s, twin: twin)) }
+        IndicatorBodies.runs = 0
+        let w = withOSPath(path) {
+            switch (path, twin) {
+            case (.preferred, false): parent(FirstSeen.PreferredMember.self)
+            case (.preferred, true): parent(FirstSeen.PreferredTwin.self)
+            case (.forcedFallback, false): parent(FirstSeen.ForcedMember.self)
+            case (.forcedFallback, true): parent(FirstSeen.ForcedTwin.self)
+            }
+        }
+        pump(0.3)
+        s.beginRefreshing()
+        var frames = 0
+        while IndicatorBodies.runs == 0, frames < 50 { pump(0.02); frames += 1 }    // the indicator's first frame, no more
+        #expect(IndicatorBodies.runs >= 1, "the custom indicator drew")
+        let refresh = s.refresh?.states[.top]
+        IndicatorBodies.runs = 0
+        ZTronRenderCounters.reset()
+        for label in ["b", "c"] {
+            withOSPath(path) { model.label = label; pump(0.2) }
+        }
+        #expect(ZTronRenderCounters.value("refresh.indicator.body") >= 2, "the user's closure ran again")
+        #expect(s.refresh?.states[.top] == refresh, "the refresh state did not change")
+        #expect(IndicatorBodies.runs == 0)
         unhost(w)
     }
 

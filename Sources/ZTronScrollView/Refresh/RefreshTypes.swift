@@ -7,12 +7,15 @@ public struct ZTronRefreshState: Equatable, Sendable {
         case notRefreshing, pulling, refreshing
     }
 
-    public var mode: Mode
-    /// The same value as `mode`, written inside an animation transaction (`resetAnimation`, else `.default`).
-    public var modeAnimated: Mode
+    // Widest stored property first, so the value has no padding inside it (12 bytes, not 18 with 6 of padding): a custom
+    // indicator handed the very same `Binding<ZTronRefreshState>` still re-ran its body while SwiftUI had only just met its
+    // type, and stopped once the padding was gone (D43: such a view looks compared byte for byte, padding included).
     /// Pull ÷ trigger distance, clamped to 0…1; stays 1 while `.refreshing`. After a release (or when a refresh ends) the
     /// indicator goes back with the content: `mode` is `.notRefreshing` and `dragPosition` follows the pull down to 0.
     public var dragPosition: CGFloat
+    public var mode: Mode
+    /// The same value as `mode`, written inside an animation transaction (`resetAnimation`, else `.default`).
+    public var modeAnimated: Mode
     public var style: ZTronRefreshStyle
     public var edge: Edge
 

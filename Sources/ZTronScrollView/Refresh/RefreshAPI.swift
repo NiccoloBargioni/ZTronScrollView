@@ -57,8 +57,8 @@ extension ZTronScrollView {
     /// A custom indicator built from a binding to the refresh state. Writing `.mode = .refreshing` / `.notRefreshing`
     /// through the binding begins / ends the refresh (no action is run, as `beginRefreshing()`); other writes are ignored.
     /// The view's body never runs on scroll frames alone; it runs when the refresh state changes (every frame of a pull)
-    /// or a parent evaluation hands over a different view. An `Equatable` view `==` to the one shown keeps its body; a view
-    /// that only reads the state can take `$0.wrappedValue` instead of the binding.
+    /// or a parent evaluation hands over a different view. An `Equatable` view `==` to the one shown keeps its body, and so
+    /// does a view holding the binding: it is the same binding for as long as the state is the same.
     public func refresher<RefreshView: View>(@ViewBuilder refreshView: @escaping (Binding<ZTronRefreshState>) -> RefreshView,
                                              overlay: Bool = false, configuration: ZTronRefreshConfiguration = .default,
                                              action: @escaping @MainActor () async -> Void) -> Self {
