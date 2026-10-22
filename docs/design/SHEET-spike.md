@@ -209,10 +209,10 @@ the same limitation on every OS. No double movement (`both` 0 in every row above
 |---|---|---|
 | vertical drag over a **horizontal** ZTron carousel in a native vertical `ScrollView` | page scrolls 50 | page scrolls 50 (the carousel has no vertical axis: it keeps `.simultaneous`; `.adaptive` would give 0, D40) |
 | vertical drag over a **vertical** ZTron list in the same page | page 50, list 0 | page 0, list 50 (= 26.5 / 27.0, = a nested native `ScrollView`) |
-| horizontal swipe over a **vertical** ZTron list in a native `TabView` page pager | page turns (tab 1) | **page does not turn (tab 0)** (= 26.x / 27.0 with either attach) |
+| horizontal swipe over a **vertical** ZTron list in a native `TabView` page pager | page turns (tab 1) | **page does not turn (tab 0)** (27.0: tab 0 with either attach; 17.5: tab 0 with its `.simultaneous` attach too, so 18.x is the one OS where the pager used to turn) |
 
 The sheet's drag is vertical, so only a view that scrolls vertically has anything to defend there; a horizontal one keeps sharing (inside a sheet the sheet then takes a vertical drag that starts on it, as under a native horizontal
-`ScrollView`: `SheetUITests.testACarouselKeepsSharingTheVerticalDragWithTheSheetOn18x`). The last row is the cost of the change for apps with native pagers: the pager's swipe is horizontal, the view's axis is vertical, and the
+`ScrollView`: `SheetUITests.testACarouselKeepsSharingTheVerticalDragWithTheSheetOn18x`). The same four numbers on 18.0 and 18.6 (preferred and `--forced`); 27.0 reads page 0 / page 0 / list 50 / tab 0 with either attach. The last row is the cost of the change for apps with native pagers: the pager's swipe is horizontal, the view's axis is vertical, and the
 view cannot tell that this container is not a sheet. ZTronPages (arbiter) is the supported pager topology and is unchanged (`NestedPagerUITests` 14/14 on 18.5).
 
 **Not detectable, so not gated.** The sheet cannot be recognized from inside the content in pure SwiftUI. `EnvironmentValues.isPresented` (measured by `PresentationUITests`, 18.5) is 1 in a sheet, a full-screen cover, a popover and a pushed screen,

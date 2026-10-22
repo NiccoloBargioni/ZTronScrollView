@@ -232,10 +232,20 @@ final class TargetsUITests: XCTestCase {
         print("TARGETS R4 \(path) native.vy=\(native) ours.vy=\(ours) ratio=\(native / ours)")
         XCTAssertGreaterThan(i.double("native.n"), 0)
         XCTAssertGreaterThan(i.double("ours.n"), 0)
-        XCTAssertGreaterThan(abs(native), 0)
         XCTAssertGreaterThan(abs(ours), 0)
-        XCTAssertEqual(native > 0, ours > 0, "same direction")
-        // SwiftUI's context.velocity is points per MILLISECOND (UIKit's unit) and ours is the same (D32).
-        XCTAssertEqual(native / ours, 1, accuracy: 0.5, "native \(native) vs ours \(ours)")
+        let againstNative = {
+            XCTAssertGreaterThan(abs(native), 0)
+            XCTAssertEqual(native > 0, ours > 0, "same direction")
+            // SwiftUI's context.velocity is points per MILLISECOND (UIKit's unit) and ours is the same (D32).
+            XCTAssertEqual(native / ours, 1, accuracy: 0.5, "native \(native) vs ours \(ours)")
+        }
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        if v.majorVersion == 18 && v.minorVersion == 0 {
+            // SHEET-s3: SwiftUI 18.0's own ScrollView reports a zero `context.velocity` (native.vy 0.0 on 18.0 preferred and forced, 6 of 6 on the unchanged
+            // base too; 18.2 to 18.6 report it), so there is nothing to compare against there. The test of ours (`ours.vy`) above stays strict.
+            XCTExpectFailure("SwiftUI 18.0 reports no velocity for its own ScrollView", strict: false, failingBlock: againstNative)
+        } else {
+            againstNative()
+        }
     }
 }
