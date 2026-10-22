@@ -130,7 +130,7 @@ final class MixedTopologyUITests: XCTestCase {
 
     /// The oracle: a drag that starts on a native band (above the carousel) scrolls the page, on every OS and attach.
     func testVerticalDragOverANativeBand() {
-        let page = drag("vertical-on-native-band", over: "mixed.carousel", from: CGVector(dx: 0, dy: -90), by: CGVector(dx: 0, dy: -60))
+        let page = drag("vertical-on-native-band", over: "mixed.carousel", from: CGVector(dx: 0, dy: -90), by: CGVector(dx: 0, dy: -60)).page
         XCTAssertGreaterThan(page, 20, "the page scrolls under a drag that starts on a native band (the harness works)")
     }
 }
