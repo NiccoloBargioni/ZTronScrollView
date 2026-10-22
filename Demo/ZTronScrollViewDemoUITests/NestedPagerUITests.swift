@@ -213,7 +213,8 @@ final class NestedPagerUITests: XCTestCase {
 
     /// DBG-s5 (D40): the zoomer is the only `ZTronScrollView` in the outer and opts out with `.independent`, so it never registers
     /// with the outer's arbiter; the outer must still know a scroll view sits in its content and keep its pan simultaneous, or
-    /// the zoomer's pan starves it (the outer's pan is a `.gesture` from iOS 26 while nothing is inside it). Same outcome as above.
+    /// the zoomer's pan starves it (the outer's pan is a `.gesture` from iOS 26 while nothing is inside it; on 18.x this horizontal outer keeps the
+    /// simultaneous pan by the axis rule, D47, so the test only bites from 26). Same outcome as above.
     func testIndependentLoneInnerStillLetsTheOuterPage() {
         let app = launch("independent", lone: true)
         _ = zoomIn(app)

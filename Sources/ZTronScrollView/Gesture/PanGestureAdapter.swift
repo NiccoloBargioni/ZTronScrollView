@@ -195,7 +195,7 @@ struct GestureAttach<P: Gesture>: ViewModifier {
                 content.simultaneousGesture(pan, name: n)
             }
         } else {
-            // `.adaptive` is not selected below 26 (`PanGestureMode.current`); a DEBUG override gets `.simultaneous`.
+            // `.adaptive` is not selected below 18 (`PanGestureMode.current`); a DEBUG override gets `.simultaneous`.
             switch (mode, observer) {
             case (.simultaneous, let observer?), (.adaptive, let observer?):
                 content.simultaneousGesture(observer, including: observerEnabled ? .all : .subviews)
