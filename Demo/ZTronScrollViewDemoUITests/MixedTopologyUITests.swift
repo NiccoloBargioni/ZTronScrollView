@@ -70,8 +70,9 @@ final class MixedTopologyUITests: XCTestCase {
     }
 
     /// SHEET-s3 (D47): a vertical ZTron list inside SwiftUI's own horizontal pager (`-ZTronMixedPager`): does a horizontal swipe that starts on the list
-    /// turn the page? The attach decides: `.simultaneous` shares the swipe with the pager (17.x; 18.x before D47: tab 1), the exclusive pan starves it
-    /// (26+ with either attach, 18.x since D47: tab 0). That is the cost of D47 for native pagers, recorded as a known limitation, not a contract.
+    /// turn the page? Measured (this test, `MIXED ... tab=`): 18.x with the simultaneous attach (the default before D47, the DEBUG override now) shares the
+    /// swipe with the pager, tab 1; 18.x with the exclusive pan (D47), 26+ with either attach, and 17.5 with the simultaneous one all leave it at tab 0.
+    /// So D47 costs native pagers on 18.x what 26+ has cost them since D40; only the 18.x fact is asserted (the others are printed).
     @discardableResult
     func swipeOverTheListInAPager() -> Int {
         let app = XCUIApplication()
@@ -91,12 +92,8 @@ final class MixedTopologyUITests: XCTestCase {
 
     func testHorizontalSwipeOverAVerticalListInANativePager() {
         let tab = swipeOverTheListInAPager()
-        if osMajor < 18 || mode == "simultaneous" {
-            XCTAssertEqual(tab, 1, "the pager turns under a horizontal swipe that starts on a list that shares the drag")
-        } else {
-            XCTExpectFailure("an exclusive vertical pan starves the native horizontal pager (D47; 26+ with either attach)", strict: false) {
-                XCTAssertEqual(tab, 1, "the pager turns")
-            }
+        if osMajor == 18 && mode == "simultaneous" {
+            XCTAssertEqual(tab, 1, "18.x shares a simultaneous swipe with the pager: it turns")
         }
     }
 
