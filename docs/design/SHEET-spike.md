@@ -129,7 +129,7 @@ two demo UI tests went red there. The numbers below are 18.5 preferred; the othe
 
 ZTronScrollView attaches its observer and pan with `.simultaneousGesture` (M3 §8), so on 18.x it is the P1 row: the sheet takes the drag **with** the view. The sheet moves under the
 finger, the pan's local translation stays near 0 (inferred from `dragBegan` 1 and offsets that move by no more than the 10 pt slack while the sheet travels 140–800 pt), so the content
-does not follow the finger. `testTheSheetTreatsOursLikeAPlainSimultaneousDrag` pins "ours = P1" on every OS and prints P3 (`sheetMoved` ours / plain-simultaneous / plain-gesture).
+does not follow the finger. `testTheSheetTreatsOursLikeAPlainSimultaneousDrag` (renamed `…LikeAnExclusiveDragOnEveryOS` and re-pointed at the plain `.gesture` control by D47, §8) pinned "ours = P1" on every OS and prints P3 (`sheetMoved` ours / plain-simultaneous / plain-gesture).
 
 Across runtimes (`testTheSheetTreatsOursLikeAPlainSimultaneousDrag` = S1: does a 250 pt drag down at medium move the sheet; D1a: large, scrolled to row 15, 700 pt down):
 
@@ -172,6 +172,52 @@ on 27.0); `testSheetMediumStartsAtTheTop` still reads 169 (the first-layout tran
 plain `.gesture`, the sheet is frozen). What that costs elsewhere (ancestors and nested views starved by an exclusive child, native `ScrollView` ancestors no longer sharing the drag) is DBG-s5's measurement
 (`docs/progress/DBG-s5.md`, branch `claude/sharp-banach-dadf23`), not repeated here.
 
+**Resolved by §8 (SHEET-s3, D47): consequence (2) below was built; (1) and (3) stand.**
+
 Consequences for the plan: (1) SHEET-s2's `ztronScrollYieldsToSheet(_:)` (branch `claude/strange-mendel-e1528c`, not merged, never run on 18.x) frees the sheet as designed, but its `false` is not `.scrolls` on 18.x:
 the unmasked gestures still share the drag. (2) Restoring "content wins" on 18.x means attaching the pan exclusively (`.gesture`, P3), with the costs DBG-s5 measured for ancestors and nested views: a separate, measured
 follow-up. (3) The presentation transient wants a library answer of its own (treat it as the first layout) or the app-side anchor above.
+
+## 8. iOS 18.x: the exclusive pan (SHEET-s3, 2026-10-22; D47, `docs/progress/SHEET-s3.md`)
+
+§7 found that the sheet shares a `.simultaneousGesture` drag on 18.x and measured, on 18.5 only, that `-ZTronPanGestureMode gesture` restores the 17.5 / 27.0 behaviour. SHEET-s3 ships that as the default, through
+DBG-s5's `PanGestureMode.adaptive` (the pan as a `.gesture` while the view shares its drags with no other scroller; the armed observer inside the same `.gesture`) selected from **iOS 18** for the views **with a vertical axis**
+(from 26 for every view, D40). Nothing else in the attach changed. `SheetUITests` + `ScrollDisabledUITests` on 18.5 (iPhone 16 Pro clone, preferred, same base tree, `PAN=` unset vs `adaptive`; 70 tests each, the base 70/70, the
+override 69/70 with only the one test that must go red):
+
+| Case (ours, 18.5) | before: `.simultaneousGesture` (D46) | after: `.adaptive` (D47) | native (§7) |
+|---|---|---|---|
+| A1 medium, offset 0, down 250 | **dismissed** (410 → 874) | sheet fixed at 410, content rubber band −36 | dismissed |
+| A3 large, offset 0, down 250 | collapses to medium (72 → 410) | fixed at 72, content −112 | collapses |
+| A4 large only, down 250 | follows to 312, springs back | fixed, content −112 | follows to 312 |
+| B1 large, scrolled to 660, down 150 | **sheet +140, content stays 660** | sheet fixed, **content 660 → 520** | content 660 → 520, sheet fixed |
+| B2 same, up 150 | content 660 → 791, sheet 63 … 72 | content 660 → 800, sheet fixed | 660 → 800 |
+| C1 / C2 / C3 medium, up 250 (default, `.scrolls`, `.resizes`) | sheet expands 410 → 72 (`.scrolls` ignored) | sheet fixed at 410, content 169 → 409 (all three alike) | C1 expands, C2 scrolls |
+| D1a large, scrolled, down 700 | **dismissed** (72 → 874), content stays 660 | sheet fixed, **content to 0 (−16)** | content to 0 (−16) |
+| D1b from the top, down 250 | collapses to medium | fixed, content −108 | collapses (the live hand-off ours cannot do) |
+| D2 one 520 pt drag from 220 across the top | sheet follows to 582, content stays 220 | fixed, **content to 0 (−132)** | content to 0 (−132) |
+| E1 / E2 `interactiveDismissDisabled` | sheet +89 / +80 **and** content bounce in the same frames (`both` 63 / 41) | sheet fixed, content bounce only (`both` 0) | sheet follows with resistance |
+| H1 drag from the header | dismissed | dismissed | dismissed |
+| S1 (250 pt down at medium; plain controls) | ours moved, plain `.simultaneousGesture` moved, plain `.gesture` frozen | **ours frozen**, plain simultaneous moved, plain `.gesture` frozen | |
+
+B1, B2, D1a and D2 (the content can scroll in the drag's direction) now read like native; the rows that differ from native (A, C1, D1b) are the 17.5 / 27.0 rows of §2: the sheet cannot be handed the drag at the content's edge,
+the same limitation on every OS. No double movement (`both` 0 in every row above).
+
+**Why the axis rule.** An exclusive pan also stops a ZTron view from sharing the drag with an ancestor's UIKit recognizer, and that is not only the sheet's. Measured on 18.5 (`MixedTopologyUITests`, 60 pt / 240 pt slow drags):
+
+| Topology | `.simultaneous` (before) | `.adaptive` (D47) |
+|---|---|---|
+| vertical drag over a **horizontal** ZTron carousel in a native vertical `ScrollView` | page scrolls 50 | page scrolls 50 (the carousel has no vertical axis: it keeps `.simultaneous`; `.adaptive` would give 0, D40) |
+| vertical drag over a **vertical** ZTron list in the same page | page 50, list 0 | page 0, list 50 (= 26.5 / 27.0, = a nested native `ScrollView`) |
+| horizontal swipe over a **vertical** ZTron list in a native `TabView` page pager | page turns (tab 1) | **page does not turn (tab 0)** (= 26.x / 27.0 with either attach) |
+
+The sheet's drag is vertical, so only a view that scrolls vertically has anything to defend there; a horizontal one keeps sharing (inside a sheet the sheet then takes a vertical drag that starts on it, as under a native horizontal
+`ScrollView`: `SheetUITests.testACarouselKeepsSharingTheVerticalDragWithTheSheetOn18x`). The last row is the cost of the change for apps with native pagers: the pager's swipe is horizontal, the view's axis is vertical, and the
+view cannot tell that this container is not a sheet. ZTronPages (arbiter) is the supported pager topology and is unchanged (`NestedPagerUITests` 14/14 on 18.5).
+
+**Not detectable, so not gated.** The sheet cannot be recognized from inside the content in pure SwiftUI. `EnvironmentValues.isPresented` (measured by `PresentationUITests`, 18.5) is 1 in a sheet, a full-screen cover, a popover and a pushed screen,
+but **0 at the root of a `NavigationView` inside a sheet and in a `TabView` page inside it** (the typical settings-sheet shape) and 0 for a hosting controller that UIKit presents. A rule keyed on it would miss the common sheet and hit pushed screens.
+
+What stays shared on purpose (the sheet moves with the drag, as in §7): views without a vertical axis, containers (a view that answers an arbiter or holds `ZTronScrollView`s, DBG-s5), the forced D31 UIKit observer path. What now freezes the
+sheet like on every other OS: a disabled view (`scrollDisabled`, `ztronScrollDisabled`: the gestures stay attached, V1 / V6 read "sheet fixed" where §7 had the sheet expand), and a view whose content fits.
+`ztronScrollYieldsToSheet` (SHEET-s2, unmerged) is the answer for those; an automatic yield for inert views is a follow-up (the mask is the same).

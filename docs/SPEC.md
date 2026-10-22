@@ -335,7 +335,8 @@ SwiftUI's own implementations are private and tied to its UIKit-backed ScrollVie
   - `scrollBounceBehavior(_:axes:)` + `ScrollBounceBehavior`
   - `scrollDismissesKeyboard(_:)` + `ScrollDismissesKeyboardMode`
   - Sheet cooperation (`presentationContentInteraction(_:)`, detents, `interactiveDismissDisabled`: sheet APIs, not ScrollView modifiers) — Amendment 2026-10-21 (SHEET-s1):
-    approximate. Default ≙ `.scrolls` with no hand-off on 17.5 / 26.x / 27.0 (on 18.x the sheet shares the drag instead, DBG-s7 / D46: S12 last bullet); `ztronScrollYieldsToSheet(_:)` (S11)
+    approximate. Default ≙ `.scrolls` with no hand-off on every OS (on 18.x since SHEET-s3 / D47, for a view with a vertical axis that shares its drags with no other scroller; before it the sheet shared the drag,
+    DBG-s7 / D46: S12 last bullet); `ztronScrollYieldsToSheet(_:)` (S11)
     gives `.resizes` per detent; live top-edge hand-off impossible without UIKit (S12 "Inside a bottom sheet").
   - `scrollInputBehavior(_:for:)` + `ScrollInputKind` / `ScrollInputBehavior`
   - `refreshable` (via S9)
@@ -861,15 +862,16 @@ Coexistence with a delegate object:
     `UIKitControlsUITests` (DBG-s4) adds Stepper (tap, hold), `Picker(.segmented)` (tap), `DatePicker` (compact, wheel turns), Menu (tap, press-drag-release) and ColorPicker. Known
     limitation of a pure-SwiftUI pan, an expected failure in that suite: a drag across a segmented control is cancelled (the pan's recognizer begins after 10 pt and
     cancels the touch of the touch-based `UISegmentedControl`; taps work).
-  - **A vertical drag on a wheel picker is the wheel's own** (`Picker(.wheel)`, `DatePicker(.wheel)`; the content stays put, as in a native `ScrollView`) **from iOS 26** (DBG-s5, D40).
+  - **A vertical drag on a wheel picker is the wheel's own** (`Picker(.wheel)`, `DatePicker(.wheel)`; the content stays put, as in a native `ScrollView`) **from iOS 26, and from iOS 18 for a view with a vertical axis** (DBG-s5, D40; D47).
     With the pan a `.simultaneousGesture` the wheel's UIKit recognizer and the pan both follow the finger (60 pt drag: 50 pt of scroll on 18.x, 26.x, 27.0; ≤ 1 pt on 17.5). The pan is
     therefore attached as a plain `.gesture` (mode `.adaptive`; the armed observer sits inside that same `.gesture`: beside it, as a separate simultaneous gesture, it starves the pan of every
     touch it saw go down, so a drag that follows a catch is never delivered), which defers to a recognizer of a view under the finger, **except**
     while the view shares its drags with another scroller, where it stays `.simultaneousGesture` so that both recognizers see the swipe the arbiter decides:
     the view answers an arbiter (a pager's, an outer `ZTronScrollView`'s, also with `.independent`), or a `ZTronScrollView` has appeared in its content (latched; it takes effect while
     no finger is down). SwiftUI starves an ancestor's `.gesture` by any gesture of a view inside it, simultaneous ones included (`NestedPagerUITests`: 7 of 13 red otherwise).
-    Below 26 the pan stays simultaneous: on 18.x `.gesture` would also stop a ZTron view from sharing a drag with a native `ScrollView` around it (a horizontal carousel in a vertical
-    page: the page scrolls 50 pt under a vertical drag over the carousel with `.simultaneousGesture`, 0 with `.gesture`, 18.5; 26.5 and 27.0 give 0 with either), 17.x has nothing to fix
+    On 18.x … 25.x only a view with a vertical axis takes that `.gesture` (D47, `PanGestureMode.attached(…axes:)`; D40 had kept the whole range below 26 simultaneous): `.gesture` also stops a ZTron view from sharing a drag
+    with a native `ScrollView` around it (a horizontal carousel in a vertical page: the page scrolls 50 pt under a vertical drag over the carousel with `.simultaneousGesture`, 0 with `.gesture`, 18.5; 26.5 and 27.0 give 0 with either),
+    and the bottom sheet's drag, which the exclusive pan has to win (SHEET-s3), is vertical; a view without a vertical axis keeps the simultaneous pan there, as does every view below 18. 17.x has nothing to fix
     (the wheel's recognizer takes the touch before the 10 pt hysteresis is used up: ≤ 1 pt either way), 15–16 cannot be measured on a current Mac. The always-on `SpatialEventGesture`
     observer (iOS 28+) and the UIKit observer of the 15–16 path keep the simultaneous pan until measured inside a `.gesture`. Still scrolls the content, by design:
     a wheel inside a nested inner, a pager page, or a scroll view that holds scroll views.
@@ -931,7 +933,7 @@ starvation of the pager case does not apply, and no gesture names are needed.
 - **Three levels (ZTronPages → outer → inner) are phase 2.** Each view talks only to its nearest container. When the pager wins a swipe, the middle view's `canFollow`
   does not yet OR in "an inner under the touch can follow", so that inner may still pan under the pager's swipe. Not needed for the scenario; known limitation.
 
-### Inside a bottom sheet — Amendment 2026-10-21 (SHEET-s1, user decision; design `docs/design/SHEET-spike.md`, measured on 27.0 + 17.5, every gesture path; iOS 18.x differs, see the last bullet, DBG-s7 / D46)
+### Inside a bottom sheet — Amendment 2026-10-21 (SHEET-s1, user decision; design `docs/design/SHEET-spike.md`, measured on 27.0 + 17.5, every gesture path; iOS 18.x differed, fixed by SHEET-s3 / D47, see the last bullet)
 
 `UISheetPresentationController` cooperates only with `UIScrollView`s: it inspects their offset to decide who gets a drag. A `ZTronScrollView` is not one, and
 a recognized SwiftUI drag gesture under the finger (pan, `SpatialEventGesture`, any `DragGesture`; pinch and double tap are harmless) takes the touch away
@@ -952,17 +954,22 @@ from the sheet. This is a SwiftUI/UIKit fact, not a ZTronScrollView property (a 
   even a native `ScrollView` does not hand off mid-gesture), and telling the sheet our offset. Recipe instead (no API): `onZTronScrollDidEndDragging` /
   the delegate with `contentOffset.y < -60` at the lift → change the detent selection (large → medium) or dismiss; the sheet animates after the lift, no live
   tracking, no flick velocity (SHEET-spike §4, V3–V5).
-- **iOS 18.x (Amendment 2026-10-21, DBG-s7, D46; measured on 18.0, 18.2, 18.4, 18.5, 18.6, preferred and `--forced`; design `docs/design/SHEET-spike.md` §7): the default above is a 17.5 / 26.x / 27.0 fact (26.0 and 26.5 measured by DBG-s7, same as 27.0).**
-  SwiftUI 18.x **shares** a drag between the sheet's own pan and a `.simultaneousGesture` drag (a plain pane with one `.simultaneousGesture(DragGesture)` or `SpatialEventGesture` moves or dismisses the
-  sheet while the gesture also runs; `.gesture` and `.highPriorityGesture` freeze it, as on every OS). The pan and observer are attached that way (M3 §8), so a drag that starts on the view moves the sheet *and*
-  drives the pan; the sheet moves with the finger, so the pan's local translation stays near 0 (inferred) and the content does not follow it. Measured (iPhone 16 Pro): at the top a drag down collapses (large → medium) or
-  dismisses (medium) the sheet like native, a drag up at medium expands it (native's default `.resizes`; `.scrolls` has no effect), drags up at large scroll the content, but **a drag down on scrolled content moves
-  or dismisses the sheet instead of scrolling it** (content at row 15, 150 pt down: sheet +140 pt, content unchanged; 700 pt down: dismissed; native scrolls to the top first). `ztronScrollYieldsToSheet(false)` is
-  therefore not `.scrolls` there. A disabled view (`scrollDisabled`, `ztronScrollDisabled`) still never begins a drag in a sheet (D38 holds); it moves with the sheet's resizes by the S7 centre rule, like every view.
-  The sheet's content is laid out at the large size first and at the detent size right after (768 → 430 pt of pane), a native `ScrollView` too: the first layout has no centre rule and the second is a resize, so a
-  never-touched view opens a medium sheet scrolled by half the difference (169 pt); `defaultScrollAnchor(.top, for: .sizeChanges)` (S7's one override) keeps it at the top through every resize. Not changed:
-  restoring "content wins" on 18.x needs the exclusive attach (`.gesture`), whose costs for ancestors and nested views are measured separately (D40); treating the presentation transient as the first layout is a
-  library change of its own. Both are follow-ups, tests pin the current behaviour (`SheetUITests.testTheSheetTreatsOursLikeAPlainSimultaneousDrag`, `ScrollDisabledUITests.testSheetMediumStartsAtTheTop` expected failure on 18.x).
+- **iOS 18.x (Amendment 2026-10-22, SHEET-s3, D47; DBG-s7 / D46 found that the default above did not hold there; measured on 18.0, 18.5 and 18.6, preferred and `--forced`; design `docs/design/SHEET-spike.md` §7, §8): the default holds on 18.x for a view with a vertical axis that shares its drags with no other scroller.**
+  SwiftUI 18.x **shares** a drag between the sheet's own pan and a `.simultaneousGesture` drag (a plain pane with one `.simultaneousGesture(DragGesture)` or `SpatialEventGesture` moves or dismisses the sheet while the gesture
+  also runs) and freezes the sheet for a `.gesture` / `.highPriorityGesture` one; 17.5, 26.x and 27.0 freeze it for both. The pan used to be attached simultaneously (M3 §8), so on 18.x a drag that started on scrolled content moved or
+  dismissed the sheet and scrolled nothing (content at row 15, 150 pt down: sheet +140 pt, content unchanged; 700 pt down: dismissed) and `.scrolls` had no effect. Since D47 `PanGestureMode.adaptive` (the exclusive `.gesture` pan of
+  D40, see the wheel bullet) is selected from iOS 18 for such views, from 26 for every view: the same drags now scroll the content to its top with the sheet fixed (150 pt down 660 → 520; 700 pt down to 0 with the rubber band; one
+  520 pt drag from 220 across the top to 0; drags at the top rubber-band the content), like on 17.5 / 26.x / 27.0 and like a native `ScrollView` wherever the content can scroll in the drag's direction. Not changed, on purpose: a view
+  without a vertical axis (a horizontal carousel) keeps the simultaneous pan, so the page of a native vertical `ScrollView` around it still scrolls under a vertical drag, and inside a sheet the sheet takes a vertical drag that starts on it;
+  a view that answers an arbiter or holds `ZTronScrollView`s keeps it too (the arbiter needs both recognizers; the sheet then shares the drag as before); so does the D31 UIKit observer path (15–16 and `-ZTronForceUIKitObserver`).
+  **Costs** (the same as on 26.x / 27.0 since D40): a vertical view takes the drags that start on it from native ancestors, so inside a native vertical `ScrollView` the list scrolls and the page does not (page 50 / list 0 before), and inside a
+  native horizontal pager (`TabView` with the page style) a horizontal swipe that starts on the view no longer turns the page (tab 1 → 0; pagers belong to ZTronPages' arbiter). A disabled view (`scrollDisabled`, `ztronScrollDisabled`) or a view
+  whose content fits keeps its gestures attached and therefore freezes the sheet like on every other OS (before D47 the sheet moved with it on 18.x); `ztronScrollYieldsToSheet` (SHEET-s2) is the way to give the sheet the drag. The sheet cannot be
+  recognized from inside the content (`isPresented` is 0 at the root of a `NavigationView` inside a sheet), so the rule is keyed on the view, not on the presentation. The sheet's content is still laid out at the large size first and at the
+  detent size right after on 18.x (768 → 430 pt of pane, a native `ScrollView` too): the first layout has no centre rule and the second is a resize, so a never-touched view opens a medium sheet scrolled by half the difference (169 pt);
+  `defaultScrollAnchor(.top, for: .sizeChanges)` (S7's one override) keeps it at the top through every resize; treating the presentation transient as the first layout is a library change of its own (D46 follow-up (b)).
+  Tests pin the contract per OS: `SheetUITests` (A–E, M: sheet fixed; B1 / D1a / D2: content follows; `testTheSheetTreatsOursLikeAnExclusiveDragOnEveryOS`, `testACarouselKeepsSharingTheVerticalDragWithTheSheetOn18x`,
+  `testButtonRowsInTheSheetKeepTheirTapsAndScroll`), `ScrollDisabledUITests` (`testSheetMediumStartsAtTheTop` still an expected failure on 18.x), `MixedTopologyUITests`.
 
 ## S13 · Pitfalls
 
