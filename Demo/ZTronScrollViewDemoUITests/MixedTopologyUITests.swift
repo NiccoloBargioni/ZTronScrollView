@@ -69,9 +69,9 @@ final class MixedTopologyUITests: XCTestCase {
     /// SHEET-s3 (D47): the interactive back swipe of a navigation stack starts at the left edge, over a full-screen vertical ZTron list on the pushed
     /// screen. Printed (`MIXED ... edge-back: popped=`), not asserted until measured on every OS.
     @discardableResult
-    func edgeBackSwipeOverAFullScreenList() -> Bool {
+    func edgeBackSwipeOverAFullScreenList(native: Bool = false) -> Bool {
         let app = XCUIApplication()
-        app.launchArguments = ["-ZTronScreen", "mixed", "-ZTronMixedNav"] + (forced ? ["-ZTronForceAllFallbacks"] : [])
+        app.launchArguments = ["-ZTronScreen", "mixed", native ? "-ZTronMixedNativeNav" : "-ZTronMixedNav"] + (forced ? ["-ZTronForceAllFallbacks"] : [])
             + (mode.map { ["-ZTronPanGestureMode", $0] } ?? [])
         app.launch()
         let push = app.descendants(matching: .any)["mixed.push"].firstMatch
@@ -84,11 +84,14 @@ final class MixedTopologyUITests: XCTestCase {
         from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 0.1)
         Thread.sleep(forTimeInterval: 1.0)
         let popped = push.waitForExistence(timeout: 3) && push.isHittable
-        print("MIXED \(UIDevice.current.systemVersion) \(forced ? "forced" : "preferred") mode=\(mode ?? "default") edge-back: popped=\(popped)")
+        print("MIXED \(UIDevice.current.systemVersion) \(forced ? "forced" : "preferred") mode=\(mode ?? "default") edge-back\(native ? "-native" : ""): popped=\(popped)")
         return popped
     }
 
     func testEdgeBackSwipeOverAFullScreenVerticalList() { edgeBackSwipeOverAFullScreenList() }
+
+    /// The baseline of the test above: SwiftUI's own `ScrollView` on the pushed screen (does the harness pop at all?).
+    func testEdgeBackSwipeOverANativeScrollView() { edgeBackSwipeOverAFullScreenList(native: true) }
 
     /// The oracle: a drag that starts on a native band (above the carousel) scrolls the page, on every OS and attach.
     func testVerticalDragOverANativeBand() {

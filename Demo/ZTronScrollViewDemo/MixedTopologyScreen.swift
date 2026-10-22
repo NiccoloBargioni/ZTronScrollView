@@ -8,7 +8,7 @@ import ZTronScrollView
 /// `-ZTronMixedPager` (SHEET-s3, D47): a vertical ZTron list inside SwiftUI's own horizontal pager (`TabView` with the page style)
 /// instead; `Info` then also prints `tab=` (the pager's selection), which a horizontal swipe over the list changes or not.
 /// `-ZTronMixedNav`: a navigation stack whose pushed screen is a full-screen vertical ZTron list (the interactive back swipe starts
-/// at the left edge, over the list).
+/// at the left edge, over the list); with `-ZTronMixedNativeNav` the pushed screen is SwiftUI's own `ScrollView` (the baseline).
 struct MixedTopologyScreen: View {
     @State private var carousel = ZTronScrollState()
     @State private var list = ZTronScrollState()
@@ -16,6 +16,7 @@ struct MixedTopologyScreen: View {
     @State private var tab = 0
     private let pager = ProcessInfo.processInfo.arguments.contains("-ZTronMixedPager")
     private let nav = ProcessInfo.processInfo.arguments.contains("-ZTronMixedNav")
+    private let nativeNav = ProcessInfo.processInfo.arguments.contains("-ZTronMixedNativeNav")
 
     var body: some View {
         VStack(spacing: 4) {
@@ -24,7 +25,7 @@ struct MixedTopologyScreen: View {
             }
             .accessibilityIdentifier("Info")
             Text(info).font(.caption2).accessibilityIdentifier("mixedInfo").accessibilityValue(info)
-            if nav { navBody } else if pager { pagerBody } else { pageBody }
+            if nav || nativeNav { navBody } else if pager { pagerBody } else { pageBody }
         }
         .padding(8)
     }
@@ -58,11 +59,18 @@ struct MixedTopologyScreen: View {
         .border(Color.gray)
     }
 
+    @ViewBuilder
+    private var pushed: some View {
+        if nativeNav {
+            ScrollView(.vertical) { rows }.accessibilityIdentifier("mixed.list")
+        } else {
+            ZTronScrollView(.vertical, state: list) { rows }.accessibilityIdentifier("mixed.list")
+        }
+    }
+
     private var navBody: some View {
         NavigationView {
-            NavigationLink("Push", destination: ZTronScrollView(.vertical, state: list) { rows }
-                .accessibilityIdentifier("mixed.list")
-                .navigationBarTitleDisplayMode(.inline))
+            NavigationLink("Push", destination: pushed.navigationBarTitleDisplayMode(.inline))
                 .accessibilityIdentifier("mixed.push")
         }
         .navigationViewStyle(.stack)
