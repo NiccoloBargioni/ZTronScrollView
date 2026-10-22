@@ -33,5 +33,22 @@ Docs: SPEC S8 / S12 (wheel bullet, last 18.x bullet), `design/M3-pan.md` §8, `d
 3. A pager recipe for apps (SPEC S12): ZTronPages / arbiter, not a native `TabView`.
 
 ## Tests
-LANES_PLACEHOLDER
-</content>
+Every lane on its own device (`simctl clone` of the warmed iPhone 16 Pro / 15 Pro / 18 Pro, a fresh `simctl create` of the same type when the clone was "stuck in creation state"), own derived data, `-collect-test-diagnostics never`, host load 5–1000, 2–3 lanes at a time, starts 170 s apart. Whole demo UI suite (`scripts/test-demo-ui.sh`, 183 executed per lane), tree 36ac614 (= the final tests; later commits are docs, comments, the pager / velocity assertions below):
+
+| OS | path | executed | skipped | red |
+|---|---|---|---|---|
+| 18.0 | preferred | 183 | 4 | `TargetsUITests.testNativeAndZTronTargetVelocityUnits` (SwiftUI 18.0's own `ScrollView` reports `native.vy` 0.0; the unchanged base fails 6/6 identically) → test now an expected failure on 18.0 only, `TargetsUITests` 7/7 on 18.0 |
+| 18.0 | `--forced` | 183 | 24 | the same one |
+| 18.5 | preferred | 183 | 4 | `PanUITests.testControlsUsable` (DBG-s2, keyboard focus; red on the unchanged base too: control lane, 178 executed, 4 red = it + `ContentOverlayUITests.testBannerAndTintFollowTheContentRect` + two load flakes) |
+| 18.5 | `--forced` | 183 | 24 | the same one (red on the base too) |
+| 18.6 | preferred | 183 | 4 | the same one (red on the base too, control) |
+| 18.6 | `--forced` | 183 | 24 | the same one |
+| 27.0 | preferred | 183 | 5 | **0** |
+| 27.0 | `--forced` | 183 | 25 | **0** |
+| 17.5 | preferred | 183 | 5 | `PanUITests.testControlsUsable` (red on the base too, control) + two that did not count: the pager row (my first assertion expected tab 1 on 17.5, it reads 0 there too: fixed) and `ImageUITests.testStatelessSnippetZooms` (the app died in the OS: `XCTAutomationSupport runtime_issue_os_log_fault_callback` strcmp(NULL) after "log quarantined due to high logging volume", crash report 05:31, nothing of ours) |
+| 17.5 | `--forced` | 183 | 25 | the same keyboard step + the pager row + `MixedTopologyUITests.testVerticalDragOverANativeBand` (the same OS crash, 05:36). Re-run of `MixedTopologyUITests` + `ImageUITests` with the final assertions: 9/9 green on 17.5 preferred and on `--forced` |
+
+Targeted (same final tests): 18.2 and 18.4 `SheetUITests` + `ScrollDisabledUITests` + `MixedTopologyUITests` 77/77 each; 26.5 those + `UIKitControlsUITests` 86/86; 18.5 whole suite with the candidate before the probes were added (c6c11d1): 181 executed, 3 red = the two pre-existing + the ColorPicker flake (6/6 green alone, then also green in the final-tree lane). Unit: full suite **667 tests / 57 suites green on 27.0 and on 17.5**; `PanAttachTests` 7/7 on 18.5 (the axis-rule test takes the below-26 branch there). `scripts/build.sh` (library, generic iOS Simulator) clean. The 18.0 lanes were the only ones started before the velocity test change; `TargetsUITests` was re-run on 18.0 after it (7/7).
+
+Reproduce one lane: `scripts/test-demo-ui.sh "platform=iOS Simulator,id=<private clone>" [--forced] -derivedDataPath <own> -collect-test-diagnostics never [-only-testing:ZTronScrollViewDemoUITests/SheetUITests]`; the DEBUG attach switch for A/B runs is `TEST_RUNNER_ZS_DEMO_PANMODE=simultaneous|adaptive|gesture` (SheetUITests, ScrollDisabledUITests) and `TEST_RUNNER_ZS_PAN_MODE=…` (PanUITests, UIKitControlsUITests, MixedTopologyUITests). The lane scripts (clone with retries, pre-boot, watchdog, queue) are in the group's notes folder (`side-session-notes/local_35d0e747…/sheet-s3/`).
+Usage: not measured

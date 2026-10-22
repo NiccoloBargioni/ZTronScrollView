@@ -221,3 +221,6 @@ but **0 at the root of a `NavigationView` inside a sheet and in a `TabView` page
 What stays shared on purpose (the sheet moves with the drag, as in §7): views without a vertical axis, containers (a view that answers an arbiter or holds `ZTronScrollView`s, DBG-s5), the forced D31 UIKit observer path. What now freezes the
 sheet like on every other OS: a disabled view (`scrollDisabled`, `ztronScrollDisabled`: the gestures stay attached, V1 / V6 read "sheet fixed" where §7 had the sheet expand), and a view whose content fits.
 `ztronScrollYieldsToSheet` (SHEET-s2, unmerged) is the answer for those; an automatic yield for inert views is a follow-up (the mask is the same).
+
+Acceptance (SHEET-s3): the whole demo UI suite on 18.0, 18.5, 18.6, 17.5 and 27.0, preferred and `--forced`, plus 18.2, 18.4 and 26.5 for the sheet / topology classes, and the unit suite on 27.0 and 17.5, are in
+`docs/progress/SHEET-s3.md` (Tests). The only reds are pre-existing and also red on the unchanged base (`PanUITests.testControlsUsable`, DBG-s2; `TargetsUITests.testNativeAndZTronTargetVelocityUnits` on 18.0, SwiftUI reports no native velocity there).
