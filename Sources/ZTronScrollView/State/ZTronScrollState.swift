@@ -170,6 +170,14 @@ public final class ZTronScrollState {
     /// (the paging index of the view-aligned case). Re-aligned when the resize closes and while the settle window is open.
     private var resizeAlignedIDs: (x: AnyHashable?, y: AnyHashable?)?
     private var settledThisTurn = false
+    /// The run-loop turn in which the view got its first viewport is still open (SPEC S7 "First layout", D48). The frame is
+    /// committed when the turn ends, so nothing delivered inside it has been drawn: a viewport SIZE change in it is the first
+    /// layout again, with no visible center to keep (a sheet lays its content out at the large detent first and at the
+    /// requested detent right after, in one turn, iOS 18.x). Closed by `endOfTurn()` and by the first intervention.
+    private(set) var isInFirstLayoutTurn = false
+    /// The scale the view had when its first viewport arrived, before `resolveZoomLimits()` clamped it into a range that depends on
+    /// that viewport. A first layout delivered again starts from it (S7 "First layout").
+    private var firstLayoutZoom: CGFloat = 1
 
     /// Chooses the storage once; the path never flips afterwards (R6).
     public init() {
@@ -309,9 +317,13 @@ public final class ZTronScrollState {
     }
 
     /// The user or code is about to move the view: any resize in flight commits and the sticky intent is dropped.
-    private func beginIntervention() {
+    private func beginIntervention(keepsFirstLayoutTurn: Bool = false) {
         pendingDidScrollToTop = false          // a newer command or a finger supersedes a scroll to top in flight
         positionDriver.interventionBegan()
+        // A moved view was seen by whoever moved it: S7's center rule applies from now on. Only the library's own placement of the
+        // initial offset keeps the first-layout turn open (a parameter, not state: a delegate callback that scrolls while that
+        // placement is delivered is a real intervention and closes it).
+        if !keepsFirstLayoutTurn { isInFirstLayoutTurn = false }
         resizeIntent = nil
         turnOrigin = nil                      // the new offset is the truth for the rest of this turn
         idleGeometryChangedThisTurn = false
@@ -356,6 +368,7 @@ public final class ZTronScrollState {
     func endOfTurn() {
         turnHopPending = false
         turnOrigin = nil
+        isInFirstLayoutTurn = false
         if idleGeometryChangedThisTurn, !resizeOpenedThisTurn, !isResizeOpen, resizeIntent != nil,
            postResizeTurns == 0, !settledThisTurn {
             resizeIntent = nil
@@ -509,6 +522,9 @@ public final class ZTronScrollState {
             #endif
         }
         resolveZoomLimits()
+        // The initial offset is placed against the geometry the first-layout turn ends with: content that arrives after the final viewport
+        // (sized from it) is part of that geometry (D48).
+        if isInFirstLayoutTurn { positionDriver.firstLayoutRestarted() }
         positionDriver.layoutChanged()
     }
 
@@ -741,6 +757,12 @@ public final class ZTronScrollState {
         if !hadViewport || !sizeChanged {
             // First layout and inset-only changes: no center rule. At the start edge stays at the start edge.
             if hadViewport { noteIdleGeometryChange(before: before) }
+            if !hadViewport {
+                // The turn that delivers the first layout stays open until its hop runs (D48): a size change inside it is this layout again.
+                isInFirstLayoutTurn = true
+                firstLayoutZoom = before.presentationZoom
+                scheduleTurnHop()
+            }
             batch {
                 let s = storage.snapshot()
                 #if DEBUG
@@ -770,6 +792,11 @@ public final class ZTronScrollState {
                 }
             }
             resolveZoomLimits()
+            return
+        }
+
+        if isInFirstLayoutTurn, !isResizeOpen {
+            continueFirstLayout(from: before, to: m, insetsChanged: insetsChanged)
             return
         }
 
@@ -851,6 +878,38 @@ public final class ZTronScrollState {
             storage.isClockRunning = true
         }
         resolveZoomLimits()
+    }
+
+    /// SPEC S7 "First layout", D48: a viewport SIZE change inside the run-loop turn of the first layout. Nothing has been drawn
+    /// yet, so there is no visible center to preserve: the first layout is applied again against the new viewport. No resize
+    /// commit, no intent, no clock; the offset keeps its start edge (else it is clamped to the new bounds, no anchor: a
+    /// `.sizeChanges` override keeps what was visible, and nothing was); the scale starts again from what the view had before the
+    /// first layout clamped it; the initial offset is evaluated in the final geometry.
+    private func continueFirstLayout(from before: StorageSnapshot, to metrics: ScrollMetrics, insetsChanged: Bool) {
+        let old = before.metrics
+        var m = metrics
+        #if DEBUG
+        ZTronRenderCounters.increment("resize.firstLayoutRedone")
+        dbg("vp first-again \(f(old.viewportSize))->\(f(m.viewportSize)) insets \(f(old.adjustedContentInset))->\(f(m.adjustedContentInset))")
+        #endif
+        batch {
+            let s = storage.snapshot()
+            syncCommit(&m, open: false)
+            storage.metrics = m
+            if insetsChanged { notifyAdjustedInsetChange() }
+            let z0 = s.presentationZoom, z = firstLayoutZoom
+            let o = ResizeMath.insetChange(offset: s.presentationOffset, scale: z0, old: makeZoomGeometry(old),
+                                           new: makeZoomGeometry(m), anchor: nil, newScale: z)
+            if o != s.presentationOffset || z != z0 { unanimated { writeBoth(offset: o, zoom: z) } }
+        }
+        resolveZoomLimits()                                   // clamps the restored scale into the final range, as a first layout does
+        if isInFirstLayoutTurn { positionDriver.firstLayoutRestarted() }   // not if a callback of the batch above moved the view
+    }
+
+    /// `defaultScrollAnchor(_:for: .initialOffset)` placing the first layout: the library's own write, not an intervention, so a
+    /// first layout delivered again in the same turn (D48) still finds the turn open.
+    func placeInitialOffset(_ offset: CGPoint) {
+        moveContentOffset(offset, animated: false, keepsFirstLayoutTurn: true)
     }
 
     /// One clock tick of the resize watch: while the probed container size differs from the committed viewport the
@@ -1061,8 +1120,12 @@ public final class ZTronScrollState {
     /// UIKit `setContentOffset(_:animated:)`. Not clamped to content bounds in M2. Animated: clock-driven critically
     /// damped spring (omega = 10/s), v0 = 0.
     public func setContentOffset(_ offset: CGPoint, animated: Bool) {
+        moveContentOffset(offset, animated: animated, keepsFirstLayoutTurn: false)
+    }
+
+    private func moveContentOffset(_ offset: CGPoint, animated: Bool, keepsFirstLayoutTurn: Bool) {
         guard offset.x.isFinite, offset.y.isFinite else { return }
-        beginIntervention()
+        beginIntervention(keepsFirstLayoutTurn: keepsFirstLayoutTurn)
         batch {
             cancelMotion()
             let s = storage.snapshot()

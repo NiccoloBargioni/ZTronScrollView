@@ -186,8 +186,12 @@ final class PositionDriver {
         var o = state.peek.presentationOffset
         if state.scrollAxes.contains(.horizontal) { o.x = bx.min + a.x * (bx.max - bx.min) }
         if state.scrollAxes.contains(.vertical) { o.y = by.min + a.y * (by.max - by.min) }
-        if o != state.peek.presentationOffset { state.setContentOffset(o, animated: false) }
+        if o != state.peek.presentationOffset { state.placeInitialOffset(o) }
     }
+
+    /// The first layout is being delivered again in a new geometry, inside its own run-loop turn (SPEC S7, D48): the one-time
+    /// initial offset is evaluated again, in the final viewport (`layoutChanged()` follows the viewport change).
+    func firstLayoutRestarted() { didApplyInitialOffset = false }
 
     /// Any scroll command or touch ran: a held request is superseded, and what moves next is not the user's.
     func interventionBegan() {

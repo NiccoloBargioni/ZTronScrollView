@@ -18,7 +18,7 @@ final class ScrollDisabledUITests: XCTestCase {
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 
     private func launch(mode: String, sheet: Bool = false, medium: Bool = false, nativeScroll: Bool = false,
-                        grow: Bool = false, anchorTop: Bool = false) throws -> XCUIApplication {
+                        grow: Bool = false, anchorTop: Bool = false, initial: String? = nil) throws -> XCUIApplication {
         try XCTSkipIf(nativeScroll && (forced || uikit), "the native variant ignores the fallback switches: preferred run only")
         try XCTSkipIf(medium && ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 16, "detents need iOS 16")
         let app = XCUIApplication()
@@ -28,6 +28,7 @@ final class ScrollDisabledUITests: XCTestCase {
         if nativeScroll { args.append("-ZTronSDNativeScroll") }
         if grow { args.append("-ZTronSDGrow") }
         if anchorTop { args.append("-ZTronSDAnchorTop") }
+        if let initial { args += ["-ZTronSDInitial", initial] }
         if forced { args.append("-ZTronForceAllFallbacks") }
         if uikit { args.append("-ZTronForceUIKitObserver") }
         // Experiments (DBG-s7): `TEST_RUNNER_ZS_DEMO_PANMODE=gesture|high` attaches the pan the other way (DEBUG `PanGestureMode`).
@@ -72,9 +73,6 @@ final class ScrollDisabledUITests: XCTestCase {
         }
         return last
     }
-
-    /// 60 rows of 44 pt (`SDRows`).
-    private static let contentHeight: CGFloat = 60 * 44
 
     private func reset(_ app: XCUIApplication) {
         app.buttons["sd.reset"].tap()
@@ -201,22 +199,25 @@ final class ScrollDisabledUITests: XCTestCase {
         assertStill(up, "up"); assertStill(down, "down")
     }
 
-    /// The same shape without the override: the view follows the viewport the sheet gives it (S7: the visible centre stays, so the offset
-    /// grows by half of the height lost and shrinks by half of the height gained, clamped), and never follows the finger.
+    /// The same shape without the override: the view follows the viewport the sheet gives it (S7), and never follows the finger. It starts at the
+    /// middle of its content (`-ZTronSDInitial center`: away from the top and from both clamps, so a follow can be told from a view that stays put).
+    /// S7 keeps the content point that was at the centre of the first viewport (D17: the intent is captured at the first resize and stays while
+    /// nothing moves the view, so medium -> large -> medium returns to the exact start): at a viewport of height v the offset is
+    /// `centre - v / 2`, clamped. On the runtimes whose sheet does not move under the drag the viewport never changes and the offset stays.
     func testSheetMediumDisabledViewFollowsTheViewportNotTheFinger() throws {
-        let app = try launch(mode: "native", sheet: true, medium: true)
-        var prev = settledRead(app, "sheet medium start")
+        let app = try launch(mode: "native", sheet: true, medium: true, initial: "center")
+        let start = settledRead(app, "sheet medium start")
+        XCTAssertGreaterThan(int(start, "off"), 500, "the view starts in the middle of its content")
+        let centre = CGFloat(int(start, "off")) + CGFloat(int(start, "vp")) / 2
         for (name, dy) in [("up250", CGFloat(-250)), ("down250", 250)] {
             reset(app)
             drag(app, dy: dy)
             let next = settledRead(app, "sheet medium after-\(name)")
             XCTAssertEqual(int(next, "dragBegan"), 0, "\(name): no drag began")
             XCTAssertEqual(int(next, "dragEnded"), 0, "\(name): no drag ended")
-            let lost = CGFloat(int(prev, "vp") - int(next, "vp"))
-            let expected = min(max(CGFloat(int(prev, "off")) + lost / 2, 0), Self.contentHeight - CGFloat(int(next, "vp")))
+            let expected = min(max(centre - CGFloat(int(next, "vp")) / 2, 0), CGFloat(int(next, "mo")))
             XCTAssertEqual(CGFloat(int(next, "off")), expected, accuracy: 2,
-                           "\(name): the centre rule (viewport \(int(prev, "vp")) -> \(int(next, "vp")))")
-            prev = next
+                           "\(name): the centre rule (viewport \(int(start, "vp")) -> \(int(next, "vp")))")
         }
     }
 
@@ -228,28 +229,26 @@ final class ScrollDisabledUITests: XCTestCase {
         XCTAssertEqual(int(up, "nativeOff"), 0, "up"); XCTAssertEqual(int(down, "nativeOff"), 0, "down")
     }
 
-    /// A view presented in a medium sheet starts at its top. On iOS 18.x it does not (measured on 18.0, 18.2, 18.4, 18.5 and 18.6, preferred
-    /// and forced): the sheet lays its content out at the large size first and settles at medium, and S7 keeps the visible centre across that
-    /// one size change (the first layout itself has no centre rule), so the offset is (large - medium) / 2 before any touch. Expected failure
-    /// there until the presentation transient is treated as part of the first layout; `defaultScrollAnchor(.top, for: .sizeChanges)` is the
-    /// app-side fix (`testSheetMediumScrollDisabledStopsTheView` runs with it). Strict on the runtimes measured to lay out at the detent
-    /// size (17.5, 26.0, 26.5, 27.0); anywhere else (15, 16, 17.0-17.4, 26.1-26.4) it only prints. docs/progress/DBG-s7.md.
+    /// A view presented in a medium sheet starts at its top, on every runtime with detents. On iOS 18.x the sheet lays its content out at the
+    /// large size first and at the detent size right after, both in ONE run-loop turn (measured on 18.0, 18.5 and 18.6, preferred and forced):
+    /// S7's "First layout" rule (D48) takes the second layout for the first one again, so nothing moves: offset 0 and no scroll callback. Before
+    /// D48 the centre rule kept the visible centre across that change and the offset was (large - medium) / 2 = 169 before any touch
+    /// (docs/progress/DBG-s7.md). The sheet's own LATER resizes keep S7: `testSheetMediumDisabledViewFollowsTheViewportNotTheFinger`.
     func testSheetMediumStartsAtTheTop() throws {
         let app = try launch(mode: "none", sheet: true, medium: true)
         let r = settledRead(app, "sheet medium start")
-        let v = ProcessInfo.processInfo.operatingSystemVersion
-        if v.majorVersion == 18 {
-            XCTExpectFailure("18.x lays the sheet out large first, then medium; S7 moves the offset across that change (DBG-s7)", strict: true) {
-                XCTAssertEqual(int(r, "off"), 0, "the view starts at its top")
-            }
-            let sizes = (r["sz"] ?? "").split(separator: ">").compactMap { $0.split(separator: "x").last.flatMap { Int($0) } }
-            XCTAssertGreaterThan(sizes.count, 1, "the pane was laid out at two sizes")
-            if let first = sizes.first, let last = sizes.last {
-                XCTAssertEqual(CGFloat(int(r, "off")), CGFloat(first - last) / 2, accuracy: 2, "the offset is the centre rule across \(sizes)")
-            }
-        } else if (v.majorVersion, v.minorVersion) == (17, 5) || (v.majorVersion == 26 && [0, 5].contains(v.minorVersion)) || v.majorVersion == 27 {
-            XCTAssertEqual(int(r, "off"), 0, "the view starts at its top")
-        }
+        XCTAssertEqual(int(r, "off"), 0, "the view starts at its top")
+        XCTAssertEqual(int(r, "didScroll"), 0, "and never moved: \(r["ot"] ?? "")")
+        XCTAssertEqual(int(r, "offMax"), 0)
+    }
+
+    /// The same first layout with `defaultScrollAnchor(.bottom, for: .initialOffset)`: the anchor is evaluated in the FINAL geometry. On 18.x the
+    /// bottom of the large layout moved by the centre rule is neither the top nor the bottom of the detent (1960 + 169 against 2298 here).
+    func testSheetMediumInitialBottomStartsAtTheBottomOfTheDetent() throws {
+        let app = try launch(mode: "none", sheet: true, medium: true, initial: "bottom")
+        let r = settledRead(app, "sheet medium initial bottom")
+        XCTAssertGreaterThan(int(r, "mo"), 1500, "the content is taller than the detent")
+        XCTAssertEqual(Double(int(r, "off")), Double(int(r, "mo")), accuracy: 1.5, "the bottom of the detent's geometry (max offset \(int(r, "mo")), viewport \(int(r, "vp")))")
     }
 
     func testSheetZtronScrollDisabledStopsTheView() throws {

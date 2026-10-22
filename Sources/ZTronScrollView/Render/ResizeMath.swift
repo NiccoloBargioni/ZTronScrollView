@@ -162,19 +162,24 @@ enum ResizeMath {
     }
 
     /// Inset-only change (keyboard, bars): nil `anchor` keeps the offset, except at the start edge where the content
-    /// stays at the start edge; an anchor keeps the content point at that unobscured point fixed. Clamped.
-    static func insetChange(offset: CGPoint, scale: CGFloat, old: ZoomGeometry, new: ZoomGeometry, anchor: UnitPoint?) -> CGPoint {
+    /// stays at the start edge; an anchor keeps the content point at that unobscured point fixed. Clamped. `newScale` is the
+    /// scale AFTER the change when it differs (a first layout delivered again restarts from the scale the view had before the
+    /// first one clamped it, S7 "First layout"): the start edge is judged at `scale` in the old geometry and placed at `newScale`
+    /// in the new one.
+    static func insetChange(offset: CGPoint, scale: CGFloat, old: ZoomGeometry, new: ZoomGeometry, anchor: UnitPoint?,
+                            newScale: CGFloat? = nil) -> CGPoint {
         let s = scale > 0 && scale.isFinite ? scale : 1
+        let t = newScale.flatMap { $0 > 0 && $0.isFinite ? $0 : nil } ?? s
         func axis(_ o: CGFloat, _ a: AxisGeometry, _ b: AxisGeometry, _ unit: CGFloat?) -> CGFloat {
             let minOld = a.bounds(at: s).min
             if let unit {
                 let pOld = a.insets.start + (a.viewportLength - a.insets.total) * unit
                 let pNew = b.insets.start + (b.viewportLength - b.insets.total) * unit
                 let u = (o + pOld - a.alignmentPadding(at: s)) / s
-                return b.bounds(at: s).clamped(b.alignmentPadding(at: s) + s * u - pNew)
+                return b.bounds(at: t).clamped(b.alignmentPadding(at: t) + t * u - pNew)
             }
-            if o <= minOld + 0.5 { return b.bounds(at: s).min }
-            return b.bounds(at: s).clamped(o)
+            if o <= minOld + 0.5 { return b.bounds(at: t).min }
+            return b.bounds(at: t).clamped(o)
         }
         return CGPoint(x: axis(offset.x, old.x, new.x, anchor?.x), y: axis(offset.y, old.y, new.y, anchor?.y))
     }

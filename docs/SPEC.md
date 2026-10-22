@@ -263,6 +263,12 @@ The transform is driven by *target* values. The public `contentOffset`/`zoomScal
   - Suggested approach: make the GeometryEffect a pure function of its own `size` (the animated viewport size), the committed target values, and the viewport size they were committed for.
   - Then commit the re-derived target without animating again.
 - **Override:** only an explicit developer `defaultScrollAnchor(_:for: .sizeChanges)` may override this; document that. Content-size and inset changes follow `.sizeChanges` semantics.
+- **First layout (Amendment 2026-10-22, D48, proposal pending the user's confirmation; design `docs/design/S7-first-layout.md`):** S7 preserves what was *visible*. The run-loop turn in which a scroll view receives its first viewport commits no frame before it
+  ends, so nothing delivered inside it has been seen: a viewport **size** change in that turn is the first layout again, not a resize. No center rule, no resize commit, no intent; the offset keeps its start edge
+  (clamped to the final bounds), `defaultScrollAnchor(_:for: .initialOffset)` is evaluated in the final geometry, zoom limits and observers see the final viewport (a scale at fit settles at the fit of the
+  final one), and a developer `.sizeChanges` override does not apply (there was nothing visible to keep). The turn ends at its end-of-turn hop (D18) or at the first finger, programmatic offset or zoom command. Every later size change (rotation, Split View / Slide Over,
+  Stage Manager, fold, a sheet's own detent changes) takes the center rule above, unchanged. Reason and measurement: an iOS 18.x sheet lays its content out at the large detent first and at the requested detent
+  right after, in one turn (35–54 ms apart, 18.0 / 18.5 / 18.6), so a never-touched view opens a medium sheet at its top instead of scrolled by half the difference (169 pt).
 - **Coverage:** must work on every OS path, including the iOS 15 geometry fallback.
 
 ## S8 · SwiftUI ScrollView API parity (iOS 13 → 27)
@@ -940,10 +946,11 @@ from the sheet. This is a SwiftUI/UIKit fact, not a ZTronScrollView property (a 
   dismisses (medium) the sheet like native, a drag up at medium expands it (native's default `.resizes`; `.scrolls` has no effect), drags up at large scroll the content, but **a drag down on scrolled content moves
   or dismisses the sheet instead of scrolling it** (content at row 15, 150 pt down: sheet +140 pt, content unchanged; 700 pt down: dismissed; native scrolls to the top first). `ztronScrollYieldsToSheet(false)` is
   therefore not `.scrolls` there. A disabled view (`scrollDisabled`, `ztronScrollDisabled`) still never begins a drag in a sheet (D38 holds); it moves with the sheet's resizes by the S7 centre rule, like every view.
-  The sheet's content is laid out at the large size first and at the detent size right after (768 → 430 pt of pane), a native `ScrollView` too: the first layout has no centre rule and the second is a resize, so a
-  never-touched view opens a medium sheet scrolled by half the difference (169 pt); `defaultScrollAnchor(.top, for: .sizeChanges)` (S7's one override) keeps it at the top through every resize. Not changed:
-  restoring "content wins" on 18.x needs the exclusive attach (`.gesture`), whose costs for ancestors and nested views are measured separately (D40); treating the presentation transient as the first layout is a
-  library change of its own. Both are follow-ups, tests pin the current behaviour (`SheetUITests.testTheSheetTreatsOursLikeAPlainSimultaneousDrag`, `ScrollDisabledUITests.testSheetMediumStartsAtTheTop` expected failure on 18.x).
+  The sheet's content is laid out at the large size first and at the detent size right after (768 → 430 pt of pane), a native `ScrollView` too, both in ONE run-loop turn: S7's *First layout* rule (D48, 2026-10-22)
+  takes the second layout for the first one again, so a never-touched view opens a medium sheet at its top (offset 0, no `didScroll`; before D48 it opened scrolled by half the difference, 169 pt, and
+  `defaultScrollAnchor(.top, for: .sizeChanges)` was the app-side fix). The sheet's own later detent changes are resizes and keep the visible center (`ScrollDisabledUITests.testSheetMediumDisabledViewFollowsTheViewportNotTheFinger`).
+  Not changed: restoring "content wins" on 18.x needs the exclusive attach (`.gesture`), whose costs for ancestors and nested views are measured separately (D40); a follow-up, and the tests pin the current behaviour
+  (`SheetUITests.testTheSheetTreatsOursLikeAPlainSimultaneousDrag`).
 
 ## S13 · Pitfalls
 
