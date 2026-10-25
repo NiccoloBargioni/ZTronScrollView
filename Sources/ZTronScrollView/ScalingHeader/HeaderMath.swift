@@ -12,6 +12,23 @@ struct HeaderResize: Equatable, Sendable {
     }
 }
 
+/// The state's half of the header's live frame (seam spike A), built by the per-frame leaf: the layout combines it with
+/// the proposed width (`HeaderMath.liveHeight`).
+struct HeaderLiveInput: Equatable {
+    /// The container's size spec (`nil`: none, the committed `R` is used).
+    var size: ZTronHeaderSize?
+    /// The committed metrics (`nil`: unresolved, the header is not drawn).
+    var metrics: HeaderMetrics?
+    /// Collapse progress and stretch at the (snapped) target offset.
+    var progress: CGFloat = 0
+    var stretch: CGFloat = 0
+    /// Today's state-driven height (`R − c + stretch`): the banner of a view without the vertical axis keeps it (its
+    /// content reserve is state-driven too).
+    var stateHeight: CGFloat = 0
+
+    var layoutDriven: Bool { metrics?.vertical == true }
+}
+
 /// Where the header was when a resize captured its intent.
 enum HeaderResizeAnchor: Equatable, Sendable {
     /// At or above rest: `o′ ≤ 0` (a pull or a refresh hold) is kept.
@@ -167,6 +184,30 @@ enum HeaderMath {
             next = max(offsetY + base(new), b.band)
         }
         return next - base(new)
+    }
+
+    // MARK: Layout-driven live height (seam spike A)
+
+    /// The resting height `R(W)` at a LAYOUT width: `.fixed` max, `.aspectRatio` `W / r`, `.fit` the ideal height at `W`
+    /// (`natural`), floored at the minimum (the `resolve` rule). `.fit` at the committed width keeps the committed `R`, so
+    /// a header content change moves the header and the content in the same commit (the state adopts the measurement).
+    static func layoutResting(width w: CGFloat, natural: CGFloat?, _ live: HeaderLiveInput) -> CGFloat {
+        guard let m = live.metrics else { return 0 }
+        guard let size = live.size, w > 0, w.isFinite else { return m.resting }
+        if size.isFit, abs(w - m.width) <= 0.5 { return m.resting }
+        return resolve(size: size, width: w, natural: natural, behavior: m.behavior, vertical: m.vertical).metrics?.resting
+            ?? m.resting
+    }
+
+    /// The header's live height at a layout width: `h = (1 − p) · R(W) + p · min + stretch`, with `p` and the stretch from
+    /// the state (the target offset) and `R(W)` from the layout. Equal to the state's `R − c + stretch` at the committed
+    /// width; inside a resize nothing in it changes at the unanimated commit while the progress is kept (D51).
+    static func liveHeight(width w: CGFloat, natural: CGFloat?, _ live: HeaderLiveInput) -> CGFloat {
+        guard let m = live.metrics else { return 0 }
+        guard live.layoutDriven else { return live.stateHeight }
+        let r = layoutResting(width: w, natural: natural, live)
+        let lo = min(m.min, r)
+        return max(0, (1 - live.progress) * r + live.progress * lo + live.stretch)
     }
 
     // MARK: Resize (SPEC S7: the scaling header keeps its collapse progress)

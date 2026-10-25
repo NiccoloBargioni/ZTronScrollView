@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The container's header hook (design M8b §2.2): drawn in the viewport overlay, top edge pinned, above the content and
-/// below the refresh indicators and the scroll indicators. Cold: its body runs on install, on a parent rebuild (a new
+/// The container's header hook (design M8b §2.2): drawn in an overlay of the viewport attached after its
+/// `.ignoresSafeArea` (seam spike A: SwiftUI places its top edge at the safe-area top), top edge pinned, above the content
+/// and below the refresh indicators and the scroll indicators (attached after it). Cold: its body runs on install, on a parent rebuild (a new
 /// builder closure is always applied, R7) and never because of scrolling, refreshing, collapse or stretch.
 struct HeaderHost: View {
     let spec: HeaderSpec
@@ -16,7 +17,7 @@ struct HeaderHost: View {
         return spec.builder(ZTronHeaderProxy(state: state))
             .modifier(HeaderMeasure(state: state, active: spec.size.isFit))
             .modifier(HeaderInteractionGate(state: state))
-            .modifier(HeaderFrameModifier(state: state, fade: spec.fade))
+            .modifier(HeaderFrameModifier(state: state, size: spec.size, fade: spec.fade))
             .accessibilityElement(children: .contain)
             .accessibilitySortPriority(1)                // "precedes the content": announced before it
     }
@@ -66,6 +67,7 @@ extension ZTronScrollState {
     func setHeaderNatural(_ height: CGFloat) {
         guard height.isFinite, abs(height - (headerNatural ?? -1)) > 0.5 else { return }
         headerNatural = height
+        headerNaturalLive = nil   // an older layout record must not override this value (seam spike A)
         headerMeasurements += 1
         #if DEBUG
         ZTronRenderCounters.increment("header.measure")

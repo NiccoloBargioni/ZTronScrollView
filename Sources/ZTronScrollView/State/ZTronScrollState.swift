@@ -174,6 +174,9 @@ public final class ZTronScrollState {
     /// against the viewport width in `applyViewport`, so a rotation's new resting height is part of the same commit.
     var headerSpec: HeaderSizing?
     var headerNatural: CGFloat?
+    /// The latest `.fit` measurement and the width it was taken at, recorded synchronously by the header's layout (seam
+    /// spike A): a viewport commit at that width adopts it in the same update, so the state's `R` and the layout's agree.
+    var headerNaturalLive: (width: CGFloat, height: CGFloat)?
     /// How many `.fit` measurements changed the natural height (per state; the tests' counter).
     var headerMeasurements = 0
     /// A `snapHeader(to:)` made before the header metrics exist, applied unanimated by the first `setHeaderMetrics`.
@@ -656,6 +659,19 @@ public final class ZTronScrollState {
         if header == nil { pendingHeaderSnap = nil } else { applyPendingHeaderSnap() }
     }
 
+    /// `.fit` (seam spike A): the header's layout measured its ideal height at `width` in this update's layout pass; the
+    /// commit uses it (one measurement), so the content's inset and the header's layout height change together.
+    private func adoptLiveNatural(width: CGFloat) {
+        guard headerOverride == nil, headerSpec?.size.isFit == true, let live = headerNaturalLive,
+              abs(live.width - width) <= 0.5, abs(live.height - (headerNatural ?? -1)) > 0.5 else { return }
+        headerNatural = live.height
+        headerNaturalLive = nil   // consumed: the commit is now the newer value
+        headerMeasurements += 1
+        #if DEBUG
+        ZTronRenderCounters.increment("header.measure")
+        #endif
+    }
+
     /// The header metrics of the next layout: an explicit `setHeaderMetrics`, else the container's spec at `width`, else
     /// unchanged.
     private func resolvedHeader(width: CGFloat, current: HeaderMetrics?) -> HeaderMetrics? {
@@ -738,6 +754,7 @@ public final class ZTronScrollState {
         m.viewportSize = size
         m.safeAreaInsets = safe
         if let hold = holdOverride { m.refreshHold = hold }
+        adoptLiveNatural(width: size.width)
         m.header = resolvedHeader(width: size.width, current: old.header)
         m.adjustedContentInset = Self.adjusted(contentInset: contentInset, safe: safe,
                                                behavior: contentInsetAdjustmentBehavior, axes: scrollAxes,

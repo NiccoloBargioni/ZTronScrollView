@@ -6,8 +6,8 @@ import ZTronScrollView
 // content), a pure red header filling its live frame, a pure green first row (80 pt), then 40 rows alternating pure
 // yellow / pure magenta (60 pt). No text in the measured column.
 // `-ZTronHeaderSize fixed|aspect|fit` (fixed = .fixed(min: 64, max: 240), aspect = .aspectRatio(16/9, min: 64),
-// fit = .fit(min: 64) over a 16:9 red view), `-ZTronHeaderBehavior preserve|stretch`, `-ZTronSeamStart rest|half`
-// (half = snapHeader(.progress(0.5), animated: false) before the first layout), `-ZTronSeamInset <pt>`
+// fit = .fit(min: 64) over a 16:9 red view), `-ZTronHeaderBehavior preserve|stretch`, `-ZTronSeamStart rest|half|collapsed`
+// (half = snapHeader(.progress(0.5), animated: false) before the first layout, collapsed = snapHeader(.collapsed)), `-ZTronSeamInset <pt>`
 // (contentInset.top: the analyzer's control, a known gap between the header's bottom and the content's top).
 // The white square at the bottom-trailing corner (`seam.width`) animates the scroll view's width between full and 60 %
 // of the screen (easeInOut 1.2 s), centered: an app-driven animated viewport resize.
@@ -34,6 +34,7 @@ enum SeamLab {
     }
 
     static var startsHalf: Bool { HeaderDemo.argument("-ZTronSeamStart", "rest") == "half" }
+    static var startsCollapsed: Bool { HeaderDemo.argument("-ZTronSeamStart", "rest") == "collapsed" }
 
     static var inset: CGFloat { CGFloat(Double(HeaderDemo.argument("-ZTronSeamInset", "0")) ?? 0) }
 }
@@ -44,6 +45,7 @@ struct SeamLabScreen: View {
         s.contentInset.top = SeamLab.inset
         // Queued before the first layout: applied unanimated once the header, viewport and content are known.
         if SeamLab.startsHalf { s.snapHeader(to: .progress(0.5), animated: false) }
+        if SeamLab.startsCollapsed { s.snapHeader(to: .collapsed, animated: false) }
         return s
     }()
     @State private var narrow = false
