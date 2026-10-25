@@ -460,6 +460,9 @@ public final class ZTronScrollState {
     func setContentSize(_ size: CGSize) {
         let old = storage.snapshot()
         guard size != old.metrics.contentSize else { return }
+        #if DEBUG
+        defer { seamDidSetContentSize(size) }
+        #endif
         let hadContent = old.metrics.contentSize.width > 0 && old.metrics.contentSize.height > 0
         let idle = motion == nil && transactionToken == nil && !storage.isTracking && !storage.isZooming
             && old.metrics.viewportSize.width > 0
@@ -654,6 +657,9 @@ public final class ZTronScrollState {
         adjustedInputsChanged()
         headerOverride = nil
         if header == nil { pendingHeaderSnap = nil } else { applyPendingHeaderSnap() }
+        #if DEBUG
+        seamHeaderMetricsChanged()
+        #endif
     }
 
     /// The header metrics of the next layout: an explicit `setHeaderMetrics`, else the container's spec at `width`, else
@@ -720,9 +726,24 @@ public final class ZTronScrollState {
     /// the old visible center is placed at the new one (see `ResizeMath`). The commit itself never animates: the
     /// transform effect maps the animated container size to the offset/scale in lockstep with the system transition.
     func setViewport(_ viewport: ViewportMetrics) {
+        #if DEBUG
+        seamWillSetViewport(viewport)
+        if ZTronSeamProbe.replays, viewport.size == storage.snapshot().metrics.viewportSize,
+           let t = ZTronSeamProbe.replayTransaction {
+            // Inset-only change replayed in the transaction of the update that changed the container.
+            ZTronSeamProbe.log("replay.inset", ZTronSeamProbe.describe(t))
+            withTransaction(t) { applyViewport(size: viewport.size, safe: viewport.safeArea, header: nil) }
+        } else {
+            applyViewport(size: viewport.size, safe: viewport.safeArea, header: nil)
+        }
+        #else
         applyViewport(size: viewport.size, safe: viewport.safeArea, header: nil)
+        #endif
         positionDriver.layoutChanged()
         applyPendingHeaderSnap()
+        #if DEBUG
+        seamDidSetViewport(viewport)
+        #endif
     }
 
     private func applyViewport(size: CGSize, safe: EdgeInsets, header: CGFloat?) {

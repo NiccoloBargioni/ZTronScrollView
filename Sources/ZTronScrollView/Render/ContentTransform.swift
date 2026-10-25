@@ -96,6 +96,15 @@ struct ContentTransform: GeometryEffect {
         let r = resolved(size: size)
         probe?.record(r.offset, r.scale, size: size)
         #if DEBUG
+        if ZTronSeamProbe.isOn {
+            let t = ResizeMath.progress(size: size, from: commit.previous.viewport, to: commit.current.viewport)
+            ZTronSeamProbe.log("fx.c", String(format: "w=%.3f h=%.3f oy=%.3f pady=%.3f top=%.3f s=%.4f open=%d t=%.4f ins=%.3f prevTop=%.3f curTop=%.3f fast=%d",
+                                              size.width, size.height, r.offset.y, r.pad.y, r.pad.y - r.offset.y * 1, r.scale,
+                                              commit.isOpen ? 1 : 0, t, insets.top, commit.previous.insets.top,
+                                              commit.current.insets.top, isPlainFrame(size: size) ? 1 : 0))
+        }
+        #endif
+        #if DEBUG
         if Thread.isMainThread {
             let open = commit.isOpen
             // Draw-path probe: which path drew this frame, and whether a closed commit still clamped the target away
@@ -199,6 +208,11 @@ struct TransformHost: ViewModifier {
         // while a drag is recognized (a Button under the finger is cancelled instead of firing on lift).
         // A leaf modifier change on the placeholder: content bodies are not re-evaluated.
         let blocked = (storage.phase == .decelerating || storage.phase == .animating) && !storage.isTracking || storage.isDragging
+        #if DEBUG
+        ZTronSeamProbe.log("b.tx", String(format: "ty=%.3f aciTop=%.3f open=%d vp=%.2fx%.2f", offset.y,
+                                          metrics.adjustedContentInset.top, metrics.resize.isOpen ? 1 : 0,
+                                          metrics.viewportSize.width, metrics.viewportSize.height))
+        #endif
         return content
             .allowsHitTesting(!blocked)
             .disabled(blocked)
@@ -206,6 +220,9 @@ struct TransformHost: ViewModifier {
                                        commit: metrics.resize, limits: state.zoomLimits, alignment: state.contentAlignment,
                                        paging: state.isPagingEnabled ? axes : [], probe: state.probe))
             .modifier(CompletionObserver(state: state))
+            #if DEBUG
+            .transaction { t in ZTronSeamProbe.log("tx.tx", ZTronSeamProbe.describe(t)) }
+            #endif
     }
 }
 

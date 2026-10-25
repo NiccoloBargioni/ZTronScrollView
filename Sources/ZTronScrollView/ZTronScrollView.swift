@@ -104,6 +104,9 @@ struct ScrollContainer<Content: View>: View {
     }
 
     private var effectiveLimits: ZoomLimits { zoomLimits ?? envLimits ?? ZoomLimits() }
+    #if DEBUG
+    private var seamSafe: Bool { ZTronSeamProbe.safePlacement }
+    #endif
 
     var body: some View {
         let edges = state.contentInsetAdjustmentBehavior.edges(for: axes)
@@ -142,10 +145,19 @@ struct ScrollContainer<Content: View>: View {
             .modifier(ContentLayoutHost(axes: axes, useLayout: state.usesLayoutProtocol))
             .modifier(TransformHost(state: state, axes: axes))
             .modifier(NamedSpaceModifier(name: "ztronScroll.viewport", useNew: state.usesNamedCoordinateSpace))
+            #if DEBUG
+            .overlay(alignment: .top) { if !seamSafe { HeaderOverlay(spec: header, state: state) } }   // seam probe
+            #else
             .overlay(alignment: .top) { HeaderOverlay(spec: header, state: state) }   // scaling header (M8b-3)
+            #endif
             .overlay(RefreshOverlay(state: state, pan: coordinator, axes: axes, member: config.refreshers))   // refresh indicators (M8b)
             .overlay(ScrollIndicatorsOverlay(state: state, member: chrome))   // chrome leaves: the viewport's own frame (M8)
             .ignoresSafeArea(.all, edges: edges)
+            #if DEBUG
+            .overlay(alignment: .top) {
+                if seamSafe { HeaderOverlay(spec: header, state: state).ignoresSafeArea(.all, edges: edges.subtracting(.top)) }
+            }
+            #endif
             .modifier(ViewportObserver(state: state, edges: edges))
             .modifier(MeasurementIsolation())
             .background(FrameClockDriver(state: state))
@@ -159,6 +171,14 @@ struct ScrollContainer<Content: View>: View {
             .onAppear { state.zoomLimits = effectiveLimits }
             .modifier(PositionTicket(ticket: ticket))
             .transaction { state.positionDriver.noteTransaction($0) }
+            #if DEBUG
+            .transaction { t in
+                if ZTronSeamProbe.isOn {
+                    ZTronSeamProbe.log("tx.ctr", ZTronSeamProbe.describe(t))
+                    MainActor.assumeIsolated { ZTronSeamProbe.capture(t) }
+                }
+            }
+            #endif
             .onAppear { state.positionDriver.receive(position) }
             .onChangeCompat(of: position) { state.positionDriver.receive($0) }
             .onAppear { proxyScope?.attach(state) }

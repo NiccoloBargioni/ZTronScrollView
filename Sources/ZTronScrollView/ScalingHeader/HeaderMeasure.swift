@@ -44,6 +44,9 @@ final class HeaderNaturalReporter: ObservableObject {
         guard !scheduled else { return }
         scheduled = true
         RunLoop.main.perform(inModes: [.common]) { [weak self] in
+            #if DEBUG
+            ZTronSeamProbe.log("m.fitdeliver")
+            #endif
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.scheduled = false
@@ -63,6 +66,9 @@ struct HeaderLayout: Layout {
         guard let first = subviews.first else { return .zero }
         if active, let w = proposal.width, w > 0, w.isFinite {
             let natural = first.sizeThatFits(ProposedViewSize(width: w, height: nil)).height
+            #if DEBUG
+            ZTronSeamProbe.log("m.fit", String(format: "w=%.3f natural=%.3f proposedH=%.3f", w, natural, proposal.height ?? -1))
+            #endif
             MainActor.assumeIsolated { reporter.measured(natural) }
         }
         return first.sizeThatFits(proposal)
@@ -103,6 +109,9 @@ struct HeaderMeasuringPass: ViewModifier {
             })
             .onPreferenceChange(HeaderNaturalKey.self) { h in
                 guard let h else { return }
+                #if DEBUG
+                ZTronSeamProbe.log("m.fitpref", String(format: "natural=%.3f", h))
+                #endif
                 MainActor.assumeIsolated {
                     reporter.measured(h)
                     measuring = false

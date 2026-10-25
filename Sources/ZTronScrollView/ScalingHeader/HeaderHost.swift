@@ -13,12 +13,27 @@ struct HeaderHost: View {
         #endif
         // The ONLY place the user's builder runs. The erased type is fixed at the call site, so the header keeps its
         // identity and `@State` across every update; the modifiers below never change structure (a `size` change keeps it).
+        #if DEBUG
+        if ZTronSeamProbe.boxFrame {
+            return AnyView(spec.builder(ZTronHeaderProxy(state: state))
+                .modifier(HeaderMeasure(state: state, active: spec.size.isFit))
+                .modifier(HeaderInteractionGate(state: state))
+                .modifier(SeamBoxFrameModifier(state: state, readsStorage: ZTronSeamProbe.readsStorage)))
+        }
+        return AnyView(spec.builder(ZTronHeaderProxy(state: state))
+            .modifier(HeaderMeasure(state: state, active: spec.size.isFit))
+            .modifier(HeaderInteractionGate(state: state))
+            .modifier(HeaderFrameModifier(state: state, fade: spec.fade))
+            .accessibilityElement(children: .contain)
+            .accessibilitySortPriority(1))
+        #else
         return spec.builder(ZTronHeaderProxy(state: state))
             .modifier(HeaderMeasure(state: state, active: spec.size.isFit))
             .modifier(HeaderInteractionGate(state: state))
             .modifier(HeaderFrameModifier(state: state, fade: spec.fade))
             .accessibilityElement(children: .contain)
             .accessibilitySortPriority(1)                // "precedes the content": announced before it
+        #endif
     }
 }
 
@@ -71,5 +86,8 @@ extension ZTronScrollState {
         ZTronRenderCounters.increment("header.measure")
         #endif
         headerSpecChanged()
+        #if DEBUG
+        seamDidSetNatural(height)
+        #endif
     }
 }

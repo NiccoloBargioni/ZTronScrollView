@@ -32,6 +32,21 @@ struct HeaderFrameModifier: ViewModifier {
         let zoom = metrics.header?.vertical == false ? storage.targetZoom : 1
         let h = HeaderMath.geometry(offset: offset, zoom: zoom, metrics: metrics)?.height ?? 0
         let visible = h > 0.5
+        #if DEBUG
+        ZTronSeamProbe.log("b.hdr", String(format: "h=%.3f top0=%.2f R=%.3f open=%d", h, HeaderMath.top0(metrics),
+                                           metrics.header?.resting ?? -1, metrics.resize.isOpen ? 1 : 0))
+        if ZTronSeamProbe.isOn {
+            return AnyView(seamFramed(content, h: h, visible: visible, top0: HeaderMath.top0(metrics),
+                                      delta: h - (metrics.header?.resting ?? h)))
+        }
+        return AnyView(content
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: h, maxHeight: h, alignment: .top)
+            .overlay(HeaderFade(fade: fade))
+            .clipped()
+            .allowsHitTesting(visible)
+            .accessibilityHidden(!visible)
+            .padding(.top, HeaderMath.top0(metrics)))
+        #else
         return content
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: h, maxHeight: h, alignment: .top)
             .overlay(HeaderFade(fade: fade))
@@ -39,7 +54,72 @@ struct HeaderFrameModifier: ViewModifier {
             .allowsHitTesting(visible)
             .accessibilityHidden(!visible)
             .padding(.top, HeaderMath.top0(metrics))
+        #endif
     }
+
+    #if DEBUG
+    /// iOS 13 layout modifiers only (at rest: no collapse delta).
+    @ViewBuilder
+    private func seamModifierFramed(_ content: Content, h: CGFloat) -> some View {
+        switch state.headerSpec?.size {
+        case let .aspectRatio(r, _)?:
+            Color.clear
+                .aspectRatio(r, contentMode: .fit)
+                .frame(maxWidth: .infinity)
+                .overlay(content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top))
+                .clipped()
+                .modifier(SeamSizeProbe(tag: "fx.hdrH"))
+        case .fit?:
+            content
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .top)
+                .clipped()
+                .modifier(SeamSizeProbe(tag: "fx.hdrH"))
+        default:
+            content
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: h, maxHeight: h, alignment: .top)
+                .clipped()
+                .modifier(SeamSizeProbe(tag: "fx.hdrH"))
+        }
+    }
+
+    @ViewBuilder
+    private func seamFramed(_ content: Content, h: CGFloat, visible: Bool, top0: CGFloat, delta: CGFloat) -> some View {
+        if ZTronSeamProbe.mode == .layoutModifiers {
+            seamModifierFramed(content, h: h)
+                .background(SeamSafeBottomProbe())
+                .allowsHitTesting(visible)
+                .transaction { t in ZTronSeamProbe.log("tx.hdr", ZTronSeamProbe.describe(t)) }
+        } else if ZTronSeamProbe.layoutHeight, #available(iOS 16, *) {
+            SeamHeaderLayout(size: state.headerSpec?.size, delta: delta) { content }
+                .overlay(HeaderFade(fade: fade))
+                .clipped()
+                .modifier(SeamSizeProbe(tag: "fx.hdrH"))
+                .background(SeamSafeBottomProbe())
+                .allowsHitTesting(visible)
+                .transaction { t in ZTronSeamProbe.log("tx.hdr", ZTronSeamProbe.describe(t)) }
+        } else if ZTronSeamProbe.safePlacement {
+            content
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: h, maxHeight: h, alignment: .top)
+                .overlay(HeaderFade(fade: fade))
+                .clipped()
+                .modifier(SeamSizeProbe(tag: "fx.hdrH"))
+                .background(SeamSafeBottomProbe())
+                .allowsHitTesting(visible)
+                .transaction { t in ZTronSeamProbe.log("tx.hdr", ZTronSeamProbe.describe(t)) }
+        } else {
+            content
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: h, maxHeight: h, alignment: .top)
+                .overlay(HeaderFade(fade: fade))
+                .clipped()
+                .modifier(SeamSizeProbe(tag: "fx.hdrH"))
+                .allowsHitTesting(visible)
+                .padding(.top, top0)
+                .modifier(SeamSizeProbe(tag: "fx.hdrB"))
+                .transaction { t in ZTronSeamProbe.log("tx.hdr", ZTronSeamProbe.describe(t)) }
+        }
+    }
+    #endif
 }
 
 /// The content's hit-testing gate (D11) for the header, in its own leaf on `.phase` (so the frame leaf never wakes on a
