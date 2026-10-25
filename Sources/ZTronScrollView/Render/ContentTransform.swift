@@ -96,6 +96,8 @@ struct ContentTransform: GeometryEffect {
         let r = resolved(size: size)
         probe?.record(r.offset, r.scale, size: size)
         #if DEBUG
+        ZTronSeamTrace.note(String(format: "fx.content w=%.1f h=%.1f oy=%.2f pady=%.2f open=%d", size.width, size.height,
+                                   r.offset.y, r.pad.y, commit.isOpen ? 1 : 0))
         if Thread.isMainThread {
             let open = commit.isOpen
             // Draw-path probe: which path drew this frame, and whether a closed commit still clamped the target away
@@ -199,6 +201,10 @@ struct TransformHost: ViewModifier {
         // while a drag is recognized (a Button under the finger is cancelled instead of firing on lift).
         // A leaf modifier change on the placeholder: content bodies are not re-evaluated.
         let blocked = (storage.phase == .decelerating || storage.phase == .animating) && !storage.isTracking || storage.isDragging
+        #if DEBUG
+        ZTronSeamTrace.note(String(format: "b.transform ty=%.1f open=%d vp=%.0fx%.0f", offset.y, metrics.resize.isOpen ? 1 : 0,
+                                   metrics.viewportSize.width, metrics.viewportSize.height))
+        #endif
         return content
             .allowsHitTesting(!blocked)
             .disabled(blocked)

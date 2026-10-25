@@ -32,13 +32,29 @@ struct HeaderFrameModifier: ViewModifier {
         let zoom = metrics.header?.vertical == false ? storage.targetZoom : 1
         let h = HeaderMath.geometry(offset: offset, zoom: zoom, metrics: metrics)?.height ?? 0
         let visible = h > 0.5
+        let top0 = HeaderMath.top0(metrics)
+        // Spike B: the visible bottom edge is a render-time function of the viewport size the content transform is asked
+        // about (`HeaderEdgeEffect`); the layout only has to cover it (taller while a resize is open).
+        let edge = HeaderEdgeEffect(
+            content: ContentTransform(offset: offset, scale: storage.snapshot().targetZoom, insets: metrics.adjustedContentInset,
+                                      commit: metrics.resize, limits: state.zoomLimits, alignment: state.contentAlignment,
+                                      paging: state.isPagingEnabled ? state.scrollAxes : [], probe: nil),
+            top0: top0, base: HeaderMath.base(metrics), header: metrics.header)
+        let layoutH = HeaderEdge.layoutHeight(h: h, top0: top0, edge: edge, metrics: metrics)
+        #if DEBUG
+        ZTronSeamTrace.note(String(format: "b.hdr h=%.1f layoutH=%.1f top0=%.1f open=%d vp=%.0fx%.0f", h, layoutH, top0,
+                                   metrics.resize.isOpen ? 1 : 0, metrics.viewportSize.width, metrics.viewportSize.height))
+        #endif
         return content
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: h, maxHeight: h, alignment: .top)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: layoutH, maxHeight: layoutH, alignment: .top)
             .overlay(HeaderFade(fade: fade))
             .clipped()
             .allowsHitTesting(visible)
             .accessibilityHidden(!visible)
-            .padding(.top, HeaderMath.top0(metrics))
+            .padding(.top, top0)
+            // Viewport-sized, so the mask (and its effect) are asked about the viewport size, never the header's frame.
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
+            .mask(alignment: .topLeading) { HeaderEdgeMask(effect: edge) }
     }
 }
 

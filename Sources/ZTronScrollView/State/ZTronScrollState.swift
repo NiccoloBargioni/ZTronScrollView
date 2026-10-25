@@ -720,6 +720,10 @@ public final class ZTronScrollState {
     /// the old visible center is placed at the new one (see `ResizeMath`). The commit itself never animates: the
     /// transform effect maps the animated container size to the offset/scale in lockstep with the system transition.
     func setViewport(_ viewport: ViewportMetrics) {
+        #if DEBUG
+        ZTronSeamTrace.note(String(format: "setViewport %.0fx%.0f safeTop=%.0f", viewport.size.width, viewport.size.height,
+                                   viewport.safeArea.top))
+        #endif
         applyViewport(size: viewport.size, safe: viewport.safeArea, header: nil)
         positionDriver.layoutChanged()
         applyPendingHeaderSnap()
