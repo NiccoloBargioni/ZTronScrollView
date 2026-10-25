@@ -16,7 +16,7 @@ final class ResizeProbe: ZTronScrollViewDelegate {
     static func centre(_ state: ZTronScrollState) -> (u: CGPoint, c: CGPoint, size: CGSize) {
         let g = state.geometry
         let s = max(state.zoomScale, 0.0001), o = state.contentOffset
-        let v = g.containerSize, i = state.adjustedContentInset, k = g.contentSize
+        let v = state.visibleSize, i = state.adjustedContentInset, k = g.contentSize
         let w = v.width - i.leading - i.trailing, h = v.height - i.top - i.bottom
         let pad = CGPoint(x: max(0, w - s * k.width) / 2, y: max(0, h - s * k.height) / 2)
         let c = CGPoint(x: i.leading + w / 2, y: i.top + h / 2)
@@ -403,7 +403,7 @@ struct ResizeScreen: View {
     /// an off-centre detail at (30 %, 65 %).
     private func zoomIn() {
         state.stopScrollingAndZooming()
-        let s: CGFloat = Self.userTree ? 2.5 : 1.6, v = state.geometry.containerSize, k = state.geometry.contentSize
+        let s: CGFloat = Self.userTree ? 2.5 : 1.6, v = state.visibleSize, k = state.geometry.contentSize
         let p = Self.userTree ? CGPoint(x: k.width * 0.3, y: k.height * 0.65)
             : Self.reflow ? CGPoint(x: k.width / 2, y: k.height * 0.4) : CGPoint(x: 700, y: 450)
         state.zoom(to: CGRect(x: p.x - v.width / s / 2, y: p.y - v.height / s / 2, width: v.width / s, height: v.height / s),
@@ -415,7 +415,7 @@ struct ResizeScreen: View {
     private func nearEdge(top: Bool) {
         state.stopScrollingAndZooming()
         state.setZoomScale(1, animated: false)
-        let v = state.geometry.containerSize, i = state.adjustedContentInset, k = state.geometry.contentSize
+        let v = state.visibleSize, i = state.adjustedContentInset, k = state.geometry.contentSize
         let y = top ? -i.top + 20 : k.height + i.bottom - v.height - 20
         state.setContentOffset(CGPoint(x: -i.leading, y: y), animated: false)
         resetCounters()
@@ -425,7 +425,7 @@ struct ResizeScreen: View {
     private func edge() {
         state.stopScrollingAndZooming()
         state.setZoomScale(1, animated: false)
-        let v = state.geometry.containerSize, i = state.adjustedContentInset
+        let v = state.visibleSize, i = state.adjustedContentInset
         state.setContentOffset(CGPoint(x: 1500 - v.width + i.trailing - 40, y: 1000 - v.height + i.bottom - 40), animated: false)
         resetCounters()
     }
@@ -434,7 +434,7 @@ struct ResizeScreen: View {
     private func middle() {
         state.stopScrollingAndZooming()
         state.setZoomScale(1, animated: false)
-        let v = state.geometry.containerSize, i = state.adjustedContentInset, k = state.geometry.contentSize
+        let v = state.visibleSize, i = state.adjustedContentInset, k = state.geometry.contentSize
         let c = i.top + (v.height - i.top - i.bottom) / 2
         state.setContentOffset(CGPoint(x: -i.leading, y: k.height * 0.4 - c), animated: false)
         resetCounters()

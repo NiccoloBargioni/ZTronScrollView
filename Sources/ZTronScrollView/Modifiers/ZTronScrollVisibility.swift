@@ -2,8 +2,8 @@ import SwiftUI
 
 extension View {
     /// `onScrollVisibilityChange(threshold:_:)` for views inside a ``ZTronScrollView`` on iOS 15+: `action(true)` when at
-    /// least `threshold` of the view's area is inside the visible rect, `action(false)` when it drops below it (`threshold`
-    /// 0 means any visible area). The first evaluation reports the current state once. Runs cold inside the scroll
+    /// least `threshold` of the view's area is inside the unobscured area (the viewport less `adjustedContentInset`, as
+    /// SwiftUI measures it), `action(false)` when it drops below it (`threshold` 0 means any visible area). The first evaluation reports the current state once. Runs cold inside the scroll
     /// state's delivery (no view update while scrolling or zooming); the frame is the one layout reports, never read
     /// per frame. Outside a `ZTronScrollView` it applies SwiftUI's modifier on iOS 18 and does nothing before.
     public func onZTronScrollVisibilityChange(threshold: Double = 0.5, _ action: @escaping (Bool) -> Void) -> some View {

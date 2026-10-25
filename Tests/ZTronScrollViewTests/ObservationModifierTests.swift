@@ -139,8 +139,9 @@ struct ObservationModifierTests {
         // The viewport spans the safe area: at rest the visible rect is -62...138, so item 1 shows 38 %.
         #expect(Set(log.values) == ["0:true", "1:false", "2:false", "3:false"], "initial: \(log.values)")
         log.values.removeAll()
-        s.track(offset: CGPoint(x: 0, y: 150), zoom: 1); pump(0.1)      // 150...350
-        #expect(Set(log.values) == ["0:false", "1:true", "2:true", "3:true"], "scrolled: \(log.values)")
+        // 150...350, unobscured 212...350 (the safe area left out, like SwiftUI's, PARITY-s2): item 1 is behind the inset.
+        s.track(offset: CGPoint(x: 0, y: 150), zoom: 1); pump(0.1)
+        #expect(Set(log.values) == ["0:false", "2:true", "3:true"], "scrolled: \(log.values)")
         unhost(w)
     }
 

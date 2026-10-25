@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import Testing
 import UIKit
+import ZTronScrollPhysics
 @testable import ZTronScrollView
 
 /// M7 session 1, hub level (design §7 T1, T2, T5, T6): boxes registered straight on `state.observers`.
@@ -197,6 +198,26 @@ struct ObservationHubTests {
         #expect(calls.count == 4)
     }
 
+    /// PARITY-s2: SwiftUI's `onScrollVisibilityChange` leaves out what the insets cover (native, 50 pt top inset, offset 258
+    /// over 44 pt rows: row 6 is fully inside the viewport, behind the inset, and reported not visible; rows 7, 8 visible).
+    @Test(arguments: OSPath.allCases) func visibilityLeavesOutWhatTheInsetsCover(path: OSPath) {
+        let s = makeState(path)
+        var m = ScrollMetrics(viewportSize: CGSize(width: 100, height: 150), contentSize: CGSize(width: 100, height: 4400), displayScale: 2)
+        m.contentInset = EdgeInsets(top: 50, leading: 0, bottom: 0, trailing: 0)
+        s.contentInsetAdjustmentBehavior = .never
+        s.setMetrics(m)
+        var calls: [Int: [Bool]] = [:]
+        for row in 6...9 {
+            let box = VisibilityObserverBox(threshold: 0.5) { calls[row, default: []].append($0) }
+            _ = s.observers.addVisibility(box)
+            box.setFrame(CGRect(x: 0, y: CGFloat(row) * 44, width: 100, height: 44))
+        }
+        s.track(offset: CGPoint(x: 0, y: 258), zoom: 1)
+        #expect(calls[6]?.last == false, "behind the inset: \(calls)")
+        #expect(calls[7]?.last == true && calls[8]?.last == true, "\(calls)")
+        #expect(calls[9]?.last == false, "12 of 44 pt visible: \(calls)")
+    }
+
     // MARK: T6
 
     @Test func valueGeometryReadsWhatItWasGiven() {
@@ -243,5 +264,87 @@ struct ObservationHubTests {
         #expect(back.zoomScale == 1 && back.contentOffset == g.contentOffset && back.contentSize == g.contentSize)
         #expect(back.containerSize == g.containerSize && back.contentInsets == g.contentInsets)
         #expect(back.bounds == native.bounds)
+    }
+
+    // MARK: PARITY-s2 — SwiftUI's ScrollGeometry values (measured on 18.6 / 26.5 / 27.0, 150 pt pane, 44 pt rows)
+
+    private func pane(_ path: OSPath, content: CGFloat, safeTop: CGFloat = 0, width: CGFloat = 100) -> ZTronScrollState {
+        let s = makeState(path)
+        var m = ScrollMetrics(viewportSize: CGSize(width: width, height: 150), contentSize: CGSize(width: width, height: content),
+                              displayScale: 3)
+        m.safeAreaInsets = EdgeInsets(top: safeTop, leading: 0, bottom: 0, trailing: 0)
+        s.setMetrics(m)
+        s.track(offset: CGPoint(x: 0, y: -safeTop), zoom: 1)
+        return s
+    }
+
+    /// Two rows that fit under `defaultScrollAnchor(.bottom)`: SwiftUI reports the alignment as a 62 pt top inset, offset -62.
+    @Test(arguments: OSPath.allCases) func fittedContentReportsItsAlignmentAsAnInset(path: OSPath) {
+        let s = pane(path, content: 88)
+        s.alignmentAnchor = .bottom
+        let g = s.peekGeometry()
+        #expect(g.contentOffset == CGPoint(x: 0, y: -62) && g.contentInsets.top == 62 && g.contentInsets.bottom == 0)
+        #expect(g.containerSize == CGSize(width: 100, height: 150) && g.bounds == CGRect(x: 0, y: -62, width: 100, height: 150))
+        #expect(g.visibleRect == CGRect(x: 0, y: -62, width: 100, height: 150), "the viewport, not SwiftUI's 212 pt")
+        #expect(s.contentOffset == .zero, "UIKit's offset is unchanged: the padding is not an inset there")
+        s.alignmentAnchor = .center
+        #expect(s.peekGeometry().contentOffset.y == -31 && s.peekGeometry().contentInsets.top == 31)
+        s.alignmentAnchor = nil
+        #expect(s.peekGeometry().contentOffset.y == 0 && s.peekGeometry().contentInsets == EdgeInsets())
+    }
+
+    /// A 50 pt `safeAreaInset`: an inset, left out of `containerSize` and `bounds` (100 pt), not of `visibleRect`.
+    @Test(arguments: OSPath.allCases) func theSafeAreaIsAnInsetAndNotPartOfTheContainer(path: OSPath) {
+        let s = pane(path, content: 4400, safeTop: 50)
+        var g = s.peekGeometry()
+        #expect(g.contentOffset.y == -50 && g.contentInsets.top == 50 && g.containerSize == CGSize(width: 100, height: 100))
+        #expect(g.bounds == CGRect(x: 0, y: -50, width: 100, height: 100))
+        #expect(g.visibleRect == CGRect(x: 0, y: -50, width: 100, height: 150))
+        #expect(s.visibleSize == CGSize(width: 100, height: 150), "UIKit's visibleSize: the whole viewport")
+        // Fitted under the inset: 44 pt centered in the 100 pt left = 28 pt more inset (SwiftUI: -78 / 78).
+        let f = pane(path, content: 44, safeTop: 50)
+        f.alignmentAnchor = .center
+        g = f.peekGeometry()
+        #expect(g.contentOffset.y == -78 && g.contentInsets.top == 78 && g.containerSize.height == 100)
+        // The developer inset (SwiftUI's `contentMargins`, measured like the safe area: inset 50, container 100) too.
+        let d = makeState(path)
+        var m = ScrollMetrics(viewportSize: CGSize(width: 100, height: 150), contentSize: CGSize(width: 100, height: 4400))
+        m.contentInset = EdgeInsets(top: 20, leading: 0, bottom: 0, trailing: 0)
+        m.safeAreaInsets = EdgeInsets(top: 30, leading: 0, bottom: 0, trailing: 0)
+        d.setMetrics(m)
+        #expect(d.peekGeometry().contentInsets.top == 50 && d.peekGeometry().containerSize.height == 100)
+    }
+
+    /// Zoom: offsets, insets, bounds and the container in scaled space; contentSize and visibleRect unscaled. A zoomable
+    /// view centers content that fits: at 0.5 the 100 pt wide content is 50 wide in a 100 pt viewport, 25 pt each side.
+    @Test(arguments: OSPath.allCases) func zoomedGeometryKeepsItsSpaces(path: OSPath) {
+        let s = makeState(path)
+        s.scrollAxes = [.horizontal, .vertical]
+        s.zoomLimits = ZoomLimits(min: .absolute(0.5), max: .absolute(4))
+        s.setMetrics(ScrollMetrics(viewportSize: CGSize(width: 100, height: 150), contentSize: CGSize(width: 100, height: 4400), displayScale: 2))
+        s.track(offset: CGPoint(x: 0, y: 300), zoom: 0.5)
+        let g = s.peekGeometry()
+        #expect(g.contentOffset == CGPoint(x: -25, y: 300) && g.contentInsets.leading == 25)
+        #expect(g.contentSize == CGSize(width: 100, height: 4400) && g.containerSize == CGSize(width: 100, height: 150))
+        #expect(g.visibleRect == CGRect(x: -50, y: 600, width: 200, height: 300))
+        #expect(g.bounds == CGRect(x: -25, y: 300, width: 100, height: 150))
+        s.track(offset: CGPoint(x: 40, y: 300), zoom: 2)
+        #expect(s.peekGeometry().contentOffset == CGPoint(x: 40, y: 300) && s.peekGeometry().contentInsets.leading == 0)
+        #expect(s.peekGeometry().visibleRect == CGRect(x: 20, y: 150, width: 50, height: 75))
+    }
+
+    /// A geometry made from values computes `visibleRect` and `bounds` as SwiftUI's memberwise `ScrollGeometry` does (offset +
+    /// container); one made from a native geometry carries SwiftUI's own rect (live, SwiftUI's spans container + insets).
+    @available(iOS 18, *)
+    @Test func valueGeometryRectsAreSwiftUIs() {
+        for (o, c, k, i) in [(CGPoint(x: 0, y: -62), CGSize(width: 390, height: 88), CGSize(width: 390, height: 150), EdgeInsets(top: 62, leading: 0, bottom: 0, trailing: 0)),
+                             (CGPoint(x: 0, y: 258), CGSize(width: 390, height: 4400), CGSize(width: 390, height: 100), EdgeInsets(top: 50, leading: 0, bottom: 0, trailing: 0)),
+                             (CGPoint(x: 5, y: 7), CGSize(width: 500, height: 900), CGSize(width: 100, height: 200), EdgeInsets(top: 5, leading: 1, bottom: 6, trailing: 2))] {
+            let native = ScrollGeometry(contentOffset: o, contentSize: c, contentInsets: i, containerSize: k)
+            let ours = ZTronScrollGeometry(contentOffset: o, contentSize: c, contentInsets: i, containerSize: k)
+            #expect(ours.visibleRect == native.visibleRect, "\(ours.visibleRect) vs \(native.visibleRect)")
+            #expect(ours.bounds == native.bounds, "\(ours.bounds) vs \(native.bounds)")
+            #expect(ZTronScrollGeometry(native).visibleRect == native.visibleRect && ZTronScrollGeometry(native).bounds == native.bounds)
+        }
     }
 }

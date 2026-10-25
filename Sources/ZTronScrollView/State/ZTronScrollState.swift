@@ -49,6 +49,9 @@ public final class ZTronScrollState {
     }
     /// `contentInset` + the safe area on the adjusted edges + the refresh hold (cold: publishes on the metrics channel).
     public var adjustedContentInset: EdgeInsets { storage.metrics.adjustedContentInset }
+    /// UIKit `visibleSize`: the viewport (bounds) size, the area under the insets included (cold: the metrics channel).
+    /// SwiftUI's `geometry.containerSize` leaves out `adjustedContentInset`.
+    public var visibleSize: CGSize { storage.metrics.viewportSize }
     /// The inset a refreshing edge keeps open for its indicator (M8b), already part of `adjustedContentInset`.
     var refreshHoldInset: EdgeInsets { storage.metrics.refreshHold }
     /// The refresh coordinator that answers `beginRefreshing` / `endRefreshing` (the container owns it, M8b).
@@ -208,11 +211,13 @@ public final class ZTronScrollState {
     public var isZoomAnimating: Bool { storage.isZoomAnimating }
     public var isZooming: Bool { storage.isZooming }
     public var isZoomBouncing: Bool { storage.isZoomBouncing }
-    public var geometry: ZTronScrollGeometry { ZTronScrollGeometry(storage: storage) }
+    public var geometry: ZTronScrollGeometry { ZTronScrollGeometry(storage: storage, alignment: contentAlignment) }
 
     // MARK: Internal reads
 
-    func peekGeometry() -> ZTronScrollGeometry { ZTronScrollGeometry(storage: storage, isTracked: false) }
+    func peekGeometry() -> ZTronScrollGeometry { ZTronScrollGeometry(storage: storage, isTracked: false, alignment: contentAlignment) }
+    /// A frozen geometry of the current values (the observer hub's per-delivery copy).
+    func frozenGeometry() -> ZTronScrollGeometry { ZTronScrollGeometry(snapshot: peek, alignment: contentAlignment) }
     var peek: StorageSnapshot { storage.snapshot() }
     var isClockRunning: Bool { storage.isClockRunning }
     var activeTransactionToken: UInt64? { transactionToken }
@@ -223,7 +228,7 @@ public final class ZTronScrollState {
         let recorder = ChannelRecorder()
         channelStorage.recorder = recorder
         defer { channelStorage.recorder = nil }
-        _ = transform(ZTronScrollGeometry(storage: storage))
+        _ = transform(ZTronScrollGeometry(storage: storage, alignment: contentAlignment))
         return recorder.touched
     }
 

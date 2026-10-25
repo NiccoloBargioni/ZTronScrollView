@@ -5,13 +5,16 @@ import SwiftUI
 
 @available(iOS 18, *)
 extension ZTronScrollGeometry {
-    /// A value geometry from SwiftUI's. Native has no zoom, so `zoomScale` is 1.
+    /// A value geometry from SwiftUI's, its `visibleRect` included (which SwiftUI's memberwise init would not reproduce).
+    /// Native has no zoom, so `zoomScale` is 1.
     public init(_ native: ScrollGeometry) {
-        self.init(contentOffset: native.contentOffset, contentSize: native.contentSize, contentInsets: native.contentInsets,
-                  containerSize: native.containerSize)
+        self.init(snapshot: Self.snapshot(contentOffset: native.contentOffset, contentSize: native.contentSize,
+                                          contentInsets: native.contentInsets, containerSize: native.containerSize, zoomScale: 1),
+                  alignment: nil, nativeVisibleRect: native.visibleRect)
     }
 
-    /// SwiftUI's geometry for these values (`zoomScale` is dropped: native has none).
+    /// SwiftUI's geometry for these values (`zoomScale` is dropped: native has none; its `visibleRect` spans
+    /// `containerSize`, as SwiftUI's memberwise init computes it).
     public var native: ScrollGeometry {
         ScrollGeometry(contentOffset: contentOffset, contentSize: contentSize, contentInsets: contentInsets,
                        containerSize: containerSize)

@@ -95,7 +95,7 @@ struct NestedPagerScreen: View {
         stateInfo = String(format: "policy=%@ page=%d ox=%.2f z=%.4f ix=%.2f iy=%.2f ly=%.2f ophase=%d iphase=%d lphase=%d ocw=%.0f ovw=%.0f icw=%.0f",
                            Self.policyName, Int((o.x / Self.page.width).rounded()), o.x, zoomer.zoomScale, z.x, z.y, l.y,
                            outer.phase.rawValue, zoomer.phase.rawValue, list.phase.rawValue,
-                           og.contentSize.width, og.containerSize.width, zoomer.geometry.contentSize.width)
+                           og.contentSize.width, outer.visibleSize.width, zoomer.geometry.contentSize.width)
     }
 }
 

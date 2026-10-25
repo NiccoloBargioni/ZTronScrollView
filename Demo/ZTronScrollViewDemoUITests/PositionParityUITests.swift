@@ -247,6 +247,57 @@ final class PositionParityUITests: XCTestCase {
         }
     }
 
+    /// PARITY-s2: `onScrollGeometryChange` values and per-view `onScrollVisibilityChange` (threshold 0.5) against SwiftUI's,
+    /// measured on 18.6 / 26.5 / 27.0 (150 pt panes, 44 pt rows; `pv` = the rows last reported visible). On 17.5 ours is held
+    /// to those numbers. Ours differs on purpose in one value: `visibleRect` of fitted content is the viewport (SwiftUI's is
+    /// taller by the alignment inset, a native defect).
+    static let geometryCases: [(String, [String], [String])] = [
+        ("fitBottom", ["-ZTronParityRows", "2", "-ZTronParityAnchor", "bottom"], ["launch", "grow", "shrink"]),
+        ("fitCenter50", ["-ZTronParityRows", "1", "-ZTronParityAnchor", "center", "-ZTronParityInset", "50"], ["launch", "grow", "shrink"]),
+        ("long50", ["-ZTronParityInset", "50"], ["launch", "to7", "toBottom"]),
+        ("margin50", ["-ZTronParityMargin", "50"], ["toTop", "to7"]),   // ours: `contentInset`, set on appear
+    ]
+    /// Offset y, top inset, container height and the visible rows per step (a removed row keeps its last value).
+    static let geometryExpected: [String: [(oy: Double, it: Double, kh: Double, pv: String)]] = [
+        "fitBottom": [(-62, 62, 150, "0,1"), (70, 0, 150, "2,3,4"), (-62, 62, 150, "0,1,2")],
+        "fitCenter50": [(-78, 78, 100, "0"), (-12, 50, 100, "1,2"), (-78, 78, 100, "0,1")],
+        "long50": [(-50, 50, 100, "0,1"), (258, 50, 100, "7,8"), (4250, 50, 100, "98,99")],
+        "margin50": [(-50, 50, 100, "0,1"), (258, 50, 100, "7,8")],
+    ]
+
+    func testGeometryMatchesSwiftUI() {
+        let native = major >= 18
+        for (name, extra, steps) in Self.geometryCases {
+            let app = launch("geometry", extra)
+            for (k, step) in steps.enumerated() {
+                if step != "launch" { app.buttons["cmd.\(step)"].tap(); Thread.sleep(forTimeInterval: 0.9) }
+                let i = info(app, "geometry \(name) \(step)")
+                let want = Self.geometryExpected[name]![k]
+                // 0.6: our viewport root sits 0.2 pt off the pane under a `safeAreaInset` (sub-pixel; drawn alike).
+                for p in ["z", "zt"] {
+                    XCTAssertEqual(i.double("\(p).goy"), want.oy, accuracy: 0.6, "\(name) \(step): \(p) offset")
+                    XCTAssertEqual(i.double("\(p).git"), want.it, accuracy: 0.6, "\(name) \(step): \(p) top inset")
+                    XCTAssertEqual(i.double("\(p).gkh"), want.kh, accuracy: 0.6, "\(name) \(step): \(p) container")
+                    XCTAssertEqual(i.double("\(p).gby"), want.oy, accuracy: 0.6, "\(name) \(step): \(p) bounds y")
+                    XCTAssertEqual(i.double("\(p).gbh"), want.kh, accuracy: 0.6, "\(name) \(step): \(p) bounds height")
+                    XCTAssertEqual(i.double("\(p).gry"), want.oy, accuracy: 0.6, "\(name) \(step): \(p) visible rect y")
+                    XCTAssertEqual(i.double("\(p).grh"), 150, accuracy: 0.6, "\(name) \(step): \(p) visible rect = the viewport")
+                }
+                XCTAssertEqual(i.string("z.pv"), want.pv, "\(name) \(step): rows visible (ours)")
+                guard native else { continue }
+                for key in ["goy", "git", "gib", "gkh", "gch", "gby", "gbh", "gry"] {
+                    close(i, key, "z", "n", "\(name) \(step) ours vs SwiftUI", tolerance: 0.6)
+                }
+                for key in ["goy", "git", "gib", "gkh", "gch", "gby", "gbh", "gry", "grh"] { close(i, key, "b", "n", "\(name) \(step) bridge") }
+                XCTAssertEqual(i.double("n.grh"), i.double("n.gkh") + i.double("n.git") + i.double("n.gib"), accuracy: 0.6,
+                               "\(name) \(step): SwiftUI's visible rect = container + insets")
+                XCTAssertEqual(i.string("n.pv"), want.pv, "\(name) \(step): rows visible (SwiftUI)")
+                XCTAssertEqual(i.string("b.pv"), i.string("n.pv"), "\(name) \(step): rows visible (twin on SwiftUI's view)")
+            }
+            app.terminate()
+        }
+    }
+
     // MARK: measurement passes (print only; ZS_PARITY_DUMP=1)
 
     private func requireDump() throws {
@@ -364,6 +415,81 @@ final class PositionParityUITests: XCTestCase {
             for step in ["grow", "shrink", "toBottom", "grow", "toMid", "grow", "prepend", "toTop", "grow", "prepend"] {
                 app.buttons["cmd.\(step)"].tap(); Thread.sleep(forTimeInterval: 0.9)
                 info(app, "\(label) \(step)")
+            }
+            app.terminate()
+        }
+    }
+
+    // MARK: PARITY-s2 measurement passes (geometry, per-view visibility, uneven rows)
+
+    /// The whole scroll geometry and each row's `onScrollVisibilityChange` per pane: fitted content under each anchor (with and
+    /// without a top inset), a 50 pt top inset on long content, our zoom.
+    func testDumpGeometry() throws {
+        try requireDump()
+        let cases: [(String, [String], [String])] = [
+            ("fitNil", ["-ZTronParityRows", "2"], ["grow", "shrink"]),
+            ("fitBottom", ["-ZTronParityRows", "2", "-ZTronParityAnchor", "bottom"], ["grow", "toBottom", "shrink", "grow", "toTop", "shrink"]),
+            ("fitCenter", ["-ZTronParityRows", "2", "-ZTronParityAnchor", "center"], ["grow", "shrink"]),
+            ("fitBottom50", ["-ZTronParityRows", "2", "-ZTronParityAnchor", "bottom", "-ZTronParityInset", "50"], ["grow", "shrink"]),
+            ("fitCenter50", ["-ZTronParityRows", "1", "-ZTronParityAnchor", "center", "-ZTronParityInset", "50"], ["grow", "shrink"]),
+            ("long0", [], ["to7", "toBottom", "toTop"]),
+            ("long50", ["-ZTronParityInset", "50"], ["to7", "toBottom", "toTop"]),
+            ("longBottom50", ["-ZTronParityInset", "50", "-ZTronParityAnchor", "bottom"], ["toTop", "to7"]),
+            ("zoom", ["-ZTronParityZoom", "1"], ["z2", "to7", "z05", "z1"]),
+            ("zoom50", ["-ZTronParityZoom", "1", "-ZTronParityInset", "50"], ["z2", "to7", "z05", "z1"]),
+            ("zoomFit", ["-ZTronParityZoom", "1", "-ZTronParityRows", "2"], ["z2", "z05", "z1"]),
+        ]
+        geometryPasses(cases)
+    }
+
+    /// SwiftUI's other insets: `contentMargins(for: .scrollContent)` (ours: `contentInset`) and `safeAreaPadding`.
+    func testDumpGeometryInsets() throws {
+        try requireDump()
+        geometryPasses([
+            ("margin50", ["-ZTronParityMargin", "50"], ["to7", "toBottom", "toTop"]),
+            ("padding50", ["-ZTronParityPadding", "50"], ["to7", "toBottom", "toTop"]),
+            ("fitBottomMargin50", ["-ZTronParityRows", "2", "-ZTronParityAnchor", "bottom", "-ZTronParityMargin", "50"], ["grow", "shrink"]),
+            ("fitBottomPadding50", ["-ZTronParityRows", "2", "-ZTronParityAnchor", "bottom", "-ZTronParityPadding", "50"], ["grow", "shrink"]),
+            ("fitNil50", ["-ZTronParityRows", "2", "-ZTronParityInset", "50"], ["grow", "shrink"]),
+        ])
+    }
+
+    private func geometryPasses(_ cases: [(String, [String], [String])]) {
+        for (name, extra, steps) in cases {
+            let app = launch("geometry", extra)
+            info(app, "geometry \(name) launch")
+            for step in steps {
+                app.buttons["cmd.\(step)"].tap(); Thread.sleep(forTimeInterval: 0.9)
+                info(app, "geometry \(name) \(step)")
+            }
+            // A user drag: the geometry during and after a user scroll (no bounce at the end of a slow drag).
+            for p in major >= 18 ? ["n", "b", "z"] : ["z"] {
+                drag(app, p, from: 0.8, to: 0.4, velocity: XCUIGestureVelocity(rawValue: 120), hold: 0.3, settle: 1.5)
+            }
+            info(app, "geometry \(name) drag")
+            app.terminate()
+        }
+    }
+
+    /// Uneven rows (100, 20, 320, 44 pt): a sweep of short slow drags from the top, then flings; the reported view against
+    /// each pane's own offset.
+    func testDumpUnevenSweep() throws {
+        try requireDump()
+        for (section, extra) in [("position", ["-ZTronParityVar", "1"]), ("position", ["-ZTronParityVar", "1", "-ZTronParityAnchor", "center"]),
+                                 ("position", ["-ZTronParityVar", "1", "-ZTronParityInset", "50"]),
+                                 ("id", ["-ZTronParityVar", "1", "-ZTronParityLazy", "1"])] {
+            let app = launch(section, extra)
+            let label = "uneven \(section)\(extra.joined())"
+            let panes = section == "position" ? (major >= 18 ? ["n", "b", "z"] : ["z"]) : (major >= 17 ? ["n", "b", "z"] : ["z"])
+            for pass in 0..<2 {
+                app.buttons["Reset"].tap(); Thread.sleep(forTimeInterval: 1.0)
+                for k in 0..<9 {
+                    for p in panes {
+                        let to = pass == 0 ? 0.42 : 0.5
+                        drag(app, p, from: 0.75, to: to, velocity: XCUIGestureVelocity(rawValue: 80), hold: 0.3, settle: 0.8)
+                    }
+                    info(app, "\(label) pass\(pass) drag\(k)")
+                }
             }
             app.terminate()
         }

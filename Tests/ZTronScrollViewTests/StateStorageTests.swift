@@ -163,7 +163,9 @@ struct StateStorageTests {
         let state = makeState(.forcedFallback)
         guard state.storage is ChannelStorage else { return }
         #expect(state.discoverChannels { $0.zoomScale } == [.zoom])
-        #expect(state.discoverChannels { $0.contentOffset.y } == [.offset])
+        // SwiftUI's offset is UIKit's less the alignment padding of content that fits (PARITY-s2): zoom and metrics too.
+        #expect(state.discoverChannels { $0.contentOffset.y } == [.offset, .zoom, .metrics])
+        #expect(state.discoverChannels { $0.contentSize } == [.metrics])
         #expect(state.discoverChannels { $0.visibleRect } == [.offset, .zoom, .metrics])
         #expect(state.discoverChannels { _ in 1 } == [])
     }

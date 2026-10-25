@@ -2,10 +2,13 @@ import SwiftUI
 import ZTronScrollView
 
 /// PARITY-s1 (Orchestration item 9): SwiftUI's position APIs measured next to ours, in one screen, on one OS.
-/// `-ZTronScreen positionParity -ZTronParity position|id|anchor`; options: `-ZTronParityInset <pt>` (a `safeAreaInset` on top of
-/// every pane), `-ZTronParityAnchor top|center|bottom|leading|nil` (the modifier's anchor), `-ZTronParityRole
+/// `-ZTronScreen positionParity -ZTronParity position|id|anchor|geometry`; options: `-ZTronParityInset <pt>` (a `safeAreaInset` on
+/// top of every pane), `-ZTronParityAnchor top|center|bottom|leading|nil` (the modifier's anchor), `-ZTronParityRole
 /// all|initialOffset|sizeChanges|alignment` (anchor section), `-ZTronParityRows <n>`, `-ZTronParityLazy 1` (native panes use a
-/// `LazyVStack`). Panes: `n` = SwiftUI's `ScrollView` with SwiftUI's modifier, `b` = SwiftUI's `ScrollView` under our twin
+/// `LazyVStack`), `-ZTronParityVar 1` (rows of uneven heights), `-ZTronParityZoom 1` (geometry section: our pane zooms, 0.5...4),
+/// `-ZTronParityMargin <pt>` (geometry section: `contentMargins(.top, pt, for: .scrollContent)` on SwiftUI's panes, our
+/// `contentInset.top`), `-ZTronParityPadding <pt>` (geometry section: `safeAreaPadding(.top, pt)` on every pane, 17+).
+/// Panes: `n` = SwiftUI's `ScrollView` with SwiftUI's modifier, `b` = SwiftUI's `ScrollView` under our twin
 /// (the native bridge), `z` = `ZTronScrollView` with the member. Every button applies to all panes at once; `Info` writes
 /// `stateInfo` as `key=value` tokens per pane (`dy` = where the content is drawn in the pane, read by a probe in the content).
 struct PositionParityScreen: View {
@@ -15,6 +18,7 @@ struct PositionParityScreen: View {
         switch Self.config.section {
         case "id": ParityIDSection(config: Self.config)
         case "anchor": ParityAnchorSection(config: Self.config)
+        case "geometry": ParityGeometrySection(config: Self.config)
         default: ParityPositionSection(config: Self.config)
         }
     }
@@ -27,6 +31,10 @@ struct ParityConfig {
     var role = "all"
     var rows = 100
     var lazy = false
+    var variable = false
+    var zoom = false
+    var margin: CGFloat = 0
+    var padding: CGFloat = 0
     static let paneHeight: CGFloat = 150
 
     init() {
@@ -41,6 +49,10 @@ struct ParityConfig {
         role = value("-ZTronParityRole") ?? "all"
         rows = value("-ZTronParityRows").flatMap(Int.init) ?? 100
         lazy = value("-ZTronParityLazy") == "1"
+        variable = value("-ZTronParityVar") == "1"
+        zoom = value("-ZTronParityZoom") == "1"
+        margin = value("-ZTronParityMargin").flatMap(Double.init).map { CGFloat($0) } ?? 0
+        padding = value("-ZTronParityPadding").flatMap(Double.init).map { CGFloat($0) } ?? 0
     }
 
     static func unitPoint(_ name: String) -> UnitPoint? {
@@ -74,6 +86,10 @@ final class ParityBox: @unchecked Sendable {
     var ztron: [String: ZTronScrollState] = [:]
     /// `onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.5)` per pane (SwiftUI's on 18+, ours everywhere).
     var visible: [String: [Int]] = [:]
+    /// Geometry section: the whole scroll geometry per pane, and each row's last `onScrollVisibilityChange` value (+ the count).
+    var full: [String: ParityFullGeometry] = [:]
+    var rowVisible: [String: [Int: Bool]] = [:]
+    var rowCalls: [String: Int] = [:]
 
     func note(_ tag: String, token: String, fields: String) {
         position[tag] = fields
@@ -102,6 +118,11 @@ final class ParityBox: @unchecked Sendable {
             }
             if let p = position[tag] { parts.append(p) }
             if let v = visible[tag] { parts.append("\(tag).vis=\(v.map(String.init).joined(separator: ","))") }
+            if let g = full[tag] { parts.append(g.tokens(tag)) }
+            if let r = rowVisible[tag] {
+                let on = r.filter(\.value).map(\.key).sorted().map(String.init).joined(separator: ",")
+                parts.append("\(tag).pv=\(on.isEmpty ? "-" : on) \(tag).pvn=\(rowCalls[tag] ?? 0)")
+            }
             parts.append("\(tag).w=\(changes[tag] ?? 0) \(tag).seq=\((sequence[tag] ?? []).joined(separator: ","))")
         }
         return parts.joined(separator: " ")
@@ -111,6 +132,40 @@ final class ParityBox: @unchecked Sendable {
 struct ParityGeometryValue: Equatable {
     var offset: CGPoint
     var insetTop: CGFloat
+}
+
+/// Every value of a scroll geometry (SwiftUI's `ScrollGeometry` or ours), for the geometry section's readout.
+struct ParityFullGeometry: Equatable {
+    var offset: CGPoint
+    var insets: EdgeInsets
+    var contentSize: CGSize
+    var containerSize: CGSize
+    var visibleRect: CGRect
+    var bounds: CGRect
+    var zoom: CGFloat = 1
+
+    @available(iOS 18, *)
+    init(_ g: ScrollGeometry) {
+        offset = g.contentOffset; insets = g.contentInsets; contentSize = g.contentSize; containerSize = g.containerSize
+        visibleRect = g.visibleRect; bounds = g.bounds
+    }
+
+    @MainActor init(_ g: ZTronScrollGeometry) {
+        offset = g.contentOffset; insets = g.contentInsets; contentSize = g.contentSize; containerSize = g.containerSize
+        visibleRect = g.visibleRect; bounds = g.bounds; zoom = g.zoomScale
+    }
+
+    /// `ox oy` offset, `il it ib ir` insets, `cw ch` content, `kw kh` container, `rx ry rw rh` visible rect, `bx by bw bh` bounds.
+    func tokens(_ tag: String) -> String {
+        let v: [(String, CGFloat)] = [
+            ("gox", offset.x), ("goy", offset.y), ("gil", insets.leading), ("git", insets.top), ("gib", insets.bottom),
+            ("gir", insets.trailing), ("gcw", contentSize.width), ("gch", contentSize.height), ("gkw", containerSize.width),
+            ("gkh", containerSize.height), ("grx", visibleRect.minX), ("gry", visibleRect.minY), ("grw", visibleRect.width),
+            ("grh", visibleRect.height), ("gbx", bounds.minX), ("gby", bounds.minY), ("gbw", bounds.width), ("gbh", bounds.height),
+            ("gz", zoom),
+        ]
+        return v.map { String(format: "%@.%@=%.1f", tag, $0.0, $0.1) }.joined(separator: " ")
+    }
 }
 
 /// The frame of the content in its pane, read from inside the content (SwiftUI's and ours alike). The reader writes the box
@@ -163,13 +218,20 @@ extension View {
 /// after a user scroll (27.0), so the content's position is read from its first row.
 struct ParityRow: View {
     static let height: CGFloat = 44
+    /// `-ZTronParityVar 1`: rows of 100, 20, 320 and 44 pt in turn. They tell the reported-view rules apart: the row holding
+    /// the anchor point vs the nearest anchor point (center), the nearest top vs the first view more than half visible (a
+    /// 320 pt row is never half visible in a 150 pt pane).
+    static let variableHeights: [CGFloat] = [100, 20, 320, 44]
+    static func height(_ index: Int) -> CGFloat {
+        PositionParityScreen.config.variable ? variableHeights[((index % 4) + 4) % 4] : height
+    }
     let index: Int
     var tag = ""
     var box: ParityBox?
     var probe = false
     var body: some View {
         let row = Text("Row \(index)")
-            .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height)
+            .frame(maxWidth: .infinity, minHeight: Self.height(index), maxHeight: Self.height(index))
             .background(index % 2 == 0 ? Color.blue.opacity(0.15) : Color.green.opacity(0.15))
         if probe, let box {
             row.modifier(ParityProbe(tag: tag, box: box))
@@ -222,6 +284,8 @@ struct ParityTicket: Equatable {
         case reset
         /// Anchor section: a `ScrollViewReader` / `ZTronScrollViewReader` jump (id, anchor).
         case reader(Int, UnitPoint)
+        /// Geometry section: our pane's zoom scale (`-ZTronParityZoom 1`).
+        case zoom(CGFloat)
     }
     var command = Command.none
     var serial = 0
@@ -375,7 +439,7 @@ struct ParityNativePositionPane: View {
 
     private func apply(_ c: ParityTicket.Command) {
         switch c {
-        case .none, .clearID, .reader: break
+        case .none, .clearID, .reader, .zoom: break
         case .reset: position = ScrollPosition(idType: Int.self, edge: .top)
         case let .edge(e): position.scrollTo(edge: e)
         case let .point(p): position.scrollTo(point: p)
@@ -427,7 +491,7 @@ struct ParityGeometryIfAvailable: ViewModifier {
 
 @MainActor private func apply(_ c: ParityTicket.Command, to position: inout ZTronScrollPosition) {
     switch c {
-    case .none, .clearID, .reader: break
+    case .none, .clearID, .reader, .zoom: break
     case .reset: position = ZTronScrollPosition(idType: Int.self, edge: .top)
     case let .edge(e): position.scrollTo(edge: e)
     case let .point(p): position.scrollTo(point: p)
@@ -693,5 +757,179 @@ struct ParityZTronAnchorPane: View {
     private func anchored(_ view: ZTronScrollView<ParityZTronColumn>) -> ZTronScrollView<ParityZTronColumn> {
         if let role = config.ztronRole { return view.defaultScrollAnchor(config.anchor, for: role) }
         return view.defaultScrollAnchor(config.anchor)
+    }
+}
+
+// MARK: onScrollGeometryChange / onScrollVisibilityChange (18+)
+
+/// PARITY-s2: the whole scroll geometry and each row's `onScrollVisibilityChange` (threshold 0.5) per pane, for fitted content
+/// under `defaultScrollAnchor` (`-ZTronParityRows 2 -ZTronParityAnchor bottom`), a top inset and our zoom. Pane `n` = SwiftUI's
+/// modifiers, `b` = our twins on SwiftUI's `ScrollView`, `z` = our members (`zt` = the twin above our view).
+struct ParityGeometrySection: View {
+    let config: ParityConfig
+    @State private var rows: Range<Int>
+    @State private var ticket = ParityTicket()
+    @State private var info = ""
+    private let box = ParityBox()
+
+    init(config: ParityConfig) {
+        self.config = config
+        _rows = State(initialValue: 0..<config.rows)
+    }
+
+    var body: some View {
+        VStack(spacing: 3) {
+            HStack(spacing: 6) {
+                Button("Grow") { rows = rows.lowerBound..<(rows.upperBound + 3) }.accessibilityIdentifier("cmd.grow")
+                Button("Shrink") { rows = rows.lowerBound..<max(rows.lowerBound + 1, rows.upperBound - 3) }
+                    .accessibilityIdentifier("cmd.shrink")
+                jump("toTop", rows.lowerBound, .top)
+                jump("to7", rows.lowerBound + 7, .top)
+                jump("toBottom", rows.upperBound - 1, .bottom)
+                Button("Info") { info = box.readout(["n", "b", "z", "zt"]) }.accessibilityIdentifier("Info")
+            }
+            HStack(spacing: 6) {
+                ForEach([("z05", 0.5), ("z1", 1.0), ("z2", 2.0)], id: \.0) { name, scale in
+                    Button(name) { ticket = ParityTicket(command: .zoom(scale), serial: ticket.serial + 1) }
+                        .accessibilityIdentifier("cmd.\(name)")
+                }
+            }
+            if #available(iOS 18, *) {
+                ParityNativeGeometryPane(config: config, rows: rows, ticket: ticket, box: box, twin: false)
+                ParityNativeGeometryPane(config: config, rows: rows, ticket: ticket, box: box, twin: true)
+            } else {
+                Text("onScrollGeometryChange needs iOS 18").font(.caption2)
+            }
+            ParityZTronGeometryPane(config: config, rows: rows, ticket: ticket, box: box)
+            Text(info).font(.system(size: 7)).lineLimit(5).accessibilityIdentifier("stateInfo").accessibilityValue(info)
+        }
+        .font(.caption2)
+        .padding(.horizontal, 6)
+    }
+
+    private func jump(_ name: String, _ id: Int, _ anchor: UnitPoint) -> some View {
+        Button(name) { ticket = ParityTicket(command: .reader(id, anchor), serial: ticket.serial + 1) }
+            .accessibilityIdentifier("cmd.\(name)")
+    }
+}
+
+/// Rows with an id for the reader (`.id` in SwiftUI's panes, `ztronScrollID` in ours) and a per-row visibility callback:
+/// SwiftUI's (`native`) or ours.
+struct ParityVisibilityColumn: View {
+    let rows: Range<Int>
+    let tag: String
+    let box: ParityBox
+    let native: Bool
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(rows, id: \.self) { i in
+                let row = ParityRow(index: i, tag: tag, box: box, probe: i == rows.lowerBound)
+                    .modifier(ParityRowVisibility(index: i, tag: tag, box: box, native: native))
+                if tag == "z" { row.ztronScrollID(i) } else { row.id(i) }
+            }
+        }
+    }
+}
+
+struct ParityRowVisibility: ViewModifier {
+    let index: Int
+    let tag: String
+    let box: ParityBox
+    let native: Bool
+    func body(content: Content) -> some View {
+        if native, #available(iOS 18, *) {
+            content.onScrollVisibilityChange(threshold: 0.5) { [box, tag, index] in box.noteRow(tag, index, $0) }
+        } else {
+            content.onZTronScrollVisibilityChange(threshold: 0.5) { [box, tag, index] in box.noteRow(tag, index, $0) }
+        }
+    }
+}
+
+extension ParityBox {
+    func noteRow(_ tag: String, _ index: Int, _ visible: Bool) {
+        rowVisible[tag, default: [:]][index] = visible
+        rowCalls[tag, default: 0] += 1
+    }
+}
+
+@available(iOS 18, *)
+struct ParityNativeGeometryPane: View {
+    let config: ParityConfig
+    let rows: Range<Int>
+    let ticket: ParityTicket
+    let box: ParityBox
+    let twin: Bool
+    private var tag: String { twin ? "b" : "n" }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            observed(anchored(ScrollView { ParityVisibilityColumn(rows: rows, tag: tag, box: box, native: !twin) }))
+                .contentMargins(.top, config.margin, for: .scrollContent)
+                .safeAreaPadding(.top, config.padding)
+                .parityPane(tag, config)
+                .onChange(of: ticket) { _, t in
+                    if case let .reader(id, anchor) = t.command { proxy.scrollTo(id, anchor: anchor) }
+                }
+        }
+    }
+
+    @ViewBuilder
+    private func anchored(_ scroll: some View) -> some View {
+        if twin { scroll.ztronDefaultScrollAnchor(config.anchor) } else { scroll.defaultScrollAnchor(config.anchor) }
+    }
+
+    @ViewBuilder
+    private func observed(_ scroll: some View) -> some View {
+        if twin {
+            scroll.onZTronScrollGeometryChange(for: ParityFullGeometry.self, of: { ParityFullGeometry($0) }) { [box] _, new in
+                box.full["b"] = new
+            }
+        } else {
+            scroll.onScrollGeometryChange(for: ParityFullGeometry.self, of: { ParityFullGeometry($0) }) { [box] _, new in
+                box.full["n"] = new
+            }
+        }
+    }
+}
+
+struct ParitySafeAreaPadding: ViewModifier {
+    let top: CGFloat
+    func body(content: Content) -> some View {
+        if #available(iOS 17, *) { content.safeAreaPadding(.top, top) } else { content }
+    }
+}
+
+struct ParityZTronGeometryPane: View {
+    let config: ParityConfig
+    let rows: Range<Int>
+    let ticket: ParityTicket
+    let box: ParityBox
+    @State private var state = ZTronScrollState()
+
+    var body: some View {
+        ZTronScrollViewReader { proxy in
+            ZTronScrollView(config.zoom ? [.vertical, .horizontal] : .vertical, state: state) {
+                ParityVisibilityColumn(rows: rows, tag: "z", box: box, native: false)
+            }
+            .zoomRange(min: .absolute(config.zoom ? 0.5 : 1), max: .absolute(config.zoom ? 4 : 1))
+            .defaultScrollAnchor(config.anchor)
+            .onScrollGeometryChange(for: ParityFullGeometry.self, of: { ParityFullGeometry($0) }) { [box] _, new in box.full["z"] = new }
+            .modifier(ParitySafeAreaPadding(top: config.padding))
+            .parityPane("z", config)
+            .onZTronScrollGeometryChange(for: ParityFullGeometry.self, of: { ParityFullGeometry($0) }) { [box] _, new in
+                box.full["zt"] = new
+            }
+            .onAppear {
+                box.ztron["z"] = state
+                state.contentInset.top = config.margin
+            }
+            .onChange(of: ticket) { t in
+                switch t.command {
+                case let .reader(id, anchor): proxy.scrollTo(id, anchor: anchor)
+                case let .zoom(s): state.setZoomScale(s, animated: false)
+                default: break
+                }
+            }
+        }
     }
 }

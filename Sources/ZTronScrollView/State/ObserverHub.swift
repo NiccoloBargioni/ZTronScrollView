@@ -91,7 +91,8 @@ final class DelegateObserverBox: ObserverBox {
 }
 
 /// `onZTronScrollVisibilityChange` (content level): the view's frame in the unscaled content space (cold: the frame
-/// reporter writes it on layout only) against the visible rect.
+/// reporter writes it on layout only) against the unobscured area, insets left out like SwiftUI's (PARITY-s2: under a
+/// 50 pt top inset SwiftUI does not count the part of a row behind the inset, on 18.6, 26.5 and 27.0).
 @MainActor
 final class VisibilityObserverBox: ObserverBox {
     var threshold: Double
@@ -119,7 +120,7 @@ final class VisibilityObserverBox: ObserverBox {
 
     func evaluate(_ g: ZTronScrollGeometry) -> Bool {
         guard let frame else { return false }
-        let visible = VisibilityMath.isVisible(frame: frame, in: g.visibleRect, threshold: threshold)
+        let visible = VisibilityMath.isVisible(frame: frame, in: g.unobscuredRect, threshold: threshold)
         guard visible != last else { return false }
         last = visible
         action(visible)
@@ -310,7 +311,7 @@ final class ObserverHub {
     }
 
     private func runPass(_ state: ZTronScrollState) {
-        let g = ZTronScrollGeometry(snapshot: state.peek)
+        let g = state.frozenGeometry()
         #if DEBUG
         deliveries += 1
         #endif
@@ -351,7 +352,7 @@ final class ObserverHub {
         guard !pendingPhases.isEmpty else { return }
         let queued = pendingPhases
         pendingPhases.removeAll()
-        let g = ZTronScrollGeometry(snapshot: state.peek)
+        let g = state.frozenGeometry()
         for transition in queued {
             let context = ZTronScrollPhaseChangeContext(geometry: g, velocity: transition.velocity)
             for entry in phase {
