@@ -10,6 +10,8 @@ public final class ZTronScrollState {
     let usesLayoutProtocol: Bool
     let usesNamedCoordinateSpace: Bool
     let usesGeometryChange: Bool
+    /// The content's layer group under the transform (Spike C): `geometryGroup()` (17+) or `compositingGroup()`.
+    let usesGeometryGroup: Bool
     /// Gesture and completion paths, fixed here like the render paths (R6): a body that read the switch would flip
     /// branch when it re-evaluates under another forced set and rebuild the content (DBG-s1).
     let usesSpatialEvents: Bool
@@ -174,6 +176,12 @@ public final class ZTronScrollState {
     /// against the viewport width in `applyViewport`, so a rotation's new resting height is part of the same commit.
     var headerSpec: HeaderSizing?
     var headerNatural: CGFloat?
+    /// Spike C: the `.fit` header's latest measured ideal height, written synchronously by the reporter (the published
+    /// `setHeaderNatural` follows a run-loop turn later). A viewport-size commit adopts it, so a rotation commits the new
+    /// resting height together with the content (both inside the system's animation).
+    var headerNaturalPending: CGFloat?
+    /// A viewport resize commit is open (read by the 15-16 measuring pass).
+    var resizeInFlight: Bool { isResizeOpen }
     /// How many `.fit` measurements changed the natural height (per state; the tests' counter).
     var headerMeasurements = 0
     /// A `snapHeader(to:)` made before the header metrics exist, applied unanimated by the first `setHeaderMetrics`.
@@ -192,6 +200,7 @@ public final class ZTronScrollState {
         usesLayoutProtocol = ZTronAvailability.isAvailable(.layoutProtocol)
         usesNamedCoordinateSpace = ZTronAvailability.isAvailable(.namedCoordinateSpace)
         usesGeometryChange = ZTronAvailability.isAvailable(.geometryChange)
+        usesGeometryGroup = ZTronAvailability.isAvailable(.geometryGroup)
         usesSpatialEvents = ZTronAvailability.isAvailable(.spatialEvents)
         usesUIKitTouchObserver = ZTronAvailability.isAvailable(.uikitTouchObserver) && !usesSpatialEvents
         usesMagnifyGesture = ZTronAvailability.isAvailable(.magnifyGesture)
@@ -738,6 +747,7 @@ public final class ZTronScrollState {
         m.viewportSize = size
         m.safeAreaInsets = safe
         if let hold = holdOverride { m.refreshHold = hold }
+        if hadViewport, size != old.viewportSize { adoptPendingHeaderNatural() }
         m.header = resolvedHeader(width: size.width, current: old.header)
         m.adjustedContentInset = Self.adjusted(contentInset: contentInset, safe: safe,
                                                behavior: contentInsetAdjustmentBehavior, axes: scrollAxes,

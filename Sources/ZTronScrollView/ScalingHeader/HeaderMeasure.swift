@@ -41,6 +41,8 @@ final class HeaderNaturalReporter: ObservableObject {
         guard height.isFinite, height >= 0 else { return }
         if let last, abs(last - height) <= 0.5 { return }
         last = height
+        // Spike C: the viewport commit of a resize adopts it in the same update (see `adoptPendingHeaderNatural`).
+        state?.headerNaturalPending = height
         guard !scheduled else { return }
         scheduled = true
         RunLoop.main.perform(inModes: [.common]) { [weak self] in
@@ -106,6 +108,8 @@ struct HeaderMeasuringPass: ViewModifier {
                 MainActor.assumeIsolated {
                     reporter.measured(h)
                     measuring = false
+                    // Spike C: during a resize the new resting height joins the open commit in this update.
+                    if state.resizeInFlight { state.setHeaderNatural(h) }
                 }
             }
             .onChangeCompat(of: width) { _ in measuring = true }

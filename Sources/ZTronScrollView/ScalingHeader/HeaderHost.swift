@@ -61,9 +61,24 @@ extension ZTronScrollState {
         setHeaderMetrics(next)
     }
 
+    /// Spike C: a viewport-size commit takes the `.fit` measurement the layout pass of the new width already made (16+),
+    /// instead of applying it a run-loop turn after the commit (outside the system's rotation animation). The deferred
+    /// `setHeaderNatural` of the same value is then a no-op.
+    func adoptPendingHeaderNatural() {
+        guard let h = headerNaturalPending else { return }
+        headerNaturalPending = nil
+        guard headerSpec?.size.isFit == true, h.isFinite, abs(h - (headerNatural ?? -1)) > 0.5 else { return }
+        headerNatural = h
+        headerMeasurements += 1
+        #if DEBUG
+        ZTronRenderCounters.increment("header.measure")
+        #endif
+    }
+
     /// `.fit`: the header's measured ideal height at the viewport width (`HeaderMeasure`); a change is a discrete inset
     /// change, never per frame.
     func setHeaderNatural(_ height: CGFloat) {
+        if let p = headerNaturalPending, abs(p - height) <= 0.5 { headerNaturalPending = nil }
         guard height.isFinite, abs(height - (headerNatural ?? -1)) > 0.5 else { return }
         headerNatural = height
         headerMeasurements += 1

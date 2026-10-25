@@ -57,6 +57,9 @@ public enum ZTronCapability: String, CaseIterable, Sendable, Hashable {
     /// divergences) and never alongside `SpatialEventGesture`. Fallback: `DragGesture(minimumDistance: 0)` as on 17.
     /// DEBUG only: ``ZTronAvailability/forceUIKitTouchObserver(_:)`` turns it on for 17+ simulators.
     case uikitTouchObserver
+    /// `geometryGroup()` (iOS 17): the scrolled content is ONE layer under the content transform, so Core Animation moves
+    /// it rigidly when it interpolates a system rotation (Spike C). Fallback: `compositingGroup()`.
+    case geometryGroup
     /// `TimelineView(.animation)` (iOS 15). Always available: never gated, never forced.
     case frameClock
 
@@ -73,7 +76,7 @@ public enum ZTronCapability: String, CaseIterable, Sendable, Hashable {
         case .scrollBounceBehaviorType:
             return (16, 4)
         case .perPropertyObservation, .visualEffect, .magnifyGesture, .nativeCurves, .animationCompletion,
-             .keyPathTransaction, .keyboardScrolling, .sensoryFeedback, .namedCoordinateSpace:
+             .keyPathTransaction, .keyboardScrolling, .sensoryFeedback, .namedCoordinateSpace, .geometryGroup:
             return (17, 0)
         case .spatialEvents, .liveMagnifyCentroid, .subviewContainers:
             return (18, 0)

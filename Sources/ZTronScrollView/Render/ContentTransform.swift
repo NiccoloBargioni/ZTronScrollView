@@ -200,12 +200,31 @@ struct TransformHost: ViewModifier {
         // A leaf modifier change on the placeholder: content bodies are not re-evaluated.
         let blocked = (storage.phase == .decelerating || storage.phase == .animating) && !storage.isTracking || storage.isDragging
         return content
+            .modifier(ContentLayerGroup(useGeometryGroup: state.usesGeometryGroup))
             .allowsHitTesting(!blocked)
             .disabled(blocked)
             .modifier(ContentTransform(offset: offset, scale: scale, insets: metrics.adjustedContentInset,
                                        commit: metrics.resize, limits: state.zoomLimits, alignment: state.contentAlignment,
                                        paging: state.isPagingEnabled ? axes : [], probe: state.probe))
             .modifier(CompletionObserver(state: state))
+    }
+}
+
+/// Spike C: the scrolled content as ONE layer under the content transform. Without it SwiftUI pushes the transform down
+/// to the content's leaf layers: in a system rotation Core Animation then interpolates the leaves that stay visible
+/// while the ones that enter or leave the viewport (culled) land at once, so the content tears and never moves with the
+/// header. With the group the transform is the group's, and Core Animation moves the content rigidly, in lockstep with
+/// the header's frame. The branch is a `let` flag fixed at state creation (R6); no content body runs.
+struct ContentLayerGroup: ViewModifier {
+    let useGeometryGroup: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if useGeometryGroup, #available(iOS 17, *) {
+            content.geometryGroup()
+        } else {
+            content.compositingGroup()
+        }
     }
 }
 

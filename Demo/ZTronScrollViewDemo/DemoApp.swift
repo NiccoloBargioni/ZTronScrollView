@@ -8,6 +8,10 @@ struct DemoApp: App {
         if ProcessInfo.processInfo.arguments.contains("-ZTronForceAllFallbacks") {
             ZTronAvailability.forceAllFallbacks(true)
         }
+        // `-ZTronForceFallback <capability>`: one capability's fallback (e.g. geometryGroup).
+        if let c = ZTronCapability(rawValue: HeaderDemo.argument("-ZTronForceFallback", "")) {
+            ZTronAvailability.forceFallback(c, true)
+        }
         // The iOS 15-16 UIKit touch observer (D31) on a 17+ simulator: spatial events off, observer on. With
         // -ZTronForceAllFallbacks it is the shipped 15-16 shape.
         if ProcessInfo.processInfo.arguments.contains("-ZTronForceUIKitObserver") {
@@ -40,7 +44,8 @@ struct DemoApp: App {
             case "resize": ResizeScreen()
             case "sheet": SheetScreen()
             case "scrollDisabled": ScrollDisabledScreen()
-            case "seamlab": SeamLabScreen()
+            case "seamlab":
+                if HeaderDemo.argument("-ZTronSeamLab", "seam") == "rot" { RotLabScreen() } else { SeamLabScreen() }
             default: ProofScreen()
             }
         }

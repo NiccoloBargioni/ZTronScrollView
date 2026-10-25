@@ -6,8 +6,8 @@ import ZTronScrollView
 // content), a pure red header filling its live frame, a pure green first row (80 pt), then 40 rows alternating pure
 // yellow / pure magenta (60 pt). No text in the measured column.
 // `-ZTronHeaderSize fixed|aspect|fit` (fixed = .fixed(min: 64, max: 240), aspect = .aspectRatio(16/9, min: 64),
-// fit = .fit(min: 64) over a 16:9 red view), `-ZTronHeaderBehavior preserve|stretch`, `-ZTronSeamStart rest|half`
-// (half = snapHeader(.progress(0.5), animated: false) before the first layout), `-ZTronSeamInset <pt>`
+// fit = .fit(min: 64) over a 16:9 red view), `-ZTronHeaderBehavior preserve|stretch`, `-ZTronSeamStart rest|half|collapsed`
+// (half = snapHeader(.progress(0.5), animated: false) before the first layout; collapsed = snapHeader(.collapsed)), `-ZTronSeamInset <pt>`
 // (contentInset.top: the analyzer's control, a known gap between the header's bottom and the content's top).
 // The white square at the bottom-trailing corner (`seam.width`) animates the scroll view's width between full and 60 %
 // of the screen (easeInOut 1.2 s), centered: an app-driven animated viewport resize.
@@ -34,6 +34,7 @@ enum SeamLab {
     }
 
     static var startsHalf: Bool { HeaderDemo.argument("-ZTronSeamStart", "rest") == "half" }
+    static var startsCollapsed: Bool { HeaderDemo.argument("-ZTronSeamStart", "rest") == "collapsed" }
 
     static var inset: CGFloat { CGFloat(Double(HeaderDemo.argument("-ZTronSeamInset", "0")) ?? 0) }
 }
@@ -44,6 +45,7 @@ struct SeamLabScreen: View {
         s.contentInset.top = SeamLab.inset
         // Queued before the first layout: applied unanimated once the header, viewport and content are known.
         if SeamLab.startsHalf { s.snapHeader(to: .progress(0.5), animated: false) }
+        if SeamLab.startsCollapsed { s.snapHeader(to: .collapsed, animated: false) }
         return s
     }()
     @State private var narrow = false
@@ -70,6 +72,37 @@ struct SeamLabScreen: View {
             }
         }
         .background(SeamLab.blue.ignoresSafeArea())
+        .overlay(SeamLabRefs())
+    }
+}
+
+/// Spike C: `-ZTronSeamRefs` draws the rotation lab's four white reference squares (6, 9, 12, 15 pt at fixed window points,
+/// over everything) so scripts/seam/rotlab.py --seam can measure the header and the content in WINDOW coordinates per
+/// frame, and dumps the library's DEBUG event log to the unified log (`SEAMEV`) twice a second.
+struct SeamLabRefs: View {
+    static let on = ProcessInfo.processInfo.arguments.contains("-ZTronSeamRefs")
+    @State private var dumped = 0
+
+    var body: some View {
+        if Self.on {
+            ZStack(alignment: .topLeading) {
+                Color.clear
+                ForEach(0..<4, id: \.self) { i in
+                    let r = RotLab.refs[i]
+                    Color.white.frame(width: r.s, height: r.s).padding(.leading, r.x).padding(.top, r.y)
+                }
+            }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            #if DEBUG
+            .onAppear { ZTronRenderCounters.eventCapacity = 400 }
+            .onReceive(Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()) { _ in
+                let ev = ZTronRenderCounters.events
+                for e in ev where (Int(e.prefix(while: { $0 != "@" })) ?? 0) > dumped { NSLog("SEAMEV %@", e) }
+                if let last = ev.last, let n = Int(last.prefix(while: { $0 != "@" })) { dumped = max(dumped, n) }
+            }
+            #endif
+        }
     }
 }
 
