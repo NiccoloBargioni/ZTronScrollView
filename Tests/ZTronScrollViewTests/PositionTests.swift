@@ -97,6 +97,29 @@ struct PositionTests {
         #expect(box.position.viewID(type: Int.self) == 4)                          // 300 is 60 away, 400 only 40
     }
 
+    /// PARITY-s2, uneven rows (100, 20, 320, 44 pt, a 150 pt pane; SwiftUI 18.6 / 26.5 / 27.0): the nearest anchor point
+    /// wins even over the view holding it (center anchor at 79: row 1's center 110 is 44 away, row 2's 280 is 126), and even
+    /// when that view is not on screen yet (top anchor under a 50 pt inset at 267: row 3's top 440 is 123 from the
+    /// unobscured top 317, row 2's 120 is 197; the viewport ends at 417).
+    @Test(arguments: OSPath.allCases) func unevenRowsReportTheNearestAnchorShownOrNot(path: OSPath) {
+        let tops: [CGFloat] = [0, 100, 120, 440, 484], heights: [CGFloat] = [100, 20, 320, 44]
+        for (anchor, inset, from, to, expected) in [(UnitPoint.center, CGFloat(0), CGFloat(60), CGFloat(79), 1),
+                                                    (UnitPoint.topLeading, 50, 250, 267, 3)] {
+            let s = makeState(path)
+            s.now = { 100 }
+            var m = ScrollMetrics(viewportSize: CGSize(width: 100, height: 150), contentSize: CGSize(width: 100, height: 4400),
+                                  displayScale: 2)
+            m.contentInset = EdgeInsets(top: inset, leading: 0, bottom: 0, trailing: 0)
+            s.setMetrics(m)
+            for i in 0..<4 { s.targets.register(i, frame: CGRect(x: 0, y: tops[i], width: 100, height: heights[i])) }
+            let box = BindingBox()
+            s.positionDriver.bind(PositionBinding(box.binding, anchor: anchor == .topLeading ? nil : anchor))
+            s.track(offset: CGPoint(x: 0, y: from), zoom: 1)
+            drag(s, to: [to])
+            #expect(box.position.viewID(type: Int.self) == expected, "anchor \(anchor) at \(to)")
+        }
+    }
+
     @Test(arguments: OSPath.allCases) func writeBackIsNeverAppliedAgain(path: OSPath) {
         let (s, box) = make(path, offset: CGPoint(x: 0, y: 300))
         flingToTheNextCell(s)

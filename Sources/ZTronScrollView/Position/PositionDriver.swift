@@ -253,10 +253,11 @@ final class PositionDriver {
         }
     }
 
-    /// The view the position reports (SwiftUI's rule, measured on 26.5 and 27.0): among the registered views the binding
-    /// accepts that show in the unobscured area, the one whose anchor point is nearest the area's anchor point on the scrolling
-    /// axes (top anchor: the row whose top is nearest the top edge, so a row less than half visible gives way to the next;
-    /// center: the row holding the center). A tie goes to the later view.
+    /// The view the position reports (SwiftUI's rule, measured on 26.5 and 27.0, uneven rows on 18.6 / 26.5 / 27.0 in
+    /// PARITY-s2): among the registered views the binding accepts, the one whose anchor point is nearest the unobscured
+    /// area's anchor point on the scrolling axes (top anchor: the row whose top is nearest the top edge, so a row less than
+    /// half visible gives way to the next, even one not on screen yet when a tall row fills the area; center: the nearest
+    /// center, not the row holding it). A tie goes to the later view.
     private func reportedView(in state: ZTronScrollState, accepts: (AnyHashable) -> Bool) -> AnyHashable? {
         let m = state.peek.metrics
         let g = state.makeZoomGeometry(m), z = state.peek.presentationZoom, o = state.peek.presentationOffset
@@ -269,7 +270,7 @@ final class PositionDriver {
         let target = CGPoint(x: visible.minX + a.x * visible.width, y: visible.minY + a.y * visible.height)
         let horizontal = state.scrollAxes.contains(.horizontal), vertical = state.scrollAxes.contains(.vertical)
         var best: (id: AnyHashable, distance: CGFloat, origin: CGPoint)?
-        for (id, frame) in state.targets.frames where frame.intersects(visible) && accepts(id) {
+        for (id, frame) in state.targets.frames where accepts(id) {
             let dx = horizontal ? frame.minX + a.x * frame.width - target.x : 0
             let dy = vertical ? frame.minY + a.y * frame.height - target.y : 0
             let d = dx * dx + dy * dy
