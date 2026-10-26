@@ -384,7 +384,7 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   named view at the top without an anchor, 18+ scrolls the least → ours the same per OS (15–16 follow 17).
 - D56 (2026-10-26, PARITY-s2, Open item 9) `ZTronScrollGeometry` reports SwiftUI's `ScrollGeometry` values, measured on
   18.6 / 26.5 / 27.0 (`docs/design/PARITY-geometry.md`): fitted content's alignment padding is a top / leading
-  `contentInsets` (offset −inset), `containerSize` / `bounds` leave out `adjustedContentInset` (safe area; the developer
+  `contentInsets` on the scrolling axes (offset −inset; on the other axis SwiftUI's view hugs the content: no inset), `containerSize` / `bounds` leave out `adjustedContentInset` (safe area; the developer
   inset ≙ `contentMargins`, which SwiftUI reports the same way), `visibleRect` = the viewport. UIKit's API is unchanged;
   `ZTronScrollState.visibleSize` (new, UIKit's) gives the viewport. Behaviour-visible for code that read
   `geometry.containerSize` as the viewport; pending user confirmation. The reported view of D53 is the nearest anchor among

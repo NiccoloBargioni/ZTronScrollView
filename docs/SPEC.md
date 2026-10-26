@@ -318,7 +318,7 @@ SwiftUI's own implementations are private and tied to its UIKit-backed ScrollVie
   - `onScrollGeometryChange(for:of:action:)` + `ScrollGeometry`
     - Amendment (PARITY-s2, 2026-10-26, measured against SwiftUI on 18.6 / 26.5 / 27.0, `docs/design/PARITY-geometry.md`):
       the geometry uses SwiftUI's terms, not UIKit's: `contentInsets` = `adjustedContentInset` + the alignment padding of
-      content that fits (top / leading edge), `contentOffset` = UIKit's offset less that padding, `containerSize` and
+      content that fits (top / leading edge, scrolling axes only), `contentOffset` = UIKit's offset less that padding, `containerSize` and
       `bounds` leave out `adjustedContentInset`; `visibleRect` is the viewport (SwiftUI's is taller by the alignment inset:
       a native defect). Zoom: offsets, insets, `bounds`, `containerSize` scaled; `contentSize`, `visibleRect` unscaled.
       UIKit's viewport size is `ZTronScrollState.visibleSize`.

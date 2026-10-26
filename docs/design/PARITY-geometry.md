@@ -50,6 +50,8 @@ held to the 18+ numbers). SwiftUI measured the same values on 18.6, 26.5 and 27.
 | 15 | reported view, top anchor, a 320 pt row | the nearest top even when no view is half visible (118.7: row 2, 47 % visible) | same | same | — | ✓ | ✓ | ✓ | parity ("more than half visible" ruled out) |
 | 16 | reported view, top anchor under a 50 pt inset, offset 267 | row 3 (top 440 is 123 from the unobscured top 317; the viewport ends at 417: not on screen) | row 2 (visible views only) | row 3 | — | ✓ | ✓ | ✓ | **fixed** (D53 refined) |
 | 17 | `scrollPosition(id:)` on a `LazyVStack`, uneven rows | the same nearest-top rule, 17.5 included (110.7 → row 2, ours at 109.3 → row 1, both nearest; 17.5: the same ids as ours at the same offsets) | same | same | ✓ | ✓ | ✓ | ✓ | parity |
+| 19 | content narrower than a vertical view (200 pt rows, 390 pt pane), the axis that does not scroll | SwiftUI's view hugs the content there: `containerSize` / `bounds` / `visibleRect` 200 wide, offset x 0, no inset; the parent centers the view (drawn at x 95) | container 390; with a `.bottom` anchor (x 0.5) offset x −95, inset 95 | no inset on that axis (offset x 0, inset 0); `visibleRect` maps the drawn content (x −95, 390 wide) | — | ✓ offset / insets, ✗ container (sizing) | — | — | **fixed** for insets; sizing: row 20 |
+| 20 | the same, layout: where narrow content is drawn without an anchor | centered (x 95: the hugging view, centered by its parent) | at the leading edge (x 0: our view takes the whole width) | same | — | ✗ | — | — | Open: cross-axis sizing (follow-up) |
 | 18 | sub-pixel: our viewport under a `safeAreaInset` | offset −50, inset 50 / 0 | −50.2, inset 50.2 / −0.2 (our viewport root sits 0.2 pt off the pane; drawn alike) | same | ✗ | ✗ | ✗ | ✗ | Open (sub-pixel) |
 
 Harness note (17.5): in the id sweeps the middle pane (`b`) misses the same 4 of 18 short drags with our twin on and off
@@ -60,7 +62,7 @@ twin; each pane's ids are read against its own offset.
 
 - **D56 · geometry in SwiftUI's terms.** `ZTronScrollGeometry` (what `onScrollGeometryChange`, `ZTronScrollReader`,
   `state.geometry` and the phase / nested contexts hand out) reports SwiftUI's values, measured: `contentInsets` =
-  `adjustedContentInset` + the alignment padding of content that fits on its top / leading edge; `contentOffset` = UIKit's
+  `adjustedContentInset` + the alignment padding of content that fits on its top / leading edge (scrolling axes only); `contentOffset` = UIKit's
   offset less that padding (`-contentInsets` at rest); `containerSize` and `bounds` leave out `adjustedContentInset`
   (safe area, developer inset = SwiftUI's `contentMargins`, refresh hold); `visibleRect` is the whole viewport. The UIKit
   side is unchanged (`state.contentOffset`, `adjustedContentInset`), and `ZTronScrollState.visibleSize` (UIKit's) gives the
@@ -80,6 +82,10 @@ twin; each pane's ids are read against its own offset.
 
 - Row 18: the 0.2 pt split of the safe area under a `safeAreaInset` in this layout (SwiftUI's proxy reports 50.2 / −0.2 to
   our viewport root, 50 / 0 to SwiftUI's own view); sub-pixel, drawn alike. Seen in PARITY-s1's readouts too.
+- Rows 19–20: SwiftUI's vertical `ScrollView` takes its content's width when the content is narrower (measured on 18.6:
+  `containerSize.width` 200 in a 390 pt slot, the parent centers it); `ZTronScrollView` takes the whole proposed width
+  and draws such content at its leading edge (top-leading alignment without zoom), so the drawn position differs.
+  A layout / sizing follow-up (M2 render), not a geometry readout.
 - An alignment that changes while nothing else does (a `defaultScrollAnchor(_:for: .alignment)` flip on fitted content)
   reaches geometry observers at the next storage write, not at once (the padding is derived, not stored).
 - Not measured: `refreshable`'s inset while refreshing (ours counts the hold as an inset, so it leaves the container),

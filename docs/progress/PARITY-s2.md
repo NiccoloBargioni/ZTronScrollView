@@ -1,11 +1,11 @@
 # PARITY-s2 handoff · 2026-10-26 · Opus 5.5 (side session, Open item 9: geometry and per-view visibility against native)
 Status: done on branch `claude/laughing-archimedes-87d9f9` (on top of PARITY-s1's `claude/elastic-kirch-23bf73`; not merged)
 — two user confirmations pending (D56, D58).
-Report: `docs/design/PARITY-geometry.md` (method, the 18-row parity table per API × OS, decisions, open). Raw readouts and the
+Report: `docs/design/PARITY-geometry.md` (method, the 20-row parity table per API × OS, decisions, open). Raw readouts and the
 n / b / z comparer `ga.py`: side-session notes `parity-s2/`.
 Changed:
 - `ZTronScrollGeometry`: SwiftUI's terms (D56) — the alignment padding of fitted content is a top / leading `contentInsets`
-  and leaves `contentOffset` (−inset at rest), `containerSize` / `bounds` leave out `adjustedContentInset`, `visibleRect`
+  on the scrolling axes and leaves `contentOffset` (−inset at rest), `containerSize` / `bounds` leave out `adjustedContentInset`, `visibleRect`
   = the viewport (D57 a), `unobscuredRect` from the raw metrics; live geometries carry the state's `contentAlignment`
   (value geometries `nil`: reads return what was given, rects as SwiftUI's memberwise `ScrollGeometry`); the getters of a
   live geometry read the offset / zoom / metrics channels. `ZTronScrollGeometry(native)` carries SwiftUI's `visibleRect`.
