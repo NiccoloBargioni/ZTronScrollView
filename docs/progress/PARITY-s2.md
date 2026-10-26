@@ -34,6 +34,14 @@ Open:
 Next: 1. User answers D56 / D58 (and PARITY-s1's D53 / D54 a / D55 b). 2. Merge PARITY-s1 then this branch (docs rows touch
 shared files: parity-matrix, Orchestration, STATE, SPEC). 3. Sub-pixel safe-area split (row 18) if it matters.
 Tests (private fresh simulators, own derived data):
-- Unit `scripts/test.sh -only-testing:ZTronScrollViewTests` → 687/687 (57 suites) on 27.0; 17.5: RESULT17.
-- UI: RESULTSUI
-Usage: not read; one session, ~10 UI lanes on four private simulators at host load 2–280.
+- Unit `scripts/test.sh -only-testing:ZTronScrollViewTests` → 687/687 (57 suites) on 27.0 and 17.5 at 694d257; the
+  observation / storage / position suites (73) again at ba89a03 (scrolling-axes rule) on 27.0.
+- `PositionParityUITests` assertions (`testGeometryMatchesSwiftUI` + PARITY-s1's 4): 26.5 6/6 at 8c11e35; 17.5 6/6 at
+  8c11e35; 27.0 and 18.6 green except the removed-row readout artifact (fixed in 8c11e35) and, on 18.6, one exact-tie
+  write-back on SwiftUI's bridge pane (assertion now accepts both rows within 0.5 pt of a tie). Final re-run at 443e31d (host load ~2): 27.0 and 18.6 `testGeometryMatchesSwiftUI` + `testPositionUserScrollWritesLikeSwiftUI` green.
+- Full demo UI suite (preferred path): 27.0 at 8c11e35 → 177 executed, 163 passed + 13 skipped + 1 failed
+  (`ObservationUITests.testNativeScrollViewPhasesMatchOurs`: SwiftUI's own view skipped `interacting` at host load ~600;
+  green alone at 443e31d with the rest of `ObservationUITests`, 3/3); 17.5 at 01958c1 → 179 executed, 162 passed + 15 skipped + 2 failed, both known and not this change
+  (`PagerUITests.testPagerArbitration` = Q3 / D50, `PanUITests.testControlsUsable` = the unmerged DBG-s2 fix). No runner
+  restarts. The scrolling-axes refinement (ba89a03) postdates both suites: covered by unit tests and the final re-run.
+Usage: not read; one session, ~16 UI lanes + 2 full suites on four private simulators (+ two unit devices) at host load 2–660.
