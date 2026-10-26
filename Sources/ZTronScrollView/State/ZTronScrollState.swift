@@ -211,13 +211,19 @@ public final class ZTronScrollState {
     public var isZoomAnimating: Bool { storage.isZoomAnimating }
     public var isZooming: Bool { storage.isZooming }
     public var isZoomBouncing: Bool { storage.isZoomBouncing }
-    public var geometry: ZTronScrollGeometry { ZTronScrollGeometry(storage: storage, alignment: contentAlignment) }
+    public var geometry: ZTronScrollGeometry {
+        ZTronScrollGeometry(storage: storage, alignment: contentAlignment, scrollAxes: scrollAxes)
+    }
 
     // MARK: Internal reads
 
-    func peekGeometry() -> ZTronScrollGeometry { ZTronScrollGeometry(storage: storage, isTracked: false, alignment: contentAlignment) }
+    func peekGeometry() -> ZTronScrollGeometry {
+        ZTronScrollGeometry(storage: storage, isTracked: false, alignment: contentAlignment, scrollAxes: scrollAxes)
+    }
     /// A frozen geometry of the current values (the observer hub's per-delivery copy).
-    func frozenGeometry() -> ZTronScrollGeometry { ZTronScrollGeometry(snapshot: peek, alignment: contentAlignment) }
+    func frozenGeometry() -> ZTronScrollGeometry {
+        ZTronScrollGeometry(snapshot: peek, alignment: contentAlignment, scrollAxes: scrollAxes)
+    }
     var peek: StorageSnapshot { storage.snapshot() }
     var isClockRunning: Bool { storage.isClockRunning }
     var activeTransactionToken: UInt64? { transactionToken }
@@ -228,7 +234,7 @@ public final class ZTronScrollState {
         let recorder = ChannelRecorder()
         channelStorage.recorder = recorder
         defer { channelStorage.recorder = nil }
-        _ = transform(ZTronScrollGeometry(storage: storage, alignment: contentAlignment))
+        _ = transform(ZTronScrollGeometry(storage: storage, alignment: contentAlignment, scrollAxes: scrollAxes))
         return recorder.touched
     }
 

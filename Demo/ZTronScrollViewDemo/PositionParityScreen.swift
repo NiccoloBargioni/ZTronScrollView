@@ -37,6 +37,8 @@ struct ParityConfig {
     var padding: CGFloat = 0
     /// `-ZTronParityTwinOff 1`: the id section's pane `b` uses SwiftUI's modifier too (a harness control for pane `b`).
     var twinOff = false
+    /// `-ZTronParityNarrow 1`: rows 200 pt wide (content narrower than the pane on the axis that does not scroll).
+    var narrow = false
     static let paneHeight: CGFloat = 150
 
     init() {
@@ -56,6 +58,7 @@ struct ParityConfig {
         margin = value("-ZTronParityMargin").flatMap(Double.init).map { CGFloat($0) } ?? 0
         padding = value("-ZTronParityPadding").flatMap(Double.init).map { CGFloat($0) } ?? 0
         twinOff = value("-ZTronParityTwinOff") == "1"
+        narrow = value("-ZTronParityNarrow") == "1"
     }
 
     static func unitPoint(_ name: String) -> UnitPoint? {
@@ -65,6 +68,7 @@ struct ParityConfig {
         case "bottom": return .bottom
         case "leading": return .leading
         case "topLeading": return .topLeading
+        case "bottomTrailing": return .bottomTrailing
         default: return nil
         }
     }
@@ -233,8 +237,9 @@ struct ParityRow: View {
     var box: ParityBox?
     var probe = false
     var body: some View {
+        let narrow = PositionParityScreen.config.narrow
         let row = Text("Row \(index)")
-            .frame(maxWidth: .infinity, minHeight: Self.height(index), maxHeight: Self.height(index))
+            .frame(minWidth: narrow ? 200 : nil, maxWidth: narrow ? 200 : .infinity, minHeight: Self.height(index), maxHeight: Self.height(index))
             .background(index % 2 == 0 ? Color.blue.opacity(0.15) : Color.green.opacity(0.15))
         if probe, let box {
             row.modifier(ParityProbe(tag: tag, box: box))

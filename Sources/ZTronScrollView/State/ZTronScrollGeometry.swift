@@ -3,9 +3,10 @@ import SwiftUI
 /// A lazy view over a scroll state's storage (SPEC S11, design §8), in SwiftUI's `ScrollGeometry` terms (PARITY-s2, measured
 /// against a native `ScrollView` on 18.6, 26.5 and 27.0): `adjustedContentInset` (the safe area the view adjusts for, the
 /// developer inset, which is SwiftUI's `contentMargins(for: .scrollContent)`) is a content inset and not part of
-/// `containerSize`; content that fits is placed by a content inset on its leading edges (the alignment of
-/// `defaultScrollAnchor(_:for: .alignment)`, or the centering of a zoomable view), so `contentOffset` is `-contentInsets` at
-/// rest. Offsets, insets, `bounds` and `containerSize` are in scroll (scaled) space; `contentSize` and `visibleRect` in the
+/// `containerSize`; content that fits on a scrolling axis is placed by a content inset on its leading edge (the alignment
+/// of `defaultScrollAnchor(_:for: .alignment)`, or the centering of a zoomable view), so `contentOffset` is `-contentInsets`
+/// at rest. On an axis that does not scroll SwiftUI sizes its view to the content instead; ours keeps drawing the padding
+/// there and reports no inset for it (`visibleRect` still maps the drawn content). Offsets, insets, `bounds` and `containerSize` are in scroll (scaled) space; `contentSize` and `visibleRect` in the
 /// unscaled content space, so under zoom SwiftUI's scrollable space is `contentSize × zoomScale + contentInsets`.
 /// The getters are tracked on 17+ (they record their channels on 15-16): `zoomScale` and `phase` read one storage value,
 /// the others the offset and / or zoom and the metrics. A geometry made by `peekGeometry()` reads without tracking.
@@ -17,13 +18,17 @@ public struct ZTronScrollGeometry: Equatable {
     /// Where content that fits sits (the state's `contentAlignment`); `nil` for a geometry made from values, whose reads
     /// return what was given.
     let alignment: UnitPoint?
+    /// The scrolling axes: the alignment padding is a content inset only on these.
+    let scrollAxes: Axis.Set
     /// SwiftUI's own `visibleRect` for a geometry made from a native one (SwiftUI's memberwise init cannot carry it).
     let nativeVisibleRect: CGRect?
 
-    init(storage: any StateStorage, isTracked: Bool = true, alignment: UnitPoint?, nativeVisibleRect: CGRect? = nil) {
+    init(storage: any StateStorage, isTracked: Bool = true, alignment: UnitPoint?, scrollAxes: Axis.Set = [.horizontal, .vertical],
+         nativeVisibleRect: CGRect? = nil) {
         self.storage = storage
         self.isTracked = isTracked
         self.alignment = alignment
+        self.scrollAxes = scrollAxes
         self.nativeVisibleRect = nativeVisibleRect
     }
 
@@ -31,7 +36,7 @@ public struct ZTronScrollGeometry: Equatable {
     /// at the top-leading edge. UIKit's `contentOffset` (`ZTronScrollState.contentOffset`) less the alignment padding of
     /// content that fits.
     public var contentOffset: CGPoint {
-        let o = presentationOffset, p = alignmentPadding
+        let o = presentationOffset, p = insetPadding
         return CGPoint(x: o.x - p.x, y: o.y - p.y)
     }
     /// Presentation zoom scale.
@@ -46,7 +51,7 @@ public struct ZTronScrollGeometry: Equatable {
     public var contentInsets: EdgeInsets {
         var i = metrics.adjustedContentInset
         guard alignment != nil else { return i }
-        let p = alignmentPadding
+        let p = insetPadding
         i.top += p.y
         i.leading += p.x
         return i
@@ -68,7 +73,7 @@ public struct ZTronScrollGeometry: Equatable {
     /// geometry carries SwiftUI's rect.
     public var visibleRect: CGRect {
         if let r = nativeVisibleRect { return r }
-        let o = contentOffset, s = max(zoomScale, .leastNonzeroMagnitude)
+        let o = drawnOrigin, s = max(zoomScale, .leastNonzeroMagnitude)
         let v = alignment == nil ? containerSize : metrics.viewportSize
         return CGRect(x: o.x / s, y: o.y / s, width: v.width / s, height: v.height / s)
     }
@@ -77,7 +82,7 @@ public struct ZTronScrollGeometry: Equatable {
     /// `onScrollTargetVisibilityChange` and `onScrollVisibilityChange` measure against (PARITY-s1 / s2: under a 50 pt top
     /// inset they leave out the rows behind it).
     var unobscuredRect: CGRect {
-        let o = contentOffset, s = max(zoomScale, .leastNonzeroMagnitude), m = metrics
+        let o = drawnOrigin, s = max(zoomScale, .leastNonzeroMagnitude), m = metrics
         let v = m.viewportSize, i = m.adjustedContentInset
         return CGRect(x: (o.x + i.leading) / s, y: (o.y + i.top) / s,
                       width: max(0, v.width - i.leading - i.trailing) / s, height: max(0, v.height - i.top - i.bottom) / s)
@@ -85,6 +90,18 @@ public struct ZTronScrollGeometry: Equatable {
 
     private var presentationOffset: CGPoint { isTracked ? storage.presentationOffset : storage.snapshot().presentationOffset }
     private var metrics: ScrollMetrics { isTracked ? storage.metrics : storage.snapshot().metrics }
+
+    /// The viewport's top-leading corner in scaled content coordinates: UIKit's offset less the whole alignment padding.
+    private var drawnOrigin: CGPoint {
+        let o = presentationOffset, p = alignmentPadding
+        return CGPoint(x: o.x - p.x, y: o.y - p.y)
+    }
+
+    /// The alignment padding SwiftUI reports as an inset: on the scrolling axes.
+    private var insetPadding: CGPoint {
+        let p = alignmentPadding
+        return CGPoint(x: scrollAxes.contains(.horizontal) ? p.x : 0, y: scrollAxes.contains(.vertical) ? p.y : 0)
+    }
 
     /// Where content that fits is drawn past the leading insets (`ZoomGeometry` padding at the presentation zoom); zero for
     /// a value geometry.
@@ -133,8 +150,10 @@ extension ZTronScrollGeometry {
 
     /// A frozen copy of `snapshot`: later writes to the state never change it. `alignment` is the state's
     /// `contentAlignment` (a live geometry), `nil` for one made from values.
-    init(snapshot: StorageSnapshot, alignment: UnitPoint?, nativeVisibleRect: CGRect? = nil) {
-        self.init(storage: SnapshotStorage(snapshot), isTracked: false, alignment: alignment, nativeVisibleRect: nativeVisibleRect)
+    init(snapshot: StorageSnapshot, alignment: UnitPoint?, scrollAxes: Axis.Set = [.horizontal, .vertical],
+         nativeVisibleRect: CGRect? = nil) {
+        self.init(storage: SnapshotStorage(snapshot), isTracked: false, alignment: alignment, scrollAxes: scrollAxes,
+                  nativeVisibleRect: nativeVisibleRect)
     }
 
     /// `contentOffset` and `containerSize`, in scaled space (SwiftUI's `ScrollGeometry.bounds`: under a 50 pt top inset at

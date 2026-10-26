@@ -293,6 +293,17 @@ struct ObservationHubTests {
         #expect(s.peekGeometry().contentOffset.y == 0 && s.peekGeometry().contentInsets == EdgeInsets())
     }
 
+    /// On an axis that does not scroll SwiftUI sizes its view to narrower content (18.6: 200 pt rows in a 390 pt pane report a
+    /// 200 pt container, offset 0, no inset); ours keeps drawing the padding there and reports no inset for it.
+    @Test(arguments: OSPath.allCases) func theAxisThatDoesNotScrollReportsNoAlignmentInset(path: OSPath) {
+        let s = makeState(path)
+        s.setMetrics(ScrollMetrics(viewportSize: CGSize(width: 390, height: 150), contentSize: CGSize(width: 200, height: 88), displayScale: 3))
+        s.alignmentAnchor = .bottom                                                  // x 0.5: drawn 95 pt from the leading edge
+        let g = s.peekGeometry()
+        #expect(g.contentOffset == CGPoint(x: 0, y: -62) && g.contentInsets.leading == 0 && g.contentInsets.top == 62)
+        #expect(g.visibleRect == CGRect(x: -95, y: -62, width: 390, height: 150), "the drawn region")
+    }
+
     /// A 50 pt `safeAreaInset`: an inset, left out of `containerSize` and `bounds` (100 pt), not of `visibleRect`.
     @Test(arguments: OSPath.allCases) func theSafeAreaIsAnInsetAndNotPartOfTheContainer(path: OSPath) {
         let s = pane(path, content: 4400, safeTop: 50)

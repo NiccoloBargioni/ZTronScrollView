@@ -464,6 +464,17 @@ final class PositionParityUITests: XCTestCase {
         ])
     }
 
+    /// Content narrower than the pane (200 pt rows): does SwiftUI report the cross axis's placement as an inset?
+    func testDumpGeometryNarrow() throws {
+        try requireDump()
+        geometryPasses([
+            ("narrowFitNil", ["-ZTronParityNarrow", "1", "-ZTronParityRows", "2"], ["grow"]),
+            ("narrowFitBottom", ["-ZTronParityNarrow", "1", "-ZTronParityRows", "2", "-ZTronParityAnchor", "bottom"], ["grow"]),
+            ("narrowLong", ["-ZTronParityNarrow", "1"], ["to7"]),
+            ("narrowLongTrailing", ["-ZTronParityNarrow", "1", "-ZTronParityAnchor", "bottomTrailing"], ["toTop"]),
+        ])
+    }
+
     private func geometryPasses(_ cases: [(String, [String], [String])]) {
         for (name, extra, steps) in cases {
             let app = launch("geometry", extra)
