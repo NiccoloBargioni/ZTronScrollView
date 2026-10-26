@@ -81,6 +81,16 @@ final class PositionParityUITests: XCTestCase {
         return Int(min(max(k, 0), 99))
     }
 
+    /// `reportedRow`, and its neighbour when the anchor point is within 0.5 pt of a tie: at an exact tie SwiftUI keeps the
+    /// row it reported last (18.6: offset 368 under the 50 pt inset, 22 pt from rows 9 and 10, stayed on 9).
+    private func reportedRows(offset: Double, inset: Double, center: Bool) -> Set<String> {
+        let row = reportedRow(offset: offset, inset: inset, center: center)
+        let top = offset + inset, p = center ? top + (150 - inset) / 2 : top
+        let tie = center ? (p / 44).rounded() * 44 : ((p / 44).rounded(.down) + 0.5) * 44
+        guard abs(p - tie) < 0.5 else { return ["\(row)"] }
+        return center ? ["\(row)", "\(max(row - 1, 0))"] : ["\(row)", "\(max(row - 1, 0))", "\(min(row + 1, 99))"]
+    }
+
     private func close(_ i: Info, _ key: String, _ a: String, _ b: String, _ what: String, tolerance: Double = 1) {
         XCTAssertEqual(i.double("\(a).\(key)"), i.double("\(b).\(key)"), accuracy: tolerance, "\(what): \(a).\(key) vs \(b).\(key)")
     }
@@ -131,8 +141,8 @@ final class PositionParityUITests: XCTestCase {
                 for p in panes { drag(app, p, from: 0.85, to: to, velocity: velocity, hold: gesture == "slow" ? 0.3 : 0, settle: 3.0) }
                 let i = info(app, "position \(name) \(gesture)")
                 for p in panes {
-                    let row = reportedRow(offset: i.double("\(p).oy"), inset: inset, center: name == "center")
-                    XCTAssertEqual(i.string("\(p).id"), "\(row)", "\(name) \(gesture): pane \(p) reports the nearest row")
+                    let rows = reportedRows(offset: i.double("\(p).oy"), inset: inset, center: name == "center")
+                    XCTAssertTrue(rows.contains(i.string("\(p).id")), "\(name) \(gesture): pane \(p) reports \(i.string("\(p).id")), nearest \(rows)")
                     XCTAssertEqual(i.string("\(p).pt"), "nil", "\(name) \(gesture): pane \(p) writes no point")
                 }
                 XCTAssertGreaterThanOrEqual(Int(i.string("z.w")) ?? 0, 3, "\(name) \(gesture): a write per row passed")
@@ -257,10 +267,10 @@ final class PositionParityUITests: XCTestCase {
         ("long50", ["-ZTronParityInset", "50"], ["launch", "to7", "toBottom"]),
         ("margin50", ["-ZTronParityMargin", "50"], ["toTop", "to7"]),   // ours: `contentInset`, set on appear
     ]
-    /// Offset y, top inset, container height and the visible rows per step (a removed row keeps its last value).
+    /// Offset y, top inset, container height and the visible rows per step (removed rows leave the readout).
     static let geometryExpected: [String: [(oy: Double, it: Double, kh: Double, pv: String)]] = [
-        "fitBottom": [(-62, 62, 150, "0,1"), (70, 0, 150, "2,3,4"), (-62, 62, 150, "0,1,2")],
-        "fitCenter50": [(-78, 78, 100, "0"), (-12, 50, 100, "1,2"), (-78, 78, 100, "0,1")],
+        "fitBottom": [(-62, 62, 150, "0,1"), (70, 0, 150, "2,3,4"), (-62, 62, 150, "0,1")],
+        "fitCenter50": [(-78, 78, 100, "0"), (-12, 50, 100, "1,2"), (-78, 78, 100, "0")],
         "long50": [(-50, 50, 100, "0,1"), (258, 50, 100, "7,8"), (4250, 50, 100, "98,99")],
         "margin50": [(-50, 50, 100, "0,1"), (258, 50, 100, "7,8")],
     ]
@@ -477,7 +487,7 @@ final class PositionParityUITests: XCTestCase {
         try requireDump()
         for (section, extra) in [("position", ["-ZTronParityVar", "1"]), ("position", ["-ZTronParityVar", "1", "-ZTronParityAnchor", "center"]),
                                  ("position", ["-ZTronParityVar", "1", "-ZTronParityInset", "50"]),
-                                 ("id", ["-ZTronParityVar", "1", "-ZTronParityLazy", "1"])] {
+                                 ("id", ["-ZTronParityVar", "1", "-ZTronParityLazy", "1"]), ("id", ["-ZTronParityVar", "1"])] {
             let app = launch(section, extra)
             let label = "uneven \(section)\(extra.joined())"
             let panes = section == "position" ? (major >= 18 ? ["n", "b", "z"] : ["z"]) : (major >= 17 ? ["n", "b", "z"] : ["z"])

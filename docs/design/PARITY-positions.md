@@ -41,13 +41,13 @@ behaviour are recorded (D54). Raw readouts: side-session notes `parity-s1/*.txt`
 | 8 | `withAnimation { scrollTo(id:) }` end offset | 2534 (center anchor 2587) | same | same | — | ✓ | ✓ | ✓ | parity |
 | 9 | read-back `point` / `x` / `y` | `scrollTo(x:y:)` reads as `point`, 26+ `x` / `y` nil; `scrollTo(y:)` reads 26+ `y` | no `x` / `y` | `x` / `y` for one-axis requests only | — | ✓ | ✓ | ✓ | **fixed** (API added) |
 | 10 | user scroll → `ScrollPosition(idType: Int.self)` | the reported view is written every time it changes (a 10-row fling: 11 writes), never a point; `isPositionedByUser` stays **false**. Id type `Never`: one write per gesture, nothing named, `isPositionedByUser` true | ≤ 2 writes (release target + settle), view under the anchor point else `point`, any id type | one write per view passed, id type filter, no point, `isPositionedByUser` true | — | ✓ | ✓ | ✓ | **fixed**; user flag ✗ by choice (D54 a) |
-| 11 | which view a user scroll reports | anchor point nearest the unobscured area's anchor point: top anchor = nearest row top (offset 34 → row 1, 69.7 → row 2), center = the row holding the center | the row under the top edge (34 → 0, 69.7 → 1) | nearest anchor point | ✓ | ✓ | ✓ | ✓ | **fixed** |
+| 11 | which view a user scroll reports | anchor point nearest the unobscured area's anchor point: top anchor = nearest row top (offset 34 → row 1, 69.7 → row 2), center = the row holding the center (uniform rows; PARITY-s2 with uneven rows: the nearest center, on screen or not, `PARITY-geometry.md` rows 14–17) | the row under the top edge (34 → 0, 69.7 → 1) | nearest anchor point | ✓ | ✓ | ✓ | ✓ | **fixed** |
 | 12 | `scrollPosition(id:)` set by the app (ids, insets, center anchor, lazy, `withAnimation`, `nil`) | 18+: as rows 6–8; 17.5: without an anchor the row's top meets the (unobscured) top (1320, 2640, 1270 under the inset) | the 18+ least scroll everywhere | least scroll from iOS 18, top-leading before | ✓ | ✓ | ✓ | ✓ | **fixed**, per OS like native (D55 c) |
 | 13 | `scrollPosition(id:)` after a user scroll | written per row passed, nearest rule; **17.5 + non-lazy stack: never written** (lazy: written) | ≤ 2 writes | per row passed | ✗ (non-lazy) / ✓ (lazy) | ✓ | ✓ | ✓ | **fixed**; 17.5 native defect (D54 d) |
 | 14 | programmatic scroll (reader jump, animated offset) | writes nothing | nothing | nothing | ✓ | ✓ | ✓ | ✓ | parity |
 | 15 | R5 view-aligned limits (fling over 120 pt cells) | never 480, byOne / byFew / automatic 240 | same | same | ✓ (offsets; ids on `LazyHStack`) | ✓ | ✓ | ✓ | parity; M6-s3's 17.5 "native = 0" = row 13's defect + the no-op Reset |
 | 16 | `defaultScrollAnchor` initial offset (bottom, center, inset) | 4250, 2125, 4250 | same | same | ✓ | ✓ | ✓ | ✓ | parity |
-| 17 | content that fits, anchor bottom / center | drawn at 62 / 31 (SwiftUI uses a 62 / 31 content inset, offset −62 / −31) | drawn at 62 / 31 (alignment padding, inset 0) | same | ✓ | ✓ | ✓ | ✓ | drawn parity; reported geometry differs (Open) |
+| 17 | content that fits, anchor bottom / center | drawn at 62 / 31 (SwiftUI uses a 62 / 31 content inset, offset −62 / −31) | drawn at 62 / 31 (alignment padding, inset 0) | same | ✓ | ✓ | ✓ | ✓ | drawn parity; reported geometry fixed in PARITY-s2 (`PARITY-geometry.md` row 3) |
 | 18 | content grows while the view sits at its anchored position (`.sizeChanges`, or `.alignment` when it fitted) | stays anchored (4250 → 4382, 2125 → 2191, fitted → 70 / 35) | offset kept (4250, 2125, 0) | stays anchored | ✓ | ✓ | ✓ | ✓ | **fixed** |
 | 19 | content grows / rows inserted above anywhere else | offset kept (the visible rows shift) | same | same | ✓ | ✓ | ✓ | ✓ | parity |
 | 20 | `.initialOffset` only, content grows before the first scroll | 27.0: re-applied (4382); 18.6 / 26.5: kept (4250); any command, even to where it is, ends it | kept | re-applied on iOS 27+ only | — | ✓ | ✓ | ✓ | **fixed**, per OS like native (D55 a) |
@@ -76,10 +76,9 @@ behaviour are recorded (D54). Raw readouts: side-session notes `parity-s1/*.txt`
 
 ## 4. Open
 
-- Row 17: SwiftUI reports fitted content through `contentInsets` / `contentOffset` (62 / −62) in `onScrollGeometryChange`;
-  ours reports 0 / 0 (drawn alike). An M7 geometry parity item, not measured further here.
+- Row 17, per-view `onScrollVisibilityChange` under insets and variable-height rows: measured and fixed in PARITY-s2
+  (`PARITY-geometry.md`).
 - Row 25 and lazy content generally: M9.
-- Not measured: `onScrollVisibilityChange` (per view) under insets; variable-height rows (the nearest-anchor rule and a
-  "more than half visible" rule agree on uniform rows); SwiftUI's per-frame position writes during a slow drag under an
+- Not measured: SwiftUI's per-frame position writes during a slow drag under an
   inset (26.5 / 27.0: up to 84 writes of the same id with changing hidden fields; not mirrored); non-`Sendable` ids through
   the bridge still use the `AnyHashable` wrapper (no native view matches them).

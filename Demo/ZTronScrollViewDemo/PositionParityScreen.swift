@@ -823,8 +823,10 @@ struct ParityVisibilityColumn: View {
     var body: some View {
         VStack(spacing: 0) {
             ForEach(rows, id: \.self) { i in
+                // A removed row (`Shrink`) leaves the readout: SwiftUI's last call for it differs per OS.
                 let row = ParityRow(index: i, tag: tag, box: box, probe: i == rows.lowerBound)
                     .modifier(ParityRowVisibility(index: i, tag: tag, box: box, native: native))
+                    .onDisappear { [box, tag] in box.rowVisible[tag]?[i] = nil }
                 if tag == "z" { row.ztronScrollID(i) } else { row.id(i) }
             }
         }

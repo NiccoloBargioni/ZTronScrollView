@@ -34,6 +34,8 @@ public struct ZTronScrollGeometry: Equatable {
     public init(contentOffset: CGPoint, contentSize: CGSize, contentInsets: EdgeInsets = .init(), containerSize: CGSize, zoomScale: CGFloat = 1)
     public var bounds: CGRect           // CGRect(origin: contentOffset, size: containerSize), scaled (viewport) space — native `bounds`
     // existing: contentOffset, contentSize (unscaled), contentInsets, containerSize, visibleRect (unscaled content space), zoomScale, phase
+    // PARITY-s2 (D56): SwiftUI's terms — fitted content's alignment padding is a top / leading contentInset (offset −inset),
+    // containerSize / bounds leave out adjustedContentInset, visibleRect = the viewport; see docs/design/PARITY-geometry.md
 }
 @available(iOS 18, *) extension ZTronScrollGeometry { public init(_ native: ScrollGeometry); public var native: ScrollGeometry /* zoomScale dropped */ }
 
@@ -138,6 +140,7 @@ the inherited boxes (native: every scroll view inside fires). `ZTronScrollReader
 ## 4. Formulas
 
 Axis `a = axis ?? (axes == [.horizontal] ? .horizontal : .vertical)`. `F` = view frame, `V` = `visibleRect` (both unscaled content space); `len(·)` along `a`.
+(PARITY-s1 / s2: content and target visibility use the unobscured area — `visibleRect` less `adjustedContentInset` — as SwiftUI does.)
 - Visible fraction (content & target visibility): `f = area(F ∩ V) / area(F)`; empty `F` → `f = 0`. `visible = threshold <= 0 ? f > 0 : f >= min(threshold, 1)`.
   No hysteresis (native has none); the `!=` guard on the Bool / `[ID]` is the only filter.
 - Threshold progress `p(F, V) ∈ [0, 1]` (1 = "visible per threshold"), per kind, using 1-D fraction `f1 = len(F ∩ V) / len(F)`:
