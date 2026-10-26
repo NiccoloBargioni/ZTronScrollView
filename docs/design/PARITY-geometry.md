@@ -49,8 +49,12 @@ held to the 18+ numbers). SwiftUI measured the same values on 18.6, 26.5 and 27.
 | 14 | reported view, uneven rows, center anchor | the nearest center (offset 79: row 1, center 110 is 44 away; row 2 holding the center is 126 away) | nearest | nearest | — | ✓ | ✓ | ✓ | parity (PARITY-s1's "the row holding the center" was the uniform-row reading) |
 | 15 | reported view, top anchor, a 320 pt row | the nearest top even when no view is half visible (118.7: row 2, 47 % visible) | same | same | — | ✓ | ✓ | ✓ | parity ("more than half visible" ruled out) |
 | 16 | reported view, top anchor under a 50 pt inset, offset 267 | row 3 (top 440 is 123 from the unobscured top 317; the viewport ends at 417: not on screen) | row 2 (visible views only) | row 3 | — | ✓ | ✓ | ✓ | **fixed** (D53 refined) |
-| 17 | `scrollPosition(id:)` on a `LazyVStack`, uneven rows | the same nearest-top rule (110.7 → row 2, ours at 109.3 → row 1, both nearest) | same | same | ✓ | ✓ | ✓ | ✓ | parity |
+| 17 | `scrollPosition(id:)` on a `LazyVStack`, uneven rows | the same nearest-top rule, 17.5 included (110.7 → row 2, ours at 109.3 → row 1, both nearest; 17.5: the same ids as ours at the same offsets) | same | same | ✓ | ✓ | ✓ | ✓ | parity |
 | 18 | sub-pixel: our viewport under a `safeAreaInset` | offset −50, inset 50 / 0 | −50.2, inset 50.2 / −0.2 (our viewport root sits 0.2 pt off the pane; drawn alike) | same | ✗ | ✗ | ✗ | ✗ | Open (sub-pixel) |
+
+Harness note (17.5): in the id sweeps the middle pane (`b`) misses the same 4 of 18 short drags with our twin on and off
+(`-ZTronParityTwinOff 1`, `testDumpTwinDrags`: SwiftUI's own modifier on both native panes): an XCUITest artifact, not the
+twin; each pane's ids are read against its own offset.
 
 ## 3. Decisions (Orchestration D56–D58)
 

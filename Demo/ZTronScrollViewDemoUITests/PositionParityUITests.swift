@@ -485,9 +485,19 @@ final class PositionParityUITests: XCTestCase {
     /// each pane's own offset.
     func testDumpUnevenSweep() throws {
         try requireDump()
-        for (section, extra) in [("position", ["-ZTronParityVar", "1"]), ("position", ["-ZTronParityVar", "1", "-ZTronParityAnchor", "center"]),
-                                 ("position", ["-ZTronParityVar", "1", "-ZTronParityInset", "50"]),
-                                 ("id", ["-ZTronParityVar", "1", "-ZTronParityLazy", "1"]), ("id", ["-ZTronParityVar", "1"])] {
+        sweeps([("position", ["-ZTronParityVar", "1"]), ("position", ["-ZTronParityVar", "1", "-ZTronParityAnchor", "center"]),
+                ("position", ["-ZTronParityVar", "1", "-ZTronParityInset", "50"]),
+                ("id", ["-ZTronParityVar", "1", "-ZTronParityLazy", "1"]), ("id", ["-ZTronParityVar", "1"])])
+    }
+
+    /// 17.5: pane `b` (SwiftUI's view under our id twin) missed some of these drags; the same sweep with the twin off.
+    func testDumpTwinDrags() throws {
+        try requireDump()
+        sweeps([("id", ["-ZTronParityVar", "1", "-ZTronParityTwinOff", "1"]), ("id", ["-ZTronParityVar", "1"])])
+    }
+
+    private func sweeps(_ configs: [(String, [String])]) {
+        for (section, extra) in configs {
             let app = launch(section, extra)
             let label = "uneven \(section)\(extra.joined())"
             let panes = section == "position" ? (major >= 18 ? ["n", "b", "z"] : ["z"]) : (major >= 17 ? ["n", "b", "z"] : ["z"])

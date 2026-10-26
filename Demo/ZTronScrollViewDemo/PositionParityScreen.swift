@@ -35,6 +35,8 @@ struct ParityConfig {
     var zoom = false
     var margin: CGFloat = 0
     var padding: CGFloat = 0
+    /// `-ZTronParityTwinOff 1`: the id section's pane `b` uses SwiftUI's modifier too (a harness control for pane `b`).
+    var twinOff = false
     static let paneHeight: CGFloat = 150
 
     init() {
@@ -53,6 +55,7 @@ struct ParityConfig {
         zoom = value("-ZTronParityZoom") == "1"
         margin = value("-ZTronParityMargin").flatMap(Double.init).map { CGFloat($0) } ?? 0
         padding = value("-ZTronParityPadding").flatMap(Double.init).map { CGFloat($0) } ?? 0
+        twinOff = value("-ZTronParityTwinOff") == "1"
     }
 
     static func unitPoint(_ name: String) -> UnitPoint? {
@@ -612,7 +615,7 @@ struct ParityNativeIDPane: View {
         ScrollViewReader { proxy in
             let scroll = ScrollView { ParityNativeColumn(rows: rows, lazy: config.lazy, tag: tag, box: box) }
             Group {
-                if twin {
+                if twin, !config.twinOff {
                     scroll.ztronScrollPosition(id: $id, anchor: config.anchor)
                 } else {
                     scroll.scrollPosition(id: $id, anchor: config.anchor)
