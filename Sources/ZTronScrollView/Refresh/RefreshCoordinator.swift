@@ -144,10 +144,12 @@ final class RefreshCoordinator: ObservableObject {
     var bouncesVertical: Bool { specs[.top] != nil || specs[.bottom] != nil }
     var bouncesHorizontal: Bool { specs[.leading] != nil || specs[.trailing] != nil }
 
-    /// The pan has something to tell the engines: a finger is down, or an edge is past `.idle`.
+    /// The pan has something to tell the engines: a finger is down, an edge is past `.idle`, or a lift's mask waits for the
+    /// first flush after the hand-over to end it. Without the last one a lift that left every edge idle (a drag that pulled
+    /// nothing) kept the mask into the next touch, whose pull then never showed the indicator.
     var isActive: Bool {
         guard !engines.isEmpty else { return false }
-        return state.isTracking || engines.values.contains { $0.isActive }
+        return state.isTracking || liftedThisTouch || engines.values.contains { $0.isActive }
     }
 
     // MARK: Pan hooks (PanCoordinator)
