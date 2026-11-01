@@ -384,6 +384,28 @@ final class RefreshUITests: XCTestCase {
         }
     }
 
+    /// Centred short content (`-ZTronRefreshSection shortCentred`, DBG-s12): a refresh holds the drawn content the hold away
+    /// from rest at both edges, as SwiftUI's centred `ScrollView` does at the top (`nativeCentred`, 27.0: 60 pt for its
+    /// 60 pt refresh inset). Before, the hold narrowed the space the content is centred in: 30 pt at the top, 90 at the bottom.
+    /// Read from the content probe (`rf probe y=`): the last position before the hold clears against the final rest.
+    func testCentredShortContentMovesByTheHoldAtBothEdges() {
+        for (edge, from, to, sign) in [("top", 0.08, 0.92, 1.0), ("bottom", 0.92, 0.08, -1.0)] as [(String, CGFloat, CGFloat, Double)] {
+            let app = launch("shortCentred")
+            XCTAssertTrue(a11y(app, edge).waitForExistence(timeout: 3), "\(edge): the refresher's element exists")
+            drag(app, from: (0.5, from), to: (0.5, to), hold: 0.0)
+            XCTAssertTrue(waitFor(10, "Idle again") { mode(app, edge) == "Idle" }, "\(edge): the refresh ends")
+            Thread.sleep(forTimeInterval: 1.5)
+            let t = readTrace(app, "centred \(edge)")
+            guard let clear = t.index("fx \(edge) clearHold(") else { XCTFail("\(edge): the hold never cleared"); continue }
+            let ys = { (r: ArraySlice<String>) in r.filter { $0.contains("rf probe y=") }.map { Trace.number("y", in: $0) } }
+            guard let held = ys(t.lines[..<clear]).last, let rest = ys(t.lines[clear...]).last else {
+                XCTFail("\(edge): no probe positions"); continue
+            }
+            XCTAssertEqual((held - rest) * sign, 60, accuracy: 2, "\(edge): held \(held), rest \(rest)")
+            app.terminate()
+        }
+    }
+
     // MARK: programmatic and accessibility
 
     func testBeginAndEndRefreshingRunNoActionAndHoldTheIndicator() {

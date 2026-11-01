@@ -71,6 +71,41 @@ struct NativePullLog: ViewModifier {
     }
 }
 
+/// Where the content's first row is drawn in the scroll view (`rf probe y=`, each change of half a point or more), so a test
+/// can compare how far a refresh moves short content in ZTron and in SwiftUI's own ScrollView (DBG-s12).
+struct RefreshContentProbe: View {
+    static let space = "refresh.probe"
+    @MainActor private static var last: CGFloat = .nan
+
+    var body: some View {
+        GeometryReader { g in
+            let y = g.frame(in: .named(Self.space)).minY
+            Color.clear
+                .onAppear { Self.log(y) }
+                .onChange(of: y) { Self.log($0) }
+        }
+    }
+
+    @MainActor private static func log(_ y: CGFloat) {
+        guard !(abs(y - last) < 0.5) else { return }
+        last = y
+        #if DEBUG
+        ZTronRenderCounters.event(String(format: "rf probe y=%.1f", y))
+        #endif
+    }
+}
+
+/// `defaultScrollAnchor(.center, for: .alignment)` on SwiftUI's ScrollView (iOS 18+; earlier it stays top-aligned).
+struct CentredAlignment: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content.defaultScrollAnchor(.center, for: .alignment)
+        } else {
+            content
+        }
+    }
+}
+
 struct RefreshSectionView: View {
     let section: String
     @State private var state = ZTronScrollState()
@@ -83,6 +118,11 @@ struct RefreshSectionView: View {
     /// The simulated load: half a second plus the minimum visible time of the configuration.
     private func load() async {
         try? await Task.sleep(nanoseconds: 600_000_000)
+    }
+
+    /// The centred sections' load: long enough for the hold to settle before it ends, so a probe reads where it rests.
+    private func slowLoad() async {
+        try? await Task.sleep(nanoseconds: 2_500_000_000)
     }
 
     var body: some View {
@@ -138,6 +178,27 @@ struct RefreshSectionView: View {
             // `-ZTronRefreshSection short` (DBG-s12): four rows in a 360 pt viewport, the same refresher on both edges.
             ZTronScrollView(.vertical, state: state) { column(4) }
                 .refresher(edges: [.top, .bottom]) { _ in await load() }
+                .frame(height: 360)
+        case "shortCentred":
+            // `-ZTronRefreshSection shortCentred` (DBG-s12): `short` with the content centred; the probe logs where the
+            // first row is drawn (`rf probe y=`).
+            ZTronScrollView(.vertical, state: state) { column(4).background(RefreshContentProbe()) }
+                .defaultScrollAnchor(.center, for: .alignment)
+                .refresher(edges: [.top, .bottom]) { _ in await slowLoad() }
+                .coordinateSpace(name: RefreshContentProbe.space)
+                .frame(height: 360)
+        case "nativeCentred":
+            // Parity reference for `shortCentred` (iOS 18+ centres content that fits): SwiftUI's ScrollView, `.refreshable`.
+            ScrollView { column(4).background(RefreshContentProbe()) }
+                .modifier(CentredAlignment())
+                .refreshable {
+                    #if DEBUG
+                    ZTronRenderCounters.increment("refresh.actions")
+                    ZTronRenderCounters.event(String(format: "rf native action t=%.3f", ProcessInfo.processInfo.systemUptime))
+                    #endif
+                    await slowLoad()
+                }
+                .coordinateSpace(name: RefreshContentProbe.space)
                 .frame(height: 360)
         case "overlay":
             ZTronScrollView(.vertical, state: state) {
