@@ -305,6 +305,59 @@ final class RefreshUITests: XCTestCase {
         }
     }
 
+    // MARK: a pull after a scroll (user report 2026-10-28: "Scrolling down -> up and then quickly inverting to pulling up -> down … causes the refresher view not to show")
+
+    /// The user's gesture: a short drag toward the end released at rest, then a pull back down past the top, held 1.5 s. The
+    /// pull ends below the list (the touch stays with the scroll view) so that the native one crosses its trigger too: on 27.0
+    /// a pull to 0.98 of the list reached 60 pt of native overscroll after the scroll, with the same curve as from rest, and
+    /// native triggers between 64 and 74 pt. Returns the system uptime once the finger is up.
+    private func scrollThenPull(_ app: XCUIApplication) -> TimeInterval {
+        drag(app, from: (0.5, 0.6), to: (0.5, 0.5), hold: 0.3)              // about 26 pt toward the end, no fling
+        Thread.sleep(forTimeInterval: 1.0)
+        drag(app, from: (0.5, 0.02), to: (0.5, 1.4), hold: 1.5)
+        return ProcessInfo.processInfo.systemUptime
+    }
+
+    /// Native reference: SwiftUI's ScrollView with `.refreshable` starts the refresh while the finger still pulls (its spinner
+    /// is on screen under the finger), whatever the touch before it did.
+    func testNativeRefreshableAfterAScrollStartsUnderTheFinger() {
+        let app = launch("native")
+        let lifted = scrollThenPull(app)
+        Thread.sleep(forTimeInterval: 2.0)
+        let t = readTrace(app, "native")
+        let starts = t.lines.filter { $0.contains("rf native action") }.map { Trace.number("t", in: $0) }
+        let deepest = t.lines.filter { $0.contains("rf native pull=") }.map { Trace.number("pull", in: $0) }.max() ?? -1
+        print("REFRESH native after a scroll: deepest pull before / around the trigger \(deepest) (iOS 18+ only), starts \(starts), lift \(lifted)")
+        XCTAssertEqual(starts.count, 1, "native: one action for the pull")
+        XCTAssertLessThan(starts.first ?? .infinity, lifted - 1.0, "native: the refresh began with the finger down (lift at \(lifted))")
+    }
+
+    /// Ours after the same gesture: drawn with the pull, whole and refreshing at the trigger, still under the finger. Before
+    /// the fix the first touch's lift left the coordinator's lift mask set: the pull read as "not tracking", nothing was drawn
+    /// and the action only started at the lift.
+    func testAPullAfterAScrollShowsTheIndicator() {
+        continueAfterFailure = true
+        for section in ["default", "custom"] {
+            let tag = "after a scroll \(section)"
+            let app = launch(section)
+            XCTAssertTrue(a11y(app).waitForExistence(timeout: 3))
+            _ = scrollThenPull(app)
+            XCTAssertTrue(waitFor(8, "Idle again") { mode(app) == "Idle" }, "\(tag): the refresher rests")
+            Thread.sleep(forTimeInterval: 1.0)
+            let t = readTrace(app, tag)
+            if let trigger = t.index("fx top trigger") {
+                let drawn = t.leaves(0..<trigger).filter { $0.mode == "pulling" && $0.vis > 1 }
+                XCTAssertGreaterThanOrEqual(drawn.count, 3, "\(tag): drawn while the finger pulls, before the trigger")
+            }
+            assertTheWholeIndicatorShows(t, tag)
+            let i = info(app, tag)
+            XCTAssertEqual(i.counters["refresh.actions"], 1, "\(tag): one action per pull")
+            XCTAssertEqual(i.counters["content.body"], 0, "\(tag): no content body")
+            XCTAssertEqual(i.double("y"), 0, accuracy: 2, "\(tag): back at rest")
+            app.terminate()
+        }
+    }
+
     // MARK: programmatic and accessibility
 
     func testBeginAndEndRefreshingRunNoActionAndHoldTheIndicator() {

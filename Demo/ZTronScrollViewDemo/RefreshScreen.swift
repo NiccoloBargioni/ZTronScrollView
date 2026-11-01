@@ -51,6 +51,26 @@ struct RefreshLoader: View {
     }
 }
 
+/// How far the native section is pulled past its top (iOS 18+, `onScrollGeometryChange`): one `rf native pull=` event each
+/// time the pull grows past another 10 pt, so a test can read the depth of a pull it cannot see.
+struct NativePullLog: ViewModifier {
+    @MainActor private static var lastStep = 0
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content.onScrollGeometryChange(for: CGFloat.self) { -($0.contentOffset.y + $0.contentInsets.top) } action: { _, pull in
+                let step = max(0, Int(pull / 10))
+                #if DEBUG
+                if step > Self.lastStep { ZTronRenderCounters.event(String(format: "rf native pull=%.1f", pull)) }
+                #endif
+                Self.lastStep = step
+            }
+        } else {
+            content
+        }
+    }
+}
+
 struct RefreshSectionView: View {
     let section: String
     @State private var state = ZTronScrollState()
@@ -100,6 +120,19 @@ struct RefreshSectionView: View {
             // The mandatory shape: trailing closure, default loader.
             ZTronScrollView(.vertical, state: state) { column(40) }
                 .refresher { await load() }
+                .frame(height: 360)
+        case "native":
+            // Parity reference (`-ZTronRefreshSection native`): SwiftUI's own ScrollView with `.refreshable`. The action counts
+            // itself and stamps its start on the system uptime, so a test can tell whether it began under the finger.
+            ScrollView { column(40) }
+                .refreshable {
+                    #if DEBUG
+                    ZTronRenderCounters.increment("refresh.actions")
+                    ZTronRenderCounters.event(String(format: "rf native action t=%.3f", ProcessInfo.processInfo.systemUptime))
+                    #endif
+                    await load()
+                }
+                .modifier(NativePullLog())
                 .frame(height: 360)
         case "overlay":
             ZTronScrollView(.vertical, state: state) {
