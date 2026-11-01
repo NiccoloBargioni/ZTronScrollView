@@ -38,7 +38,10 @@ Merge with the M8b-3 branch (`refs/heads/claude/cool-stonebraker-0015c9`, 18620e
   - `shifted`: `plus(s.hold, b.hold, minus: a.hold)`;
   - `bounded`: clamp like `insets`.
   `Snapshot` equality (and so `Tracks`) picks the field up by itself.
-- Then run `RefreshSymmetryTests`, `ResizeMathTests`, `ResizeStateTests` and `HeaderResizeTests`, plus the M8b-3 seam lab's hold-during-resize scenarios (D66 reveal, `RefreshResizeEffect`; the M8b-3 session has the list).
+- Then run `RefreshSymmetryTests`, `ResizeMathTests`, `ResizeStateTests` and `HeaderResizeTests`, plus the M8b-3 seam lab's hold-during-resize scenarios (D66 reveal, `RefreshResizeEffect`).
+  - Tools and README: shared notes folder `m8b3-hold-resize-lab/` (`scen.sh`: ROT 5, RES 8, NEW 5, HDR 3, `-forced` for the forced lane; `runlane.sh`; `an.sh` + `holdgap.py`; `gaps.py`; the PASS rule).
+  - Run on 27.0, 17.5 and forced. D71 can move the bottom/trailing hold cases (`hbottom`, `htrailing`, `hoverlay`, `vbottom`).
+  - References at 18620ed: `docs/progress/M8b-s6.md`, section "Review of item 21 follow-ups".
 Next:
 1. Merge `claude/dbg-refresh-reversal` (DBG-s10 + DBG-s12) into main. The parity branch already merged 91ea62b; their D67 band code reads the edge's hold, so re-run `RefreshSymmetryTests` after both land.
 2. User: decide the centred residual (accept, or ask for an end pull that is not read from the offset).
