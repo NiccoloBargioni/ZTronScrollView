@@ -139,6 +139,22 @@ not measured.
   frame, whatever drives the motion") and M4 §6 flushes didZoom then didScroll once per tick. Kept; a delegate that wants
   the native cadence watches `isZooming` / `didEndZooming`.
 
+## Pull past the top with a refresh control (DBG-s11, 2026-11-01)
+
+Opt-in `CalibrateUITests.testPulls*` (`-ZTronCalibrateRefresh`, `-ZTronCalibrateViewport`), report `scripts/compare-pull.py`;
+details and raw numbers in `docs/progress/DBG-s11.md`. x = finger travel − 10 (hysteresis), d = viewport, f = the band above.
+
+| case (27.0 and 17.5) | native | ours |
+|---|---|---|
+| no refresh control, 240–760 pt | f(x), \|Δ\| ≤ 0.8 pt | f(x), \|Δ\| ≤ 0.6 pt |
+| `.refreshable` / `.refresher`, before the trigger | x ≤ 60 ? x : 60 + f(x − 60) (rms 0.07 pt) | f(x) |
+| trigger, shown pull | ≈ max(75, 0.2·d) | 100 (`triggerDistance`) |
+| hold (60 pt) | inset applied at the trigger, offset continuous | applied at the lift |
+
+Under a refresh control `contentOffset + contentInsets.top` and SwiftUI geometry readers lose the 60 pt inset once
+refreshing; read `contentOffset` alone. On 17.5 the screen's finger observer stops the native scroll view
+(`-ZTronCalibrateNoFinger`).
+
 ## Open
 
 - Native "catch" cannot be measured with XCUITest (quiescence wait); ours stops within the same frame (0 ms).
