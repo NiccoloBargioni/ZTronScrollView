@@ -80,6 +80,102 @@ import Testing
             expectClose(band.displacement(forOverscroll: x), spec, 1e-9)
         }
     }
+
+    // MARK: free length (D67: native with a refresh control, DBG-s11)
+
+    @Test(arguments: dimensions)
+    func freeLengthIsOneToOneThenBands(d: CGFloat) {
+        let l: CGFloat = 60
+        let free = RubberBand(dimension: d, freeLength: l), plain = RubberBand(dimension: d)
+        for x in grid(0, l, count: 61) {
+            #expect(free.displacement(forOverscroll: x) == x)
+            #expect(free.displacement(forOverscroll: -x) == -x)
+        }
+        for x in grid(l, 10 * d + l, count: 400) {
+            expectClose(free.displacement(forOverscroll: x), l + plain.displacement(forOverscroll: x - l), 1e-9)
+            expectClose(free.displacement(forOverscroll: -x), -l - plain.displacement(forOverscroll: x - l), 1e-9)
+            #expect(free.displacement(forOverscroll: x) < l + d)
+            #expect(free.displacement(forOverscroll: -x) > -(l + d))
+        }
+        for x in [1e6, 1e12, 1e300, .greatestFiniteMagnitude] as [CGFloat] {
+            #expect(free.displacement(forOverscroll: x) < l + d)
+            #expect(free.displacement(forOverscroll: -x) > -(l + d))
+        }
+        #expect(free == RubberBand(dimension: d, coefficient: 0.55, freeLength: l))
+        #expect(RubberBand(dimension: d, freeLength: 0) == plain)                 // L = 0 is the plain band
+    }
+
+    @Test(arguments: dimensions)
+    func freeLengthInverseRoundTrips(d: CGFloat) {
+        let l: CGFloat = 60, band = RubberBand(dimension: d, freeLength: l)
+        let boundary: [CGFloat] = [0, l - 1e-9, l - 0.001, l, l + 1e-9, l + 0.001, -l, -(l - 1e-9), -(l + 1e-9)]
+        for x in grid(-10 * d, 10 * d, count: 801) + boundary {
+            let back = band.overscroll(forDisplacement: band.displacement(forOverscroll: x))
+            #expect(abs(back - x) < 1e-6, "x = \(x) → \(back)")
+        }
+        for g in grid(-(l + d) * 0.99, (l + d) * 0.99, count: 401) + [l - 1e-9, l, l + 1e-9, -l, -(l + 1e-9)] {
+            let back = band.displacement(forOverscroll: band.overscroll(forDisplacement: g))
+            #expect(abs(back - g) < 1e-6, "g = \(g) → \(back)")
+        }
+    }
+
+    @Test func freeLengthIsContinuousWithSlopeCAtItsEnd() {
+        let band = RubberBand(dimension: 600, freeLength: 60), h: CGFloat = 1e-6
+        #expect(band.displacement(forOverscroll: 60) == 60)
+        #expect(band.displacement(forOverscroll: -60) == -60)
+        expectClose(band.displacement(forOverscroll: 60 + h), 60 + 0.55 * h, 1e-9)
+        expectClose(band.displacement(forOverscroll: 60 - h), 60 - h, 1e-9)
+        expectClose(band.displacement(forOverscroll: -60 - h), -60 - 0.55 * h, 1e-9)
+        expectClose((band.displacement(forOverscroll: 60 + h) - 60) / h, 0.55, 1e-6)      // slope c just past L
+        expectClose((60 - band.displacement(forOverscroll: 60 - h)) / h, 1, 1e-6)         // slope 1 just before L
+        expectClose(band.overscroll(forDisplacement: 60 + h), 60 + h / 0.55, 1e-9)
+        for x in grid(0, 5000, count: 200) {                                              // odd with a free length
+            #expect(band.displacement(forOverscroll: -x) == -band.displacement(forOverscroll: x))
+            #expect(band.overscroll(forDisplacement: -x / 10) == -band.overscroll(forDisplacement: x / 10))
+        }
+    }
+
+    @Test func freeLengthInverseClampsNearAsymptote() {
+        let d: CGFloat = 844, l: CGFloat = 60, band = RubberBand(dimension: d, freeLength: l)
+        let atAsymptote = band.overscroll(forDisplacement: l + d)
+        #expect(atAsymptote.isFinite && atAsymptote > l)
+        #expect(atAsymptote == band.overscroll(forDisplacement: l + d * (1 - 1e-6)))
+        #expect(band.overscroll(forDisplacement: l + 2 * d) == atAsymptote)
+        #expect(band.overscroll(forDisplacement: -(l + 2 * d)) == -atAsymptote)
+        #expect(band.overscroll(forDisplacement: .greatestFiniteMagnitude) == atAsymptote)
+    }
+
+    @Test func freeLengthSanitises() {
+        #expect(RubberBand(dimension: 600, freeLength: -5).freeLength == 0)
+        #expect(RubberBand(dimension: 600, freeLength: .nan).freeLength == 0)
+        #expect(RubberBand(dimension: 600, freeLength: .infinity).freeLength == 0)
+        #expect(RubberBand(dimension: 600, freeLength: -.infinity).freeLength == 0)
+        #expect(RubberBand(dimension: 600, freeLength: -5) == RubberBand(dimension: 600))
+        var mutated = RubberBand(dimension: 600, freeLength: 60)                 // a stored negative L is still 0
+        mutated.freeLength = -40
+        #expect(mutated.displacement(forOverscroll: 30) == RubberBand(dimension: 600).displacement(forOverscroll: 30))
+        #expect(mutated.overscroll(forDisplacement: 30) == RubberBand(dimension: 600).overscroll(forDisplacement: 30))
+        for d in [0, -5, .nan, .infinity] as [CGFloat] {                         // clamp: no free run either
+            let clamp = RubberBand(dimension: d, freeLength: 60)
+            #expect(clamp.displacement(forOverscroll: 30) == 0)
+            #expect(clamp.displacement(forOverscroll: -30) == 0)
+            #expect(clamp.overscroll(forDisplacement: 30) == 0)
+        }
+        let band = RubberBand(dimension: 600, freeLength: 60)
+        for bad in [.nan, .infinity, -.infinity] as [CGFloat] {                  // non-finite inputs → 0
+            #expect(band.displacement(forOverscroll: bad) == 0)
+            #expect(band.overscroll(forDisplacement: bad) == 0)
+        }
+        #expect(band.displacement(forOverscroll: 0) == 0)
+        #expect(band.overscroll(forDisplacement: 0) == 0)
+    }
+
+    /// Native ScrollView + `.refreshable` on 27.0 / 17.5 (DBG-s11): x = finger travel − 10, shown pull at the hold.
+    @Test(arguments: [(600, 50, 50.0), (600, 90, 76.0), (600, 140, 101.0), (600, 190, 124.0), (600, 290, 164.3),
+                      (360, 90, 76.0), (360, 140, 99.3), (680, 140, 101.3)] as [(CGFloat, CGFloat, CGFloat)])
+    func freeLengthMatchesNativeRefreshControl(d: CGFloat, x: CGFloat, shown: CGFloat) {
+        expectClose(RubberBand(dimension: d, freeLength: 60).displacement(forOverscroll: x), shown, 0.6)
+    }
 }
 
 @Suite struct BoundsTests {

@@ -147,9 +147,13 @@ details and raw numbers in `docs/progress/DBG-s11.md`. x = finger travel − 10 
 | case (27.0 and 17.5) | native | ours |
 |---|---|---|
 | no refresh control, 240–760 pt | f(x), \|Δ\| ≤ 0.8 pt | f(x), \|Δ\| ≤ 0.6 pt |
-| `.refreshable` / `.refresher`, before the trigger | x ≤ 60 ? x : 60 + f(x − 60) (rms 0.07 pt) | f(x) |
-| trigger, shown pull | ≈ max(75, 0.2·d) | 100 (`triggerDistance`) |
+| `.refreshable` / `.refresher`, before the trigger | x ≤ 60 ? x : 60 + f(x − 60) (rms 0.07 pt) | the same since D67 (`RubberBand.freeLength` = the hold); before: f(x) |
+| trigger, shown pull | ≈ max(75, 0.2·d) | max(75, 0.2·d) since D67 (`triggerDistance` nil); before: 100 |
 | hold (60 pt) | inset applied at the trigger, offset continuous | applied at the lift |
+
+After D67, 27.0 slow pull (520 pt) at 240/300/420/480/540/640/700/720/760 pt: the curve before the trigger equals native's
+to the probe's 1 pt (e.g. 153 → 102 / 103 pt at every viewport), the maximum within 0.1 pt, the trigger within one or two
+finger samples (≤ 9.7 pt of travel, ≤ 4.3 pt shown). The end edges mirror the top run (not measurable natively).
 
 Under a refresh control `contentOffset + contentInsets.top` and SwiftUI geometry readers lose the 60 pt inset once
 refreshing; read `contentOffset` alone. On 17.5 the screen's finger observer stops the native scroll view

@@ -35,6 +35,9 @@ struct PinchEnvironment: Equatable {
     var bouncesY = true
     /// The pan's rubber band `c` (`PanSession.rubberBandCoefficient`); the hand-off inverts the same band.
     var rubberBandCoefficient: CGFloat = 0.55
+    /// The pan's free lengths (`PanEnvironment.bandFreeX/Y`, D67): the hand-off inverts the same band.
+    var bandFreeX = AxisInsets.zero
+    var bandFreeY = AxisInsets.zero
 }
 
 struct ZoomBounceRequest: Equatable {
@@ -114,13 +117,15 @@ struct PinchSession: Equatable {
     static func offset(anchor: CGPoint, centroid: CGPoint, scale: CGFloat, env: PinchEnvironment) -> CGPoint {
         let raw = ZoomSolver.offset(keeping: anchor, under: centroid, scale: scale, geometry: env.geometry, clamped: false)
         let b = env.geometry.bounds(at: scale)
-        func axis(_ x: CGFloat, _ bounds: AxisBounds, bounces: Bool, viewport: CGFloat) -> CGFloat {
+        func axis(_ x: CGFloat, _ bounds: AxisBounds, bounces: Bool, viewport: CGFloat, free: AxisInsets) -> CGFloat {
             guard bounces else { return bounds.clamped(x) }
-            let band = RubberBand(dimension: viewport, coefficient: env.rubberBandCoefficient)
-            return bounds.clamped(x) + band.displacement(forOverscroll: bounds.overscroll(of: x))
+            let over = bounds.overscroll(of: x)
+            let band = RubberBand(dimension: viewport, coefficient: env.rubberBandCoefficient,
+                                  freeLength: over < 0 ? free.start : free.end)
+            return bounds.clamped(x) + band.displacement(forOverscroll: over)
         }
-        return CGPoint(x: axis(raw.x, b.x, bounces: env.bouncesX, viewport: env.geometry.x.viewportLength),
-                       y: axis(raw.y, b.y, bounces: env.bouncesY, viewport: env.geometry.y.viewportLength))
+        return CGPoint(x: axis(raw.x, b.x, bounces: env.bouncesX, viewport: env.geometry.x.viewportLength, free: env.bandFreeX),
+                       y: axis(raw.y, b.y, bounces: env.bouncesY, viewport: env.geometry.y.viewportLength, free: env.bandFreeY))
     }
 
     static func estimatedCentroid(start: CGPoint, panAtStart: CGSize?, panNow: CGSize) -> CGPoint {

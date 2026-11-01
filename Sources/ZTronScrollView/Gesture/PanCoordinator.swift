@@ -159,6 +159,9 @@ final class PanCoordinator: ObservableObject {
         if let refresh {
             if refresh.bouncesVertical { env.bouncesY = true }
             if refresh.bouncesHorizontal { env.bouncesX = true }
+            // A refresh control's own height is pulled 1:1 before the band (native, D67).
+            env.bandFreeX = AxisInsets(start: refresh.bandFree(.leading), end: refresh.bandFree(.trailing))
+            env.bandFreeY = AxisInsets(start: refresh.bandFree(.top), end: refresh.bandFree(.bottom))
         }
         env.viewport = m.viewportSize
         env.isMovingWithoutFinger = (state.phase == .decelerating || state.phase == .animating) && !state.isTracking
@@ -395,6 +398,8 @@ final class PanCoordinator: ObservableObject {
         e.bouncesX = pan.bouncesX
         e.bouncesY = pan.bouncesY
         e.rubberBandCoefficient = session.rubberBandCoefficient
+        e.bandFreeX = pan.bandFreeX
+        e.bandFreeY = pan.bandFreeY
         return e
     }
 

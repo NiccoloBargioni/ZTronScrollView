@@ -390,14 +390,14 @@ completion-handler forms are the same shapes with `{ done in … }` (overloads r
 - `edge`
 
 **`ZoomRefreshConfiguration`:**
-- trigger distance
+- trigger distance (default automatic, as UIRefreshControl: max(75, 0.2 × viewport length on the edge's axis); D67)
 - indicator height / hold offset
 - trigger mode: `.whilePulling` (fires as the threshold is crossed, like UIRefreshControl) or `.onRelease`
 - minimum visible time
 - reset animation
 - allowed edges
 
-Calibrate the defaults side by side with UIRefreshControl.
+Calibrate the defaults side by side with UIRefreshControl (trigger distance and indicator height: done, DBG-s11).
 
 **Programmatic control:** `beginRefreshing()` and `endRefreshing()` on `ZoomScrollState`. Both animate the indicator in and out.
 
@@ -412,7 +412,7 @@ Calibrate the defaults side by side with UIRefreshControl.
 ### Behavior
 
 - **Bounce:** attaching a refresher makes its edge bounce even when the content is shorter than the viewport, as UIKit does when a refresh control is set.
-- **Pull:** uses the normal rubber band. `dragPosition` = pull ÷ trigger distance, clamped to 0…1.
+- **Pull:** uses the normal rubber band, except at an edge whose refresher pushes the content: there the first hold-size points (60 by default, plus the load-more padding on the end edges) follow the finger 1:1 and the band applies to the rest, as with a UIRefreshControl at the top (D67; the end edges mirror it). `dragPosition` = pull ÷ trigger distance, clamped to 0…1.
 - **While refreshing:**
   - The offset holds so the indicator stays visible below the top adjusted inset.
   - The user can still scroll away and back.

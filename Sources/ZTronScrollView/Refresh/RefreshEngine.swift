@@ -43,6 +43,8 @@ struct RefreshEngine: Equatable {
         /// No motion without a finger is running: the hold may clear without fighting it.
         var isSettled = true
         var time: TimeInterval = 0
+        /// Viewport length on this edge's axis: the automatic `triggerDistance` scales with it.
+        var viewportLength: CGFloat = 0
     }
 
     enum Event: Equatable {
@@ -111,11 +113,12 @@ struct RefreshEngine: Equatable {
         return base + (isEnd ? max(0, config.loadMorePadding) : 0)
     }
 
-    /// `pull ÷ triggerDistance`, clamped to 0…1.
-    func progress(for pull: CGFloat) -> CGFloat {
+    /// `pull ÷ triggerDistance` (resolved for the viewport), clamped to 0…1.
+    func progress(for pull: CGFloat, viewportLength: CGFloat) -> CGFloat {
         guard pull > 0 else { return 0 }
-        guard config.triggerDistance > 0 else { return 1 }
-        return min(1, pull / config.triggerDistance)
+        let trigger = config.resolvedTriggerDistance(viewportLength: viewportLength)
+        guard trigger > 0 else { return 1 }
+        return min(1, pull / trigger)
     }
 
     /// Any phase but `.idle`: the coordinator keeps sampling.
@@ -160,7 +163,7 @@ struct RefreshEngine: Equatable {
                     if !i.enabled || i.pull <= Self.retractedPull || i.time >= until {
                         endRetraction(&fx)
                     } else {
-                        setProgress(progress(for: i.pull), &fx)
+                        setProgress(progress(for: i.pull, viewportLength: i.viewportLength), &fx)
                     }
                 case .idle:
                     break
@@ -173,7 +176,7 @@ struct RefreshEngine: Equatable {
             }
             if case .retracting = phase { phase = .idle; fx.append(.retract(nil)) }      // a new pull takes over
             sequenceActive = true
-            let p = progress(for: i.pull)
+            let p = progress(for: i.pull, viewportLength: i.viewportLength)
             if phase == .idle { phase = .pulling; setMode(.pulling, animated: false, &fx) }
             setProgress(p, &fx)
             if p >= 1, !firedThisPull {
@@ -197,7 +200,7 @@ struct RefreshEngine: Equatable {
         switch phase {
         case .idle, .pulling, .armed, .retracting:
             // The lift is a position too: a crossing between two samples still counts, a pull below the trigger disarms.
-            if i.enabled, !cancelled, i.pull > 0, progress(for: i.pull) >= 1, !firedThisPull {
+            if i.enabled, !cancelled, i.pull > 0, progress(for: i.pull, viewportLength: i.viewportLength) >= 1, !firedThisPull {
                 if case .retracting = phase { phase = .idle; fx.append(.retract(nil)) }
                 sequenceActive = true
                 setProgress(1, &fx)
@@ -352,7 +355,7 @@ struct RefreshEngine: Equatable {
     /// The indicator stays while the content comes back: not refreshing any more, `progress` following the pull.
     private mutating func retract(_ look: RetractLook, _ i: Input, _ fx: inout [Effect]) {
         phase = .retracting(look, until: i.time + Self.retractTimeout)
-        setProgress(progress(for: i.pull), &fx)
+        setProgress(progress(for: i.pull, viewportLength: i.viewportLength), &fx)
         setMode(.notRefreshing, animated: true, &fx)
         fx.append(.retract(look))
     }

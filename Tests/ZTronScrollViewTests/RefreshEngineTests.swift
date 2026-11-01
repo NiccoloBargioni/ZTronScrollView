@@ -11,18 +11,22 @@ import ZTronScrollPhysics
 struct RefreshEngineTests {
     // MARK: The state machine as values
 
+    /// A 500 pt viewport: the automatic trigger distance (`max(75, 0.2 × 500)`, D67) is the 100 pt these tests were written for.
     func input(_ pull: CGFloat, tracking: Bool = true, enabled: Bool = true, settled: Bool = true,
                t: TimeInterval = 0) -> RefreshEngine.Input {
-        RefreshEngine.Input(pull: pull, isTracking: tracking, enabled: enabled, isSettled: settled, time: t)
+        RefreshEngine.Input(pull: pull, isTracking: tracking, enabled: enabled, isSettled: settled, time: t, viewportLength: 500)
     }
 
     @Test func dragPositionIsPullOverTriggerClamped() {
         let e = RefreshEngine(config: ZTronRefreshConfiguration(), edge: .top)
-        #expect(e.progress(for: 0) == 0 && e.progress(for: -20) == 0)
-        #expect(e.progress(for: 25) == 0.25 && e.progress(for: 99) == 0.99)
-        #expect(e.progress(for: 100) == 1 && e.progress(for: 640) == 1)
+        #expect(e.progress(for: 0, viewportLength: 500) == 0 && e.progress(for: -20, viewportLength: 500) == 0)
+        #expect(e.progress(for: 25, viewportLength: 500) == 0.25 && e.progress(for: 99, viewportLength: 500) == 0.99)
+        #expect(e.progress(for: 100, viewportLength: 500) == 1 && e.progress(for: 640, viewportLength: 500) == 1)
+        #expect(e.progress(for: 60, viewportLength: 600) == 0.5, "automatic: 120 pt at 600")
+        let fixed = RefreshEngine(config: ZTronRefreshConfiguration(triggerDistance: 100), edge: .top)
+        #expect(fixed.progress(for: 50, viewportLength: 2000) == 0.5, "an explicit distance ignores the viewport")
         let zero = RefreshEngine(config: ZTronRefreshConfiguration(triggerDistance: 0), edge: .top)
-        #expect(zero.progress(for: 3) == 1 && zero.progress(for: 0) == 0)
+        #expect(zero.progress(for: 3, viewportLength: 500) == 1 && zero.progress(for: 0, viewportLength: 500) == 0)
     }
 
     @Test func whilePullingFiresAtTheCrossingOncePerPull() {
@@ -356,7 +360,7 @@ struct RefreshEngineTests {
         let box = Box()
         let r = RefreshRig(path)
         let inner = RefresherSpec.awaiting { done in box.done = done }
-        r.refresh.setSpecs([.top: RefresherSpec(configuration: ZTronRefreshConfiguration(minimumVisibleTime: 3), action: { edge in
+        r.refresh.setSpecs([.top: RefresherSpec(configuration: ZTronRefreshConfiguration(triggerDistance: 100, minimumVisibleTime: 3), action: { edge in
             await inner(edge)
             box.returned += 1
         })])

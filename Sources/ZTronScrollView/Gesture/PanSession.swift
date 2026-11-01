@@ -28,6 +28,10 @@ struct PanEnvironment: Equatable {
     var boundsY = AxisBounds(min: 0, max: 0)
     var bouncesX = true
     var bouncesY = true
+    /// Overscroll shown 1:1 before the rubber band, per edge (`start` = the `min` bound): the hold of a pushing refresher
+    /// on that edge while it does not hold (D67, `RefreshCoordinator.bandFree`). Zero elsewhere.
+    var bandFreeX = AxisInsets.zero
+    var bandFreeY = AxisInsets.zero
     var viewport: CGSize = .zero
     /// Content moves without a finger (deceleration, bounce, animation) and nobody is tracking.
     var isMovingWithoutFinger = false
@@ -229,11 +233,12 @@ struct PanSession: Equatable {
     // MARK: Pure formulas (design §3)
 
     private static func axisOffset(baseline: CGFloat, translation: CGFloat, bounds b: AxisBounds, bounces: Bool,
-                                   viewport: CGFloat, coefficient: CGFloat) -> CGFloat {
+                                   viewport: CGFloat, coefficient: CGFloat, free: AxisInsets) -> CGFloat {
         let raw = baseline - translation
         guard bounces else { return b.clamped(raw) }
-        let rb = RubberBand(dimension: viewport, coefficient: coefficient)
-        return b.clamped(raw) + rb.displacement(forOverscroll: b.overscroll(of: raw))
+        let over = b.overscroll(of: raw)
+        let rb = RubberBand(dimension: viewport, coefficient: coefficient, freeLength: over < 0 ? free.start : free.end)
+        return b.clamped(raw) + rb.displacement(forOverscroll: over)
     }
 
     private static func isEnabled(_ axis: Axis, lock: Axis?, env: PanEnvironment) -> Bool {
@@ -247,21 +252,22 @@ struct PanSession: Equatable {
         let p = env.presentationOffset
         let x = isEnabled(.horizontal, lock: lock, env: env)
             ? axisOffset(baseline: baseline.x, translation: translation.width, bounds: env.boundsX,
-                         bounces: env.bouncesX, viewport: env.viewport.width, coefficient: coefficient)
+                         bounces: env.bouncesX, viewport: env.viewport.width, coefficient: coefficient, free: env.bandFreeX)
             : p.x
         let y = isEnabled(.vertical, lock: lock, env: env)
             ? axisOffset(baseline: baseline.y, translation: translation.height, bounds: env.boundsY,
-                         bounces: env.bouncesY, viewport: env.viewport.height, coefficient: coefficient)
+                         bounces: env.bouncesY, viewport: env.viewport.height, coefficient: coefficient, free: env.bandFreeY)
             : p.y
         return CGPoint(x: x, y: y)
     }
 
     private static func axisBaseline(presentation p: CGFloat, translation: CGFloat, bounds b: AxisBounds,
-                                     bounces: Bool, viewport: CGFloat, coefficient: CGFloat) -> CGFloat {
+                                     bounces: Bool, viewport: CGFloat, coefficient: CGFloat, free: AxisInsets) -> CGFloat {
         var raw0 = p
         if bounces, b.overscroll(of: p) != 0 {
             let edge = b.nearestEdge(to: p)
-            raw0 = edge + RubberBand(dimension: viewport, coefficient: coefficient).overscroll(forDisplacement: p - edge)
+            let band = RubberBand(dimension: viewport, coefficient: coefficient, freeLength: p < edge ? free.start : free.end)
+            raw0 = edge + band.overscroll(forDisplacement: p - edge)
         }
         return raw0 + translation
     }
@@ -282,8 +288,8 @@ struct PanSession: Equatable {
         }
         return CGPoint(
             x: axisBaseline(presentation: presentation.x, translation: t.width, bounds: env.boundsX,
-                            bounces: env.bouncesX, viewport: env.viewport.width, coefficient: coefficient),
+                            bounces: env.bouncesX, viewport: env.viewport.width, coefficient: coefficient, free: env.bandFreeX),
             y: axisBaseline(presentation: presentation.y, translation: t.height, bounds: env.boundsY,
-                            bounces: env.bouncesY, viewport: env.viewport.height, coefficient: coefficient))
+                            bounces: env.bouncesY, viewport: env.viewport.height, coefficient: coefficient, free: env.bandFreeY))
     }
 }

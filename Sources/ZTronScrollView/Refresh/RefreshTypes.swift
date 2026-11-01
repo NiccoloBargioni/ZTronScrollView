@@ -38,10 +38,13 @@ public enum ZTronRefreshTriggerMode: Equatable, Sendable {
     case whilePulling, onRelease
 }
 
-/// Tunables of one refresher. The defaults are `UIRefreshControl`-calibrated placeholders (design M8b §4 R1).
+/// Tunables of one refresher. `triggerDistance` and `indicatorHeight` default to what `UIRefreshControl` does (measured
+/// against SwiftUI's `.refreshable` on iOS 17.5 and 27.0, DBG-s11, D67); the rest are design M8b §4 R1 placeholders.
 public struct ZTronRefreshConfiguration: Equatable {
-    /// Pull (points of displayed overscroll) at which `dragPosition` reaches 1 and the action fires.
-    public var triggerDistance: CGFloat
+    /// Pull (points of displayed overscroll) at which `dragPosition` reaches 1 and the action fires. `nil` (the default)
+    /// is automatic, as `UIRefreshControl`: `max(75, 0.2 × the viewport length on the edge's axis)`, e.g. 75 pt in a 360 pt
+    /// tall list, 120 pt in a 600 pt one.
+    public var triggerDistance: CGFloat?
     /// Height of the built-in indicator.
     public var indicatorHeight: CGFloat
     /// Inset the refreshing edge keeps open for the indicator; `nil` = `indicatorHeight`.
@@ -58,7 +61,7 @@ public struct ZTronRefreshConfiguration: Equatable {
     /// No pull while the zoom scale is above its minimum.
     public var disablesWhenZoomed: Bool
 
-    public init(triggerDistance: CGFloat = 100, indicatorHeight: CGFloat = 60, holdOffset: CGFloat? = nil,
+    public init(triggerDistance: CGFloat? = nil, indicatorHeight: CGFloat = 60, holdOffset: CGFloat? = nil,
                 triggerMode: ZTronRefreshTriggerMode = .whilePulling, minimumVisibleTime: TimeInterval = 0.5,
                 resetAnimation: ZTronScrollAnimation? = .swiftUI(.easeOut(duration: 0.3)),
                 allowedEdges: Edge.Set? = nil, loadMorePadding: CGFloat = 0, disablesWhenZoomed: Bool = true) {
@@ -74,6 +77,12 @@ public struct ZTronRefreshConfiguration: Equatable {
     }
 
     public static var `default`: ZTronRefreshConfiguration { ZTronRefreshConfiguration() }
+
+    /// `triggerDistance`, or the automatic distance for a viewport `viewportLength` pt long on the edge's axis.
+    func resolvedTriggerDistance(viewportLength: CGFloat) -> CGFloat {
+        if let triggerDistance { return triggerDistance }
+        return max(75, 0.2 * (viewportLength.isFinite ? viewportLength : 0))
+    }
     /// Bottom pull = load more, with 44 pt of end padding while it loads.
     public static var loadMore: ZTronRefreshConfiguration {
         ZTronRefreshConfiguration(allowedEdges: [.bottom], loadMorePadding: 44)

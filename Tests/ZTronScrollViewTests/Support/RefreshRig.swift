@@ -69,9 +69,12 @@ final class RefreshRig {
     private var start = CGPoint(x: 200, y: 300)
     private var lastTranslation = CGSize.zero
 
+    /// The refresh suites were written against a fixed 100 pt trigger: a configuration that leaves `triggerDistance` automatic
+    /// gets 100 unless `automaticTrigger` (D67, `RefreshBandTests`).
     init(_ path: OSPath, configs: [Edge: ZTronRefreshConfiguration] = [.top: ZTronRefreshConfiguration()],
          axes: Axis.Set = .vertical, viewport: CGSize = CGSize(width: 390, height: 800),
-         content: CGSize = CGSize(width: 390, height: 3000), safe: EdgeInsets = EdgeInsets(), overlay: Bool = false) {
+         content: CGSize = CGSize(width: 390, height: 3000), safe: EdgeInsets = EdgeInsets(), overlay: Bool = false,
+         automaticTrigger: Bool = false) {
         let clock = Clock()
         let gate = self.gate
         let s = makeState(path)
@@ -93,7 +96,9 @@ final class RefreshRig {
         refresh.schedule = { [weak self] delay, fire in self?.wakes.append((delay, fire)) }
         refresh.announce = { [weak self] in self?.announcements.append($0) }
         refresh.setSpecs(Dictionary(uniqueKeysWithValues: configs.map { edge, config in
-            (edge, RefresherSpec(overlay: overlay, configuration: config, action: { _ in await gate.run() }))
+            var config = config
+            if !automaticTrigger, config.triggerDistance == nil { config.triggerDistance = 100 }
+            return (edge, RefresherSpec(overlay: overlay, configuration: config, action: { _ in await gate.run() }))
         }))
     }
 
@@ -158,7 +163,15 @@ final class RefreshRig {
     /// the first call after `touchDown` is the recognition sample (10 pt hysteresis credited).
     func finger(toPull target: CGFloat, edge: Edge = .top) {
         let horizontal = edge == .leading || edge == .trailing
-        let band = RubberBand(dimension: horizontal ? viewport.width : viewport.height, coefficient: 0.55)
+        let env = pan.peekEnvironment()
+        let free: CGFloat
+        switch edge {
+        case .top: free = env.bandFreeY.start
+        case .bottom: free = env.bandFreeY.end
+        case .leading: free = env.bandFreeX.start
+        case .trailing: free = env.bandFreeX.end
+        }
+        let band = RubberBand(dimension: horizontal ? viewport.width : viewport.height, coefficient: 0.55, freeLength: free)
         let x = abs(band.overscroll(forDisplacement: target))
         let t = (edge == .top || edge == .leading ? 1 : -1) * (10 + x)
         drag(CGSize(width: horizontal ? t : 0, height: horizontal ? 0 : t))

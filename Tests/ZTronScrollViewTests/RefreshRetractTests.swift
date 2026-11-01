@@ -15,7 +15,8 @@ struct RefreshRetractTests {
 
     func input(_ pull: CGFloat, tracking: Bool = true, enabled: Bool = true, settled: Bool = true,
                t: TimeInterval = 0) -> RefreshEngine.Input {
-        RefreshEngine.Input(pull: pull, isTracking: tracking, enabled: enabled, isSettled: settled, time: t)
+        RefreshEngine.Input(pull: pull, isTracking: tracking, enabled: enabled, isSettled: settled, time: t,
+                            viewportLength: 500)                                // automatic trigger = 100 (D67)
     }
 
     @Test func aPullLetGoBelowTheTriggerRetractsWithTheContentAndEndsWhenThePullIsGone() {

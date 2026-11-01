@@ -52,13 +52,15 @@ struct RefreshLoader: View {
 }
 
 /// How far the native section is pulled past its top (iOS 18+, `onScrollGeometryChange`): one `rf native pull=` event each
-/// time the pull grows past another 10 pt, so a test can read the depth of a pull it cannot see.
+/// time the pull grows past another 10 pt, so a test can read the depth of a pull it cannot see. `-contentOffset.y` alone
+/// (the section has no top inset at rest): `contentInsets.top` gains the refresh control's 60 pt at the trigger while the
+/// offset stays continuous, so `offset + inset` stopped at the trigger value (DBG-s11).
 struct NativePullLog: ViewModifier {
     @MainActor private static var lastStep = 0
 
     func body(content: Content) -> some View {
         if #available(iOS 18, *) {
-            content.onScrollGeometryChange(for: CGFloat.self) { -($0.contentOffset.y + $0.contentInsets.top) } action: { _, pull in
+            content.onScrollGeometryChange(for: CGFloat.self) { -$0.contentOffset.y } action: { _, pull in
                 let step = max(0, Int(pull / 10))
                 #if DEBUG
                 if step > Self.lastStep { ZTronRenderCounters.event(String(format: "rf native pull=%.1f", pull)) }

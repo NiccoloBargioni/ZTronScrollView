@@ -40,8 +40,8 @@ final class RefreshUITests: XCTestCase {
         return false
     }
 
-    /// Press at `from`, drag to `to` (normalized in the list), hold, release. At the default speed the crossing of the
-    /// trigger comes late in the drag, so `Refreshing` is still visible after the lift whatever the machine load.
+    /// Press at `from`, drag to `to` (normalized in the list), hold, release. The pulls below are sized so that the crossing of
+    /// the trigger comes late in the drag, so `Refreshing` is still visible after the lift whatever the machine load.
     private func drag(_ app: XCUIApplication, from: (CGFloat, CGFloat), to: (CGFloat, CGFloat), hold: TimeInterval = 0.4) {
         let list = element(app, "refresh.list")
         let a = list.coordinate(withNormalizedOffset: CGVector(dx: from.0, dy: from.1))
@@ -49,8 +49,11 @@ final class RefreshUITests: XCTestCase {
         a.press(forDuration: 0.05, thenDragTo: b, withVelocity: .default, thenHoldForDuration: hold)
     }
 
-    private func pullDown(_ app: XCUIApplication, hold: TimeInterval = 0.4) {
-        drag(app, from: (0.5, 0.08), to: (0.5, 0.92), hold: hold)
+    /// 122 pt of travel on the 360 pt list: 60 + f(52) ≈ 86 pt of pull (the hold 1:1, then the band, D67), over the automatic
+    /// 75 pt trigger, which it crosses at ≈ 98 pt of travel. A pull to the bottom of the list crossed it in its first third,
+    /// and the 0.6 s action could end before the lift. An overlay keeps the plain band: 209 pt, f(199) ≈ 84 pt, crossing at ≈ 182.
+    private func pullDown(_ app: XCUIApplication, hold: TimeInterval = 0.4, overlay: Bool = false) {
+        drag(app, from: (0.5, 0.08), to: (0.5, overlay ? 0.66 : 0.42), hold: hold)
     }
 
     struct Info {
@@ -79,7 +82,7 @@ final class RefreshUITests: XCTestCase {
         let app = launch(section)
         XCTAssertTrue(a11y(app).waitForExistence(timeout: 3), "\(section): the refresher's accessibility element exists")
         XCTAssertEqual(mode(app), "Idle")
-        pullDown(app)
+        pullDown(app, overlay: section == "overlay")
         XCTAssertTrue(waitFor(3, "Refreshing") { mode(app) == "Refreshing" }, "\(section): the pull starts the refresh")
         XCTAssertTrue(waitFor(6, "Idle again") { mode(app) == "Idle" }, "\(section): the refresh ends and the indicator rests")
         Thread.sleep(forTimeInterval: 1.0)
@@ -113,7 +116,7 @@ final class RefreshUITests: XCTestCase {
         let app = launch("custom")
         let custom = element(app, "refresh.custom.mode")
         // A short pull below the trigger (the call returns after the lift): rests, nothing ran.
-        drag(app, from: (0.5, 0.08), to: (0.5, 0.32), hold: 0.3)
+        drag(app, from: (0.5, 0.08), to: (0.5, 0.24), hold: 0.3)          // ≈ 48 pt of pull, under the 75 pt trigger
         Thread.sleep(forTimeInterval: 1.5)
         XCTAssertFalse(custom.exists, "the indicator is gone at rest")
         XCTAssertEqual(info(app, "short pull").counters["refresh.actions"], 0, "below the trigger nothing runs")
@@ -132,9 +135,11 @@ final class RefreshUITests: XCTestCase {
         let app = launch("loadMore")
         XCTAssertEqual(a11y(app, "bottom").label, "Load more")
         XCTAssertEqual(a11y(app, "top").label, "Refresh")
-        for _ in 0..<2 { drag(app, from: (0.5, 0.9), to: (0.5, 0.05), hold: 0.0) ; Thread.sleep(forTimeInterval: 1.0) }
+        // Short flings to the end: under a finger the bottom edge pulls its 104 pt hold 1:1 (D67), so a drag that runs on
+        // past the end (72 pt here, ≤ 62 pt of pull) must stay under the 75 pt trigger; the flings' bounces have no finger.
+        for _ in 0..<5 { drag(app, from: (0.5, 0.6), to: (0.5, 0.4), hold: 0.0) ; Thread.sleep(forTimeInterval: 1.0) }
         print("REFRESH \(path) before bottom pull \(info(app, "at bottom").raw)")
-        drag(app, from: (0.5, 0.92), to: (0.5, 0.08), hold: 0.4)
+        drag(app, from: (0.5, 0.6), to: (0.5, 0.32), hold: 0.4)              // ≈ 91 pt of pull, crossing 75 late in the drag
         XCTAssertTrue(waitFor(3, "Refreshing") { mode(app, "bottom") == "Refreshing" }, "the bottom pull is a load more")
         XCTAssertTrue(waitFor(6, "Idle again") { mode(app, "bottom") == "Idle" })
         Thread.sleep(forTimeInterval: 1.0)
@@ -293,7 +298,7 @@ final class RefreshUITests: XCTestCase {
         for section in ["default", "system", "custom"] {
             let app = launch(section)
             XCTAssertTrue(a11y(app).waitForExistence(timeout: 3))
-            drag(app, from: (0.5, 0.08), to: (0.5, 0.36), hold: 0.2)          // about 45 pt of pull, under the 100 pt trigger
+            drag(app, from: (0.5, 0.08), to: (0.5, 0.24), hold: 0.2)          // ≈ 48 pt of pull (1:1), under the 75 pt trigger
             Thread.sleep(forTimeInterval: 1.5)
             let t = readTrace(app, "short \(section)")
             assertTheIndicatorRetracts(t, look: "pull", "short \(section)")
@@ -308,9 +313,9 @@ final class RefreshUITests: XCTestCase {
     // MARK: a pull after a scroll (user report 2026-10-28: "Scrolling down -> up and then quickly inverting to pulling up -> down … causes the refresher view not to show")
 
     /// The user's gesture: a short drag toward the end released at rest, then a pull back down past the top, held 1.5 s. The
-    /// pull ends below the list (the touch stays with the scroll view) so that the native one crosses its trigger too: on 27.0
-    /// a pull to 0.98 of the list reached 60 pt of native overscroll after the scroll, with the same curve as from rest, and
-    /// native triggers between 64 and 74 pt. Returns the system uptime once the finger is up.
+    /// pull ends below the list (the touch stays with the scroll view) so that the native one crosses its trigger too (75 pt of
+    /// pull on this 360 pt list, DBG-s11; the "64–74 pt" read before was `offset + inset`). Returns the system uptime once the
+    /// finger is up.
     private func scrollThenPull(_ app: XCUIApplication) -> TimeInterval {
         drag(app, from: (0.5, 0.6), to: (0.5, 0.5), hold: 0.3)              // about 26 pt toward the end, no fling
         Thread.sleep(forTimeInterval: 1.0)
@@ -346,8 +351,9 @@ final class RefreshUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 1.0)
             let t = readTrace(app, tag)
             if let trigger = t.index("fx top trigger") {
+                // The 75 pt trigger (D67) comes after ≈ 98 pt of this fast drag: one to three frames under load.
                 let drawn = t.leaves(0..<trigger).filter { $0.mode == "pulling" && $0.vis > 1 }
-                XCTAssertGreaterThanOrEqual(drawn.count, 3, "\(tag): drawn while the finger pulls, before the trigger")
+                XCTAssertGreaterThanOrEqual(drawn.count, 1, "\(tag): drawn while the finger pulls, before the trigger")
             }
             assertTheWholeIndicatorShows(t, tag)
             let i = info(app, tag)

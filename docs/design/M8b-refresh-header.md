@@ -46,7 +46,7 @@ public struct ZTronRefreshState: Equatable, Sendable {
 public enum ZTronRefreshStyle: Equatable, Sendable { case system, `default` }
 public enum ZTronRefreshTriggerMode: Equatable, Sendable { case whilePulling, onRelease }
 public struct ZTronRefreshConfiguration: Equatable {                     // defaults are UIRefreshControl-calibrated placeholders (§4 R1)
-    public var triggerDistance: CGFloat = 100; public var indicatorHeight: CGFloat = 60; public var holdOffset: CGFloat? = nil   // nil → indicatorHeight
+    public var triggerDistance: CGFloat? = nil /* automatic: max(75, 0.2·viewport), D67 */; public var indicatorHeight: CGFloat = 60; public var holdOffset: CGFloat? = nil   // nil → indicatorHeight
     public var triggerMode: ZTronRefreshTriggerMode = .whilePulling; public var minimumVisibleTime: TimeInterval = 0.5
     public var resetAnimation: ZTronScrollAnimation? = .swiftUI(.easeOut(duration: 0.3))   // nil = unanimated
     public var allowedEdges: Edge.Set? = nil                                 // nil = start edge of the primary axis (.top; .leading for horizontal-only)

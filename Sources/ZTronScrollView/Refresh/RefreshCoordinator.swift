@@ -252,11 +252,25 @@ final class RefreshCoordinator: ObservableObject {
             i.pull = max(i.pull, RefreshMath.pull(edge: edge, offset: drawn.offset, zoom: drawn.zoom, metrics: s.metrics,
                                                   alignment: state.contentAlignment))
         }
-        let zoomed = (specs[edge]?.configuration.disablesWhenZoomed ?? true)
-            && s.presentationZoom > state.minimumZoomScale + 1e-4
-        let otherBusy = engines.contains { $0.key != edge && $0.value.isRefreshing }
-        i.enabled = scrollEnabled && !zoomed && !otherBusy
+        i.enabled = isEnabled(edge, zoom: s.presentationZoom)
+        i.viewportLength = edge == .top || edge == .bottom ? s.metrics.viewportSize.height : s.metrics.viewportSize.width
         return i
+    }
+
+    /// Zoom at its minimum (or `disablesWhenZoomed` off), scrolling enabled, no other edge refreshing.
+    private func isEnabled(_ edge: Edge, zoom: CGFloat) -> Bool {
+        let zoomed = (specs[edge]?.configuration.disablesWhenZoomed ?? true) && zoom > state.minimumZoomScale + 1e-4
+        let otherBusy = engines.contains { $0.key != edge && $0.value.isRefreshing }
+        return scrollEnabled && !zoomed && !otherBusy
+    }
+
+    /// Overscroll past `edge` the pan shows 1:1 before its rubber band (D67): native pulls a `UIRefreshControl`'s own
+    /// height (60 pt) 1:1 and bands the rest (DBG-s11). The hold of a pushing refresher on any edge (the end edges mirror
+    /// the top one, `loadMorePadding` included) while it can pull and does not hold already (a held edge's bounds include
+    /// it); 0 for an overlay refresher, which never pushes the content.
+    func bandFree(_ edge: Edge) -> CGFloat {
+        guard let e = engines[edge], !e.holdApplied, e.holdSize > 0 else { return 0 }
+        return isEnabled(edge, zoom: state.peek.presentationZoom) ? e.holdSize : 0
     }
 
     private func send(_ edge: Edge, _ event: RefreshEngine.Event) {
