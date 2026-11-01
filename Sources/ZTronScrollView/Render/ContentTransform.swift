@@ -8,26 +8,33 @@ enum ContentGeometry {
     }
 }
 
-/// The seven animatable scalars of `ContentTransform`.
+/// The animatable scalars of `ContentTransform`: offset, scale, insets and the refresh hold inside them.
 struct TransformVector: VectorArithmetic {
     var ox: CGFloat = 0, oy: CGFloat = 0, s: CGFloat = 0
     var top: CGFloat = 0, leading: CGFloat = 0, bottom: CGFloat = 0, trailing: CGFloat = 0
+    var holdTop: CGFloat = 0, holdLeading: CGFloat = 0, holdBottom: CGFloat = 0, holdTrailing: CGFloat = 0
 
     static var zero: TransformVector { TransformVector() }
     static func + (l: Self, r: Self) -> Self {
         Self(ox: l.ox + r.ox, oy: l.oy + r.oy, s: l.s + r.s, top: l.top + r.top, leading: l.leading + r.leading,
-             bottom: l.bottom + r.bottom, trailing: l.trailing + r.trailing)
+             bottom: l.bottom + r.bottom, trailing: l.trailing + r.trailing, holdTop: l.holdTop + r.holdTop,
+             holdLeading: l.holdLeading + r.holdLeading, holdBottom: l.holdBottom + r.holdBottom,
+             holdTrailing: l.holdTrailing + r.holdTrailing)
     }
     static func - (l: Self, r: Self) -> Self {
         Self(ox: l.ox - r.ox, oy: l.oy - r.oy, s: l.s - r.s, top: l.top - r.top, leading: l.leading - r.leading,
-             bottom: l.bottom - r.bottom, trailing: l.trailing - r.trailing)
+             bottom: l.bottom - r.bottom, trailing: l.trailing - r.trailing, holdTop: l.holdTop - r.holdTop,
+             holdLeading: l.holdLeading - r.holdLeading, holdBottom: l.holdBottom - r.holdBottom,
+             holdTrailing: l.holdTrailing - r.holdTrailing)
     }
     mutating func scale(by rhs: Double) {
         let k = CGFloat(rhs)
         ox *= k; oy *= k; s *= k; top *= k; leading *= k; bottom *= k; trailing *= k
+        holdTop *= k; holdLeading *= k; holdBottom *= k; holdTrailing *= k
     }
     var magnitudeSquared: Double {
-        Double(ox * ox + oy * oy + s * s + top * top + leading * leading + bottom * bottom + trailing * trailing)
+        Double(ox * ox + oy * oy + s * s + top * top + leading * leading + bottom * bottom + trailing * trailing
+               + holdTop * holdTop + holdLeading * holdLeading + holdBottom * holdBottom + holdTrailing * holdTrailing)
     }
 }
 
@@ -39,6 +46,8 @@ struct ContentTransform: GeometryEffect {
     var offset: CGPoint
     var scale: CGFloat
     var insets: EdgeInsets
+    /// The refresh hold inside `insets` (M8b): left out of the alignment padding, lengthens an end range (D71).
+    var hold = EdgeInsets()
     let commit: ResizeCommit
     let limits: ZoomLimits
     let alignment: UnitPoint
@@ -47,11 +56,14 @@ struct ContentTransform: GeometryEffect {
 
     var animatableData: TransformVector {
         get { TransformVector(ox: offset.x, oy: offset.y, s: scale, top: insets.top, leading: insets.leading,
-                              bottom: insets.bottom, trailing: insets.trailing) }
+                              bottom: insets.bottom, trailing: insets.trailing, holdTop: hold.top, holdLeading: hold.leading,
+                              holdBottom: hold.bottom, holdTrailing: hold.trailing) }
         set {
             offset = CGPoint(x: newValue.ox, y: newValue.oy)
             scale = newValue.s
             insets = EdgeInsets(top: newValue.top, leading: newValue.leading, bottom: newValue.bottom, trailing: newValue.trailing)
+            hold = EdgeInsets(top: newValue.holdTop, leading: newValue.holdLeading, bottom: newValue.holdBottom,
+                              trailing: newValue.holdTrailing)
         }
     }
 
@@ -85,11 +97,11 @@ struct ContentTransform: GeometryEffect {
         let cur = commit.current
         if isPlainFrame(size: size) {
             let v = cur.viewport.width <= 0 || cur.viewport.height <= 0 ? size : cur.viewport
-            let g = ResizeMath.geometry(viewport: v, content: cur.contentSize, insets: insets, alignment: alignment)
+            let g = ResizeMath.geometry(viewport: v, content: cur.contentSize, insets: insets, alignment: alignment, hold: hold)
             return (offset, scale, g.alignmentPadding(at: scale))
         }
         return ResizeMath.resolve(size: size, offset: offset, scale: scale, insetsAnimated: insets, commit: commit,
-                                  limits: limits, alignment: alignment, paging: paging)
+                                  limits: limits, alignment: alignment, paging: paging, holdAnimated: hold)
     }
 
     func effectValue(size: CGSize) -> ProjectionTransform {
@@ -117,7 +129,7 @@ struct ContentTransform: GeometryEffect {
                 }
             }
             let p = open ? ResizeMath.presented(commit, size: size) : commit.current
-            let snap = ResizeCommit.Snapshot(viewport: size, contentSize: p.contentSize, insets: insets)
+            let snap = ResizeCommit.Snapshot(viewport: size, contentSize: p.contentSize, insets: insets, hold: hold)
             let n = ResizeMath.intent(offset: r.offset, scale: r.scale, in: snap, header: commit.header, focus: commit.focus,
                                       alignment: alignment).normalizedCenter
             MainActor.assumeIsolated {
@@ -203,7 +215,7 @@ struct TransformHost: ViewModifier {
             .allowsHitTesting(!blocked)
             .disabled(blocked)
             .modifier(ContentTransform(offset: offset, scale: scale, insets: metrics.adjustedContentInset,
-                                       commit: metrics.resize, limits: state.zoomLimits, alignment: state.contentAlignment,
+                                       hold: metrics.refreshHold, commit: metrics.resize, limits: state.zoomLimits, alignment: state.contentAlignment,
                                        paging: state.isPagingEnabled ? axes : [], probe: state.probe))
             .modifier(CompletionObserver(state: state))
     }

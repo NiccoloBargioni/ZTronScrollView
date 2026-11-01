@@ -7,8 +7,8 @@ enum ResizeMath {
 
     /// `hold` is the refresh hold already inside `i` (M8b): its end edges lengthen the range even when the content fits.
     static func axisInsets(_ i: EdgeInsets, hold: EdgeInsets = EdgeInsets()) -> (x: AxisInsets, y: AxisInsets) {
-        (AxisInsets(start: i.leading, end: i.trailing, endHold: hold.trailing),
-         AxisInsets(start: i.top, end: i.bottom, endHold: hold.bottom))
+        (AxisInsets(start: i.leading, end: i.trailing, startHold: hold.leading, endHold: hold.trailing),
+         AxisInsets(start: i.top, end: i.bottom, startHold: hold.top, endHold: hold.bottom))
     }
 
     static func geometry(viewport: CGSize, content: CGSize, insets: EdgeInsets, alignment: UnitPoint,
@@ -113,7 +113,8 @@ enum ResizeMath {
     static func intent(offset: CGPoint, scale: CGFloat, in snap: ResizeCommit.Snapshot, header: CGFloat, focus: UnitPoint,
                        alignment: UnitPoint) -> ResizeIntent {
         let s = scale > 0 && scale.isFinite ? scale : 1
-        let g = geometry(viewport: snap.viewport, content: snap.contentSize, insets: snap.insets, alignment: alignment)
+        let g = geometry(viewport: snap.viewport, content: snap.contentSize, insets: snap.insets, alignment: alignment,
+                         hold: snap.hold)
         // The scaling header (M8b-3): its place is captured; a collapsed one counts at its minimum height in the centre.
         let anchor = snap.header.map { HeaderMath.resizeAnchor(offsetY: offset.y, $0) }
         let header = header + (anchor == .collapsed ? -(snap.header?.band ?? 0) : 0)
@@ -129,14 +130,15 @@ enum ResizeMath {
     /// Scale, offset (library convention, clamped by ZTronMapKit `contentOffset(normalizedCenter:)`) and alignment
     /// padding that realise `intent` in the geometry (`viewport`, `content`, `insets`).
     static func realize(_ intent: ResizeIntent, viewport: CGSize, content: CGSize, insets: EdgeInsets, header: CGFloat,
-                        focus: UnitPoint, limits: ZoomLimits, alignment: UnitPoint, headerGeometry: HeaderResize? = nil)
+                        focus: UnitPoint, limits: ZoomLimits, alignment: UnitPoint, headerGeometry: HeaderResize? = nil,
+                        hold: EdgeInsets = EdgeInsets())
         -> (offset: CGPoint, scale: CGFloat, pad: CGPoint) {
         let header = header + (intent.header == .collapsed ? -(headerGeometry?.band ?? 0) : 0)
         var s = intent.scale
         if intent.atFit, let f = fitScale(content: content, viewport: viewport, insets: insets) { s = f }
         let range = limits.resolve(unscaledContentSize: content, viewportSize: viewport, insets: axisInsets(insets))
         s = min(max(s, range.lowerBound), range.upperBound)
-        let g = geometry(viewport: viewport, content: content, insets: insets, alignment: alignment)
+        let g = geometry(viewport: viewport, content: content, insets: insets, alignment: alignment, hold: hold)
         let pad = g.alignmentPadding(at: s)
         let v = unobscuredViewport(viewport, insets: insets, header: header)
         let k = CGSize(width: content.width * s, height: content.height * s)
@@ -160,25 +162,28 @@ enum ResizeMath {
     /// A pure function of `size` and the commit's intent (ZTronMapKit `contentOffset(normalizedCenter:)` against the
     /// interpolated content size and insets); without an intent (commit closed) the target (`offset`, `scale`) is
     /// re-expressed by the same rule. Clamped to the bounds.
+    /// `holdAnimated`: the refresh hold drawn now (the effect animates it with the insets); `nil` = the commit's hold plus
+    /// the animated inset change (exact when only the hold animates).
     static func resolve(size: CGSize, offset: CGPoint, scale: CGFloat, insetsAnimated: EdgeInsets, commit: ResizeCommit,
-                        limits: ZoomLimits, alignment: UnitPoint, paging: Axis.Set)
+                        limits: ZoomLimits, alignment: UnitPoint, paging: Axis.Set, holdAnimated: EdgeInsets? = nil)
         -> (offset: CGPoint, scale: CGFloat, pad: CGPoint) {
         let cur = commit.current, prev = commit.previous
         let t = progress(size: size, from: prev.viewport, to: cur.viewport)
         let content = lerp(prev.contentSize, cur.contentSize, t)
         let insets = plus(lerp(prev.insets, cur.insets, t), insetsAnimated, minus: cur.insets)
+        // The refresh hold, part of the insets (it is left out of the alignment padding, D71).
+        let hold = holdAnimated.map { plus(lerp(prev.hold, cur.hold, t), $0, minus: cur.hold) }
+            ?? plus(lerp(prev.hold, cur.hold, t), insetsAnimated, minus: cur.insets)
         let intent = commit.intent
             ?? self.intent(offset: offset, scale: scale, in: cur, header: commit.header, focus: commit.focus, alignment: alignment)
         let r = realize(intent, viewport: size, content: content, insets: insets, header: commit.header, focus: commit.focus,
                         limits: limits, alignment: alignment,
-                        headerGeometry: HeaderResize.lerp(prev.header, cur.header, t))
+                        headerGeometry: HeaderResize.lerp(prev.header, cur.header, t), hold: hold)
         var o = r.offset
         if paging.contains(.horizontal), let k = commit.pagingIndex.x { o.x = CGFloat(k) * size.width }
         if paging.contains(.vertical), let k = commit.pagingIndex.y { o.y = CGFloat(k) * size.height }
-        // The refresh hold animates with the insets. An end hold on content that fits without it keeps the content past
-        // the range the centre rule knows (it clamps to the content): there the offset itself is drawn, as a start hold
-        // is drawn through its inset (DBG-s12).
-        let hold = plus(lerp(prev.hold, cur.hold, t), insetsAnimated, minus: cur.insets)
+        // An end hold on content that fits without it keeps the content past the range the centre rule knows (it clamps
+        // to the content): there the offset itself is drawn, as a start hold is drawn through its inset (DBG-s12).
         let g = geometry(viewport: size, content: content, insets: insets, alignment: alignment, hold: hold)
         var drawn = g.clamped(o, at: r.scale)
         if hold.trailing > 0 || hold.bottom > 0 {

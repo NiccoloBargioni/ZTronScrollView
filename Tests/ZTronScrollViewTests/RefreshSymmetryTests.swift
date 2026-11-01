@@ -12,17 +12,20 @@ import ZTronScrollPhysics
 struct RefreshSymmetryTests {
     struct Frame: Equatable, CustomStringConvertible {
         var pull: CGFloat, hold: CGFloat, progress: CGFloat
+        /// How far the drawn content's near edge moved away from the edge since rest (`x_v = s·x_c + pad − o`).
+        var moved: CGFloat
         var mode: ZTronRefreshState.Mode, phase: String, look: String, mounted: Bool
         /// The indicator's frame and clip along the pull axis, from the edge into the viewport (`.default` and `.system`).
         var frame: [CGFloat], clip: [CGFloat], system: [CGFloat], opacity: Double
         var description: String {
             func r(_ v: CGFloat) -> String { String(format: "%.2f", v) }
-            return "pull=\(r(pull)) hold=\(r(hold)) p=\(r(progress)) \(mode) \(phase) look=\(look) mounted=\(mounted) "
+            return "pull=\(r(pull)) hold=\(r(hold)) moved=\(r(moved)) p=\(r(progress)) \(mode) \(phase) look=\(look) mounted=\(mounted) "
                 + "frame=\(frame.map(r)) clip=\(clip.map(r)) sys=\(system.map(r)) op=\(opacity)"
         }
         func matches(_ o: Frame) -> Bool {
             func close(_ a: [CGFloat], _ b: [CGFloat]) -> Bool { a.count == b.count && zip(a, b).allSatisfy { abs($0 - $1) < 1e-3 } }
-            return abs(pull - o.pull) < 1e-3 && abs(hold - o.hold) < 1e-3 && abs(progress - o.progress) < 1e-6
+            return abs(pull - o.pull) < 1e-3 && abs(hold - o.hold) < 1e-3 && abs(moved - o.moved) < 1e-3
+                && abs(progress - o.progress) < 1e-6
                 && mode == o.mode && phase == o.phase && look == o.look && mounted == o.mounted
                 && close(frame, o.frame) && close(clip, o.clip) && close(system, o.system) && abs(opacity - o.opacity) < 1e-6
         }
@@ -32,6 +35,8 @@ struct RefreshSymmetryTests {
         var content: CGFloat = 3000
         var overlay = false
         var config = ZTronRefreshConfiguration()
+        /// Zoom enabled at its minimum scale: content that fits is centred.
+        var centred = false
     }
 
     private static func vertical(_ e: Edge) -> Bool { e == .top || e == .bottom }
@@ -43,6 +48,7 @@ struct RefreshSymmetryTests {
         let r = RefreshRig(path, configs: [edge: s.config], axes: v ? .vertical : .horizontal,
                            content: v ? CGSize(width: 390, height: s.content) : CGSize(width: s.content, height: 800),
                            overlay: s.overlay)
+        if s.centred { r.state.zoomLimits = ZoomLimits(min: .absolute(1), max: .absolute(4)) }
         // Rest at the pulled edge: the end edges start scrolled to the end.
         if edge == .bottom { r.state.setContentOffset(CGPoint(x: r.offset.x, y: r.boundsY.max), animated: false) }
         if edge == .trailing { r.state.setContentOffset(CGPoint(x: r.boundsX.max, y: r.offset.y), animated: false) }
@@ -78,9 +84,24 @@ struct RefreshSymmetryTests {
         case .leading: hold = h.leading
         case .trailing: hold = h.trailing
         }
+        // The drawn content's near edge, from the edge into the viewport, now and at rest (the bounds without the hold).
+        let z = snap.presentationZoom, o = snap.presentationOffset
+        let g = r.state.makeZoomGeometry(m)
+        let g0 = ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize,
+                                     insets: ResizeMath.plus(m.adjustedContentInset, EdgeInsets(), minus: m.refreshHold),
+                                     alignment: r.state.contentAlignment)
+        let ax = v ? g.y : g.x, ax0 = v ? g0.y : g0.x, at = v ? o.y : o.x
+        let moved: CGFloat
+        if Self.sign(edge) > 0 {
+            moved = (ax.alignmentPadding(at: z) - at) - (ax0.alignmentPadding(at: z) - ax0.bounds(at: z).min)
+        } else {
+            let end = ax.alignmentPadding(at: z) - at + ax.contentLength(at: z)
+            let end0 = ax0.alignmentPadding(at: z) - ax0.bounds(at: z).max + ax0.contentLength(at: z)
+            moved = end0 - end
+        }
         var phase = "\(r.engine(edge).phase)"
         if let i = phase.firstIndex(of: "(") { phase = String(phase[..<i]) }   // times differ by nothing, but keep it readable
-        return Frame(pull: pull, hold: hold, progress: st.dragPosition, mode: st.mode, phase: phase,
+        return Frame(pull: pull, hold: hold, progress: st.dragPosition, moved: moved, mode: st.mode, phase: phase,
                      look: retract.map { "\($0)" } ?? "-",
                      mounted: st.mode != .notRefreshing || st.dragPosition > 0 || retract != nil,
                      frame: d.frame, clip: d.clip, system: sys.frame, opacity: sys.opacity)
@@ -210,20 +231,22 @@ struct RefreshSymmetryTests {
     }
 
     private static let shortContent = Setup(content: 300)
+    private static let centred = Setup(content: 300, centred: true)
     private static let overlay = Setup(overlay: true)
     private static let system = Setup(config: ZTronRefreshConfiguration(triggerMode: .onRelease))
     private static let pairs: [(Edge, Edge)] = [(.top, .bottom), (.leading, .trailing)]
 
     @Test(arguments: OSPath.allCases, [0, 1]) func aPullLetGoBelowTheTrigger(path: OSPath, pair: Int) {
         let (a, b) = Self.pairs[pair]
-        for (name, s) in [("long", Setup()), ("short", Self.shortContent), ("overlay", Self.overlay)] {
+        for (name, s) in [("long", Setup()), ("short", Self.shortContent), ("centred", Self.centred), ("overlay", Self.overlay)] {
             expectMirrored(belowTrigger(path, a, s), belowTrigger(path, b, s), "below \(name)", a, b)
         }
     }
 
     @Test(arguments: OSPath.allCases, [0, 1]) func aRefreshFromAPull(path: OSPath, pair: Int) async {
         let (a, b) = Self.pairs[pair]
-        for (name, s) in [("long", Setup()), ("short", Self.shortContent), ("overlay", Self.overlay), ("onRelease", Self.system)] {
+        for (name, s) in [("long", Setup()), ("short", Self.shortContent), ("centred", Self.centred), ("overlay", Self.overlay),
+                          ("onRelease", Self.system)] {
             for under in [false, true] {
                 let ta = await pastTrigger(path, a, s, returnUnderFinger: under)
                 let tb = await pastTrigger(path, b, s, returnUnderFinger: under)
@@ -234,7 +257,7 @@ struct RefreshSymmetryTests {
 
     @Test(arguments: OSPath.allCases, [0, 1]) func beginAndEndRefreshing(path: OSPath, pair: Int) async {
         let (a, b) = Self.pairs[pair]
-        for (name, s) in [("long", Setup()), ("short", Self.shortContent), ("overlay", Self.overlay)] {
+        for (name, s) in [("long", Setup()), ("short", Self.shortContent), ("centred", Self.centred), ("overlay", Self.overlay)] {
             let ta = await programmatic(path, a, s), tb = await programmatic(path, b, s)
             expectMirrored(ta, tb, "begin/end \(name)", a, b)
         }
@@ -287,16 +310,15 @@ struct RefreshSymmetryTests {
         #expect(hb.frame.mounted && hb.frame.pull > 59.9 && hb.frame.frame.count == 2, "\(b): \(hb.frame)")
     }
 
-    /// Centred alignment (zoom enabled, at the minimum scale): the indicator shows at both edges; the drawn content moves
-    /// by half the hold at the start edge (the padding shrinks as the range grows) and by one and a half at the end edge
-    /// (the range grows by the hold and the padding shrinks too). Recorded as a residual asymmetry, not fixed (DBG-s12).
+    /// Centred alignment (zoom enabled, at the minimum scale): the hold moves the drawn content by the hold at both edges,
+    /// as SwiftUI's centred `ScrollView` does at the top (measured on 27.0: 60 pt for its 60 pt refresh inset). Before,
+    /// the hold narrowed the free space the content is centred in: 30 pt at the start edge, 90 pt at the end (DBG-s12).
     @Test(arguments: OSPath.allCases, [0, 1]) func aHoldOnCentredShortContent(path: OSPath, pair: Int) async {
         let (a, b) = Self.pairs[pair]
         let ha = await heldShift(path, a, Self.shortContent, zoomable: true)
         let hb = await heldShift(path, b, Self.shortContent, zoomable: true)
-        print("CENTRED \(a) shift=\(ha.shift) \(ha.frame)\nCENTRED \(b) shift=\(hb.shift) \(hb.frame)")
         #expect(ha.frame.matches(hb.frame), "\(a): \(ha.frame)\n\(b): \(hb.frame)")
-        #expect(abs(ha.shift - 30) < 1e-3 && abs(hb.shift - 90) < 1e-3, "\(a) \(ha.shift), \(b) \(hb.shift)")
+        #expect(abs(ha.shift - 60) < 1e-3 && abs(hb.shift - 60) < 1e-3, "\(a) \(ha.shift), \(b) \(hb.shift)")
     }
 
     /// While the hold's inset animates (SwiftUI-animated reveal or reset), the drawn frame keeps the held offset at the end

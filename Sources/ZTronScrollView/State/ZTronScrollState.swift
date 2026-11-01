@@ -401,7 +401,8 @@ public final class ZTronScrollState {
         settledThisTurn = true
         let r = ResizeMath.realize(intent, viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
                                    header: m.headerObscured, focus: sizeChangesAnchor ?? .center, limits: zoomLimits,
-                                   alignment: contentAlignment, headerGeometry: HeaderMath.resizeGeometry(m))
+                                   alignment: contentAlignment, headerGeometry: HeaderMath.resizeGeometry(m),
+                                   hold: m.refreshHold)
         let g = ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
                                     alignment: contentAlignment, hold: m.refreshHold)
         return (g.clamped(r.offset, at: r.scale), r.scale)
@@ -691,7 +692,8 @@ public final class ZTronScrollState {
     private func alignedIDs(offset: CGPoint, scale: CGFloat, in cap: ResizeCommit.Snapshot, alignment: UnitPoint)
         -> (x: AnyHashable?, y: AnyHashable?)? {
         guard let aligned = alignedBehavior else { return nil }
-        let g = ResizeMath.geometry(viewport: cap.viewport, content: cap.contentSize, insets: cap.insets, alignment: alignment)
+        let g = ResizeMath.geometry(viewport: cap.viewport, content: cap.contentSize, insets: cap.insets, alignment: alignment,
+                                    hold: cap.hold)
         let a = aligned.anchor ?? alignmentAnchor ?? .topLeading
         func id(_ axis: Axis, _ ag: AxisGeometry, _ o: CGFloat, _ unit: CGFloat) -> AnyHashable? {
             targets.nearestAligned(axis: axis, anchor: unit, scale: scale, pad: ag.alignmentPadding(at: scale),

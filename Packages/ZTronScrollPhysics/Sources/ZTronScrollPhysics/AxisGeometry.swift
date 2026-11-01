@@ -7,14 +7,19 @@ public struct AxisInsets: Sendable, Equatable {
     public var start: CGFloat
     /// Trailing (bottom / right) inset in `pt`.
     public var end: CGFloat
+    /// The part of ``start`` a refreshing start edge holds open, in `pt` (`0` when none). It does not narrow the free
+    /// space content that fits is aligned in (see ``AxisGeometry/alignmentPadding(at:)`` and ``AxisGeometry/bounds(at:)``).
+    public var startHold: CGFloat
     /// The part of ``end`` a refreshing end edge holds open, in `pt` (`0` when none). Unlike the rest of ``end`` it
-    /// lengthens the range even when the content fits, as a start hold always moves ``AxisBounds/min``.
+    /// lengthens the range even when the content fits, as a start hold always moves ``AxisBounds/min``; like
+    /// ``startHold`` it does not narrow the free space content that fits is aligned in.
     public var endHold: CGFloat
 
-    /// Non-finite insets become `0`; ``endHold`` is kept within `0…max(0, end)`.
-    public init(start: CGFloat = 0, end: CGFloat = 0, endHold: CGFloat = 0) {
+    /// Non-finite insets become `0`; each hold is kept within `0…max(0, its inset)`.
+    public init(start: CGFloat = 0, end: CGFloat = 0, startHold: CGFloat = 0, endHold: CGFloat = 0) {
         self.start = start.finiteOrZero
         self.end = end.finiteOrZero
+        self.startHold = Swift.min(Swift.max(0, startHold.finiteOrZero), Swift.max(0, start.finiteOrZero))
         self.endHold = Swift.min(Swift.max(0, endHold.finiteOrZero), Swift.max(0, end.finiteOrZero))
     }
 
@@ -102,15 +107,20 @@ public struct AxisGeometry: Sendable, Equatable {
         unscaledContentLength * scale.positive(or: 1)
     }
 
-    /// Offset bounds at `scale`.
+    /// Offset bounds at `scale`. Under a start hold the padded length `content·s + pad` is what has to fit: the hold can
+    /// push the far end of padded content past the end inset, which then scrolls into view as overflowing content does
+    /// (`UIScrollView` with `pad = 0`). Without one the padding always fits and is left out.
     public func bounds(at scale: CGFloat) -> AxisBounds {
-        AxisBounds(contentLength: contentLength(at: scale), viewportLength: viewportLength, insets: insets)
+        let pad = insets.startHold > 0 ? alignmentPadding(at: scale) : 0
+        return AxisBounds(contentLength: contentLength(at: scale) + pad, viewportLength: viewportLength, insets: insets)
     }
 
-    /// Alignment padding in `pt` when the content fits:
-    /// `max(0, viewport − insets.total − content·s) × alignment` (`0` when the content overflows).
+    /// Alignment padding in `pt` when the content fits: `max(0, free) × alignment` with
+    /// `free = viewport − (insets.total − holds) − content·s` (`0` when the content overflows). A refresh hold moves the
+    /// content by the hold at either edge whatever the alignment (SwiftUI's centred `ScrollView` moves its content by the
+    /// whole refresh inset), so the holds are left out of `free`.
     public func alignmentPadding(at scale: CGFloat) -> CGFloat {
-        let free = viewportLength - insets.total - contentLength(at: scale)
+        let free = viewportLength - (insets.total - insets.startHold - insets.endHold) - contentLength(at: scale)
         return Swift.max(0, free) * alignment
     }
 
