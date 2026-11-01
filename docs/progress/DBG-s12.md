@@ -30,6 +30,15 @@ Open:
 - A rotation while a short list holds its bottom: `settleOffset` realises the centre intent, which clamps to rest, so the content drops to rest until the hold clears. The indicator then shows the pull. Not measured on a device.
 - Not run: iOS 15/16 runtimes (not on this Mac), the `--uikit` lane, 18.x / 26.x, the full demo UI suite.
 - Device feel not checked.
+Merge with the M8b-3 branch (`refs/heads/claude/cool-stonebraker-0015c9`, 18620ed; checked with `git merge-tree`, nothing merged):
+- Textual conflicts: `ResizeMath.swift` (`presented`) and `Orchestration.md` (append-only: keep both). `ResizeCommit.swift`, `ZTronScrollState.swift`, `RefreshScreen.swift` and `RefreshUITests.swift` merge cleanly.
+- Semantic follow-ups, in the same merge commit. Every `Snapshot(...)` the M8b-3 resize tracks build must carry `hold` the way it carries `insets`:
+  - `presented`: `hold: lerp(prev.hold, cur.hold, t)`;
+  - `moved(_:along:by:)`: `e.hold + (b.hold − a.hold)·k`;
+  - `shifted`: `plus(s.hold, b.hold, minus: a.hold)`;
+  - `bounded`: clamp like `insets`.
+  `Snapshot` equality (and so `Tracks`) picks the field up by itself.
+- Then run `RefreshSymmetryTests`, `ResizeMathTests`, `ResizeStateTests` and `HeaderResizeTests`, plus the M8b-3 seam lab's hold-during-resize scenarios (D66 reveal, `RefreshResizeEffect`; the M8b-3 session has the list).
 Next:
 1. Merge `claude/dbg-refresh-reversal` (DBG-s10 + DBG-s12) into main. The parity branch already merged 91ea62b; their D67 band code reads the edge's hold, so re-run `RefreshSymmetryTests` after both land.
 2. User: decide the centred residual (accept, or ask for an end pull that is not read from the offset).
