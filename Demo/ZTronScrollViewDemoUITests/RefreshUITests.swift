@@ -143,6 +143,32 @@ final class RefreshUITests: XCTestCase {
         XCTAssertEqual(i.double("rows"), 30, "ten rows were appended")
     }
 
+    /// A list shorter than the viewport (DBG-s12): the bottom edge holds its whole indicator open while it refreshes, as the
+    /// top does. Before the fix the end bounds ignored the hold there: the release sprang back to rest and the bottom
+    /// indicator went on refreshing out of sight (its last refreshing frame drew nothing).
+    func testAShortListHoldsTheIndicatorAtBothEdges() {
+        for (edge, from, to) in [("top", 0.08, 0.92), ("bottom", 0.92, 0.08)] as [(String, CGFloat, CGFloat)] {
+            let app = launch("short")
+            XCTAssertTrue(a11y(app, edge).waitForExistence(timeout: 3), "\(edge): the refresher's element exists")
+            drag(app, from: (0.5, from), to: (0.5, to), hold: 0.0)
+            XCTAssertTrue(waitFor(8, "Idle again") { mode(app, edge) == "Idle" }, "\(edge): the refresh ends")
+            Thread.sleep(forTimeInterval: 1.0)
+            let t = readTrace(app, edge)
+            guard let hold = t.index("fx \(edge) hold(") else { XCTFail("\(edge): the lift opened no hold"); continue }
+            guard let clear = t.index("fx \(edge) clearHold(", after: hold) else { XCTFail("\(edge): the hold never cleared"); continue }
+            // The leaf logs a frame only when what it draws changes: the last refreshing frame is what stayed on screen.
+            let held = t.lines[..<clear].filter { $0.contains("rf leaf \(edge) ") && $0.contains("mode=refreshing") }.map(Trace.leaf)
+            XCTAssertGreaterThanOrEqual(held.last?.vis ?? 0, 59, "\(edge): whole until the refresh ended (\(held.map { Int($0.vis) }))")
+            XCTAssertGreaterThanOrEqual(Trace.number("pull", in: t.lines[clear]), 59,
+                                        "\(edge): the content held the indicator's height away until the end")
+            let i = info(app, "short \(edge)")
+            XCTAssertEqual(i.counters["refresh.actions"], 1, "\(edge): one action")
+            XCTAssertEqual(i.counters["content.body"], 0, "\(edge): no content body")
+            XCTAssertEqual(i.double("y"), 0, accuracy: 2, "\(edge): back at rest")
+            app.terminate()
+        }
+    }
+
     func testHorizontalViewRefreshesOnTheLeadingEdge() {
         let app = launch("horizontal")
         XCTAssertTrue(a11y(app, "leading").waitForExistence(timeout: 3))

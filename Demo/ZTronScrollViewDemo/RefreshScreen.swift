@@ -134,6 +134,11 @@ struct RefreshSectionView: View {
                 }
                 .modifier(NativePullLog())
                 .frame(height: 360)
+        case "short":
+            // `-ZTronRefreshSection short` (DBG-s12): four rows in a 360 pt viewport, the same refresher on both edges.
+            ZTronScrollView(.vertical, state: state) { column(4) }
+                .refresher(edges: [.top, .bottom]) { _ in await load() }
+                .frame(height: 360)
         case "overlay":
             ZTronScrollView(.vertical, state: state) {
                 VStack(spacing: 0) {

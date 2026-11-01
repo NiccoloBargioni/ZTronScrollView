@@ -40,11 +40,11 @@ struct ChromeSample: Equatable {
 
     /// `offset` minus its clamp into the bounds of `metrics` at `zoom` (`AxisBounds.overscroll(of:)` per axis).
     static func overshoot(offset: CGPoint, zoom: CGFloat, metrics m: ScrollMetrics) -> CGPoint {
-        let i = m.adjustedContentInset
+        let i = m.adjustedContentInset, h = m.refreshHold
         let x = AxisGeometry(viewportLength: m.viewportSize.width, unscaledContentLength: m.contentSize.width,
-                             insets: AxisInsets(start: i.leading, end: i.trailing))
+                             insets: AxisInsets(start: i.leading, end: i.trailing, endHold: h.trailing))
         let y = AxisGeometry(viewportLength: m.viewportSize.height, unscaledContentLength: m.contentSize.height,
-                             insets: AxisInsets(start: i.top, end: i.bottom))
+                             insets: AxisInsets(start: i.top, end: i.bottom, endHold: h.bottom))
         return CGPoint(x: x.bounds(at: zoom).overscroll(of: offset.x), y: y.bounds(at: zoom).overscroll(of: offset.y))
     }
 }

@@ -7,11 +7,15 @@ public struct AxisInsets: Sendable, Equatable {
     public var start: CGFloat
     /// Trailing (bottom / right) inset in `pt`.
     public var end: CGFloat
+    /// The part of ``end`` a refreshing end edge holds open, in `pt` (`0` when none). Unlike the rest of ``end`` it
+    /// lengthens the range even when the content fits, as a start hold always moves ``AxisBounds/min``.
+    public var endHold: CGFloat
 
-    /// Non-finite insets become `0`.
-    public init(start: CGFloat = 0, end: CGFloat = 0) {
+    /// Non-finite insets become `0`; ``endHold`` is kept within `0…max(0, end)`.
+    public init(start: CGFloat = 0, end: CGFloat = 0, endHold: CGFloat = 0) {
         self.start = start.finiteOrZero
         self.end = end.finiteOrZero
+        self.endHold = Swift.min(Swift.max(0, endHold.finiteOrZero), Swift.max(0, end.finiteOrZero))
     }
 
     public static let zero = AxisInsets()
@@ -23,7 +27,9 @@ public struct AxisInsets: Sendable, Equatable {
 /// Scrollable offset range on one axis (SPEC S6 "Geometry"):
 ///
 ///     min = −insets.start
-///     max = max(min, contentLength + insets.end − viewportLength)
+///     max = max(min, contentLength + insets.end − insets.endHold − viewportLength) + insets.endHold
+///
+/// (`max(min, contentLength + insets.end − viewportLength)` when nothing is held, and whenever the content overflows.)
 ///
 /// `contentLength` is the zoomed length (`unscaled × zoomScale`), all in `pt`.
 public struct AxisBounds: Sendable, Equatable {
@@ -38,7 +44,7 @@ public struct AxisBounds: Sendable, Equatable {
         let viewport = Swift.max(0, viewportLength.finiteOrZero)
         let lower = -insets.start.finiteOrZero
         min = lower
-        max = Swift.max(lower, content + insets.end.finiteOrZero - viewport)
+        max = Swift.max(lower, content + insets.end - insets.endHold - viewport) + insets.endHold
     }
 
     /// Explicit bounds; non-finite values become `0` and `max` is raised to `min` when smaller.

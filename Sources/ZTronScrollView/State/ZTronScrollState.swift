@@ -403,7 +403,7 @@ public final class ZTronScrollState {
                                    header: m.headerObscured, focus: sizeChangesAnchor ?? .center, limits: zoomLimits,
                                    alignment: contentAlignment, headerGeometry: HeaderMath.resizeGeometry(m))
         let g = ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
-                                    alignment: contentAlignment)
+                                    alignment: contentAlignment, hold: m.refreshHold)
         return (g.clamped(r.offset, at: r.scale), r.scale)
     }
 
@@ -449,7 +449,7 @@ public final class ZTronScrollState {
     /// Keeps the committed geometry equal to the metrics unless a resize is in flight (then only `current` moves).
     private func syncCommit(_ m: inout ScrollMetrics, open: Bool) {
         let snap = ResizeCommit.Snapshot(viewport: m.viewportSize, contentSize: m.contentSize, insets: m.adjustedContentInset,
-                                         header: HeaderMath.resizeGeometry(m))
+                                         header: HeaderMath.resizeGeometry(m), hold: m.refreshHold)
         m.resize.current = snap
         m.resize.header = m.headerObscured
         if !open { m.resize.previous = snap }
@@ -534,11 +534,12 @@ public final class ZTronScrollState {
     /// Centered once zooming is enabled (SPEC S6), the native top-leading default otherwise.
     var contentAlignment: UnitPoint { alignmentAnchor ?? (isZoomEnabled ? .center : .topLeading) }
 
-    /// Solver geometry for `metrics` (adjusted insets included).
+    /// Solver geometry for `metrics` (adjusted insets included; an end refresh hold lengthens the range even when the
+    /// content fits, the mirror of a start hold).
     func makeZoomGeometry(_ m: ScrollMetrics? = nil) -> ZoomGeometry {
         let m = m ?? storage.snapshot().metrics
         return ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
-                                   alignment: contentAlignment)
+                                   alignment: contentAlignment, hold: m.refreshHold)
     }
 
     /// Re-resolves fit/fill for the current geometry; a scale outside the new range is clamped around the visible

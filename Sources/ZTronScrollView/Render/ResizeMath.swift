@@ -5,12 +5,15 @@ import ZTronScrollPhysics
 enum ResizeMath {
     // MARK: Helpers
 
-    static func axisInsets(_ i: EdgeInsets) -> (x: AxisInsets, y: AxisInsets) {
-        (AxisInsets(start: i.leading, end: i.trailing), AxisInsets(start: i.top, end: i.bottom))
+    /// `hold` is the refresh hold already inside `i` (M8b): its end edges lengthen the range even when the content fits.
+    static func axisInsets(_ i: EdgeInsets, hold: EdgeInsets = EdgeInsets()) -> (x: AxisInsets, y: AxisInsets) {
+        (AxisInsets(start: i.leading, end: i.trailing, endHold: hold.trailing),
+         AxisInsets(start: i.top, end: i.bottom, endHold: hold.bottom))
     }
 
-    static func geometry(viewport: CGSize, content: CGSize, insets: EdgeInsets, alignment: UnitPoint) -> ZoomGeometry {
-        ZoomGeometry(viewportSize: viewport, unscaledContentSize: content, insets: axisInsets(insets),
+    static func geometry(viewport: CGSize, content: CGSize, insets: EdgeInsets, alignment: UnitPoint,
+                         hold: EdgeInsets = EdgeInsets()) -> ZoomGeometry {
+        ZoomGeometry(viewportSize: viewport, unscaledContentSize: content, insets: axisInsets(insets, hold: hold),
                      alignment: CGPoint(x: alignment.x, y: alignment.y))
     }
 
@@ -149,7 +152,8 @@ enum ResizeMath {
         return ResizeCommit.Snapshot(viewport: size,
                                      contentSize: lerp(commit.previous.contentSize, commit.current.contentSize, t),
                                      insets: lerp(commit.previous.insets, commit.current.insets, t),
-                                     header: HeaderResize.lerp(commit.previous.header, commit.current.header, t))
+                                     header: HeaderResize.lerp(commit.previous.header, commit.current.header, t),
+                                     hold: lerp(commit.previous.hold, commit.current.hold, t))
     }
 
     /// F: the offset, scale and alignment padding drawn when the container is `size` big (design M5 section 3, D17).
@@ -171,8 +175,19 @@ enum ResizeMath {
         var o = r.offset
         if paging.contains(.horizontal), let k = commit.pagingIndex.x { o.x = CGFloat(k) * size.width }
         if paging.contains(.vertical), let k = commit.pagingIndex.y { o.y = CGFloat(k) * size.height }
-        let g = geometry(viewport: size, content: content, insets: insets, alignment: alignment)
-        return (g.clamped(o, at: r.scale), r.scale, r.pad)
+        // The refresh hold animates with the insets. An end hold on content that fits without it keeps the content past
+        // the range the centre rule knows (it clamps to the content): there the offset itself is drawn, as a start hold
+        // is drawn through its inset (DBG-s12).
+        let hold = plus(lerp(prev.hold, cur.hold, t), insetsAnimated, minus: cur.insets)
+        let g = geometry(viewport: size, content: content, insets: insets, alignment: alignment, hold: hold)
+        var drawn = g.clamped(o, at: r.scale)
+        if hold.trailing > 0 || hold.bottom > 0 {
+            let free = geometry(viewport: size, content: content, insets: plus(insets, EdgeInsets(), minus: hold),
+                                alignment: alignment)
+            if hold.trailing > 0, !free.x.bounds(at: r.scale).isScrollable { drawn.x = g.x.bounds(at: r.scale).clamped(offset.x) }
+            if hold.bottom > 0, !free.y.bounds(at: r.scale).isScrollable { drawn.y = g.y.bounds(at: r.scale).clamped(offset.y) }
+        }
+        return (drawn, r.scale, r.pad)
     }
 
     /// Inset-only change (keyboard, bars): nil `anchor` keeps the offset, except at the start edge where the content

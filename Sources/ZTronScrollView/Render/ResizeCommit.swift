@@ -10,6 +10,8 @@ struct ResizeCommit: Equatable, Sendable {
         /// The scaling header's resize geometry in this snapshot (M8b-3; `nil` without a header driven by the vertical
         /// offset): what keeps its collapse progress across the resize (SPEC S7).
         var header: HeaderResize?
+        /// The refresh hold inside `insets` (M8b): an end hold lengthens the range even when the content fits.
+        var hold: EdgeInsets = EdgeInsets()
     }
     struct Paging: Equatable, Sendable {
         var x: Int?
