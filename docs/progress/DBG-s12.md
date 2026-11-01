@@ -38,6 +38,7 @@ Open:
 - A rotation while a short list holds its bottom: `settleOffset` realises the centre intent, which clamps to rest, so the content drops to rest until the hold clears. The indicator then shows the pull. Not measured on a device.
 - Not run: iOS 15/16 runtimes (not on this Mac), the `--uikit` lane, 18.x / 26.x, the full demo UI suite.
 - Device feel not checked.
+Merge with main after INTEG-s1 wave 1 (71c9380; `git merge-tree` against 1c102c3, nothing merged): only `Orchestration.md` conflicts. It is append-only: keep both sides. INTEG-s1 used D72/D73 and items 24–26, so D71 and item 23 stay as they are. `ContentTransform.swift` and `ZTronScrollState.swift` merge cleanly. `RefreshSymmetryTests` hosts no views, so INTEG-s1's iOS 26+ hosting rule (`AnyView` + `HostingViews.track`, `Unhost.swift`) does not touch it. That rule is what fixes the intermittent DBG-s9 guard seen in the first 27.0 full run below.
 Merge with the M8b-3 branch (`refs/heads/claude/cool-stonebraker-0015c9`, 18620ed; checked with `git merge-tree`, nothing merged):
 - Textual conflicts: `ResizeMath.swift` (`presented`) and `Orchestration.md` (append-only: keep both). `ResizeCommit.swift`, `ZTronScrollState.swift`, `RefreshScreen.swift` and `RefreshUITests.swift` merge cleanly.
 - Semantic follow-ups, in the same merge commit. Every `Snapshot(...)` the M8b-3 resize tracks build must carry `hold` the way it carries `insets`:
