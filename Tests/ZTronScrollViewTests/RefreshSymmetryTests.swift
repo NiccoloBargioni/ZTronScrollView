@@ -115,17 +115,27 @@ struct RefreshSymmetryTests {
         return out
     }
 
+    /// Releases the rig's action until it has returned. Its task reaches the gate on the cooperative pool, which a loaded
+    /// host can delay past `pumpTasks`; a release before that is a no-op and the edge would go on refreshing.
+    private func finishAction(_ r: RefreshRig) async {
+        let before = r.gate.finished
+        for _ in 0..<500 where r.gate.finished == before {
+            await r.completeAction()
+            if r.gate.finished == before { try? await Task.sleep(nanoseconds: 2_000_000) }
+        }
+    }
+
     private func pastTrigger(_ path: OSPath, _ edge: Edge, _ s: Setup, returnUnderFinger: Bool) async -> [Frame] {
         let r = rig(path, edge, s)
         var out: [Frame] = []
         r.touchDown()
         for t in stride(from: 20.0, through: 360.0, by: 20) { drag(r, edge, t); out.append(frame(r, edge, s)) }
         await r.pumpTasks()
-        if returnUnderFinger { await r.completeAction(); r.wait(0.7); out.append(frame(r, edge, s)) }
+        if returnUnderFinger { await finishAction(r); r.wait(0.7); out.append(frame(r, edge, s)) }
         r.lift(); out.append(frame(r, edge, s))
         run(r, edge, s, into: &out)
         await r.pumpTasks()
-        if !returnUnderFinger { await r.completeAction(); out.append(frame(r, edge, s)) }
+        if !returnUnderFinger { await finishAction(r); out.append(frame(r, edge, s)) }
         r.wait(0.6); r.fireWakes(); await r.pumpTasks(); out.append(frame(r, edge, s))
         run(r, edge, s, into: &out)
         r.fireWakes(); run(r, edge, s, into: &out)
