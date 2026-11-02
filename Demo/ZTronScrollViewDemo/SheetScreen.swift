@@ -35,6 +35,17 @@ enum SheetArgs {
     static var plain: String? { value("-ZTronSheetPlain") }
     /// `-ZTronSheetIntrospect`: passive target/action hooks on every gesture recognizer from the sheet content up to the window.
     static var introspect: Bool { args.contains("-ZTronSheetIntrospect") }
+    /// SHEET-s4: `-ZTronSheetContent rows|nav|pager`: the list alone, inside a navigation stack, or as page 0 of a `TabView`
+    /// page pager (three pages); `pager` adds `tab=` to the readout.
+    static var content: String { value("-ZTronSheetContent") ?? "rows" }
+    /// SHEET-s4: `-ZTronSheetInline`: the same content on the presenting screen, no sheet (the pager baseline, target 2).
+    static var inline: Bool { args.contains("-ZTronSheetInline") }
+    /// SHEET-s4: `-ZTronSheetOption maskTop|uikitPan|proxy` (SheetParityProbes.swift): (a) yield while the content rests at the
+    /// top; (c) a UIKit pan replaying the sheet's decision; (d) a real UIScrollView as the gesture source.
+    static var option: String { value("-ZTronSheetOption") ?? "none" }
+    /// SHEET-s4: `-ZTronSheetAnchorTop`: `defaultScrollAnchor(.top, for: .sizeChanges)` on our view, which removes the 18.x
+    /// presentation transient (D46 (b): a medium sheet opens at offset 169) from the measurement.
+    static var anchorTop: Bool { args.contains("-ZTronSheetAnchorTop") }
 }
 
 /// Everything the sheet readout reports; a plain class (no view observes it), written by the display-link sampler, the
@@ -63,10 +74,22 @@ final class SheetProbe: ZTronScrollViewDelegate {
     /// `-ZTronSheetYield pullRelease`: set by the presenting screen.
     var onPullRelease: (() -> Void)?
     var pullReleases = 0
+    /// SHEET-s4: the pager's selection, the detection probe's reading, and (a)'s yield switch (rest at the top).
+    var tab = 0
+    var detect: (() -> String)?
+    var onRestAtTop: ((Bool) -> Void)?
     private var lastTop: CGFloat?
     private var lastOffset: CGFloat?
 
-    func scrollViewDidScroll(_ state: ZTronScrollState) {}
+    func scrollViewDidScroll(_ state: ZTronScrollState) { noteRest(state) }
+    func scrollViewDidEndDecelerating(_ state: ZTronScrollState) { noteRest(state) }
+    func scrollViewDidEndScrollingAnimation(_ state: ZTronScrollState) { noteRest(state) }
+
+    private func noteRest(_ state: ZTronScrollState) {
+        guard let onRestAtTop else { return }
+        let moving = state.isTracking || state.isDragging || state.isDecelerating || state.isScrollAnimating
+        if !moving { onRestAtTop(state.contentOffset.y <= -state.adjustedContentInset.top + 0.5) }
+    }
     func scrollViewWillBeginDragging(_ state: ZTronScrollState) { dragBegan += 1 }
     func scrollViewDidEndDragging(_ state: ZTronScrollState, willDecelerate decelerate: Bool) {
         dragEnded += 1
@@ -86,6 +109,8 @@ final class SheetProbe: ZTronScrollViewDelegate {
         #endif
         #if canImport(UIKit)
         RecognizerLog.shared.reset()
+        SheetPanProbe.shared.reset()
+        SheetProxyProbe.shared.reset()
         #endif
     }
 
@@ -114,6 +139,15 @@ final class SheetProbe: ZTronScrollViewDelegate {
             s += " c.\(k)=\(c[k] ?? 0)"
         }
         #endif
+        s += " tab=\(tab) opt=\(SheetArgs.option)"
+        #if canImport(UIKit)
+        switch SheetArgs.option {
+        case "uikitPan": s += " " + SheetPanProbe.shared.summary
+        case "proxy": s += " " + SheetProxyProbe.shared.summary
+        default: break
+        }
+        #endif
+        if let detect { s += " " + detect() }
         return s
     }
 }
@@ -196,6 +230,7 @@ private struct SheetSampler: UIViewRepresentable {
             guard window != nil else { return }
             frames += 1
             if SheetArgs.introspect, frames % 20 == 1 { RecognizerLog.shared.scan(from: self) }
+            if SheetArgs.option == "proxy" { SheetProxyProbe.shared.tick() }
             let r = convert(bounds, to: nil)
             let probe = SheetProbe.shared
             let off = state.map { $0.contentOffset.y } ?? probe.nativeOffset
@@ -333,17 +368,78 @@ private func allGestures<V: View>(_ pane: V, mask: GestureMask) -> some View {
 }
 
 private struct SheetNativeList: View {
+    /// Only the probed list (page 0 of the pager) writes the readout.
+    var reports = true
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 SheetRows()
                     .background(GeometryReader { g in
-                        let _ = SheetProbe.shared.noteNative(-g.frame(in: .named("sheet.native")).minY)
+                        let _ = reports ? SheetProbe.shared.noteNative(-g.frame(in: .named("sheet.native")).minY) : ()
                         Color.clear
                     })
             }
             .coordinateSpace(name: "sheet.native")
-            .onAppear { SheetProbe.shared.nativeScrollTo = { row in proxy.scrollTo("row.\(row)", anchor: .top) } }
+            .onAppear { if reports { SheetProbe.shared.nativeScrollTo = { row in proxy.scrollTo("row.\(row)", anchor: .top) } } }
+        }
+    }
+}
+
+/// SHEET-s4: our list with the option under test. `probed` = the list the probes drive (page 0 of the pager).
+private struct SheetOurList: View {
+    let state: ZTronScrollState
+    var probed = true
+    /// (a) `maskTop`: the library's own yield while the content rests at the top.
+    var yieldAtTop = false
+
+    var body: some View {
+        let list = SheetArgs.anchorTop
+            ? ZTronScrollView(.vertical, state: state) { SheetRows() }.defaultScrollAnchor(.top, for: .sizeChanges)
+            : ZTronScrollView(.vertical, state: state) { SheetRows() }
+        #if canImport(UIKit)
+        switch (probed ? SheetArgs.option : "none") {
+        case "maskTop":
+            list.ztronScrollYieldsToSheet(yieldAtTop)
+        case "uikitPan":
+            if SheetProbeArgs.ukRoute == "representable", #available(iOS 18, *) {
+                list.ztronScrollYieldsToSheet(true).gesture(SheetPanRepresentable())
+                    .background(SheetPanAnchor(state: state))
+            } else {
+                list.ztronScrollYieldsToSheet(true).background(SheetPanAnchor(state: state))
+            }
+        case "proxy":
+            list.ztronScrollYieldsToSheet(true).background(SheetProxyAnchor(state: state))
+        default:
+            list
+        }
+        #else
+        list
+        #endif
+    }
+}
+
+/// SHEET-s4: `-ZTronSheetContent pager`: SwiftUI's own horizontal pager, a vertical list per page (ours or native).
+private struct SheetPager: View {
+    let state: ZTronScrollState
+    let yieldAtTop: Bool
+    @State private var tab = 0
+    @State private var others = [ZTronScrollState(), ZTronScrollState()]
+
+    var body: some View {
+        TabView(selection: $tab) {
+            page(0).tag(0)
+            page(1).tag(1)
+            page(2).tag(2)
+        }
+        .tabViewStyle(.page(indexDisplayMode: .never))
+        .onChange(of: tab) { SheetProbe.shared.tab = $0 }
+    }
+
+    @ViewBuilder private func page(_ i: Int) -> some View {
+        if SheetArgs.native {
+            SheetNativeList(reports: i == 0)
+        } else {
+            SheetOurList(state: i == 0 ? state : others[i - 1], probed: i == 0, yieldAtTop: yieldAtTop)
         }
     }
 }
@@ -380,6 +476,9 @@ private struct SheetYield: ViewModifier {
 private struct SheetContent: View {
     let detent: String
     @State private var state = ZTronScrollState()
+    /// (a) `maskTop`: true while our view rests at the top (the delegate reports it; `SheetRows` has no inputs, so its body
+    /// does not run when this flips).
+    @State private var restAtTop = true
 
     var body: some View {
         VStack(spacing: 4) {
@@ -387,22 +486,46 @@ private struct SheetContent: View {
             Group {
                 if let plain = SheetArgs.plain {
                     SheetPlainPane(mode: plain, atMedium: detent == "medium" && SheetArgs.detents.contains("large"))
+                } else if SheetArgs.content == "pager" {
+                    SheetPager(state: state, yieldAtTop: restAtTop)
                 } else if SheetArgs.native {
                     SheetNativeList()
                 } else {
-                    ZTronScrollView(.vertical, state: state) { SheetRows() }
+                    SheetOurList(state: state, yieldAtTop: restAtTop)
                 }
             }
             .modifier(SheetYield(off: detent == "medium" && SheetArgs.detents.contains("large")))
             .border(Color.gray)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("sheet.scroller")
+            .modifier(SheetNav())
         }
         .padding(.top, 8)
-        .onAppear { state.delegate = SheetProbe.shared }
+        .onAppear {
+            state.delegate = SheetProbe.shared
+            if SheetArgs.option == "maskTop" {
+                SheetProbe.shared.onRestAtTop = { atTop in if restAtTop != atTop { restAtTop = atTop } }
+            }
+        }
         #if canImport(UIKit)
         .background(SheetSampler(state: SheetArgs.native ? nil : state))
+        .background(SheetDetectAnchor())
         #endif
+    }
+}
+
+/// SHEET-s4: `-ZTronSheetContent nav`: the list as the root of a navigation stack inside the sheet (an inline title bar).
+private struct SheetNav: ViewModifier {
+    @ViewBuilder func body(content: Content) -> some View {
+        if SheetArgs.content == "nav" {
+            if #available(iOS 16, *) {
+                NavigationStack { content.navigationTitle("Sheet").navigationBarTitleDisplayMode(.inline) }
+            } else {
+                NavigationView { content.navigationBarTitle("Sheet", displayMode: .inline) }.navigationViewStyle(.stack)
+            }
+        } else {
+            content
+        }
     }
 }
 
@@ -449,6 +572,14 @@ struct SheetScreen: View {
     @State private var baseInfo = ""
 
     var body: some View {
+        if SheetArgs.inline {
+            SheetContent(detent: "large")
+        } else {
+            presenting
+        }
+    }
+
+    private var presenting: some View {
         VStack(spacing: 12) {
             Button("Present") {
                 SheetProbe.shared.detent = SheetArgs.start

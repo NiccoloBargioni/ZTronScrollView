@@ -1,0 +1,409 @@
+import SwiftUI
+import ZTronScrollView
+#if canImport(UIKit)
+import UIKit
+
+// SHEET-s4 (docs/design/SHEET-parity.md). Demo only, never the library: the probes behind the options of D74's evaluation.
+// (b) `SheetDetect`: what public UIKit sees from a view inside the content: the nearest view controller, its root's
+//     presentation, the sheet presentation controller's detents and selection, `prefersScrollingExpandsWhenScrolledToEdge`
+//     (`presentationContentInteraction`), `isModalInPresentation` (`interactiveDismissDisabled`).
+// (c) `SheetPanProbe`: one `UIPanGestureRecognizer` that drives a ZTronScrollView whose own gestures are masked
+//     (`ztronScrollYieldsToSheet(true)`); its `shouldBegin` replays the native sheet's decision from (b)'s reading.
+// (d) `SheetProxyProbe`: a real `UIScrollView` (clear, no subviews) with the ZTron view's frame, content size and offset; its
+//     pan is moved to an ancestor so it receives touches over the SwiftUI content, and its offset drives the ZTron view.
+// Launch args: `-ZTronSheetOption maskTop|maskTopLarge|uikitPan|proxy` (SheetArgs), `-ZTronSheetUKRoute hosting|window|representable`,
+// `-ZTronSheetUKRel none|requireFail|simultaneous`, `-ZTronSheetUKUp top|anywhere`, `-ZTronSheetProxyHost hosting|window|self`.
+
+enum SheetProbeArgs {
+    private static var args: [String] { ProcessInfo.processInfo.arguments }
+    private static func value(_ flag: String) -> String? {
+        guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
+    /// (c) where the pan lives: the nearest view controller's view (default), the window, or SwiftUI's 18+ representable.
+    static var ukRoute: String { value("-ZTronSheetUKRoute") ?? "hosting" }
+    /// (c) relation to foreign pans on ancestors (the sheet's): `requireFail` makes them wait for this pan to fail.
+    static var ukRel: String { value("-ZTronSheetUKRel") ?? "none" }
+    /// (c) an upward drag expands a non-largest sheet only at the top (`top`) or wherever the content is (`anywhere`).
+    static var ukUp: String { value("-ZTronSheetUKUp") ?? "top" }
+    /// (d) where the proxy's pan lives.
+    static var proxyHost: String { value("-ZTronSheetProxyHost") ?? "hosting" }
+}
+
+private func shortName(_ any: Any?) -> String {
+    guard let any else { return "nil" }
+    return String(describing: type(of: any)).replacingOccurrences(of: " ", with: "")
+}
+
+private func lastComponent(_ id: String?) -> String {
+    guard let id else { return "nil" }
+    return id.split(separator: ".").last.map(String.init) ?? id
+}
+
+// MARK: - (b) detection
+
+@available(iOS 16, *)
+private final class DetentContext: NSObject, UISheetPresentationControllerDetentResolutionContext {
+    let containerTraitCollection: UITraitCollection
+    let maximumDetentValue: CGFloat
+    init(traits: UITraitCollection, maximum: CGFloat) {
+        containerTraitCollection = traits
+        maximumDetentValue = maximum
+    }
+}
+
+@MainActor
+enum SheetDetect {
+    struct Reading {
+        var inSheet = false
+        var atLargest = true
+        var expands = true
+        var modal = false
+        var summary = "det=none"
+    }
+
+    /// The nearest view controller of `view` (responder chain).
+    static func controller(of view: UIView) -> UIViewController? {
+        var r: UIResponder? = view
+        while let cur = r {
+            if let vc = cur as? UIViewController { return vc }
+            r = cur.next
+        }
+        return nil
+    }
+
+    /// The topmost parent of the nearest view controller (the presented root when the view is inside a presentation).
+    static func root(of view: UIView) -> UIViewController? {
+        guard var vc = controller(of: view) else { return nil }
+        while let p = vc.parent { vc = p }
+        return vc
+    }
+
+    static func read(_ view: UIView?) -> Reading {
+        guard let view, let root = root(of: view) else { return Reading(summary: "det=novc") }
+        var out = Reading()
+        let presented = root.presentingViewController != nil
+        let sheet: UISheetPresentationController? = presented
+            ? (root.sheetPresentationController ?? root.popoverPresentationController?.adaptiveSheetPresentationController) : nil
+        var s = "det.vc=\(shortName(controller(of: view))) det.root=\(shortName(root)) det.pres=\(presented ? 1 : 0)"
+        s += " det.style=\(root.modalPresentationStyle.rawValue) det.pc=\(presented ? shortName(root.presentationController) : "-")"
+        guard let sheet else {
+            out.summary = s + " det.sheet=0"
+            return out
+        }
+        out.inSheet = true
+        out.expands = sheet.prefersScrollingExpandsWhenScrolledToEdge
+        out.modal = root.isModalInPresentation
+        // iOS 15: SwiftUI has no detents (`presentationDetents` is 16+), the sheet is always large.
+        var ids: [String] = []
+        var largest: String?
+        var smallest: String?
+        if #available(iOS 16, *) {
+            ids = sheet.detents.map { $0.identifier.rawValue }
+            let maxValue = sheet.containerView?.bounds.height ?? view.window?.bounds.height ?? 1000
+            let ctx = DetentContext(traits: root.traitCollection, maximum: maxValue)
+            let rank: (UISheetPresentationController.Detent) -> CGFloat = { d in
+                if let v = d.resolvedValue(in: ctx) { return v }
+                switch d.identifier { case .large: return maxValue; case .medium: return maxValue / 2; default: return 0 }
+            }
+            largest = sheet.detents.max { rank($0) < rank($1) }?.identifier.rawValue
+            smallest = sheet.detents.min { rank($0) < rank($1) }?.identifier.rawValue
+        }
+        let current = sheet.selectedDetentIdentifier?.rawValue ?? smallest
+        out.atLargest = ids.count < 2 || current == largest
+        let top = sheet.presentedView.map { Int($0.convert($0.bounds, to: nil).minY.rounded()) } ?? -1
+        s += " det.sheet=1 det.sel=\(lastComponent(sheet.selectedDetentIdentifier?.rawValue)) det.dets=\(ids.map { lastComponent($0) }.joined(separator: ","))"
+        s += " det.lg=\(lastComponent(largest)) det.atL=\(out.atLargest ? 1 : 0) det.exp=\(out.expands ? 1 : 0) det.modal=\(out.modal ? 1 : 0) det.top=\(top)"
+        out.summary = s
+        return out
+    }
+}
+
+/// Zero-size background view: reads (b) on demand for the readout (`SheetProbe.detect`).
+struct SheetDetectAnchor: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+        let v = DetectView()
+        v.isUserInteractionEnabled = false
+        return v
+    }
+    func updateUIView(_ view: UIView, context: Context) {}
+
+    final class DetectView: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window != nil else { return }
+            SheetProbe.shared.detect = { [weak self] in SheetDetect.read(self).summary }
+        }
+    }
+}
+
+// MARK: - (c) a recognizing UIKit pan, the native sheet's decision replayed
+
+@MainActor
+final class SheetPanProbe: NSObject, UIGestureRecognizerDelegate {
+    static let shared = SheetPanProbe()
+    weak var state: ZTronScrollState?
+    /// The ZTron view's frame (a zero-inset background view): the viewport filter and the coordinate space.
+    weak var anchor: UIView?
+    private var start: CGFloat = 0
+    private(set) var began = 0, accepted = 0, declined = 0, ended = 0, cancelled = 0
+    private var lastDecision = "-"
+    private var asked: [String] = []
+    private var filtered = 0
+
+    func reset() { began = 0; accepted = 0; declined = 0; ended = 0; cancelled = 0; lastDecision = "-"; asked = []; filtered = 0 }
+
+    var summary: String {
+        "uk.b=\(began) uk.acc=\(accepted) uk.dec=\(declined) uk.last=\(lastDecision) uk.end=\(ended) uk.cx=\(cancelled) uk.filt=\(filtered) uk.rel=\(asked.prefix(8).joined(separator: ","))"
+    }
+
+    func configure(_ g: UIPanGestureRecognizer) {
+        g.maximumNumberOfTouches = 1
+        g.cancelsTouchesInView = true
+        g.delegate = self
+    }
+
+    private var maxY: CGFloat {
+        guard let state else { return 0 }
+        let g = state.geometry
+        return max(0, g.contentSize.height - g.containerSize.height)
+    }
+
+    /// UIKit-like rubber band beyond the edges (spike quality: the measurement is who moves, not the band's shape).
+    private func band(_ raw: CGFloat) -> CGFloat {
+        let d = max(1, state?.geometry.containerSize.height ?? 1)
+        func f(_ x: CGFloat) -> CGFloat { (1 - 1 / (x * 0.55 / d + 1)) * d }
+        if raw < 0 { return -f(-raw) }
+        if raw > maxY { return maxY + f(raw - maxY) }
+        return raw
+    }
+
+    func action(_ g: UIPanGestureRecognizer) {
+        guard let state else { return }
+        switch g.state {
+        case .began:
+            began += 1
+            start = state.contentOffset.y
+            fallthrough
+        case .changed:
+            let y = band(start - g.translation(in: g.view).y)
+            state.setContentOffset(CGPoint(x: 0, y: y), animated: false)
+        case .ended, .cancelled:
+            if g.state == .ended { ended += 1 } else { cancelled += 1 }
+            let y = state.contentOffset.y
+            if y < 0 { state.setContentOffset(.zero, animated: true) } else if y > maxY { state.setContentOffset(CGPoint(x: 0, y: maxY), animated: true) }
+        default: break
+        }
+    }
+
+    private func decline(_ why: String) -> Bool {
+        declined += 1
+        lastDecision = why
+        return false
+    }
+
+    func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+        guard let pan = g as? UIPanGestureRecognizer, let anchor, let state else { return false }
+        let t = pan.translation(in: anchor), v = pan.velocity(in: anchor)
+        let p = pan.location(in: anchor)
+        guard anchor.bounds.contains(CGPoint(x: p.x - t.x, y: p.y - t.y)) else {
+            filtered += 1
+            return false
+        }
+        let d = hypot(t.x, t.y) >= 2 ? t : CGPoint(x: v.x, y: v.y)
+        guard abs(d.y) > abs(d.x) else { return decline("h") }
+        let det = SheetDetect.read(anchor)
+        let atTop = state.contentOffset.y <= -state.adjustedContentInset.top + 0.5
+        if d.y > 0, atTop, det.inSheet { return decline("topDown") }
+        if d.y < 0, det.inSheet, det.expands, !det.atLargest, atTop || SheetProbeArgs.ukUp == "anywhere" { return decline("expand") }
+        accepted += 1
+        lastDecision = d.y > 0 ? "down" : "up"
+        return true
+    }
+
+    private func note(_ o: UIGestureRecognizer, _ tag: String) {
+        let k = "\(tag):\(shortName(o))@\(shortName(o.view))"
+        if !asked.contains(k) { asked.append(k) }
+    }
+
+    /// A pan that is not ours and lives outside the hosting view (the window, the presentation's container): the sheet's.
+    private func isForeignPan(_ o: UIGestureRecognizer) -> Bool {
+        guard o is UIPanGestureRecognizer, !(o.view is UIScrollView), let ov = o.view, let anchor else { return false }
+        guard let host = SheetDetect.controller(of: anchor)?.view else { return false }
+        return !ov.isDescendant(of: host)
+    }
+
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith o: UIGestureRecognizer) -> Bool {
+        note(o, "sim")
+        return SheetProbeArgs.ukRel == "simultaneous" && isForeignPan(o)
+    }
+
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRequireFailureOf o: UIGestureRecognizer) -> Bool {
+        note(o, "req")
+        return false
+    }
+
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldBeRequiredToFailBy o: UIGestureRecognizer) -> Bool {
+        note(o, "by")
+        return SheetProbeArgs.ukRel == "requireFail" && isForeignPan(o)
+    }
+}
+
+/// (c) installer: a zero-inset background view of the ZTron view; on the hosting / window routes it adds the pan to the
+/// nearest view controller's view or to the window (a touch counts only when it starts inside this view).
+struct SheetPanAnchor: UIViewRepresentable {
+    let state: ZTronScrollState
+
+    func makeUIView(context: Context) -> PanAnchorView {
+        let v = PanAnchorView()
+        v.isUserInteractionEnabled = false
+        SheetPanProbe.shared.state = state
+        SheetPanProbe.shared.anchor = v
+        return v
+    }
+
+    func updateUIView(_ view: PanAnchorView, context: Context) {}
+
+    static func dismantleUIView(_ view: PanAnchorView, coordinator: ()) {
+        if let g = view.pan { g.view?.removeGestureRecognizer(g) }
+    }
+
+    final class PanAnchorView: UIView {
+        var pan: UIPanGestureRecognizer?
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard let window, SheetProbeArgs.ukRoute != "representable" else { return }
+            let target: UIView? = SheetProbeArgs.ukRoute == "window" ? window : SheetDetect.controller(of: self)?.view
+            let g = pan ?? UIPanGestureRecognizer(target: self, action: #selector(fire(_:)))
+            if pan == nil { SheetPanProbe.shared.configure(g); pan = g }
+            if let target, g.view !== target { target.addGestureRecognizer(g) }
+        }
+        @objc func fire(_ g: UIPanGestureRecognizer) { SheetPanProbe.shared.action(g) }
+    }
+}
+
+@available(iOS 18, *)
+struct SheetPanRepresentable: UIGestureRecognizerRepresentable {
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let g = UIPanGestureRecognizer()
+        SheetPanProbe.shared.configure(g)
+        return g
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        SheetPanProbe.shared.action(recognizer)
+    }
+}
+
+// MARK: - (d) a real UIScrollView as the gesture source
+
+/// Clear, no subviews, no indicators: only its pan and its offset matter. A touch counts only when it starts inside it.
+final class SheetProxyScrollView: UIScrollView {
+    private(set) var shouldBeginYes = 0, shouldBeginNo = 0, filtered = 0
+
+    func resetCounts() { shouldBeginYes = 0; shouldBeginNo = 0; filtered = 0 }
+
+    override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+        guard g === panGestureRecognizer else { return super.gestureRecognizerShouldBegin(g) }
+        let p = g.location(in: self), t = panGestureRecognizer.translation(in: self)
+        guard bounds.contains(CGPoint(x: p.x - t.x, y: p.y - t.y)) else {
+            filtered += 1
+            return false
+        }
+        let ok = super.gestureRecognizerShouldBegin(g)
+        if ok { shouldBeginYes += 1 } else { shouldBeginNo += 1 }
+        return ok
+    }
+}
+
+@MainActor
+final class SheetProxyProbe: NSObject, UIScrollViewDelegate {
+    static let shared = SheetProxyProbe()
+    weak var state: ZTronScrollState?
+    weak var proxy: SheetProxyScrollView?
+    private var syncing = false
+    private(set) var dragBegan = 0, dragEnded = 0, decelEnded = 0
+
+    func reset() {
+        dragBegan = 0; dragEnded = 0; decelEnded = 0
+        proxy?.resetCounts()
+    }
+
+    var summary: String {
+        guard let p = proxy else { return "px=none" }
+        return "px=\(Int(p.contentOffset.y.rounded())) px.b=\(dragBegan) px.e=\(dragEnded) px.de=\(decelEnded) px.sb=\(p.shouldBeginYes)/\(p.shouldBeginNo) px.filt=\(p.filtered) px.host=\(shortName(p.panGestureRecognizer.view)) px.h=\(Int(p.bounds.height)) px.cs=\(Int(p.contentSize.height))"
+    }
+
+    func scrollViewDidScroll(_ s: UIScrollView) {
+        guard !syncing, let state else { return }
+        if abs(state.contentOffset.y - s.contentOffset.y) > 0.01 {
+            state.setContentOffset(CGPoint(x: 0, y: s.contentOffset.y), animated: false)
+        }
+    }
+    func scrollViewWillBeginDragging(_ s: UIScrollView) { dragBegan += 1 }
+    func scrollViewDidEndDragging(_ s: UIScrollView, willDecelerate decelerate: Bool) { dragEnded += 1 }
+    func scrollViewDidEndDecelerating(_ s: UIScrollView) { decelEnded += 1 }
+
+    /// Once per display frame (the sampler): the content size, and ZTron -> proxy while the proxy is idle (the readout's
+    /// programmatic scrolls, S7 resizes).
+    func tick() {
+        guard let p = proxy, let state else { return }
+        let cs = state.geometry.contentSize
+        if abs(p.contentSize.height - cs.height) > 0.5 || abs(p.contentSize.width - p.bounds.width) > 0.5 {
+            p.contentSize = CGSize(width: p.bounds.width, height: cs.height)
+        }
+        if !p.isTracking, !p.isDragging, !p.isDecelerating, abs(p.contentOffset.y - state.contentOffset.y) > 0.5 {
+            syncing = true
+            p.contentOffset = CGPoint(x: 0, y: state.contentOffset.y)
+            syncing = false
+        }
+    }
+}
+
+struct SheetProxyAnchor: UIViewRepresentable {
+    let state: ZTronScrollState
+
+    func makeUIView(context: Context) -> ProxyHostView {
+        let v = ProxyHostView()
+        let p = SheetProxyScrollView()
+        p.backgroundColor = .clear
+        p.showsVerticalScrollIndicator = false
+        p.showsHorizontalScrollIndicator = false
+        p.contentInsetAdjustmentBehavior = .never
+        p.alwaysBounceVertical = true
+        p.scrollsToTop = false
+        p.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        p.delegate = SheetProxyProbe.shared
+        v.addSubview(p)
+        v.proxy = p
+        SheetProxyProbe.shared.proxy = p
+        SheetProxyProbe.shared.state = state
+        return v
+    }
+
+    func updateUIView(_ view: ProxyHostView, context: Context) {}
+
+    static func dismantleUIView(_ view: ProxyHostView, coordinator: ()) {
+        if let p = view.proxy, p.panGestureRecognizer.view !== p { p.addGestureRecognizer(p.panGestureRecognizer) }
+    }
+
+    final class ProxyHostView: UIView {
+        var proxy: SheetProxyScrollView?
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            proxy?.frame = bounds
+        }
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard let window, let p = proxy else { return }
+            let target: UIView?
+            switch SheetProbeArgs.proxyHost {
+            case "window": target = window
+            case "self": target = nil
+            default: target = SheetDetect.controller(of: self)?.view
+            }
+            if let target, p.panGestureRecognizer.view !== target { target.addGestureRecognizer(p.panGestureRecognizer) }
+        }
+    }
+}
+#endif
