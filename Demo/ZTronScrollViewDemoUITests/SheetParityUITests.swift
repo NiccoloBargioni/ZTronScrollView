@@ -25,6 +25,8 @@ final class SheetParityUITests: XCTestCase {
         var noDismiss = false
         var content = "rows"
         var inline = false
+        var refreshable = false
+        var presentation = "sheet"
     }
 
     private func launch(_ s: Setup) throws -> XCUIApplication {
@@ -39,6 +41,8 @@ final class SheetParityUITests: XCTestCase {
         if variant != "native", env["ZS_SP_ANCHOR"] != "0" { args.append("-ZTronSheetAnchorTop") }
         if s.noDismiss { args.append("-ZTronSheetNoDismiss") }
         if s.inline { args.append("-ZTronSheetInline") }
+        if s.refreshable { args.append("-ZTronSheetRefreshable") }
+        if s.presentation != "sheet" { args += ["-ZTronSheetPresent", s.presentation] }
         if forced { args.append("-ZTronForceAllFallbacks") }
         if uikit { args.append("-ZTronForceUIKitObserver") }
         if let mode = env["ZS_DEMO_PANMODE"], !mode.isEmpty { args += ["-ZTronPanGestureMode", mode] }
@@ -181,4 +185,11 @@ final class SheetParityUITests: XCTestCase {
     }
     func testI1_pagerInlineSwipe() throws { try run("I1", Setup(content: "pager", inline: true)) { swipeLeft($0) } }
     func testI2_pagerInlineUp() throws { try run("I2", Setup(content: "pager", inline: true)) { drag($0, dy: -200) } }
+
+    // MARK: refresher (target 3) and other presentations (detection rows)
+
+    func testR1_refreshableMediumTopDown() throws { try run("R1", Setup(refreshable: true)) { drag($0, dy: 250) } }
+    func testR2_refreshableLargeTopDown() throws { try run("R2", Setup(start: "large", refreshable: true)) { drag($0, dy: 250) } }
+    func testX1_fullScreenCoverTopDown() throws { try run("X1", Setup(presentation: "cover")) { drag($0, dy: 250) } }
+    func testX2_popoverTopDown() throws { try run("X2", Setup(presentation: "popover")) { drag($0, dy: 250) } }
 }

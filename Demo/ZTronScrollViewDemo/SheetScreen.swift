@@ -46,6 +46,21 @@ enum SheetArgs {
     /// SHEET-s4: `-ZTronSheetAnchorTop`: `defaultScrollAnchor(.top, for: .sizeChanges)` on our view, which removes the 18.x
     /// presentation transient (D46 (b): a medium sheet opens at offset 169) from the measurement.
     static var anchorTop: Bool { args.contains("-ZTronSheetAnchorTop") }
+    /// SHEET-s4: `-ZTronSheetRefreshable`: SwiftUI's `.refreshable` on the list (ours reads it as a `.system` refresher).
+    static var refreshable: Bool { args.contains("-ZTronSheetRefreshable") }
+    /// SHEET-s4: `-ZTronSheetPresent sheet|cover|popover`: how the content is presented (detection rows of option (b)).
+    static var presentation: String { value("-ZTronSheetPresent") ?? "sheet" }
+}
+
+/// SHEET-s4: `-ZTronSheetRefreshable` on either list (a one-second refresh).
+struct SheetRefreshable: ViewModifier {
+    @ViewBuilder func body(content: Content) -> some View {
+        if SheetArgs.refreshable {
+            content.refreshable { try? await Task.sleep(nanoseconds: 1_000_000_000) }
+        } else {
+            content
+        }
+    }
 }
 
 /// Everything the sheet readout reports; a plain class (no view observes it), written by the display-link sampler, the
@@ -380,6 +395,7 @@ private struct SheetNativeList: View {
                     })
             }
             .coordinateSpace(name: "sheet.native")
+            .modifier(SheetRefreshable())
             .onAppear { if reports { SheetProbe.shared.nativeScrollTo = { row in proxy.scrollTo("row.\(row)", anchor: .top) } } }
         }
     }
@@ -393,9 +409,10 @@ private struct SheetOurList: View {
     var yieldAtTop = false
 
     var body: some View {
-        let list = SheetArgs.anchorTop
+        let plainList = SheetArgs.anchorTop
             ? ZTronScrollView(.vertical, state: state) { SheetRows() }.defaultScrollAnchor(.top, for: .sizeChanges)
             : ZTronScrollView(.vertical, state: state) { SheetRows() }
+        let list = plainList.modifier(SheetRefreshable())
         #if canImport(UIKit)
         switch (probed ? SheetArgs.option : "none") {
         case "maskTop":
@@ -600,11 +617,26 @@ struct SheetScreen: View {
             Button("Base snapshot") { baseInfo = SheetProbe.shared.summary }.accessibilityIdentifier("sheet.baseSnapshot")
             Text(baseInfo).font(.system(size: 9)).accessibilityIdentifier("sheet.baseInfo").accessibilityValue(baseInfo)
         }
-        .sheet(isPresented: $presented, onDismiss: {
+        .modifier(SheetPresentation(presented: $presented, onDismiss: {
             dismissCount += 1
             SheetProbe.shared.dismissCount += 1
         }) {
             SheetContent(detent: detent).modifier(SheetChrome(detent: $detent))
+        })
+    }
+}
+
+/// SHEET-s4: `-ZTronSheetPresent sheet|cover|popover` (an iPhone popover adapts to a sheet).
+private struct SheetPresentation<Presented: View>: ViewModifier {
+    @Binding var presented: Bool
+    let onDismiss: () -> Void
+    @ViewBuilder let presentedContent: () -> Presented
+
+    @ViewBuilder func body(content: Content) -> some View {
+        switch SheetArgs.presentation {
+        case "cover": content.fullScreenCover(isPresented: $presented, onDismiss: onDismiss, content: presentedContent)
+        case "popover": content.popover(isPresented: $presented) { presentedContent().onDisappear(perform: onDismiss) }
+        default: content.sheet(isPresented: $presented, onDismiss: onDismiss, content: presentedContent)
         }
     }
 }
