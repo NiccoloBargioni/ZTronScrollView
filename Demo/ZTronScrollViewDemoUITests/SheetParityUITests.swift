@@ -109,11 +109,15 @@ final class SheetParityUITests: XCTestCase {
     }
 
     /// A vertical drag inside the scroller: `dy` > 0 drags the finger down from near its top, < 0 up from near its bottom.
-    /// `flick` lifts at speed, otherwise the finger holds still for 0.3 s before lifting.
+    /// `flick` lifts at speed, otherwise the finger holds still for 0.3 s before lifting. A navigation bar over the scroller
+    /// (SwiftUI's `ScrollView` extends under it, ours starts below it) moves the start below the bar, so both start on content.
     private func drag(_ app: XCUIApplication, dy: CGFloat, flick: Bool = false) {
         let f = element(app, "sheet.scroller").frame
         let x = f.minX + f.width * 0.5
-        let startY = dy > 0 ? f.minY + 24 : f.maxY - 60
+        var top = f.minY
+        let bar = app.navigationBars.firstMatch
+        if bar.exists, bar.frame.maxY > top, bar.frame.minY < f.maxY { top = bar.frame.maxY }
+        let startY = dy > 0 ? top + 24 : f.maxY - 60
         point(app, x, startY).press(forDuration: 0.05, thenDragTo: point(app, x, startY + dy),
                                     withVelocity: flick ? .fast : .slow, thenHoldForDuration: flick ? 0 : 0.3)
     }

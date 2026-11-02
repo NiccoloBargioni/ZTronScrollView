@@ -2,6 +2,7 @@
 """SHEET-s4: tabulate `SHEETP` lines (SheetParityUITests) into one row per case, OS and variant.
 
 usage: sheet-parity-table.py <file-with-SHEETP-lines>... [--case A1,B1] [--os 27.0] [--variant native] [--wide]
+       sheet-parity-table.py <files>... --matrix [--os 17.5,27.0]   (one table per variant: case x OS, compared with native)
 
 Per row: the sheet's top range while the finger was down and after (window pt), whether it was dismissed, the detent at the
 end, the content offset range and final value, frames in which both moved, the pager tab, and a verdict:
@@ -47,6 +48,66 @@ def verdict(kv, xcui):
     return "".join(out) or "-"
 
 
+def compact(kv, xcui):
+    """`D`, `S 62..415 m` (sheet range, final detent), `C 660..520` (content start..end), `T`, `-`; joined by spaces."""
+    v = verdict(kv, xcui)
+    parts = []
+    if "D" in v:
+        parts.append("D")
+    if "S" in v:
+        parts.append(f"S {int(num(kv.get('topMin')))}..{int(num(kv.get('topMax')))} {kv.get('det', '?')[:1]}")
+    if "C" in v:
+        start = num(kv.get("offMax")) if num(kv.get("off")) == num(kv.get("offMin")) else num(kv.get("offMin"))
+        parts.append(f"C {int(start)}..{int(num(kv.get('off')))} ({int(num(kv.get('offMin')))}/{int(num(kv.get('offMax')))})")
+    if "T" in v:
+        parts.append("T")
+    return " ".join(parts) or "-"
+
+
+def same(a, b):
+    """Two rows match when they have the same verdict letters and their numbers agree within max(15 pt, 10 %)."""
+    ka, xa = a
+    kb, xb = b
+    if verdict(ka, xa) != verdict(kb, xb):
+        return False
+    for k in ("topMin", "topMax", "offMin", "offMax", "off"):
+        va, vb = num(ka.get(k)), num(kb.get(k))
+        if va is None or vb is None:
+            continue
+        if "D" in verdict(ka, xa) and k.startswith("top"):
+            continue
+        if abs(va - vb) > max(15.0, 0.1 * max(abs(va), abs(vb))):
+            return False
+    if "S" in verdict(ka, xa) and ka.get("det") != kb.get("det"):
+        return False
+    return True
+
+
+def matrix(rows, oses):
+    last = {}
+    for meta, kv, xcui in rows:
+        last[(meta.get("case"), meta.get("os"), meta.get("v"))] = (kv, xcui)
+    cases = sorted({k[0] for k in last})
+    oses = oses or sorted({k[1] for k in last}, key=lambda o: [int(x) for x in o.split(".")])
+    variants = sorted({k[2] for k in last}, key=lambda v: (v != "native", v))
+    for v in variants:
+        print(f"\n**{v}**" + ("" if v == "native" else " (`=`: as native within max(15 pt, 10 %); else what it did)") + "\n")
+        print("| case | " + " | ".join(oses) + " |")
+        print("|---|" + "---|" * len(oses))
+        for c in cases:
+            cells = []
+            for o in oses:
+                r = last.get((c, o, v))
+                n = last.get((c, o, "native"))
+                if r is None:
+                    cells.append("")
+                elif v == "native" or n is None:
+                    cells.append(compact(*r))
+                else:
+                    cells.append("=" if same(r, n) else "**" + compact(*r) + "**")
+            print(f"| {c} | " + " | ".join(cells) + " |")
+
+
 def main(argv):
     files = [a for a in argv if not a.startswith("--")]
     opts = {}
@@ -54,6 +115,23 @@ def main(argv):
         if a.startswith("--") and i + 1 < len(argv) and not argv[i + 1].startswith("--"):
             opts[a[2:]] = argv[i + 1].split(",")
     wide = "--wide" in argv
+    if "--matrix" in argv:
+        argv = [a for a in argv if a != "--matrix"]
+        files = [a for a in argv if not a.startswith("--")]
+        keep = dict(opts)
+        oses = keep.pop("os", None)
+        rows = []
+        for f in files:
+            if f in sum(opts.values(), []):
+                continue
+            for line in open(f, errors="replace"):
+                if line.startswith("SHEETP "):
+                    meta, kv, xcui = parse(line.rstrip("\n"))
+                    if "case" in keep and meta.get("case") not in keep["case"]:
+                        continue
+                    rows.append((meta, kv, xcui))
+        matrix(rows, oses)
+        return
     rows = []
     for f in files:
         if f in sum(opts.values(), []):

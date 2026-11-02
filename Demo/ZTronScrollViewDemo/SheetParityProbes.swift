@@ -12,7 +12,8 @@ import UIKit
 // (d) `SheetProxyProbe`: a real `UIScrollView` (clear, no subviews) with the ZTron view's frame, content size and offset; its
 //     pan is moved to an ancestor so it receives touches over the SwiftUI content, and its offset drives the ZTron view.
 // Launch args: `-ZTronSheetOption maskTop|maskTopLarge|uikitPan|proxy` (SheetArgs), `-ZTronSheetUKRoute hosting|window|representable`,
-// `-ZTronSheetUKRel none|requireFail|simultaneous`, `-ZTronSheetUKUp top|anywhere`, `-ZTronSheetProxyHost hosting|window|self`.
+// `-ZTronSheetUKRel none|requireFail|simultaneous`, `-ZTronSheetUKUp top|anywhere`, `-ZTronSheetProxyHost hosting|window|self`,
+// `-ZTronSheetProxyRefresh`.
 
 enum SheetProbeArgs {
     private static var args: [String] { ProcessInfo.processInfo.arguments }
@@ -28,6 +29,9 @@ enum SheetProbeArgs {
     static var ukUp: String { value("-ZTronSheetUKUp") ?? "top" }
     /// (d) where the proxy's pan lives.
     static var proxyHost: String { value("-ZTronSheetProxyHost") ?? "hosting" }
+    /// (d) `-ZTronSheetProxyRefresh`: a refreshable list's proxy carries a (clear) `UIRefreshControl`, because the native sheet
+    /// leaves a top-edge pull to a scroll view that has one (R1 / R2 on 27.0).
+    static var proxyRefresh: Bool { ProcessInfo.processInfo.arguments.contains("-ZTronSheetProxyRefresh") }
 }
 
 /// The dynamic type's name up to its generic arguments (`_UIHostingView<…>` → `_UIHostingView`); readouts only.
@@ -391,6 +395,11 @@ struct SheetProxyAnchor: UIViewRepresentable {
         p.scrollsToTop = false
         p.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         p.delegate = SheetProxyProbe.shared
+        if SheetProbeArgs.proxyRefresh, SheetArgs.refreshable {
+            let rc = UIRefreshControl()
+            rc.tintColor = .clear
+            p.refreshControl = rc
+        }
         p.panGestureRecognizer.addTarget(SheetProxyProbe.shared, action: #selector(SheetProxyProbe.panFired(_:)))
         v.addSubview(p)
         v.proxy = p
