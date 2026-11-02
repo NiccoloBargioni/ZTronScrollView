@@ -30,9 +30,11 @@ enum SheetProbeArgs {
     static var proxyHost: String { value("-ZTronSheetProxyHost") ?? "hosting" }
 }
 
+/// The dynamic type's name up to its generic arguments (`_UIHostingView<…>` → `_UIHostingView`); readouts only.
 private func shortName(_ any: Any?) -> String {
     guard let any else { return "nil" }
-    return String(describing: type(of: any)).replacingOccurrences(of: " ", with: "")
+    let full = String(describing: type(of: any)).replacingOccurrences(of: " ", with: "")
+    return full.split(separator: "<").first.map(String.init) ?? full
 }
 
 private func lastComponent(_ id: String?) -> String {
@@ -42,16 +44,6 @@ private func lastComponent(_ id: String?) -> String {
 
 // MARK: - (b) detection
 
-@available(iOS 16, *)
-private final class DetentContext: NSObject, UISheetPresentationControllerDetentResolutionContext {
-    let containerTraitCollection: UITraitCollection
-    let maximumDetentValue: CGFloat
-    init(traits: UITraitCollection, maximum: CGFloat) {
-        containerTraitCollection = traits
-        maximumDetentValue = maximum
-    }
-}
-
 @MainActor
 enum SheetDetect {
     struct Reading {
@@ -59,7 +51,7 @@ enum SheetDetect {
         var atLargest = true
         var expands = true
         var modal = false
-        var summary = "det=none"
+        var summary = "det.vc=none"
     }
 
     /// The nearest view controller of `view` (responder chain).
@@ -80,7 +72,7 @@ enum SheetDetect {
     }
 
     static func read(_ view: UIView?) -> Reading {
-        guard let view, let root = root(of: view) else { return Reading(summary: "det=novc") }
+        guard let view, let root = root(of: view) else { return Reading(summary: "det.vc=none") }
         var out = Reading()
         let presented = root.presentingViewController != nil
         let sheet: UISheetPresentationController? = presented
@@ -94,23 +86,25 @@ enum SheetDetect {
         out.inSheet = true
         out.expands = sheet.prefersScrollingExpandsWhenScrolledToEdge
         out.modal = root.isModalInPresentation
-        // iOS 15: SwiftUI has no detents (`presentationDetents` is 16+), the sheet is always large.
+        // iOS 15: SwiftUI has no detents (`presentationDetents` is 16+), the sheet is always large. Ranked by identifier only:
+        // `resolvedValue(in:)` with an app-made context aborts inside UIKit's medium resolver on 27.0 (doesNotRecognizeSelector,
+        // it needs UIKit's private context), so a custom detent's height cannot be read from outside (`det.custom=1`).
         var ids: [String] = []
         var largest: String?
         var smallest: String?
+        var custom = false
         if #available(iOS 16, *) {
             ids = sheet.detents.map { $0.identifier.rawValue }
-            let maxValue = sheet.containerView?.bounds.height ?? view.window?.bounds.height ?? 1000
-            let ctx = DetentContext(traits: root.traitCollection, maximum: maxValue)
-            let rank: (UISheetPresentationController.Detent) -> CGFloat = { d in
-                if let v = d.resolvedValue(in: ctx) { return v }
-                switch d.identifier { case .large: return maxValue; case .medium: return maxValue / 2; default: return 0 }
+            let rank: (UISheetPresentationController.Detent) -> Int = { d in
+                switch d.identifier { case .large: return 2; case .medium: return 1; default: return 0 }
             }
+            custom = sheet.detents.contains { rank($0) == 0 }
             largest = sheet.detents.max { rank($0) < rank($1) }?.identifier.rawValue
             smallest = sheet.detents.min { rank($0) < rank($1) }?.identifier.rawValue
         }
         let current = sheet.selectedDetentIdentifier?.rawValue ?? smallest
         out.atLargest = ids.count < 2 || current == largest
+        s += " det.custom=\(custom ? 1 : 0)"
         let top = sheet.presentedView.map { Int($0.convert($0.bounds, to: nil).minY.rounded()) } ?? -1
         s += " det.sheet=1 det.sel=\(lastComponent(sheet.selectedDetentIdentifier?.rawValue)) det.dets=\(ids.map { lastComponent($0) }.joined(separator: ","))"
         s += " det.lg=\(lastComponent(largest)) det.atL=\(out.atLargest ? 1 : 0) det.exp=\(out.expands ? 1 : 0) det.modal=\(out.modal ? 1 : 0) det.top=\(top)"
@@ -323,15 +317,27 @@ final class SheetProxyProbe: NSObject, UIScrollViewDelegate {
     weak var proxy: SheetProxyScrollView?
     private var syncing = false
     private(set) var dragBegan = 0, dragEnded = 0, decelEnded = 0
+    /// The proxy pan's own states (began / changed / ended / cancelled), from an extra target on it.
+    private var panStates = [0, 0, 0, 0]
 
     func reset() {
-        dragBegan = 0; dragEnded = 0; decelEnded = 0
+        dragBegan = 0; dragEnded = 0; decelEnded = 0; panStates = [0, 0, 0, 0]
         proxy?.resetCounts()
+    }
+
+    @objc func panFired(_ g: UIPanGestureRecognizer) {
+        switch g.state {
+        case .began: panStates[0] += 1
+        case .changed: panStates[1] += 1
+        case .ended: panStates[2] += 1
+        case .cancelled: panStates[3] += 1
+        default: break
+        }
     }
 
     var summary: String {
         guard let p = proxy else { return "px=none" }
-        return "px=\(Int(p.contentOffset.y.rounded())) px.b=\(dragBegan) px.e=\(dragEnded) px.de=\(decelEnded) px.sb=\(p.shouldBeginYes)/\(p.shouldBeginNo) px.filt=\(p.filtered) px.host=\(shortName(p.panGestureRecognizer.view)) px.h=\(Int(p.bounds.height)) px.cs=\(Int(p.contentSize.height))"
+        return "px=\(Int(p.contentOffset.y.rounded())) px.b=\(dragBegan) px.pan=\(panStates.map(String.init).joined(separator: "/")) px.e=\(dragEnded) px.de=\(decelEnded) px.sb=\(p.shouldBeginYes)/\(p.shouldBeginNo) px.filt=\(p.filtered) px.host=\(shortName(p.panGestureRecognizer.view)) px.h=\(Int(p.bounds.height)) px.cs=\(Int(p.contentSize.height))"
     }
 
     func scrollViewDidScroll(_ s: UIScrollView) {
@@ -374,6 +380,7 @@ struct SheetProxyAnchor: UIViewRepresentable {
         p.scrollsToTop = false
         p.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         p.delegate = SheetProxyProbe.shared
+        p.panGestureRecognizer.addTarget(SheetProxyProbe.shared, action: #selector(SheetProxyProbe.panFired(_:)))
         v.addSubview(p)
         v.proxy = p
         SheetProxyProbe.shared.proxy = p
