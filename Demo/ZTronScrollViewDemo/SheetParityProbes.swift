@@ -128,6 +128,13 @@ struct SheetDetectAnchor: UIViewRepresentable {
             guard window != nil else { return }
             SheetProbe.shared.detect = { [weak self] in SheetDetect.read(self).summary }
         }
+        /// A dismissed sheet's rows keep the reading taken while it was still up (`det.gone=1`).
+        override func willMove(toWindow newWindow: UIWindow?) {
+            super.willMove(toWindow: newWindow)
+            guard newWindow == nil, window != nil else { return }
+            let last = SheetDetect.read(self).summary + " det.gone=1"
+            SheetProbe.shared.detect = { last }
+        }
     }
 }
 

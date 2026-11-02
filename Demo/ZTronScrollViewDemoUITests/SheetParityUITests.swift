@@ -192,4 +192,5 @@ final class SheetParityUITests: XCTestCase {
     func testR2_refreshableLargeTopDown() throws { try run("R2", Setup(start: "large", refreshable: true)) { drag($0, dy: 250) } }
     func testX1_fullScreenCoverTopDown() throws { try run("X1", Setup(presentation: "cover")) { drag($0, dy: 250) } }
     func testX2_popoverTopDown() throws { try run("X2", Setup(presentation: "popover")) { drag($0, dy: 250) } }
+    func testX3_popoverAtRest() throws { try run("X3", Setup(presentation: "popover")) { _ in } }
 }
