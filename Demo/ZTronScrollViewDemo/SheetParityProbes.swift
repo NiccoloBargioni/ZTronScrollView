@@ -358,6 +358,10 @@ final class SheetProxyProbe: NSObject, UIScrollViewDelegate {
         if abs(p.contentSize.height - cs.height) > 0.5 || abs(p.contentSize.width - p.bounds.width) > 0.5 {
             p.contentSize = CGSize(width: p.bounds.width, height: cs.height)
         }
+        // The sheet's "at the top" is `-adjustedContentInset.top` (a navigation bar's inset in a stack): mirror ours.
+        let ins = state.adjustedContentInset
+        let ui = UIEdgeInsets(top: ins.top, left: ins.leading, bottom: ins.bottom, right: ins.trailing)
+        if p.contentInset != ui { p.contentInset = ui }
         if !p.isTracking, !p.isDragging, !p.isDecelerating, abs(p.contentOffset.y - state.contentOffset.y) > 0.5 {
             syncing = true
             p.contentOffset = CGPoint(x: 0, y: state.contentOffset.y)
