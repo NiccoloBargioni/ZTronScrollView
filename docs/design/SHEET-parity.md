@@ -1,10 +1,353 @@
 # SHEET-parity · A ZTronScrollView in a sheet behaves like SwiftUI's ScrollView (SHEET-s4, spike + design, 2026-11-02)
 
-DRAFT — measurements in progress.
+DRAFT, paused 2026-11-02: the `{{…}}` placeholders wait for the remaining lanes (`docs/progress/SHEET-s4.md`, Next).
 
 **Requirement (D74, user, 2026-11-02).** Inside a SwiftUI `.sheet` a `ZTronScrollView` behaves exactly like SwiftUI's own `ScrollView`, on every OS,
 detent and `presentationContentInteraction`, with the live top-edge behaviour included, and a native `TabView` page pager keeps behaving as with a
 native `ScrollView`. If pure SwiftUI cannot do it, Introspect, reflection or UIKit may be evaluated, at 100 % test coverage and limited to this case.
 SHEET-s3's exclusive pan from iOS 18 was refused because it stops a `TabView` pager from turning on 18.x.
 
-Handoff: `docs/progress/SHEET-s4.md`. Branch `claude/sheet-s4-parity` (spike code: demo and tests only; the library is untouched).
+**Answer.** Only a real `UIScrollView` gives that parity, because the sheet cooperates only with scroll views it can inspect (SHEET-s1 §3).
+Option (d) puts an invisible `UIScrollView` (the *proxy*) behind each `ZTronScrollView` that sits in a sheet. Its pan recognizer moves onto the
+view controller's root view and becomes the drag source, and its offset drives the view as a render-time transform. Measured with a demo
+probe on {{OSES}}: {{D_SUMMARY}} It includes the live top-edge hand-off (C4), `.scrolls`, `interactiveDismissDisabled`, a `NavigationStack`
+and a `TabView` pager inside the sheet. Pure SwiftUI (a), detection alone (b) and D60's recognizing pan with the sheet's rules replayed (c)
+each miss cases (§3).
+
+**Recommended:** (d), on by default and limited to sheets by a public-UIKit detector, with an opt-out (§4). Cost ≈ 13–17 points (Max 5x) in
+five sessions (§10). It needs a SPEC S2 amendment (§8). Nothing in the library changes until the user accepts. The questions are in §12.
+
+Branch `claude/sheet-s4-parity` (demo, tests and docs only; the library is untouched):
+- `Demo/ZTronScrollViewDemo/SheetParityProbes.swift`: the probes for (b), (c) and (d);
+- `Demo/ZTronScrollViewDemo/SheetScreen.swift`: the harness switches;
+- `Demo/ZTronScrollViewDemoUITests/SheetParityUITests.swift`: 30 cases;
+- `scripts/sheet-parity-table.py`: tables and the native comparison (`--matrix`).
+
+Handoff: `docs/progress/SHEET-s4.md`.
+
+## 1. Method
+
+**Harness.** `SheetScreen` presents the same content per variant: 80 rows (content height 3520 pt), detents medium + large unless a case
+says otherwise, the readout outside the scroller. The variants are:
+- `native`: SwiftUI's `ScrollView`;
+- `ours`: main at ec5179b;
+- `maskTop`: option (a);
+- `ours` with `-ZTronPanGestureMode gesture`: option (b) on 18.x;
+- `uikitPan`: option (c);
+- `proxy`: option (d).
+
+Each case launches the app and presents the sheet. Some cases first scroll to row 15 (`mid`, offset 660) or 220 pt (`near`). The case
+then resets the counters and makes one XCUI drag in the scroller: a 0.05 s press, then a drag at `.slow`, or `.fast` for a flick, then
+a 0.3 s hold unless it flicks. After 1.5 s it reads the readout:
+- the sheet's top in window points (min..max while the finger was down and after), dismissal and the final detent;
+- the content offset range and its end value;
+- the frames in which both moved, and the pager tab;
+- the probe counters.
+
+**Verdict letters.** D = dismissed, S = the sheet moved ≥ 20 pt, C = the content moved ≥ 20 pt, T = the pager turned. "Equal to native" means
+the same letters, numbers within max(15 pt, 10 %), and the same final detent (`scripts/sheet-parity-table.py --matrix`).
+
+**Lanes.** Private `simctl clone`s run under the machine-wide UI lane lock at host load 30–190 on 8 cores. Each row is one run; a red is
+re-run alone before it counts. The non-native variants add `defaultScrollAnchor(.top, for: .sizeChanges)`, so 18.x's presentation transient
+(D48, §11) does not start the medium cases at 169.
+
+| Case | Setup | Drag |
+|---|---|---|
+| A1 / A2 | medium, at the top | down 250 / flick down |
+| A3 | large, at the top | down 250 |
+| A4 | large only, at the top | down 250 |
+| E1 / E2 | `interactiveDismissDisabled`: medium / large only | down 300 / 250 |
+| B1 / B2 / B3 | large, scrolled to 660 | down 150 / up 150 / flick down 300 |
+| M1 / M2 | medium, scrolled to 660 | down 150 / up 150 |
+| D1 | large, scrolled to 660 | down 700 (past the top) |
+| D2 | large, scrolled to 220 | one 520 pt drag down across the top |
+| C1 / C4 | medium, at the top | up 250 / up 520 |
+| C2 | medium, at the top, `.presentationContentInteraction(.scrolls)` | up 250 |
+| C5 | large, at the top | up 250 |
+| N1 / N2 / N3 | a `NavigationStack` (inline title) in the sheet: as A1 / B1 / C1 | as A1 / B1 / C1 |
+| P1 / P2 / P3 | a `TabView` page pager of three lists in the sheet: large / medium / large scrolled | swipe left 240 / up 250 / down 150 |
+| I1 / I2 | the same pager inline (no sheet): target 2 | swipe left 240 / up 200 |
+| R1 / R2 | `.refreshable`, medium / large, at the top | down 250 |
+| X1 / X2 / X3 | `fullScreenCover` / `popover` (a sheet on iPhone) / the popover at rest | down 250 / down 250 / none (detection row) |
+
+## 2. Native oracle and ours today
+
+{{NATIVE_TABLE}}
+
+{{OURS_TABLE}}
+
+{{NATIVE_NOTES}}
+
+## 3. Options, measured
+
+{{OPTIONS_TABLE}}
+
+### (a) Pure SwiftUI
+
+New here: **`maskTop`**. The view yields to the sheet (SHEET-s2's mask) exactly while it rests at its top edge. It decides that by itself,
+with no app code. Results: {{A_RESULT}}
+
+The limit is structural. A view that is a gesture region cannot know the drag's direction before the drag starts (SHEET-s1 §4). So a masked view
+at the top gives an upward drag to the sheet when native scrolls the content:
+- at the largest detent (C5);
+- under `.scrolls` (C2).
+
+An unmasked view never hands a drag to the sheet mid-gesture (C4). On 18.x an unmasked view still shares its drag with the sheet (D46).
+
+Considered, and rejected without a build:
+- **A hidden SwiftUI `ScrollView` as the drag source.** S2 forbids wrapping `ScrollView`. Behind the content it never receives a touch; above
+  it, it takes the content's taps.
+- **Yielding per detent** (SHEET-s2's recipe, measured there). No collapse from the largest detent, no hand-off, and the app must drive it.
+- **The exclusive attach** (SHEET-s3). Refused (D74).
+- **Reading the sheet from SwiftUI.** The detent, the content interaction and `interactiveDismissDisabled` are not readable from the
+  environment. `isPresented` reads false under a `NavigationView` root inside a sheet (SHEET-s3).
+
+### (b) Detection only
+
+**The detector works with public UIKit.** A zero-size representable view walks the responder chain to its view controller. It climbs `parent`
+to the presented controller and requires that controller's `presentationController` to be a `UISheetPresentationController`. A popover counts
+too when it has adapted to a sheet in compact width. What it reads:
+- `selectedDetentIdentifier`;
+- the detent identifiers (16+);
+- `prefersScrollingExpandsWhenScrolledToEdge` (false under `.scrolls`);
+- `isModalInPresentation`.
+
+Measured (`det.*` fields):
+- it finds the sheet with and without a `NavigationStack`, and with a `TabView` inside;
+- a `fullScreenCover` reads `.overFullScreen`, with no sheet controller (X1);
+- inline content has no presentation (I1);
+- {{X3_NOTE}}
+
+It cannot read a custom detent's height. `Detent.resolvedValue(in:)` needs UIKit's private context, and an app-made context crashed the demo
+(`doesNotRecognizeSelector` inside `_UISheetDetentBlockMedium`). So with custom detents "at the largest detent" is unknown.
+
+Detection alone only chooses among SwiftUI attaches, and none of them is parity:
+- **(b1) `maskTop` in sheets** gives (a)'s results.
+- **(b2) the exclusive `.gesture` on 18.x in sheets** gives 17.5's and 27.0's "content always wins". {{B_RESULT}} A `TabView` pager inside the
+  sheet stops turning on 18.x: that is SHEET-s3's refused cost, moved into the sheet.
+
+### (c) D60's recognizing UIKit pan, with the sheet's decision replayed
+
+The probe puts one `UIPanGestureRecognizer` on the controller's root view (the 18+ representable route also exists, `-ZTronSheetUKRoute`).
+It requires the sheet's pan to wait for it (`shouldBeRequiredToFailBy`). It declines:
+- horizontal drags, so a pager turns;
+- a downward drag at the top inside a sheet, so the sheet dismisses or collapses;
+- an upward drag at the top when the sheet expands and is not at its largest detent.
+
+Otherwise it accepts and drives the offset with a UIKit-like band. Results: {{C_RESULT}}
+
+What it misses by construction:
+- **The live hand-off (C4).** After a decline the sheet owns the touch; after an accept it never gets it. No public API passes a sequence
+  between them.
+- **Custom detents.** The largest detent is unknown (above).
+- **Replayed rules.** The rules are the sheet's private policy, replayed per OS. A UIKit change breaks parity silently.
+
+### (d) A proxy UIScrollView as the drag source
+
+The probe adds `SheetProxyAnchor`, a representable leaf in the scroller's background. It holds a clear `UIScrollView` (the proxy):
+- the proxy has no indicators, `.never` inset adjustment, `alwaysBounceVertical` and `scrollsToTop = false`;
+- the proxy fills the viewport, with `contentSize` and `contentInset` mirrored from ours (`adjustedContentInset`, which has a navigation
+  bar's inset);
+- at `didMoveToWindow` its `panGestureRecognizer` moves to the nearest view controller's root view. `gestureRecognizerShouldBegin` keeps only
+  touches that start inside the viewport;
+- `scrollViewDidScroll` writes the proxy's offset into `ZTronScrollState`. While the proxy is idle, a per-frame tick writes ours back;
+- our own pan and observer are masked (`ztronScrollYieldsToSheet(true)`), so no SwiftUI drag holds the sheet.
+
+Results: {{D_RESULT}}
+
+Why it works:
+- The sheet treats the proxy like any scroll view. It reads its offset and pins it at the top while the sheet moves. It hands the drag to the
+  content at the largest detent (C4: the sheet expands, then the content scrolls in the same drag).
+- The proxy's own direction rule fails horizontal drags, so a `TabView` pager turns (P1 and I1: `px.b=0`).
+- On 18.x no SwiftUI drag is left to share with the sheet.
+
+Counters in every row:
+- `c.pan.ev.drag=0`: our pan never ran;
+- `c.content.body=0`: no content body re-ran (S4);
+- `px.host`: the root view the pan moved to (`_UIHostingView` on 17.5, `HostingView` or `_UIHostingView` on 27.0).
+
+## 4. Recommendation: (d), limited to sheets, on by default
+
+**Scope rule (the detector of (b)).** The proxy path applies to a `ZTronScrollView` whose view controller chain reaches a presented controller
+whose `presentationController` is a `UISheetPresentationController`. An adapted popover's `adaptiveSheetPresentationController` counts too
+while it is in effect.
+- The detector runs at the anchor's `didMoveToWindow` and again at every touch-down (in the proxy's `gestureRecognizerShouldBegin`), so a view
+  that moves between presentations follows.
+- Everything else keeps today's code paths: a `fullScreenCover`, a real popover, inline content and pushed screens outside a sheet. The
+  anchor is there, but it is inert: no recognizer is moved and no proxy is created.
+- `ztronScrollYieldsToSheet(true)` keeps priority: the view stays inert to drags, as today (first match wins, D60 §3 rule 1).
+- Every `ZTronScrollView` in a sheet takes the path, whatever its axis. Any SwiftUI drag left on one would hold the sheet (SHEET-s1 §3).
+
+**On by default, with an opt-out.**
+- D74 asks for ScrollView's behaviour in sheets, "senza appello". As an opt-in, every app that never heard of the modifier keeps the
+  non-native behaviour.
+- The detector keeps UIKit to sheets.
+- The cost outside sheets is one zero-size `UIView` per `ZTronScrollView`. D31 already has that on 15–16. It needs one regression measure:
+  render counters and frame times in a lazy list of 50 carousels.
+- The opt-out is one environment value, read once per view (D60's latch). Options:
+  - D60's `ztronScrollUIKitPan(_:)` with `.inSheet` in its default set. D60 is not built yet: U2 is on `claude/keen-lichterman-cfa1e6`,
+    not wired;
+  - a separate `ztronScrollSheetParity(_ enabled: Bool)`.
+
+  The first keeps one switch for every UIKit drag path (§12 Q2).
+- If the user prefers byte-identical structure outside sheets, the same design works as an opt-in through D60's `.inSheet`. Apps then add one
+  line to the sheet's root.
+
+**D60.** (d) covers D60's S scenario natively. On a horizontal ZTron pager in a sheet, the horizontal proxy fails vertical drags, so the sheet
+expands, collapses or dismisses at every detent with no cones. Horizontal drags page. D60's N scenario (ZTron in SwiftUI's vertical
+`ScrollView` on 26+, outside sheets) is unchanged. Its S rows in U3 and U4 would be replaced by (d)'s matrix (§12 Q3).
+
+## 5. (d) in the library (design sketch, for S1–S3 of §10)
+
+All UIKit code lives in `Sources/ZTronScrollView/Gesture/UIKit/`, wrapped in `#if canImport(UIKit) && os(iOS)`, like D31 and D60.
+
+1. **Detector.** `SheetDetector` is a pure decision over a small protocol that a view controller adapts to (presented, presentation style,
+   sheet controller, parent), so the unit tests need no UIKit. `SheetAnchorView` is a zero-size background leaf (the D31 / D60 anchor form) that
+   publishes `inSheet` through a reference box. A flip re-runs the adapter body once, never the content's (SHEET-s2's precedent).
+2. **Proxy.** A `UIScrollView` subclass:
+   - clear, with no indicators and no subviews;
+   - `.never` inset adjustment, `scrollsToTop = false`, hidden from accessibility;
+   - bounds = the viewport;
+   - `contentSize` = our content size, zoomed;
+   - `contentInset` = our adjusted inset: headers, navigation bars, a refresher while it refreshes;
+   - bounce flags per axis from our bounce behaviour;
+   - one touch at most while zoom is enabled, because our pinch owns two-finger pans.
+3. **Route.** The proxy's `panGestureRecognizer` is attached to the nearest view controller's root view. This is the measured route on 17.5,
+   18.x, 26.5 and 27.0. It is filtered to touches that start in the viewport and restored to the proxy when the anchor is dismantled.
+4. **Drag phase.**
+   - UIKit owns the offset while the finger is down: `scrollViewDidScroll` → our state, a render-time transform (S4).
+   - Our SwiftUI pan and observer are disabled on this path. The mechanism is the yield's: `isEnabled: false` on 18+, `.subviews` on ≤ 17.
+   - Pinch and double tap stay attached, because they never hold the sheet (SHEET-s1 P10 / P11).
+   - The D31 observer stays the catch and pinch-centroid source on 15–16.
+5. **Release.** One of two, decided by measurement in S1. The probe ran R1.
+   - **(R1)** The proxy decelerates with UIKit's physics, which is exact, and we follow it. Our target behaviours map onto `targetContentOffset`
+     in `scrollViewWillEndDragging`, and the refresher triggers from the same callback.
+   - **(R2)** Our `ReleasePipeline` takes UIKit's release velocity (`willEndDragging` × 1000 pt/s), the proxy's own deceleration is stopped
+     (`targetContentOffset = contentOffset`), and the proxy then follows us. One release path for every feature: targets, refresher, D49,
+     delegate callbacks, nested hand-off. It must not fling content the sheet held: if the sheet moved during the drag, the velocity is 0.
+6. **Idle sync.** We write offset, size and inset to the proxy whenever it is neither tracking, dragging nor decelerating. That covers
+   programmatic scrolls, S7 resizes, zoom and the refresher's inset.
+7. **Nesting.**
+   - Cross-axis nesting (a carousel in a list, lists in a pager) is split by the proxies' own direction rules.
+   - Same-axis nesting: the outer proxy's `gestureRecognizerShouldBegin` asks our arbiter, inner first, through U2's decline. To be measured
+     against nested native `ScrollView`s in a sheet.
+   - A ZTron view inside SwiftUI's `ScrollView` in a sheet: the ancestor scroll view's pan waits for ours (`shouldBeRequiredToFailBy`, inner
+     first). To be measured.
+8. **Controls.** When the proxy's pan begins, it cancels the root view's touches, as a scroll view's pan cancels its content's. A vertical drag
+   that starts on a `Slider` scrolls the content; a horizontal one moves the slider, because the vertical proxy fails it. Re-measure D34's and
+   D37's families in a sheet: Slider, Stepper, wheel Picker, DatePicker, ColorPicker, TextField.
+9. **Occlusion.** On the root-view route the proxy also sees touches on overlays drawn above the viewport. Native does not scroll from an
+   overlay that sits outside the `ScrollView`. Candidates for S1:
+   - from 18, the `UIGestureRecognizerRepresentable` route, where SwiftUI hit-tests (D60 uses it), if the proxy's pan can be vended there;
+   - otherwise a SwiftUI-side mark of the touch-down on the viewport.
+
+**Not covered by the probe (S1's list).**
+- controls;
+- same-axis nesting, and ZTron in a native `ScrollView` in a sheet;
+- a zoomed zoomer and pinch, double tap;
+- the refresher's own pull ({{R_NOTE}});
+- the scaling header;
+- a pushed screen's edge back swipe;
+- overlays;
+- keyboard and text fields;
+- R1 against R2;
+- 18.0 and 18.6 beyond the rows above;
+- iOS 15/16.
+
+## 6. Target 2: a TabView page pager outside a sheet
+
+{{TARGET2}}
+
+## 7. Coverage plan ("100 %", D60 §6's gates)
+
+**C1 · code.** Every file under `Gesture/UIKit/` reaches 100 % regions, lines and functions, counted over the union of the unit run and the
+coverage lanes. `&&` / `||` right-hand sides must run on both outcomes. The scope gate's `SCOPED` regex adds `UIScrollView`,
+`UIScrollViewDelegate`, `UISheetPresentationController`, `UIPresentationController` and `UIViewController`, with a self-test.
+
+**Pure core (unit, no UIKit).**
+- the detector's decision over the protocol: sheet, adapted popover, full screen, inline, a parent chain through a navigation and a tab
+  controller, no controller, no window;
+- the path selection: yield, then the sheet, then today;
+- geometry mirroring: zoomed size, insets, bounce flags, the one-touch rule;
+- the idle-sync rule;
+- the release hand-off decision (R1 or R2);
+- the nested decision.
+
+**Shell (a real `UIWindow`, D33's precedent).**
+- the detector on real controller hierarchies built in the test: `.pageSheet`, `.formSheet`, `.overFullScreen`, a popover forced compact, a
+  navigation child, a bare window;
+- the pan's move to the root view and its restore on dismantle;
+- the viewport filter, and the arbiter's decline;
+- delegate methods XCUI never reaches.
+
+**Behaviour (UI).**
+- This suite becomes the contract: every case is compared with the native baseline from the same lane, on 17.5, 18.0, 18.5, 18.6, 26.5 and
+  27.0.
+- S1's rows are added: controls in a sheet, nesting, zoom, pinch, double tap, refresher, scaling header, edge back swipe, overlays, keyboard.
+- A DEBUG counter `uikit.sheet.made` must read 0 outside sheets, on every existing suite's teardown.
+
+**Regression.** Full unit and full demo UI on 17.5, 18.5 and 27.0, preferred and forced.
+
+**C4 · not runnable here.** Reported as "user run", never as passed: iOS 15/16 (the M1 Mac lane), real fingers, two fingers.
+
+## 8. Proposed amendments (applied only after the user accepts)
+
+- **SPEC S2**, a new exception next to D31 and D60: "On every iOS version, inside a sheet only, a `ZTronScrollView` may use one invisible
+  `UIScrollView` as its drag source. Its pan recognizer is attached to the view controller's root view, and its offset is applied as our
+  render-time offset. It never renders, lays out or hosts content. A zero-size anchor detects the sheet through the responder chain and
+  public presentation properties. The code lives in `Gesture/UIKit/`, under the 100 % coverage and scope gates. Still forbidden:
+  `UIHostingController`, class-name checks, KVC on private keys, private API."
+  S2's D31 bullet "Still forbidden everywhere: `UIScrollView`" gets "except the sheet drag source".
+- **SPEC S12** ("Inside a bottom sheet"): the limitation text (D36) is replaced by "behaves like `ScrollView`". `ztronScrollYieldsToSheet`
+  stays as a stronger override.
+- **SPEC S14**: the gates above.
+- **SPEC S16**: untouched. ScrollArbitration's API does not change.
+- **CLAUDE.md**, the non-negotiable "No UIKit/AppKit, …" gains: "except D31's observer, D60's pan and the sheet drag source, in
+  `Gesture/UIKit/` only".
+
+## 9. Risks
+
+- **App Store and private API: none.** Only public API is used: `UIScrollView`, `addGestureRecognizer`, `UIResponder.next`,
+  `presentingViewController`, `presentationController`, `sheetPresentationController`, `UIViewRepresentable`. The library makes no
+  class-name checks; the probe uses class names in its readout only.
+- **Per-OS fragility.**
+  - That the sheet works with a scroll view whose pan sits on another view is public API behaviour, but undocumented. It held on every
+    runtime measured.
+  - If a future UIKit finds the scroll view by hit-testing instead, the proxy stops cooperating. The contract suite catches that on each new
+    runtime, and the fallback is the representable route.
+- **SwiftUI hosting changes** (a new root view type, gesture recognizers moved). The root view is found through the responder chain, not by
+  type.
+- **iOS 15/16 are unverified** (no runtime here). The ≤ 17 route is the one measured on 17.5; the risk is SwiftUI 15/16 hosting differences.
+- **Two sources of offset.** UIKit and us both write the offset. The rules are: UIKit while the proxy is tracking or decelerating, us
+  otherwise. Any other write is a bug, so the pure core pins these rules.
+- **Performance.** One anchor per view, plus a per-frame idle sync only while something moves.
+
+## 10. Cost and build split (Max 5x points)
+
+| Session | Owns | Est. |
+|---|---|---|
+| S1 spike (Opus) | §5's uncovered rows on 17.5, 18.5 and 27.0; R1 against R2; the occlusion route; native baselines for the new rows | 3–4 |
+| S2 core (Sonnet builder) | detector decision, path selection, mirroring, sync and release rules, nested decision; unit suites | 2–3 |
+| S3 shell + wiring (Sonnet builder, Opus review) | anchor, proxy, route, adapter switch, `PanCoordinator` / `ReleasePipeline` hooks, DEBUG counters; shell tests | 3–4 |
+| S4 demo + UI matrix (Sonnet; lanes by test-runner) | the parity suite as a contract on 6 runtimes, new rows, regression lanes, coverage and scope gates | 4–5 |
+| S5 docs (clerk) | SPEC S2 / S12 / S14, CLAUDE.md, Orchestration (item 10, D36 text), parity rows, D60's S rows | 0.5–1 |
+
+Total ≈ 13–17 points. Target 2 adds ≈ 2–3 (§6). If D60's S scenario folds into (d), D60's U3 and U4 shrink by about 2–3 points. Order:
+S1 → S2 → S3 → S4 → S5 (S5 can draft in parallel). D60's U2 core (`claude/keen-lichterman-cfa1e6`) should land first, because S2 reuses
+its decline.
+
+## 11. Separate issue: D48 (18.x lays the sheet's content out at the large size first)
+
+On 18.x SwiftUI lays the sheet's content out at the large size first, then at the detent's. So a view that was never touched opens a medium
+sheet at offset 169 (DBG-s7; D46 §(b)). D48 (`claude/dreamy-gagarin-5b45a9`, not merged) treats a size change in the first viewport's run-loop
+turn as the first layout. Here it blocked nothing: the non-native variants ran with `defaultScrollAnchor(.top, for: .sizeChanges)`.
+- (d) neither fixes nor worsens it: the idle sync mirrors whatever offset S7 produces.
+- Once D48 merges, the suite drops the anchor (`ZS_SP_ANCHOR=0`) and gains one 18.x row: a medium sheet opens at 0.
+
+## 12. Questions only the user can answer
+
+1. Accept (d) as the sheet design? That means a SPEC S2 amendment: one invisible `UIScrollView` per view, in sheets only.
+2. On by default with an opt-out (recommended), or opt-in through D60's `ztronScrollUIKitPan(.inSheet)`?
+3. Fold D60's S scenario (a pager in a sheet) into (d), and drop its S rows from D60's U3 and U4?
+4. Target 2: build the `TabView`-pager extension (+2–3 points) with (d), later, or never?
+5. iOS 15/16: may (d) merge with those two runtimes unverified until the M1 Mac lane runs the suite?

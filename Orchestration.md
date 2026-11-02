@@ -484,6 +484,9 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   only (like D31 and D60; D60's opt-in recognizing UIKit pan, `docs/design/UIKIT-pan.md` on `claude/upbeat-mendeleev-3a9d67`, is the nearest
   base). SPEC S2 / S16 and the CLAUDE.md non-negotiables change only after the user accepts the evaluated design. Evaluation: SHEET-s4.
   sweet-payne stays unmerged (its probes and tests may be reused); open item 10 and the 18.5 `SheetUITests` Y1-Y5 reds wait on SHEET-s4.
+  SHEET-s4 (in progress, paused 2026-11-02, branch `claude/sheet-s4-parity`): resume from `docs/progress/SHEET-s4.md` (Next). So far a
+  proxy `UIScrollView` as the drag source (option (d)) equals native on 17.5 and 27.0 in every comparable case, the live hand-off included;
+  design draft `docs/design/SHEET-parity.md`. D75 is free for its proposal.
 - D16 (user, 2026-10-18) Physics and the post-rotation re-centering are generated and tested by **Fable 5.1**
   (builder agents with model fable). Re-centering ports ZTronMapKit's normalized-centre discipline
   (ContentGeometry: capture before resize, restore = centre × newContentSize − newViewport/2, clamp, centre smaller

@@ -1,0 +1,27 @@
+START r27a-1-proxy 13:14:06 load=6.43 58.46 85.23 head=bc8e189 cfg=[proxy|||testA1_mediumTopDown,testB1_largeScrolledDown,testC1_mediumTopUp,testC2_mediumTopUpScrolls,testC5_largeTopUp,testP1_pagerInSheetSwipe,testI1_pagerInlineSwipe]
+DONE r27a-1-proxy 13:16:37 load=5.98 38.90 72.98 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.4qRF8kVlaL
+	 Executed 7 tests, with 5 failures (0 unexpected) in 96.352 (96.359) seconds
+failed: SheetParityUITests.testB1_largeScrolledDown SheetParityUITests.testC1_mediumTopUp SheetParityUITests.testC2_mediumTopUpScrolls SheetParityUITests.testC5_largeTopUp SheetParityUITests.testP1_pagerInSheetSwipe 
+builderrors: 5 restarts: 0 passed: 2 failedlines: 5 sheetp: 2
+START r27b-1-proxy 13:21:58 load=168.60 160.43 122.31 head=b440572 cfg=[proxy|||]
+DONE r27b-1-proxy 13:30:35 load=32.89 51.35 79.64 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.ZCtflKzJN7
+	 Executed 29 tests, with 0 failures (0 unexpected) in 467.558 (467.608) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 29 failedlines: 0 sheetp: 29
+START r175-1-proxy 13:30:42 load=50.59 54.72 80.66 head=6897935 cfg=[proxy|||]
+DONE r175-1-proxy 13:37:14 load=121.94 89.82 89.16 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.rG1uh5ZT7e
+	 Executed 29 tests, with 0 failures (0 unexpected) in 359.353 (359.374) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 29 failedlines: 0 sheetp: 29
+START r27b-2-native 13:42:15 load=136.80 188.31 140.82 head=2c56ae6 cfg=[native|||]
+START r27c-1-native 13:51:56 load=148.58 325.72 260.25 head=2c56ae6 cfg=[native|||]
+DONE r27c-1-native 14:01:01 load=54.35 107.45 167.08 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.Z5k7dE904G
+	 Executed 30 tests, with 0 failures (0 unexpected) in 494.471 (494.509) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 30 failedlines: 0 sheetp: 30
+START r175b-1-native 14:01:02 load=54.35 107.45 167.08 head=2c56ae6 cfg=[native|||]
+DONE r175b-1-native 14:07:34 load=34.24 74.34 127.79 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.EcsNF3E2ij
+	 Executed 30 tests, with 0 failures (0 unexpected) in 374.112 (374.136) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 30 failedlines: 0 sheetp: 30
+START r27d-1-ours 14:07:38 load=32.54 73.32 127.12 head=1214ec3 cfg=[ours|||]

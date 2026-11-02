@@ -65,16 +65,22 @@ def compact(kv, xcui):
 
 
 def same(a, b):
-    """Two rows match when they have the same verdict letters and their numbers agree within max(15 pt, 10 %)."""
+    """Two rows match when they have the same verdict letters and their numbers agree within max(15 pt, 10 %), and an S row
+    ends at the same detent."""
     ka, xa = a
     kb, xb = b
     if verdict(ka, xa) != verdict(kb, xb):
         return False
+    v = verdict(ka, xa)
     for k in ("topMin", "topMax", "offMin", "offMax", "off"):
         va, vb = num(ka.get(k)), num(kb.get(k))
         if va is None or vb is None:
             continue
-        if "D" in verdict(ka, xa) and k.startswith("top"):
+        if "D" in v and k.startswith("top"):
+            continue
+        # A content that did not move is compared by its verdict only: the rest offset under a navigation bar is
+        # -adjustedContentInset.top for ours (UIKit's meaning, D56) and 0 in the native readout.
+        if "C" not in v and k.startswith("off"):
             continue
         if abs(va - vb) > max(15.0, 0.1 * max(abs(va), abs(vb))):
             return False
@@ -109,21 +115,25 @@ def matrix(rows, oses):
 
 
 def main(argv):
-    files = [a for a in argv if not a.startswith("--")]
-    opts = {}
-    for i, a in enumerate(argv):
-        if a.startswith("--") and i + 1 < len(argv) and not argv[i + 1].startswith("--"):
+    flags = {"--wide", "--matrix"}
+    files, opts = [], {}
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a in flags:
+            i += 1
+        elif a.startswith("--") and i + 1 < len(argv):
             opts[a[2:]] = argv[i + 1].split(",")
+            i += 2
+        else:
+            files.append(a)
+            i += 1
     wide = "--wide" in argv
     if "--matrix" in argv:
-        argv = [a for a in argv if a != "--matrix"]
-        files = [a for a in argv if not a.startswith("--")]
         keep = dict(opts)
         oses = keep.pop("os", None)
         rows = []
         for f in files:
-            if f in sum(opts.values(), []):
-                continue
             for line in open(f, errors="replace"):
                 if line.startswith("SHEETP "):
                     meta, kv, xcui = parse(line.rstrip("\n"))
@@ -134,8 +144,6 @@ def main(argv):
         return
     rows = []
     for f in files:
-        if f in sum(opts.values(), []):
-            continue
         for line in open(f, errors="replace"):
             if not line.startswith("SHEETP "):
                 continue
