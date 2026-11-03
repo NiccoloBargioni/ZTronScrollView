@@ -139,7 +139,8 @@ trails the drawn content by ≤ 1 frame; an animated `scrollTo` also materialize
 - `p_0 = 0`, `p_{i+1} = p_i + L_i + sp` (last without `sp`), `total = p_N`. Positions are always **top-anchored**; the model never
   stores a residual. Window (A2): `u = V_main / s_q` with `V_main` the whole viewport length on the main axis and `s_q = 2^⌊log₂ s⌋`
   (so `u ≥` the visible content length and changes only on a resize or when the zoom crosses a power of two), `bucketLen = bucket·u`,
-  `first = ⌊(top − overscan·u)/bucketLen⌋`, `last = ⌈(bottom + overscan·u)/bucketLen⌉` with `top`/`bottom` the edges of the whole
+  `first = ⌊(top − overscan·u)/bucketLen⌋`, `last = ⌈(bottom + overscan·u)/bucketLen⌉` (M9-s1: shipped as
+  `last = first + 1 + ⌈(span + 2·overscan·u)/bucketLen⌉`, one change per bucket, §11 "Measured") with `top`/`bottom` the edges of the whole
   `visibleRect` (content units, origin subtracted), `lines = [line(at: first·bucketLen), line(at: last·bucketLen)]` ∩ `0..<N` ∪ `retained`.
   With `bucket = 0.5`, `overscan = 1` the body runs ≈ 2× per viewport scrolled, and never because a header collapses or stretches, a
   refresh pulls or holds, the keyboard moves or a pinch stays inside one zoom octave.
@@ -341,6 +342,40 @@ Updated 2026-11-01 (R2–R5 rewritten, R8 new); the rest as before.
 - R8 (A7) The lazy resize anchor against D18 (capture from the drawn frame), D19 (settle window: the first flush after `closeResize()`
   usually lands in it), D51 (header term on y), D62 (unclamped resize progress, spring overshoot) and the S7 assertion "same centre cell"
   in UI test d; if the intent hook cannot keep the centre line within 0.5 pt, fall back to re-measuring before the commit closes.
+
+### Measured in M9-s1 (2026-11-03)
+- **R2 passed; A6 stands, with the observer applied directly to the row.** Harness: `LazyR2Measurements` in
+  `Tests/ZTronScrollViewTests/LazyLayoutTests.swift`. Runs: 4 per OS on 27.0 and 17.5, fresh processes, one row type per case. Raw
+  numbers: the session notes `m9-s1-r2/r2-raw-2026-11-03.txt`.
+  - Row bodies, three window changes: 0 re-runs in every variant, equal to native (`rowBodies` = rows entered). The variants: placement
+    only, with a background size leaf, with the `onGeometryChange` modifier applied directly to the row, with `dimensions(in:)` guide
+    reads, with the frame route, and the forced fallback. At rest: 0 transforms, 0 actions, 0 bodies, 0 window changes.
+  - Cost per window change (half-viewport steps through 4000 rows, median of each run, minus the placement-only variant):
+    - direct `onGeometryChange` modifier: about 0 ms (27.0 −0.3 / −0.3 / +0.05 / +0.8; 17.5 −0.15 / −0.25 / +0.76 / −0.77, host noise);
+    - background-leaf observer: about +1 ms on 27.0 (+1.4 / +0.3 / +1.1 / +1.1), so the size observer is the modifier
+      (`LazyRowMeasure`), not a leaf;
+    - the ~30 action closures: 12–35 µs in all.
+  - Native `LazyVStack` steps cost 5.6–5.9 ms against our 7.1–8.2 ms on 27.0; on 17.5 they cost 2.4–6.1 ms against our 3.8–11.9 ms,
+    under load 9–37. That gap is the window rebuild, not the measurement. R7 and the (b) UI tests own it.
+- **§4 window formula, refined.** `last = first + 1 + ⌈(span + 2·overscan·u)/bucketLen⌉` (span = the visible length). Snapping both edges
+  separately changed the window twice per bucket; this changes it once (`LazyModelTests`: 10 changes over 4004 pt at `bucketLen` 422).
+- **Q7 measured (D82): native lazy containers ignore explicit alignment guides.** Same result on 17.5 and 27.0. Raw numbers: the notes
+  `m9-s1-r2/q7-guides-2026-11-03.txt`.
+  - `LazyVStack`, `LazyHStack` and `LazyVGrid` (lane alignment) place each child by its alignment's default: leading 0, centre
+    (lane − w)/2, trailing lane − w.
+  - They ignore a row's `.alignmentGuide` for the stack's alignment (`VStack`, `ZStack` and frames honour it), and they ignore a
+    `Text`'s baselines too: `LazyHStack(alignment: .firstTextBaseline)` puts `Text`s of different fonts at the bottom, their default.
+  - A custom `AlignmentID` uses its `defaultValue` on the child and on the lane; an explicit row value for that ID is ignored.
+  - What we ship: every row goes through `LazyDefaultGuide`, which resets the guide to its default before the frame, on both paths
+    (`LazyAlignmentUnit`: leading/top 0, centre 0.5, trailing/bottom/baselines 1). It costs no measurement: R2's guide-read and
+    frame variants re-ran nothing.
+  - Tests: `alignmentGuidesInRowsAreIgnoredLikeLazyVStack`, `…InCellsAreIgnoredLikeLazyVGrid` and
+    `textBaselinesAreIgnoredLikeLazyHStack`, on both paths.
+  - Open item 36: a custom `AlignmentID` whose rows set an explicit value for that same ID. Ours honours the explicit value;
+    native uses `defaultValue`.
+    - Public route on 16+: in `VirtualLayout`, `dimensions(in:)` of the row (R2: no re-run) gives the default when
+      `d[explicit: id] == nil`; otherwise a `Color.clear` probe subview proposed the row's size gives `defaultValue` exactly.
+    - On iOS 15 no public route is known yet.
 
 ## Open questions
 - Q1 ViewBuilder init on 15–17 = eager `LazyVStack` (no virtualization) — accept, or drop the ViewBuilder form below 18?
