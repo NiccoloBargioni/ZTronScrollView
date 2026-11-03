@@ -28,7 +28,7 @@ final class PanUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.4)
         var out: [String: Int] = [:]
         let keys = gate ? ["content.body", "didScroll", "button.fired", "pan.catch", "gate.shield", "gate.disabled", "gate.mask"]
-                        : ["content.body", "didScroll", "button.fired", "clock.tick", "pan.catch", "pan.movingAtEvent", "pan.ev.down", "pan.ev.up", "pan.ev.dragEnd"]
+                        : ["content.body", "didScroll", "button.fired", "clock.tick", "pan.catch", "pan.movingAtEvent", "pan.ev.down", "pan.ev.up", "pan.ev.drag", "pan.ev.dragEnd"]
         for k in keys {
             out[k] = Int(app.staticTexts["counter.\(k)"].value as? String ?? "") ?? -2
         }
@@ -117,6 +117,26 @@ final class PanUITests: XCTestCase {
         XCTAssertEqual(i.counters["pan.catch"], 1, "the tap caught the motion")
         XCTAssertEqual(i.counters["button.fired"], 0, "the catching tap must not fire a button")
         XCTAssertEqual(i.counters["content.body"], 0)
+    }
+
+    /// DBG-s5 (D40): a touch that lands on a scroll view still decelerating (the catch) and drags on is followed: the pan delivers its
+    /// samples for that touch. With the pan a `.gesture` BESIDE a separate simultaneous observer it did not: the observer, armed during the
+    /// deceleration, saw the touch go down and the pan never began (`pan.ev.drag` stayed put; the second of two flings of the load-more
+    /// test then stopped where it was caught). Both attach styles must pass this.
+    func testACatchThenDragFollowsTheFinger() {
+        let app = launch("pan"); reset(app)
+        let frame = scroller(app).frame
+        fling(app, frame: frame)
+        Thread.sleep(forTimeInterval: 0.4)
+        let before = info(app)
+        point(app, frame: frame, 0.5, 0.9).press(forDuration: 0.05, thenDragTo: point(app, frame: frame, 0.5, 0.5),
+                                                  withVelocity: .default, thenHoldForDuration: 0.3)
+        Thread.sleep(forTimeInterval: 0.5)
+        let after = info(app)
+        let samples = (after.counters["pan.ev.drag"] ?? -1) - (before.counters["pan.ev.drag"] ?? -1)
+        XCTAssertGreaterThanOrEqual(samples, 8, "the drag that follows the catch reaches the pan (\(samples) samples)")
+        XCTAssertEqual((after.counters["pan.ev.dragEnd"] ?? -1) - (before.counters["pan.ev.dragEnd"] ?? -1), 1, "and ends once")
+        XCTAssertEqual(after.counters["button.fired"], 0)
     }
 
     func testButtonTapFires() {

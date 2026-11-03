@@ -61,9 +61,12 @@ final class UIKitControlsUITests: XCTestCase {
         return nil
     }
 
-    private func assertStayedAtTop(_ app: XCUIApplication, _ what: String, file: StaticString = #filePath, line: UInt = #line) {
+    private func assertStayedAtTop(_ app: XCUIApplication, _ what: String, tolerance: Int = 0, file: StaticString = #filePath,
+                                   line: UInt = #line) {
         let y = offsetY(app)
-        XCTAssertEqual(y, 0, "\(what) did not scroll the content (y=\(y.map(String.init) ?? "?"))", file: file, line: line)
+        print("UICTL offset \(native ? "native" : forced ? "forced" : "preferred") mode=\(mode ?? "default") \(what): y=\(y.map(String.init) ?? "?")")
+        XCTAssertTrue(y.map { abs($0) <= tolerance } ?? false, "\(what) did not scroll the content (y=\(y.map(String.init) ?? "?"))",
+                      file: file, line: line)
     }
 
     /// A limitation of the pure-SwiftUI scroller that the baseline lane does not have (docs/progress/DBG-s4.md): it is asserted
@@ -71,6 +74,12 @@ final class UIKitControlsUITests: XCTestCase {
     /// green and a fix shows up (`strict`: an assertion that starts passing fails the test until this wrapper is removed).
     private func knownLimitation(_ reason: String, strict: Bool = true, _ assertion: () -> Void) {
         if native { assertion() } else { XCTExpectFailure(reason, strict: strict, failingBlock: assertion) }
+    }
+
+    /// A required fix that has not landed yet (D84: not a limitation): asserted on the native baseline, an expected failure on the ZTron
+    /// lanes that names its open item, until that item is fixed.
+    private func requiredFix(_ item: String, strict: Bool = true, _ assertion: () -> Void) {
+        if native { assertion() } else { XCTExpectFailure("required fix, \(item)", strict: strict, failingBlock: assertion) }
     }
 
     private func steps(_ v: Values) -> Int { Int(v["stepper"] ?? "") ?? -1 }
@@ -141,8 +150,11 @@ final class UIKitControlsUITests: XCTestCase {
     }
 
     /// Wheel style: a vertical drag on the month wheel turns it. The wheel is a UIKit scroll view, so the drag is its own: a native
-    /// `ScrollView` stays put, the ZTron scroll view follows the finger too (y = 50 on 18+, 1 on 17.5; DBG-s4 Open 3).
-    func testWheelDatePickerTurnsTheMonthWheel() {
+    /// `ScrollView` stays put, and so does the ZTron scroll view from iOS 26 (DBG-s5, D40: its pan is a `.gesture` while the view
+    /// shares its drags with no one, so the wheel's recognizer wins the drag; it was y = 50 with `.simultaneousGesture`, DBG-s4
+    /// Open 3). Below 26 the pan stays simultaneous: y = 50 on 18.x, a required fix (open item 37, D84; not strict, so the fix shows),
+    /// at most 1 pt on 17.5.
+        func testWheelDatePickerTurnsTheMonthWheel() {
         let app = launch()
         // The month is the one wheel whose value is not a number (the wheel order and the month names follow the locale).
         let month = app.datePickers["ctl.date.wheel"].pickerWheels.matching(NSPredicate(format: "NOT (value MATCHES %@)", "[0-9]+")).firstMatch
@@ -152,8 +164,12 @@ final class UIKitControlsUITests: XCTestCase {
         let v = waitValues(app) { $0["wheel"] != "2026-03-15" }
         XCTAssertNotEqual(v["wheel"], "2026-03-15", "dragging the month wheel up changes the date")
         XCTAssertGreaterThan(v["wheel"] ?? "", "2026-03-15", "up is later")
-        knownLimitation("the content follows a drag on a UIKit scroll view (DBG-s4 Open 3)", strict: false) {
+        if ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)) {
             assertStayedAtTop(app, "a wheel drag")
+        } else {
+            requiredFix("open item 37 (D84): below iOS 26 a drag that starts on the wheel also scrolls the content (y = 50 on 18.x); the wheel must absorb it as in a native ScrollView", strict: false) {
+                assertStayedAtTop(app, "a wheel drag", tolerance: 2)
+            }
         }
     }
 

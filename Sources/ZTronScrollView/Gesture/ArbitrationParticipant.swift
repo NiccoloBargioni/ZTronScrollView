@@ -103,5 +103,12 @@ struct ArbitrationRegistration: ViewModifier {
         coordinator.setArbiter(arbiter, policy: policy)
         // The coordinator has a participant exactly when there is an arbiter this view joins (`policy.joins`).
         return content.modifier(ParticipantFrameRegistration(registrar: coordinator.participant?.registrar))
+            .background(
+                Group {
+                    if coordinator.participant == nil, let nested = arbiter as? NestedScrollArbiter {
+                        // `.independent`: not a participant, but the outer must still know that a scroll view sits in its content.
+                        Color.clear.onAppear { nested.innerAppeared() }
+                    }
+                })
     }
 }
