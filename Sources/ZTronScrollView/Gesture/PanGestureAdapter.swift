@@ -314,7 +314,18 @@ struct GatedGestureAttach<P: Gesture>: ViewModifier {
     func body(content: Content) -> some View {
         content.modifier(GestureAttach(mode: mode, pan: pan, observer: observer,
                                        observerEnabled: !gated || arming.isArmed, yields: yields,
-                                       sharesDrag: sharesDrag || containers.hasSeenInner))
+                                       sharesDrag: Self.sharesDrag(answersArbiter: sharesDrag, hasSeenInner: containers.hasSeenInner,
+                                                                   armed: arming.isArmed,
+                                                                   editing: TextEditingMonitor.shared.isEditing)))
+    }
+
+    /// Whether `.adaptive` takes its shared (simultaneous) set. Besides a view that shares its drags: armed while a text input is
+    /// edited (D85), where the content shield can be up (`ContentGatePolicy`). The shield's tap gesture is a gesture of a view
+    /// inside this one, which starves a `.gesture` pan and the observer in it, so the catching tap would never be seen. The arming
+    /// flips with no finger down and stays on while the catching touch is down, so the set never changes under a finger; the
+    /// content takes no touch while armed, so a wheel picker loses nothing to it (D40).
+    static func sharesDrag(answersArbiter: Bool, hasSeenInner: Bool, armed: Bool, editing: Bool) -> Bool {
+        answersArbiter || hasSeenInner || (armed && editing)
     }
 }
 

@@ -32,6 +32,21 @@ struct PanAttachTests {
         }
     }
 
+    @Test func adaptiveSharesWhileArmedWithATextInputEdited() {
+        for arbiter in [false, true] {
+            for inner in [false, true] {
+                for armed in [false, true] {
+                    for editing in [false, true] {
+                        #expect(GatedGestureAttach<DragGesture>.sharesDrag(answersArbiter: arbiter, hasSeenInner: inner, armed: armed,
+                                                                           editing: editing)
+                                == (arbiter || inner || (armed && editing)),
+                                "D85: the content shield's tap gesture would starve a .gesture observer")
+                    }
+                }
+            }
+        }
+    }
+
     @Test func anInnerAppearingAtRestLatchesAndPublishesOnce() {
         let latch = InnerScrollViews()
         let published = Counter()
