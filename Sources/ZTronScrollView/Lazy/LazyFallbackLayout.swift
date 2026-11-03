@@ -2,7 +2,7 @@ import SwiftUI
 
 /// iOS 15 / forced fallback of `VirtualLayout` (design M9 §2, A6): a top-leading `ZStack` of offset rows, framed to the
 /// model's total on the main axis. Each row is wrapped by `LazyFallbackCell` (natural main length, the lane on the cross
-/// axis, aligned by the row's own guides, then offset to its placement), so the stack itself measures nothing.
+/// axis, aligned as a native lazy stack aligns it, then offset to its placement), so the stack itself measures nothing.
 struct LazyFallbackLayout<Rows: View>: View {
     let axis: Axis
     let total: CGFloat
@@ -26,8 +26,8 @@ struct LazyFallbackLayout<Rows: View>: View {
     }
 }
 
-/// One cell on the fallback path: the row at its ideal main length, in a frame of the lane's cross length aligned by the
-/// row's guides (resolution Q7), offset to its placement.
+/// One cell on the fallback path: the row at its ideal main length, in a frame of the lane's cross length that aligns it by
+/// its default guide (`LazyDefaultGuide` runs first, resolution Q7), offset to its placement.
 struct LazyFallbackCell: ViewModifier {
     let axis: Axis
     let placement: LazyPlacement

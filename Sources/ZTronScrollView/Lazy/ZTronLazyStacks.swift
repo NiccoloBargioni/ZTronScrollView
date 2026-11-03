@@ -332,7 +332,8 @@ struct LazyContainer<Cell: View>: View {
         if let frame { model.origin = frame.origin }
         let usesGeometryChange = scrollState?.usesGeometryChange ?? ZTronAvailability.isAvailable(.geometryChange)
         let usesLayout = scrollState?.usesLayoutProtocol ?? ZTronAvailability.isAvailable(.layoutProtocol)
-        let w = resolvedWindow(scrollState)
+        _ = window
+        let w = currentWindow(scrollState)
         model.setCrossLength(w.crossLength)
         let cells = model.cells(in: w)
         return placed(cells, usesGeometryChange: usesGeometryChange, usesLayout: usesLayout)
@@ -344,10 +345,11 @@ struct LazyContainer<Cell: View>: View {
             .onDisappear { detach() }
     }
 
-    /// The probed window; before the first probe, the same formula on the current geometry (so the first frame has rows);
-    /// without a scroll state, every line.
-    private func resolvedWindow(_ s: ZTronScrollState?) -> LazyWindow {
-        if let window { return window }
+    /// The window for this body: the probe's formula on the current geometry (peeked, untracked) with the current cold
+    /// inputs. The `@State` window the probe writes is only the trigger, so a probe value delivered late (the `onAppear`
+    /// of a first body, computed before the container's frame was known) can never stick, and the first body has rows.
+    /// Without a scroll state, every line.
+    private func currentWindow(_ s: ZTronScrollState?) -> LazyWindow {
         guard let s else { return .everything(crossLength: frame?.crossLength ?? 0) }
         return LazyLayoutModel.window(geometry: s.peekGeometry(), input: probeInput(s))
     }
@@ -362,10 +364,14 @@ struct LazyContainer<Cell: View>: View {
                               overscan: config.resolvedOverscan, bucket: config.resolvedBucket)
     }
 
+    /// The probe is only the trigger for hot motion: its window carries no cross length, so the container frame arriving
+    /// (a `@State` write that re-runs this body anyway) never fires its `onChange` a second time in the same frame.
     @ViewBuilder
     private func probe(_ s: ZTronScrollState?) -> some View {
         if let s {
-            LazyWindowProbe(state: s, input: probeInput(s)) { new in
+            let input = probeInput(s)
+            LazyWindowProbe(state: s, input: LazyProbeInput(axis: input.axis, origin: input.origin, crossLength: 0,
+                                                            overscan: input.overscan, bucket: input.bucket)) { new in
                 guard new != window else { return }
                 #if DEBUG
                 ZTronRenderCounters.increment("lazy.windowChanges")
@@ -400,8 +406,8 @@ struct LazyContainer<Cell: View>: View {
         let a = model.alignment(of: c, fallback: alignment)
         let unit: CGFloat
         switch model.axis {
-        case .vertical: unit = a.vertical == .top ? 0 : (a.vertical == .bottom ? 1 : 0.5)
-        case .horizontal: unit = a.horizontal == .leading ? 0 : (a.horizontal == .trailing ? 1 : 0.5)
+        case .vertical: unit = LazyAlignmentUnit.of(a.vertical) ?? 0.5
+        case .horizontal: unit = LazyAlignmentUnit.of(a.horizontal) ?? 0.5
         }
         p.main += model.offsetInLine(of: c, unit: unit)
         return p
@@ -415,6 +421,7 @@ struct LazyContainer<Cell: View>: View {
                 ForEach(cells) { c in
                     cell(c.slot)
                         .modifier(LazyRowMeasure(id: c.id, model: model, usesGeometryChange: usesGeometryChange))
+                        .modifier(LazyDefaultGuide(alignment: model.alignment(of: c, fallback: alignment), axis: axis))
                         .frame(maxWidth: axis == .vertical ? .infinity : nil, maxHeight: axis == .horizontal ? .infinity : nil,
                                alignment: model.alignment(of: c, fallback: alignment))
                 }
@@ -424,6 +431,7 @@ struct LazyContainer<Cell: View>: View {
                 ForEach(cells) { c in
                     cell(c.slot)
                         .modifier(LazyRowMeasure(id: c.id, model: model, usesGeometryChange: usesGeometryChange))
+                        .modifier(LazyDefaultGuide(alignment: model.alignment(of: c, fallback: alignment), axis: axis))
                         .modifier(LazyFallbackCell(axis: axis, placement: placement(c), alignment: model.alignment(of: c, fallback: alignment)))
                 }
             }

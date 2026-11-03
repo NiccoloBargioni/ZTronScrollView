@@ -511,12 +511,10 @@ final class LazyLayoutModel: LazyFrameProvider {
         recomputeMeans()
         estimate = currentEstimate()
         for i in lines.indices { (lines[i].length, lines[i].isMeasured) = measuredLength(of: i) }
+        // Second pass: the means of what is measured now (rows and headers / footers) for the unmeasured lines.
         recomputeMeans()
-        let refined = currentEstimate()
-        if refined != estimate {
-            estimate = refined
-            for i in lines.indices where !lines[i].isMeasured { lines[i].length = measuredLength(of: i).length }
-        }
+        estimate = currentEstimate()
+        for i in lines.indices where !lines[i].isMeasured { lines[i].length = measuredLength(of: i).length }
         rebuildPositions()
     }
 
@@ -539,7 +537,8 @@ final class LazyLayoutModel: LazyFrameProvider {
     }
 
     /// A line's length: measured at the current cross length, else at the previous one, else the estimate; an items
-    /// line is as long as its longest lane (a partly measured one at least the estimate).
+    /// line is as long as its longest lane (a partly measured one at least the estimate). Measured means every view of
+    /// the line at the current cross length.
     private func measuredLength(of i: Int) -> (length: CGFloat, isMeasured: Bool) {
         switch lines[i].kind {
         case .header(let s), .footer(let s):
@@ -547,12 +546,17 @@ final class LazyLayoutModel: LazyFrameProvider {
             if let m = lookup(edgeKey(s, role)) { return (m.length, m.current) }
             return (edgeEstimate, false)
         case .items(_, let first, let count):
-            var longest: CGFloat = 0, any = false, all = true
+            var longest: CGFloat = 0, any = false, allKnown = true, allCurrent = true
             for k in first..<min(first + count, ids.count) {
-                if let m = lookup(ids[k]) { longest = max(longest, m.length); any = true; if !m.current { all = false } } else { all = false }
+                if let m = lookup(ids[k]) {
+                    longest = max(longest, m.length); any = true
+                    if !m.current { allCurrent = false }
+                } else {
+                    allKnown = false; allCurrent = false
+                }
             }
             if !any { return (estimate, false) }
-            return all ? (longest, true) : (max(longest, estimate), false)
+            return allKnown ? (longest, allCurrent) : (max(longest, estimate), false)
         }
     }
 
@@ -712,10 +716,11 @@ final class LazyLayoutModel: LazyFrameProvider {
             if let l = lineIndex(of: r.id) { touched.insert(l) }
         }
         pending.removeAll()
+        let oldEdgeEstimate = edgeEstimate
         for l in touched { (lines[l].length, lines[l].isMeasured) = measuredLength(of: l) }
         recomputeMeans()
         let newEstimate = currentEstimate()
-        if newEstimate != estimate {
+        if newEstimate != estimate || edgeEstimate != oldEdgeEstimate {
             estimate = newEstimate
             for i in lines.indices where !lines[i].isMeasured { lines[i].length = measuredLength(of: i).length }
         }
