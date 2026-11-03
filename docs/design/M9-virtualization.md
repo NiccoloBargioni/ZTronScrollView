@@ -452,3 +452,20 @@ from main + `git log --all`: D74 (D67 is DBG-s11's, D68–D70 reserved by M8b-3,
 - Q7 Custom alignment guides inside rows are not honoured (A6 places with the stack alignment as anchor). **Recommended: accept as a
   documented gap** for M9; lift it on 18+ only if R2's measurement shows `dimensions(in:)` re-runs no row bodies there.
 - Pending elsewhere, not blocking M9: D48 (A4 works with or without it), D56 (A9/A11 cover both), D63 (A1/A4 independent).
+
+## Orchestrator resolutions (2026-11-03)
+They apply the user's standing rules: behavioural parity with native is mission-critical, and no gap is accepted as a known limit
+(D74, D77).
+- Q5: yes. A held `.initialOffset` anchor survives estimate corrections on every OS (A4 rule 3). Real data growth keeps D55 (a).
+- Q6: native decides. Session (c) measures a native `LazyVStack` first. If native keeps a focused field in a row that leaves the
+  window, matching it is required, not optional: freeze window shrinking while D72's `TextEditingMonitor` reports editing, with the
+  union of old and new window capped at 4 viewports. Until then the design calls this an open gap, not a limit.
+- Q7: not accepted as a documented gap. Rows must honour custom alignment guides on every OS, as a native lazy stack does.
+  - Build A6 so that a row's alignment offset can come from the row: a hook in the placement, even if (a1) first ships the
+    stack-alignment default.
+  - Use the R2 setup to measure what reading the guides costs (`dimensions(in:)` on 16+, plus the iOS 15 fallback).
+  - If reading the guides re-runs row bodies on some OS, write the measured options in the handoff. Try a scoped public route
+    first. For private API, follow the D77 rule: build the public route and document the private one.
+- Q1 is re-opened by the same rules. The 2026-10-18 resolution made the ViewBuilder form eager on 15–17, which changes `onAppear`
+  timing, so `onAppear`-driven pagination behaves differently from native. It is outside (a1)'s scope. The M9-s1 handoff notes what
+  a 15–17 route would take, public first (`_VariadicView` is private API, D77 rule), so the user can decide before (b).
