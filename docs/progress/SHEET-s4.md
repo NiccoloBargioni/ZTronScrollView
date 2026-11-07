@@ -1,66 +1,45 @@
-# SHEET-s4 handoff · 2026-11-02 · Opus 5.5 · max
-Status: partial. The user stopped the session to turn the PC off. Measurements are about half done. The design is drafted in
-`docs/design/SHEET-parity.md`; its `{{…}}` placeholders wait for the tables. No library code was changed, nothing was pushed, nothing merged.
+# SHEET-s4 handoff · 2026-11-02 / 08 · Opus 5.5 · max
+Status: done (spike + design). No library code changed; nothing pushed, nothing merged into main. Design: `docs/design/SHEET-parity.md`.
 
-Changed (branch `claude/sheet-s4-parity`, worktree `.claude/worktrees/sheet-s4`, from main ec5179b):
-- `Demo/ZTronScrollViewDemo/SheetParityProbes.swift`: new. Probes for (b) detection, (c) `uikitPan`, (d) `proxy` (UIScrollView drag source),
-  and the `-ZTronSheetProxyRefresh` option.
+Changed (branch `claude/sheet-s4-parity`, worktree `.claude/worktrees/sheet-s4`, from main ec5179b; main dc4892e merged in at 3c69c9b):
+- `Demo/ZTronScrollViewDemo/SheetParityProbes.swift`: probes for (b) detection, (c) `uikitPan`, (d) `proxy` (a `UIScrollView` as the drag
+  source), `-ZTronSheetProxyRefresh`, and the 17.5 page checks (`-ZTronSheetPageInert plain|walk|lazy|transient|detents`).
 - `Demo/ZTronScrollViewDemo/SheetScreen.swift`: harness switches (content rows / nav / pager, inline, option, anchor-top, refreshable,
-  presentation sheet / cover / popover).
+  presentation sheet / cover / popover, inert page view).
 - `Demo/ZTronScrollViewDemoUITests/SheetParityUITests.swift`: 30 cases (A1–X3), one `SHEETP` line per case.
-- `scripts/sheet-parity-table.py`: per-row table, and `--matrix` (case × OS per variant, compared with native).
-- `docs/design/SHEET-parity.md`: design draft (§1 method, §3–§12 written; §2 tables and the result sentences are placeholders).
-- `docs/progress/SHEET-s4-data/`: every `SHEETP` line so far (`sheetp.txt`), the lane log, `lane.sh` (the lane runner) and `subset.txt`.
-  A copy is in the shared notes folder.
+- `scripts/sheet-parity-table.py`: per-row table and `--matrix` (case × OS per variant, compared with native).
+- `docs/design/SHEET-parity.md`: the design (method, native oracle and ours per OS, options measured, recommendation, library sketch,
+  target 2, coverage plan, proposed SPEC / CLAUDE.md amendments, risks, cost, user questions).
+- `docs/progress/SHEET-s4-data/`: every `SHEETP` row (`sheetp.txt`), the lane log, `lane.sh` and its drivers, `subset.txt`.
 
-Findings so far (27.0 and 17.5, native oracle against option (d) `proxy`):
-- **(d) equals native in every comparable case on both OSes:** A1–A4, B1–B3, C1, C2 (`.scrolls`), C4 (live hand-off: the sheet expands,
-  then the content scrolls in the same drag), C5, D1, D2, E1, E2, M1, M2, P1, P3, I1, I2, X1, X2. N1 and N3 are equal on 17.5.
-- **Refresher (R1 / R2):** with `.refreshable`, native keeps the sheet still and pulls the refresh control (27.0: −86 / −148; 17.5: −83 / −147).
-  The proxy without a refresh control dismisses / collapses. Probe option `-ZTronSheetProxyRefresh` (a clear `UIRefreshControl` on the
-  proxy) is built, not yet run.
-- **Nav cases harness bug, fixed in 1214ec3.** SwiftUI's `ScrollView` extends under the navigation bar, so native drags started on the bar.
-  Drags now start below the bar. Native N1–N3 must be re-run on 17.5 and 27.0, and the 27.0 proxy N rows predate the inset fix (6897935).
-- **P2 on 17.5:** in the proxy variant the pager sheet came up large-only (`det.dets=large`), while native had medium + large. Native P2 on
-  17.5 does not expand the sheet (the content scrolls at medium). Check `ours` on 17.5: if ours is large-only too, it is a ZTron-in-TabView
-  bug on 17.5 (a follow-up, not this task).
-- **Detection works with public UIKit** (responder chain → presented controller → `UISheetPresentationController`). A popover on iPhone
-  reads `det.style=7`, sheet = 1 (X3). `fullScreenCover` = `.overFullScreen`, no sheet. Custom detent heights are unreadable
-  (`resolvedValue(in:)` crashes with an app-made context).
+Findings (design §2–§3, §6):
+- **(d) equals native on 17.5, 18.0, 18.5, 18.6, 26.5 and 27.0** in every comparable case, with a refresh control on the proxy when the
+  content is refreshable. That includes the live hand-off (C4). Without the control it misses only R1 / R2. With it, R1 on 27.0 pulls −102
+  against −86 (same verdict). B3's spread is flick variance (four runs each on 18.0 and 18.6).
+- **SwiftUI 17.5: a sheet whose `TabView` page holds any UIKit view opens large-only.** An inert representable next to SwiftUI's own
+  `ScrollView` does it; inserting it later or removing it does not help; repeating `.presentationDetents` inside the page avoids it. It hits
+  (c), (d), D60's shell, and possibly D31's observer on 16. It is a blocking S1 item (design §5 item 10).
+- (a) `maskTop`: 8 / 12 equal on 17.5 and 27.0, 6 / 12 on 18.5. (b2) `.gesture` on 18.x: 9 / 14 differ, and the pager in the sheet
+  stops. (c) `uikitPan`: 10 / 12 everywhere; it misses the hand-off (C4) and the refresher (R1) by construction.
+- Ours today differs from native in 15 / 14 / 16 / 16 of 30 cases on 17.5 / 18.5 / 26.5 / 27.0.
+- Target 2: the proxy turns an inline `TabView` pager on all six OSes (I1); ours turns it on 18.x only. Extension cost +2–3 points.
+- Detection with public UIKit reads the same on all six: a `fullScreenCover` has no sheet (X1); a popover on iPhone is an adapted sheet (X3).
 
-Decisions: none taken. D75 is free (main and `git log --all`). The recommendation (option (d), on by default and limited to sheets, with an
-opt-out) is a proposal for the user (design §4, §12).
+Decisions: none taken. Proposal for the user (design §4, §12): (d), on by default and limited to sheets, with an opt-out; ≈ 13.5–18 points
+in five sessions. Its D-number is taken from main and `git log --all` when the user decides (D87 was the next free one on 2026-11-08).
 
 Open:
-- runs still missing: §Next;
-- (d)'s unmeasured rows: design §5 "Not covered";
-- iOS 15/16 (M1 Mac lane, not set up).
+- the user's questions, design §12 Q1–Q6;
+- S1's list: design §5 "Not covered" and item 10 (17.x pager pages);
+- iOS 15/16 (M1 lane, not set up), including whether D31's representable already makes a pager sheet large-only on 16;
+- R1 on 27.0: compare UIKit offsets directly (S1).
 
-Next (resume):
-1. Re-create the scratchpad layout:
-   - copy `docs/progress/SHEET-s4-data/lane.sh` to a scratchpad and set its `SP=` to that scratchpad (`WT=` stays the worktree);
-   - make `$SP/out` and `$SP/results`, and seed `$SP/results/sheetp.txt` from `SHEET-s4-data/sheetp.txt`.
+Next:
+1. The user answers design §12.
+2. If (d) is accepted: S1 spike (Opus) per design §10, starting with §5 item 10, because it decides whether (d) can ship on 17.x.
+3. Then S2–S5 per §10; D60's U3 / U4 drop their S rows if §12 Q3 says so.
 
-   Run `lane.sh <label> <base-udid> "VARIANT|SPARGS|PAN|TESTS"…` with `nohup … &`. The lanes take the machine-wide UI lane lock
-   themselves. Run at most 2 lanes at once, started a minute apart.
-2. 27.0 (base 897F9D8D-B10D-4D91-8E22-417A2B9D70AA):
-   - `"ours|||"`;
-   - `"native|||N"` and `"proxy|||N,testX3_popoverAtRest"`, where N = `testN1_navMediumTopDown,testN2_navLargeScrolledDown,testN3_navMediumTopUp`;
-   - `"proxy|-ZTronSheetProxyRefresh||testR1_refreshableMediumTopDown,testR2_refreshableLargeTopDown,testA1_mediumTopDown"`;
-   - `"maskTop|||$(cat subset.txt)"`;
-   - `"uikitPan|-ZTronSheetUKRel requireFail||$(cat subset.txt)"`.
-3. 17.5 (base 7279872B-2799-489C-8D6F-03B4829B6737): `"ours|||"`, `"native|||N"`, `"proxy|||testX3_popoverAtRest"`, the
-   proxy-refresh config, maskTop, uikitPan (subset).
-4. 18.5 (base F93037B3-616D-40AA-BE35-3FECC8233066): `"proxy|||"`, `"native|||"`, `"ours|||"`,
-   `"ours||gesture|<subset>,testI1_pagerInlineSwipe,testP3_pagerInSheetScrolledDown"` (option b), maskTop, uikitPan, proxy-refresh.
-5. 26.5 (A1C587D6-9D5F-45CD-8013-69C39FE7DCB2): proxy, native, ours. Then 18.0 (B9402E05-2202-46BE-841D-CEE5CFA422B6) and 18.6
-   (C4BF18DC-8F0C-4315-83C1-8DEE20E43083): proxy, native.
-6. Tabulate with `python3 scripts/sheet-parity-table.py <sheetp.txt> --matrix --os 17.5,18.0,18.5,18.6,26.5,27.0`. Fill SHEET-parity.md's
-   `{{…}}` placeholders: §2 native and ours tables; §3 the options table and the a / b / c / d result sentences; X3; target 2 (§6: native
-   and ours I1 per OS, proxy I1 turns on 17.5 and 27.0); the refresher note.
-7. Finish this handoff and add an Orchestration line (D75 proposed, item 10 pointer). Commit on the branch, no push. Then the final report:
-   English recap and Italian summary, plus design §12's questions.
-
-Tests: SHEETP lanes (characterization; every config green): 27.0 proxy 29/29, 27.0 native 30/30, 17.5 proxy 29/29, 17.5 native 30/30.
-27.0 ours was stopped mid-run (`sheetp-partial-27.0-ours.txt`, 17 rows).
-Usage: not measured.
+Tests (SHEETP lanes, every config green; rows in `SHEET-s4-data/sheetp.txt`): native and proxy 30 / 30 on all six OSes; ours 30 / 30 on
+17.5, 18.5, 26.5, 27.0; `ours{pan=gesture}` 14 / 14 on 18.5; maskTop and uikitPan 12 / 12 on 17.5, 18.5, 27.0; proxy refresh 3 / 3 on 17.5,
+18.5, 27.0; B3 repeats 3 / 3 × 4; 17.5 page checks 2 / 2 × 4 and 1 / 1.
+Usage: weekly all-models 11 % at the end of the resume (the week reset on 2026-11-06; shared with other sessions).

@@ -502,9 +502,11 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   only (like D31 and D60; D60's opt-in recognizing UIKit pan, `docs/design/UIKIT-pan.md` on `claude/upbeat-mendeleev-3a9d67`, is the nearest
   base). SPEC S2 / S16 and the CLAUDE.md non-negotiables change only after the user accepts the evaluated design. Evaluation: SHEET-s4.
   sweet-payne stays unmerged (its probes and tests may be reused); open item 10 and the 18.5 `SheetUITests` Y1-Y5 reds wait on SHEET-s4.
-  SHEET-s4 (in progress, resumed 2026-11-07, branch `claude/sheet-s4-parity`): resume from `docs/progress/SHEET-s4.md` (Next). So far a
-  proxy `UIScrollView` as the drag source (option (d)) equals native on 17.5 and 27.0 in every comparable case, the live hand-off included;
-  design draft `docs/design/SHEET-parity.md`. Its D-number is taken at commit time.
+  SHEET-s4 (done 2026-11-08, branch `claude/sheet-s4-parity`, unmerged; design `docs/design/SHEET-parity.md`, handoff
+  `docs/progress/SHEET-s4.md`): option (d), an invisible `UIScrollView` per view as the drag source, equals native on 17.5, 18.0, 18.5,
+  18.6, 26.5 and 27.0, the live hand-off and the refresher (with a refresh control on the proxy) included; (a), (b) and (c) each miss cases.
+  SwiftUI 17.5 makes a sheet large-only once a `TabView` page holds any UIKit view, so (d) needs an S1 route for 17.x pager pages (design
+  §5 item 10). D87 (proposed, pending the user): (d), on by default in sheets, with an opt-out; ≈ 13.5–18 points; questions in design §12.
 - D84 (user, 2026-11-03) D40 is ACCEPTED, for parity with native. Requirement (user): a `DatePicker` or wheel `Picker` inside a scroll view must
   be able to collect the user's input, otherwise it is inert, so a drag that starts on one is absorbed by the control and never scrolls the
   content, exactly as in a native `ScrollView`, on every OS and in every topology. D40's two remaining cases are therefore required fixes,
