@@ -41,8 +41,13 @@ struct DemoApp: App {
             case "calibrate": CalibrateScreen()
             case "resize": ResizeScreen()
             case "sheet": SheetScreen()
+            case "mixed": MixedTopologyScreen()
+            case "mixedProbe": MixedProbeScreen()
             case "scrollDisabled": ScrollDisabledScreen()
             case "buttonDrag": ButtonDragScreen()
+            case "uikitPanPage": UIKitPanPageScreen()
+            case "uikitPanPager": UIKitPanPagerScreen()
+            case "uikitPanDetect": UIKitPanDetectScreen()
             default: ProofScreen()
             }
         }
