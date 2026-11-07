@@ -425,6 +425,18 @@ private func allGestures<V: View>(_ pane: V, mask: GestureMask) -> some View {
 private struct SheetNativeList: View {
     /// Only the probed list (page 0 of the pager) writes the readout.
     var reports = true
+    /// `-ZTronSheetPageInert lazy`: the inert representable appears 1 s after the page; `transient`: it leaves 1 s after.
+    @State private var inertShown = false
+    @State private var inertGone = false
+    private var showsInert: Bool {
+        switch SheetProbeArgs.pageInert {
+        case nil: false
+        case "lazy": inertShown
+        case "transient": !inertGone
+        default: true
+        }
+    }
+
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -436,10 +448,35 @@ private struct SheetNativeList: View {
             }
             .coordinateSpace(name: "sheet.native")
             .modifier(SheetRefreshable())
+            #if canImport(UIKit)
+            .background { if showsInert { SheetPageInert() } }
+            .onAppear {
+                if SheetProbeArgs.pageInert == "lazy" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { inertShown = true } }
+                if SheetProbeArgs.pageInert == "transient" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { inertGone = true } }
+            }
+            .modifier(SheetPageDetents())
+            #endif
             .onAppear { if reports { SheetProbe.shared.nativeScrollTo = { row in proxy.scrollTo("row.\(row)", anchor: .top) } } }
         }
     }
 }
+
+#if canImport(UIKit)
+/// `-ZTronSheetPageInert detents`: the page repeats the sheet's detents (17.5's large-only pager sheet check).
+private struct SheetPageDetents: ViewModifier {
+    @ViewBuilder func body(content: Content) -> some View {
+        if SheetProbeArgs.pageInert == "detents" {
+            if #available(iOS 16.0, *) {
+                content.presentationDetents(Set(SheetArgs.detents.map { $0 == "large" ? PresentationDetent.large : .medium }))
+            } else {
+                content
+            }
+        } else {
+            content
+        }
+    }
+}
+#endif
 
 /// SHEET-s4: our list with the option under test. `probed` = the list the probes drive (page 0 of the pager).
 private struct SheetOurList: View {

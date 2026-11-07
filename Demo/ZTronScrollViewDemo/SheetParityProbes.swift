@@ -32,6 +32,8 @@ enum SheetProbeArgs {
     /// (d) `-ZTronSheetProxyRefresh`: a refreshable list's proxy carries a (clear) `UIRefreshControl`, because the native sheet
     /// leaves a top-edge pull to a scroll view that has one (R1 / R2 on 27.0).
     static var proxyRefresh: Bool { ProcessInfo.processInfo.arguments.contains("-ZTronSheetProxyRefresh") }
+    /// `-ZTronSheetPageInert plain|walk|lazy|transient|detents`: an inert representable in each native page (`SheetPageInert`).
+    static var pageInert: String? { value("-ZTronSheetPageInert") }
 }
 
 /// The dynamic type's name up to its generic arguments (`_UIHostingView<…>` → `_UIHostingView`); readouts only.
@@ -430,6 +432,19 @@ struct SheetProxyAnchor: UIViewRepresentable {
             default: target = SheetDetect.controller(of: self)?.view
             }
             if let target, p.panGestureRecognizer.view !== target { target.addGestureRecognizer(p.panGestureRecognizer) }
+        }
+    }
+}
+/// SHEET-s4 check of 17.5's large-only pager sheet (P1 / P2 under the (c) and (d) probes): an inert representable inside a native
+/// pager page. `plain` does nothing; `walk` also walks the responder chain at `didMoveToWindow`, as the probes' anchors do.
+struct SheetPageInert: UIViewRepresentable {
+    func makeUIView(context: Context) -> InertView { InertView() }
+    func updateUIView(_ view: InertView, context: Context) {}
+
+    final class InertView: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil, SheetProbeArgs.pageInert == "walk" { _ = SheetDetect.controller(of: self) }
         }
     }
 }

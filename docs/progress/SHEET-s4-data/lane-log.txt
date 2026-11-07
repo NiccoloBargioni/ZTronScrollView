@@ -148,3 +148,81 @@ ALL DONE 23:56:09
 LANE r175x begin 23:58:39
 FRESH device 05AA0579-D344-4375-BC1E-86A81E8C27E8 for r175x
 START r175x-1-proxy 00:00:29 load=165.90 110.98 104.59 head=ee2574d cfg=[proxy|-ZTronSheetProxyHost self||testP1_pagerInSheetSwipe,testP2_pagerInSheetMediumTopUp]
+DONE r175x-1-proxy 00:01:30 load=300.86 168.40 127.04 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.33ZIa6aZ62
+	 Executed 2 tests, with 0 failures (0 unexpected) in 21.383 (21.385) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 2 failedlines: 0 sheetp: 2
+START r175x-2-proxy 00:02:45 load=148.06 152.35 124.57 head=f65081b cfg=[proxy|-ZTronSheetProxyHost window||testP1_pagerInSheetSwipe,testP2_pagerInSheetMediumTopUp]
+DONE r175x-2-proxy 00:03:15 load=116.54 144.45 122.68 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.lfP9ipRF8R
+	 Executed 2 tests, with 0 failures (0 unexpected) in 21.050 (21.054) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 2 failedlines: 0 sheetp: 2
+START r175x-3-uikitPan 00:04:30 load=59.31 120.92 115.60 head=f65081b cfg=[uikitPan|-ZTronSheetUKRel requireFail||testP2_pagerInSheetMediumTopUp]
+DONE r175x-3-uikitPan 00:05:00 load=51.94 113.14 112.96 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.x8iovSleVT
+	 Executed 1 test, with 0 failures (0 unexpected) in 10.196 (10.198) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 1 failedlines: 0 sheetp: 1
+LANE r175x end 00:05:04 rc=0
+LANE r180x begin 00:06:04
+FRESH device 32A20913-0C45-4BE4-8EE2-54FBE29EEA63 for r180x
+START r180x-1-native 00:07:57 load=142.27 108.98 109.67 head=f65081b cfg=[native|||testB3_largeScrolledFlickDown]
+DONE r180x-1-native 00:08:58 load=208.90 138.86 121.10 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.YvXPCAw2of
+	 Executed 3 tests, with 0 failures (0 unexpected) in 39.547 (39.551) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 3 failedlines: 0 sheetp: 3
+START r180x-2-proxy 00:10:13 load=155.91 138.85 122.66 head=f65081b cfg=[proxy|||testB3_largeScrolledFlickDown]
+DONE r180x-2-proxy 00:11:13 load=113.94 130.14 120.52 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.DMXOXXAB23
+	 Executed 3 tests, with 0 failures (0 unexpected) in 39.096 (39.102) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 3 failedlines: 0 sheetp: 3
+LANE r180x end 00:11:17 rc=0
+LANE r186x begin 00:12:17
+START r186x-1-native 00:12:30 load=51.71 106.45 112.29 head=f65081b cfg=[native|||testB3_largeScrolledFlickDown]
+DONE r186x-1-native 00:13:31 load=136.69 125.04 119.10 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.bLMYztOsvR
+	 Executed 3 tests, with 0 failures (0 unexpected) in 39.661 (39.668) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 3 failedlines: 0 sheetp: 3
+START r186x-2-proxy 00:14:46 load=83.91 111.96 114.68 head=f65081b cfg=[proxy|||testB3_largeScrolledFlickDown]
+DONE r186x-2-proxy 00:15:46 load=256.92 151.71 129.03 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.uuUNUGCNoi
+	 Executed 3 tests, with 0 failures (0 unexpected) in 43.878 (43.882) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 3 failedlines: 0 sheetp: 3
+LANE r186x end 00:15:50 rc=0
+EXTRA DONE 00:16:50
+LANE r175y begin 00:18:11
+FRESH device 49E67EC0-9EF6-4AA0-BDC3-2D1CCDD100CB for r175y
+START r175y-1-native 00:20:05 load=327.35 331.54 220.46 head=f65081b cfg=[native|-ZTronSheetPageInert plain||testP1_pagerInSheetSwipe,testP2_pagerInSheetMediumTopUp]
+DONE r175y-1-native 00:21:06 load=382.79 355.64 237.59 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.pakTntHhkS
+	 Executed 2 tests, with 0 failures (0 unexpected) in 22.708 (22.711) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 2 failedlines: 0 sheetp: 2
+START r175y-2-native 00:22:21 load=220.88 312.23 231.11 head=f65081b cfg=[native|-ZTronSheetPageInert walk||testP2_pagerInSheetMediumTopUp]
+DONE r175y-2-native 00:22:51 load=175.37 292.50 226.77 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.DtUFccrUS3
+	 Executed 1 test, with 0 failures (0 unexpected) in 10.605 (10.608) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 1 failedlines: 0 sheetp: 1
+LANE r175y end 00:22:55 rc=0
+LANE r175z begin 00:23:31
+FRESH device 8562F017-2FA4-43AE-8325-905DAE959DFE for r175z
+START r175z-1-native 00:25:21 load=97.49 207.39 202.30 head=f65081b cfg=[native|-ZTronSheetPageInert lazy||testP2_pagerInSheetMediumTopUp,testP1_pagerInSheetSwipe]
+DONE r175z-1-native 00:26:21 load=191.35 220.96 208.14 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.A9AIBirFMW
+	 Executed 2 tests, with 0 failures (0 unexpected) in 24.642 (24.646) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 2 failedlines: 0 sheetp: 2
+LANE r175z end 00:26:25 rc=0
+LANE r175w begin 00:27:06
+FRESH device 53EE4038-B98F-4CD6-A4AC-1D85E5620701 for r175w
+START r175w-1-native 00:28:54 load=63.17 145.68 178.99 head=f65081b cfg=[native|-ZTronSheetPageInert detents||testP2_pagerInSheetMediumTopUp,testP1_pagerInSheetSwipe]
+DONE r175w-1-native 00:29:54 load=126.67 154.59 180.42 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.hJ5Km7Nx8N
+	 Executed 2 tests, with 0 failures (0 unexpected) in 21.439 (21.443) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 2 failedlines: 0 sheetp: 2
+LANE r175w end 00:29:58 rc=0
+LANE r175v begin 00:30:41
+FRESH device 15ACC388-EEBE-4B03-A6CB-81D7D0B623F6 for r175v
+START r175v-1-native 00:32:29 load=53.93 103.22 154.54 head=f65081b cfg=[native|-ZTronSheetPageInert transient||testP2_pagerInSheetMediumTopUp,testP1_pagerInSheetSwipe]
+DONE r175v-1-native 00:33:30 load=155.00 125.12 159.38 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.0mQvqjEqHS
+	 Executed 2 tests, with 0 failures (0 unexpected) in 20.990 (20.993) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 2 failedlines: 0 sheetp: 2
+LANE r175v end 00:33:33 rc=0
