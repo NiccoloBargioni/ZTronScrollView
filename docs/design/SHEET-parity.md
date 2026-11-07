@@ -185,8 +185,8 @@ while it is in effect.
 - The cost outside sheets is one zero-size `UIView` per `ZTronScrollView`. D31 already has that on 15–16. It needs one regression measure:
   render counters and frame times in a lazy list of 50 carousels.
 - The opt-out is one environment value, read once per view (D60's latch). Options:
-  - D60's `ztronScrollUIKitPan(_:)` with `.inSheet` in its default set. D60 is not built yet: U2 is on `claude/keen-lichterman-cfa1e6`,
-    not wired;
+  - D60's `ztronScrollUIKitPan(_:)` with `.inSheet` in its default set. Only D60's pure core is on main (U2, 34d1868); the modifier and
+    the shell come with U3, not built yet;
   - a separate `ztronScrollSheetParity(_ enabled: Bool)`.
 
   The first keeps one switch for every UIKit drag path (§12 Q2).
@@ -236,13 +236,19 @@ All UIKit code lives in `Sources/ZTronScrollView/Gesture/UIKit/`, wrapped in `#i
 8. **Controls.** When the proxy's pan begins, it cancels the root view's touches, as a scroll view's pan cancels its content's. A vertical drag
    that starts on a `Slider` scrolls the content; a horizontal one moves the slider, because the vertical proxy fails it. Re-measure D34's and
    D37's families in a sheet: Slider, Stepper, wheel Picker, DatePicker, ColorPicker, TextField.
+   - D84 holds here too: a drag that starts on a wheel `Picker` or a `DatePicker` is absorbed by the control and never scrolls the content,
+     as in a native `ScrollView`. The picker's own scroll view is a descendant of the root view that holds the proxy's pan, so UIKit's
+     inner-first rule should give it the drag; S1 measures it, and if it fails, the proxy's `gestureRecognizerShouldBegin` declines touches
+     that start on a `UIPickerView` (a public class check, no private API).
+   - D86's trade-off does not arise on this path: no SwiftUI pan is attached in a sheet, so a SwiftUI `Button` keeps its press until the
+     proxy's pan begins and cancels it, as native does.
 9. **Occlusion.** On the root-view route the proxy also sees touches on overlays drawn above the viewport. Native does not scroll from an
    overlay that sits outside the `ScrollView`. Candidates for S1:
    - from 18, the `UIGestureRecognizerRepresentable` route, where SwiftUI hit-tests (D60 uses it), if the proxy's pan can be vended there;
    - otherwise a SwiftUI-side mark of the touch-down on the viewport.
 
 **Not covered by the probe (S1's list).**
-- controls;
+- controls, wheel and date pickers included (D84);
 - same-axis nesting, and ZTron in a native `ScrollView` in a sheet;
 - a zoomed zoomer and pinch, double tap;
 - the refresher's own pull ({{R_NOTE}});
@@ -261,8 +267,10 @@ All UIKit code lives in `Sources/ZTronScrollView/Gesture/UIKit/`, wrapped in `#i
 ## 7. Coverage plan ("100 %", D60 §6's gates)
 
 **C1 · code.** Every file under `Gesture/UIKit/` reaches 100 % regions, lines and functions, counted over the union of the unit run and the
-coverage lanes. `&&` / `||` right-hand sides must run on both outcomes. The scope gate's `SCOPED` regex adds `UIScrollView`,
-`UIScrollViewDelegate`, `UISheetPresentationController`, `UIPresentationController` and `UIViewController`, with a self-test.
+coverage lanes (`scripts/coverage-uikit.sh`). `&&` / `||` right-hand sides must run on both outcomes. `scripts/check-uikit-scope.sh` moves
+`UIScrollView` from its `FORBIDDEN` regex to its `SCOPED` one (allowed only under `Gesture/UIKit/`, behind the `#if canImport(UIKit)` guard)
+and adds `UIScrollViewDelegate`, `UISheetPresentationController`, `UIPresentationController` and `UIViewController` to `SCOPED`. One
+fixture line per token checks the gate itself.
 
 **Pure core (unit, no UIKit).**
 - the detector's decision over the protocol: sheet, adapted popover, full screen, inline, a parent chain through a navigation and a tab
@@ -333,8 +341,7 @@ coverage lanes. `&&` / `||` right-hand sides must run on both outcomes. The scop
 | S5 docs (clerk) | SPEC S2 / S12 / S14, CLAUDE.md, Orchestration (item 10, D36 text), parity rows, D60's S rows | 0.5–1 |
 
 Total ≈ 13–17 points. Target 2 adds ≈ 2–3 (§6). If D60's S scenario folds into (d), D60's U3 and U4 shrink by about 2–3 points. Order:
-S1 → S2 → S3 → S4 → S5 (S5 can draft in parallel). D60's U2 core (`claude/keen-lichterman-cfa1e6`) should land first, because S2 reuses
-its decline.
+S1 → S2 → S3 → S4 → S5 (S5 can draft in parallel). S2 reuses D60's decline from U2's core, which is already on main (34d1868).
 
 ## 11. Separate issue: D48 (18.x lays the sheet's content out at the large size first)
 
