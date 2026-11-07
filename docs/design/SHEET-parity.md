@@ -10,7 +10,7 @@ SHEET-s3's exclusive pan from iOS 18 was refused because it stops a `TabView` pa
 **Answer.** Only a real `UIScrollView` gives that parity, because the sheet cooperates only with scroll views it can inspect (SHEET-s1 §3).
 Option (d) puts an invisible `UIScrollView` (the *proxy*) behind each `ZTronScrollView` that sits in a sheet. Its pan recognizer moves onto the
 view controller's root view and becomes the drag source, and its offset drives the view as a render-time transform. Measured with a demo
-probe on {{OSES}}: {{D_SUMMARY}} It includes the live top-edge hand-off (C4), `.scrolls`, `interactiveDismissDisabled`, a `NavigationStack`
+probe on 17.5, 18.0, 18.5, 18.6, 26.5 and 27.0: with a refresh control on the proxy when the content is refreshable, it equals native in every comparable case on all six. One refresher row is 16 pt deeper than native (R1 on 27.0). {{P2_SUMMARY}} It includes the live top-edge hand-off (C4), `.scrolls`, `interactiveDismissDisabled`, a `NavigationStack`
 and a `TabView` pager inside the sheet. Pure SwiftUI (a), detection alone (b) and D60's recognizing pan with the sheet's rules replayed (c)
 each miss cases (§3).
 
@@ -30,7 +30,7 @@ Handoff: `docs/progress/SHEET-s4.md`.
 **Harness.** `SheetScreen` presents the same content per variant: 80 rows (content height 3520 pt), detents medium + large unless a case
 says otherwise, the readout outside the scroller. The variants are:
 - `native`: SwiftUI's `ScrollView`;
-- `ours`: main at ec5179b;
+- `ours`: main at dc4892e, merged into the branch (3c69c9b);
 - `maskTop`: option (a);
 - `ours` with `-ZTronPanGestureMode gesture`: option (b) on 18.x;
 - `uikitPan`: option (c);
@@ -47,7 +47,7 @@ a 0.3 s hold unless it flicks. After 1.5 s it reads the readout:
 **Verdict letters.** D = dismissed, S = the sheet moved ≥ 20 pt, C = the content moved ≥ 20 pt, T = the pager turned. "Equal to native" means
 the same letters, numbers within max(15 pt, 10 %), and the same final detent (`scripts/sheet-parity-table.py --matrix`).
 
-**Lanes.** Private `simctl clone`s run under the machine-wide UI lane lock at host load 30–190 on 8 cores. Each row is one run; a red is
+**Lanes.** Private `simctl clone`s run under the machine-wide UI lane lock at host load 3–325 on 8 cores. Each row is one run; a red is
 re-run alone before it counts. The non-native variants add `defaultScrollAnchor(.top, for: .sizeChanges)`, so 18.x's presentation transient
 (D48, §11) does not start the medium cases at 169.
 
@@ -72,20 +72,98 @@ re-run alone before it counts. The non-native variants add `defaultScrollAnchor(
 
 ## 2. Native oracle and ours today
 
-{{NATIVE_TABLE}}
+Native (SwiftUI's `ScrollView`), one row per OS, grouped where the OSes agree. `D` = dismissed; `S a..b m/l` = the sheet's top moved
+between a and b (window points) and ended at medium / large; `C a..b` = the content went from a to b; `T` = the pager turned.
 
-{{OURS_TABLE}}
+| Case | 17.5 | 18.0 / 18.5 / 18.6 | 26.5 / 27.0 |
+|---|---|---|---|
+| A1, A2 | D | D | D |
+| A3 | S 69..399 m | S 72..410 m | S 62..415 m |
+| A4 | S 69..309 l | S 72..312 l | S 62..302 l |
+| B1 | C 660..520 | C 660..520 | C 660..520 |
+| B2 | C 660..800 | C 660..800 | C 660..800 |
+| B3 | C 660..88 | C 660..34 / 88 / 61 | C 660..88 |
+| C1 | S 69..399 l | S 72..410 l | S 62..415 l |
+| C2 | C 0..237 | C 0..240 | C 0..250 |
+| C4 | S 69..399 l, then C 0..178 | S 72..410 l, then C 0..172 | S 62..415 l, then C 0..168 |
+| C5 | C 0..237 | C 0..240 | C 0..240 |
+| D1 | C −16..0 | C −16..0 | C −16..0 |
+| D2 | C −131..0 | C −132..0 | C −132..0 |
+| E1 | S 399..486 m | S 410..499 m | S 415..506 m |
+| E2 | S 69..148 l | S 72..152 l | S 62..142 l |
+| I1 | T | T | T |
+| I2 | C 0..190 | C 0..190 | C 0..190 |
+| M1 / M2 | C 660..520 / 660..800 | C 660..520 / 660..800 | C 660..514 / 660..806 |
+| N1 | D | D | D |
+| N2 | C 660..520 | C 660..520 | C 660..520 |
+| N3 | S 69..399 l | S 72..410 l | S 62..415 l |
+| P1 | T | T | T |
+| P2 | C 0..240 | C 0..240 | **S 62..415 l** |
+| P3 | C 660..520 | C 660..520 | C 660..520 |
+| R1 | C −83..0 | **C −140..0** | C −86..0 |
+| R2 | C −147..0 | C −148..0 | C −148..0 |
+| X1 | C −112..0 | C −113..0 | C −113..0 |
+| X2 | D | D | D |
+| X3 | − (detection only) | − | − |
 
-{{NATIVE_NOTES}}
+Ours today (main at dc4892e), compared with native on the same OS: `=` within the tolerance, else what it did. 18.0 and 18.6 were not run
+for ours.
+
+| Case | 17.5 | 18.5 | 26.5 | 27.0 |
+|---|---|---|---|---|
+| A1, A2 | C −100..0 | = | C −104..0 | C −104..0 |
+| A3, A4 | C −112..0 | = | C −113..0 | C −113..0 |
+| B1 | = | S 72..212 l | = | = |
+| B3 | = | S 72..410 m, C 638..660 | = | = |
+| C1 | C 0..240 | = | C 0..250 | C 0..250 |
+| C2 | = | S 72..410 l | = | = |
+| C4 | C 0..510 | = | C 0..532 | C 0..532 |
+| D1 | = | D | = | = |
+| D2 | = | S 72..582 m | = | = |
+| E1 | C −115..0 | S 410..499 m, C −88..0 | C −120..0 | C −120..0 |
+| E2 | C −112..0 | S 72..152 l, C −79..0 | C −113..0 | C −113..0 |
+| I1 | − | = | − | − |
+| M1 | = | S 410..550 m | = | = |
+| M2 | = | S 270..410 m | = | = |
+| N1 | C −156..−56 | = | C −174..−70 | C −174..−70 |
+| N2 | = | S 72..212 l | = | = |
+| N3 | C −56..184 | = | C −70..180 | C −70..180 |
+| P1 | − | = | − | − |
+| P2 | = | S 72..410 l | C 0..250 | C 0..250 |
+| P3 | = | S 72..212 l | = | = |
+| R1 | C −100..0 | D | C −104..0 | C −104..0 |
+| R2 | C −112..0 | S 72..410 m | C −113..0 | C −113..0 |
+| X2 | C −100..0 | = | C −104..0 | C −104..0 |
+| B2, C5, I2, X1, X3 | = | = | = | = |
+| **differ** | **15 / 30** | **14 / 30** | **16 / 30** | **16 / 30** |
+
+Reading the tables:
+- **Native is one policy with per-OS geometry** (large top 69 / 72 / 62, medium top 399 / 410 / 415 on 17.5 / 18.x / 26+). It has two
+  per-OS differences: a pager in a medium sheet expands the sheet on 26+ but scrolls the page's list before (P2), and a refreshable
+  sheet pulls 140 pt on 18.x against 83–86 elsewhere (R1). {{B3_NATIVE}} Whatever the sheet does per OS, (d) inherits it; (c) would
+  have to replay it.
+- **Ours today on 17.5, 26.5 and 27.0: the sheet never moves while a drag starts on the view.** There is no dismiss or collapse from the
+  top (A, E, N1, X2), no expansion (C1, and P2 on 26+) and no hand-off (C4), and a pager never turns, in or out of a sheet (P1, I1).
+- **Ours today on 18.5: the top-edge cases match**, because SwiftUI shares our drag with the sheet (D46). The same sharing moves the sheet
+  under a scrolled view (B1, M1, M2, N2, P3), dismisses it (D1, R1) and expands it under `.scrolls` (C2).
 
 ## 3. Options, measured
 
-{{OPTIONS_TABLE}}
+Cases that differ from native (`=` everywhere else). The 12-case subset is A1 A3 A4 B1 C1 C2 C4 C5 D2 E1 P1 R1.
+
+| Option | 17.5 | 18.5 | 27.0 | Other OSes |
+|---|---|---|---|---|
+| ours today | 15 / 30 | 14 / 30 | 16 / 30 | 26.5: 16 / 30 |
+| (a) `maskTop` | 4 / 12: C2 C4 C5 R1 | 6 / 12: C2 C4 C5 R1 B1 D2 | 4 / 12: C2 C4 C5 R1 | − |
+| (b2) `.gesture` on 18.x | − | 9 / 14: A1 A3 A4 C1 C4 E1 I1 P1 R1 | − | − |
+| (c) `uikitPan` | 2 / 12: C4 R1 | 2 / 12: C4 R1 | 2 / 12: C4 R1 | − |
+| (d) `proxy` | R1 R2{{P2_CELL}} | R1 R2 | R1 R2 | 18.0, 18.6, 26.5: R1 R2{{B3_CELL}} |
+| (d) + refresh control | 0 / 3 | 0 / 3 | R1: −102 against −86 | − |
 
 ### (a) Pure SwiftUI
 
 New here: **`maskTop`**. The view yields to the sheet (SHEET-s2's mask) exactly while it rests at its top edge. It decides that by itself,
-with no app code. Results: {{A_RESULT}}
+with no app code. Results: on 17.5 and 27.0 it equals native in 8 of the 12 subset cases, on 18.5 in 6. It loses `.scrolls` (C2: the sheet expands where native scrolls), the hand-off (C4: the sheet expands, then the content stays), the largest detent (C5: nothing moves) and the refresher (R1: the sheet dismisses). On 18.5 the unmasked view shares its drag again once it leaves its top (B1: the sheet moves 140 pt; D2: it collapses to medium).
 
 The limit is structural. A view that is a gesture region cannot know the drag's direction before the drag starts (SHEET-s1 §4). So a masked view
 at the top gives an upward drag to the sheet when native scrolls the content:
@@ -116,14 +194,14 @@ Measured (`det.*` fields):
 - it finds the sheet with and without a `NavigationStack`, and with a `TabView` inside;
 - a `fullScreenCover` reads `.overFullScreen`, with no sheet controller (X1);
 - inline content has no presentation (I1);
-- {{X3_NOTE}}
+- a `popover` on iPhone (X3, at rest) reads `.popover` (style 7) with a sheet controller: the adapted `adaptiveSheetPresentationController`. X1 and X3 read the same on all six OSes.
 
 It cannot read a custom detent's height. `Detent.resolvedValue(in:)` needs UIKit's private context, and an app-made context crashed the demo
 (`doesNotRecognizeSelector` inside `_UISheetDetentBlockMedium`). So with custom detents "at the largest detent" is unknown.
 
 Detection alone only chooses among SwiftUI attaches, and none of them is parity:
 - **(b1) `maskTop` in sheets** gives (a)'s results.
-- **(b2) the exclusive `.gesture` on 18.x in sheets** gives 17.5's and 27.0's "content always wins". {{B_RESULT}} A `TabView` pager inside the
+- **(b2) the exclusive `.gesture` on 18.x in sheets** gives 17.5's and 27.0's "content always wins". Measured on 18.5 with the DEBUG switch `-ZTronPanGestureMode gesture` (14 cases), 9 differ: A1, A3, A4, C1 and E1 keep the drag in the content, C4 has no hand-off, R1 pulls our refresher (−100 against −140), and P1 and I1 do not turn (the switch is global; b2 would keep I1 as today). A `TabView` pager inside the
   sheet stops turning on 18.x: that is SHEET-s3's refused cost, moved into the sheet.
 
 ### (c) D60's recognizing UIKit pan, with the sheet's decision replayed
@@ -134,7 +212,7 @@ It requires the sheet's pan to wait for it (`shouldBeRequiredToFailBy`). It decl
 - a downward drag at the top inside a sheet, so the sheet dismisses or collapses;
 - an upward drag at the top when the sheet expands and is not at its largest detent.
 
-Otherwise it accepts and drives the offset with a UIKit-like band. Results: {{C_RESULT}}
+Otherwise it accepts and drives the offset with a UIKit-like band. Results: equal to native in 10 of the 12 subset cases, on 17.5, 18.5 and 27.0 alike. It misses C4: the sheet expands to large and the content never takes over. It also misses R1: the replayed "down at the top" rule gives a refreshable sheet's pull to the sheet, which dismisses, while native pulls the refresh control. Fixing R1 means replaying one more private rule.
 
 What it misses by construction:
 - **The live hand-off (C4).** After a decline the sheet owns the touch; after an accept it never gets it. No public API passes a sequence
@@ -153,7 +231,15 @@ The probe adds `SheetProxyAnchor`, a representable leaf in the scroller's backgr
 - `scrollViewDidScroll` writes the proxy's offset into `ZTronScrollState`. While the proxy is idle, a per-frame tick writes ours back;
 - our own pan and observer are masked (`ztronScrollYieldsToSheet(true)`), so no SwiftUI drag holds the sheet.
 
-Results: {{D_RESULT}}
+Results: 
+- **Without a refresh control, equal to native in 28 of 30 cases on each of the six OSes.** The two misses are the refresher: native keeps
+  the sheet still and pulls the refresh control, while the proxy hands the pull to the sheet (R1 dismisses, R2 collapses).
+- **With a refresh control** (`-ZTronSheetProxyRefresh`: a clear `UIRefreshControl` on the proxy while the content is refreshable), R1 and
+  R2 equal native on 17.5 and 18.5. On 27.0 R2 equals and R1 pulls −102 against −86: the same verdict, 16 pt apart. Native's offset reader
+  can lose points while the control refreshes, so S1 compares the UIKit offsets directly.
+- {{B3_D}}
+- {{P2_D}}
+- The merge of main (3c69c9b) changed nothing measurable: the 27.0 subset re-ran equal.
 
 Why it works:
 - The sheet treats the proxy like any scroll view. It reads its offset and pins it at the top while the sheet moves. It hands the drag to the
@@ -251,7 +337,7 @@ All UIKit code lives in `Sources/ZTronScrollView/Gesture/UIKit/`, wrapped in `#i
 - controls, wheel and date pickers included (D84);
 - same-axis nesting, and ZTron in a native `ScrollView` in a sheet;
 - a zoomed zoomer and pinch, double tap;
-- the refresher's own pull ({{R_NOTE}});
+- the refresher's own pull (measured with the probe's refresh control in §3 (d); our own refresher on this path is S1's);
 - the scaling header;
 - a pushed screen's edge back swipe;
 - overlays;
@@ -262,7 +348,20 @@ All UIKit code lives in `Sources/ZTronScrollView/Gesture/UIKit/`, wrapped in `#i
 
 ## 6. Target 2: a TabView page pager outside a sheet
 
-{{TARGET2}}
+- **Native:** an inline `TabView` page pager of three vertical lists turns under a horizontal swipe on all six OSes (I1), and a vertical
+  drag scrolls the list (I2).
+- **Ours today:** I1 turns on 18.5, because SwiftUI shares the drag (D46), and never on 17.5, 26.5 or 27.0, because our recognized drag
+  holds the pager's pan. I2 equals native everywhere.
+- **(d), installed inline by the probe:** I1 and I2 equal native on all six OSes. The proxy's direction rule fails horizontal drags, so the
+  pager's own pan takes them.
+
+So the same mechanism closes the gap. In the library it needs a second scope rule, because the sheet detector does not fire inline: "a
+vertical `ZTronScrollView` with an ancestor `UIScrollView` that pages horizontally" (`isPagingEnabled`, public), found by the same anchor's
+superview walk at `didMoveToWindow`. Everything else outside sheets keeps today's path. On 18.x the rule swaps today's turning mechanism
+(sharing) for UIKit's, with the same result, so the regression lanes must show I1 and the native-pager suites unchanged there.
+
+Cost: +2–3 points (the scope rule and its shell test, I1 / I2 and the native-pager suites as contract rows). Build it only on the user's
+word (§12 Q4).
 
 ## 7. Coverage plan ("100 %", D60 §6's gates)
 

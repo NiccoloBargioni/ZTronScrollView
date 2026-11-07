@@ -65,7 +65,7 @@ for cfg in "$@"; do
   echo "START $name $(date +%T) load=$(uptime | sed 's/.*load averages: //') head=$(git -C "$WT" rev-parse --short HEAD) cfg=[$cfg]" >> "$SP/results.txt"
   ( cd "$WT" && TEST_RUNNER_ZS_SP_VARIANT="$variant" TEST_RUNNER_ZS_SP_ARGS="$spargs" TEST_RUNNER_ZS_DEMO_PANMODE="$pan" \
       TEST_RUNNER_ZS_SP_ANCHOR="${ANCHOR:-1}" TEST_RUNNER_ZS_PAN_MODE="$pan" \
-      scripts/test-demo-ui.sh "platform=iOS Simulator,id=$c" -derivedDataPath "$DD" -collect-test-diagnostics never \
+      scripts/test-demo-ui.sh "platform=iOS Simulator,id=$c" -derivedDataPath "$DD" -collect-test-diagnostics never ${XARGS} \
       "${only[@]}" > "$SP/out/$name.out" 2>&1 ) &
   wrapper=$!
   while kill -0 $wrapper 2>/dev/null; do
