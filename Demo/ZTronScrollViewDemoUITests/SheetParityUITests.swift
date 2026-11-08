@@ -237,6 +237,12 @@ final class SheetParityUITests: SheetUIHarness {
     /// SHEET-s5: a drag on the sheet's top strip (above the readout), so the app's detent binding is exercised.
     func testP4_pagerInSheetMediumStripUp() throws { try run("P4", Setup(content: "pager")) { dragStrip($0, dy: -250) } }
     func testP5_pagerInSheetLargeStripDown() throws { try run("P5", Setup(start: "large", content: "pager")) { dragStrip($0, dy: 200) } }
+    /// SHEET-s5: which scroll view the sheet tracks in a pager (the content at the top, a drag down; scrolled, a drag down).
+    func testP6_pagerInSheetLargeTopDown() throws { try run("P6", Setup(start: "large", content: "pager")) { drag($0, dy: 250) } }
+    func testP7_pagerInSheetMediumTopDown() throws { try run("P7", Setup(content: "pager")) { drag($0, dy: 250) } }
+    func testP8_pagerInSheetMediumScrolledDown() throws {
+        try run("P8", Setup(content: "pager"), mid: "sheet.mid") { drag($0, dy: 150) }
+    }
     func testI1_pagerInlineSwipe() throws { try run("I1", Setup(content: "pager", inline: true)) { swipeLeft($0) } }
     func testI2_pagerInlineUp() throws { try run("I2", Setup(content: "pager", inline: true)) { drag($0, dy: -200) } }
 

@@ -24,6 +24,9 @@ enum S1Args {
     }
     static var proxyRoute: String { value("-ZTronSheetProxyRoute") ?? "representable" }
     static var anchorless: Bool { proxyRoute == "anchorless" }
+    /// `-ZTronSheetAXHost root|wrapper|hit`: where the anchorless proxy view lives (its pan is always on the sheet's root view):
+    /// the root, the root's superview, or the UIKit view the root hit-tests at the viewport's centre (a pager page's hosting view),
+    /// so the proxy sits where a native ScrollView's own scroll view would (after the pager in a depth-first walk).
     static var axHost: String { value("-ZTronSheetAXHost") ?? "root" }
     static var redeclare: Bool { args.contains("-ZTronSheetRedeclare") }
     static var restoreDetents: Bool { args.contains("-ZTronSheetRestoreDetents") }
@@ -101,6 +104,8 @@ final class SheetAnchorless {
     private var attempts = 0
     private var found = "-"
     private var wanted = false
+    private var placed = false
+    private var hitT = "-"
     private weak var root: UIView?
     private var proxy: SheetProxyScrollView?
 
@@ -145,21 +150,47 @@ final class SheetAnchorless {
         p.addGestureRecognizer(p.panGestureRecognizer)
         p.removeFromSuperview()
         proxy = nil
+        placed = false
     }
 
     /// SwiftUI's `.global` is window space in a sheet (17.5: `ax.g` = the scroller's XCUI frame, i10a-1), so the frame is
     /// converted from the window; `ax.pxw` (the proxy's window frame) checks it.
     func layout() {
-        guard let p = proxy, let host = p.superview, root != nil else { return }
+        guard let p = proxy, let root, p.superview != nil else { return }
+        if S1Args.axHost == "hit", !placed, global.width > 0 {
+            placed = true
+            let c = root.convert(CGPoint(x: global.midX, y: global.midY), from: nil)
+            // The deepest view under the centre whose bounds hold the whole viewport (not a native inner ScrollView).
+            var v = root.hitTest(c, with: nil)
+            let want = global.insetBy(dx: 1, dy: 1)
+            while let x = v, x !== root, !x.convert(x.bounds, to: nil).contains(want) { v = x.superview }
+            if let hit = v, hit !== root, hit.isDescendant(of: root) {
+                hit.insertSubview(p, at: 0)
+            }
+            hitT = shortName(p.superview)
+        }
+        guard let host = p.superview else { return }
         let f = host.convert(global, from: nil)
         if p.frame != f { p.frame = f }
+    }
+
+    /// The proxy's superviews up to the root, with a `*` on scroll views (the depth the sheet's tracking walk meets it at).
+    private var chain: String {
+        var out: [String] = []
+        var v = proxy?.superview
+        while let x = v, out.count < 12 {
+            out.append(shortName(x) + (x is UIScrollView ? "*" : ""))
+            if x === root { break }
+            v = x.superview
+        }
+        return out.joined(separator: "<")
     }
 
     var summary: String {
         func r(_ f: CGRect) -> String { "\(Int(f.minX)),\(Int(f.minY)),\(Int(f.width)),\(Int(f.height))" }
         let pw = proxy.map { r($0.convert($0.bounds, to: nil)) } ?? "-"
         let rw = root.map { r($0.convert($0.bounds, to: nil)) } ?? "-"
-        return "ax.found=\(found) ax.try=\(attempts) ax.notes=\(notes) ax.g=\(r(global)) ax.pxw=\(pw) ax.root=\(rw) ax.rootT=\(shortName(root)) ax.hostT=\(shortName(proxy?.superview))"
+        return "ax.found=\(found) ax.try=\(attempts) ax.notes=\(notes) ax.g=\(r(global)) ax.pxw=\(pw) ax.root=\(rw) ax.rootT=\(shortName(root)) ax.hostT=\(shortName(proxy?.superview)) ax.hit=\(hitT) ax.chain=\(chain)"
     }
 }
 
