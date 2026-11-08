@@ -140,7 +140,13 @@ final class SheetProbe: ZTronScrollViewDelegate {
     }
     func noteNative(_ y: CGFloat) { nativeOffset = y; nativeCalls += 1 }
 
+    /// DIAG (`-ZTronSheetEvents`): the DEBUG event log at the first reset (the first layout's events).
+    var firstEvents: String?
+
     func reset() {
+        #if DEBUG
+        if S1Args.events, firstEvents == nil { firstEvents = ZTronRenderCounters.eventsJoined }
+        #endif
         sheetTopMin = sheetTop; sheetTopMax = sheetTop
         offMin = offset; offMax = offset
         offXMin = offX; offXMax = offX; zxMin = lastZX ?? 0; zxMax = lastZX ?? 0; bothX = 0
@@ -221,6 +227,9 @@ final class SheetProbe: ZTronScrollViewDelegate {
         if S1Args.occlusion != "none" { s += " " + SheetOcclusion.shared.summary }
         if SheetArgs.refreshable { s += " rf.runs=\(refreshRuns)" + (S1Args.ourRefresher ? " " + SheetRefreshBridge.shared.summary : "") }
         if S1Args.redeclare { s += " rdcl=\(redeclared)" }
+        #if DEBUG
+        if S1Args.events { s += " ev0=[" + (firstEvents ?? "-") + "] ev=[" + ZTronRenderCounters.eventsJoined + "]" }
+        #endif
         if S1Args.restoreDetents || SheetProbeArgs.pageInert != nil || SheetArgs.content == "pager" { s += " " + SheetDetentKeeper.shared.summary }
         #endif
         if let detect { s += " " + detect() }
@@ -849,6 +858,9 @@ struct SheetScreen: View {
     private var presenting: some View {
         VStack(spacing: 12) {
             Button("Present") {
+                #if DEBUG
+                if S1Args.events { ZTronRenderCounters.eventCapacity = 400; ZTronRenderCounters.reset() }
+                #endif
                 SheetProbe.shared.detent = SheetArgs.start
                 detent = SheetArgs.start
                 SheetProbe.shared.onPullRelease = {

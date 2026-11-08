@@ -56,6 +56,8 @@ enum S1Args {
     static var idleInset: Bool { args.contains("-ZTronSheetIdleInset") }
     /// `-ZTronSheetProxyCancel`: the proxy's `touchesShouldCancel(in:)` answers true (controls, K2-K9).
     static var proxyCancel: Bool { args.contains("-ZTronSheetProxyCancel") }
+    /// `-ZTronSheetEvents` (DIAG, header first layout): the library's DEBUG event log before the first probe reset, in the readout.
+    static var events: Bool { args.contains("-ZTronSheetEvents") }
 }
 
 /// What the window scene shows, with no view of ours: the key window's presented controllers.

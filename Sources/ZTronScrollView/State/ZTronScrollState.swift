@@ -776,7 +776,20 @@ public final class ZTronScrollState {
         let sizeChanged = size != old.viewportSize
         let insetsChanged = m.adjustedContentInset != old.adjustedContentInset
         guard size.width > 0, size.height > 0 else {
-            batch { storage.metrics = m }
+            // Before the first layout (a zero viewport, or an inset input such as the scaling header's `onAppear` arriving
+            // before the first viewport, as in a 17.5 sheet): an axis at the start edge follows the recorded insets, so the
+            // first layout does not find them already applied with the content left at the old start edge (D90).
+            batch {
+                let s = storage.snapshot()
+                storage.metrics = m
+                guard insetsChanged else { return }
+                let o = ResizeMath.startEdge(offset: s.presentationOffset, scale: s.presentationZoom,
+                                             old: makeZoomGeometry(old), new: makeZoomGeometry(m))
+                #if DEBUG
+                dbg("vp pre-layout \(f(old.viewportSize))->\(f(size)) insets \(f(old.adjustedContentInset))->\(f(m.adjustedContentInset)) \(f(s.presentationOffset))->\(f(o))")
+                #endif
+                if o != s.presentationOffset { unanimated { writeBoth(offset: o, zoom: s.presentationZoom) } }
+            }
             return
         }
 

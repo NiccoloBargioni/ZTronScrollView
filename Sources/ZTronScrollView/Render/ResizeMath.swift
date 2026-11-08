@@ -175,6 +175,16 @@ enum ResizeMath {
         return (g.clamped(o, at: r.scale), r.scale, r.pad)
     }
 
+    /// An inset change before the first layout (D90): an axis at the start edge stays at the start edge; any other offset is
+    /// kept as it is (nothing is laid out to clamp it against, and nothing visible to anchor).
+    static func startEdge(offset: CGPoint, scale: CGFloat, old: ZoomGeometry, new: ZoomGeometry) -> CGPoint {
+        let s = scale > 0 && scale.isFinite ? scale : 1
+        func axis(_ o: CGFloat, _ a: AxisGeometry, _ b: AxisGeometry) -> CGFloat {
+            o <= a.bounds(at: s).min + 0.5 ? b.bounds(at: s).min : o
+        }
+        return CGPoint(x: axis(offset.x, old.x, new.x), y: axis(offset.y, old.y, new.y))
+    }
+
     /// Inset-only change (keyboard, bars): nil `anchor` keeps the offset, except at the start edge where the content
     /// stays at the start edge; an anchor keeps the content point at that unobscured point fixed. Clamped.
     static func insetChange(offset: CGPoint, scale: CGFloat, old: ZoomGeometry, new: ZoomGeometry, anchor: UnitPoint?) -> CGPoint {
