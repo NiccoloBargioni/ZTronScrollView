@@ -502,6 +502,18 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   only (like D31 and D60; D60's opt-in recognizing UIKit pan, `docs/design/UIKIT-pan.md` on `claude/upbeat-mendeleev-3a9d67`, is the nearest
   base). SPEC S2 / S16 and the CLAUDE.md non-negotiables change only after the user accepts the evaluated design. Evaluation: SHEET-s4.
   sweet-payne stays unmerged (its probes and tests may be reused); open item 10 and the 18.5 `SheetUITests` Y1-Y5 reds wait on SHEET-s4.
+  SHEET-s4 (done 2026-11-08, branch `claude/sheet-s4-parity`, unmerged; design `docs/design/SHEET-parity.md`, handoff
+  `docs/progress/SHEET-s4.md`): option (d), an invisible `UIScrollView` per view as the drag source, equals native on 17.5, 18.0, 18.5,
+  18.6, 26.5 and 27.0, the live hand-off and the refresher (with a refresh control on the proxy) included; (a), (b) and (c) each miss cases.
+  SwiftUI 17.5 makes a sheet large-only once a `TabView` page holds any UIKit view, so (d) needs an S1 route for 17.x pager pages (design
+  §5 item 10). Accepted as D87 (below); next: the S1 spike of design §10.
+  SHEET-s5 (S1 spike, done 2026-11-08, branch `claude/silly-poitras-7287e7`, unmerged; handoff `docs/progress/SHEET-s5.md`; design
+  header, §3, §5, §9 and §10 updated): item 10 is solved by the hit route. The proxy sits in the UIKit view where the sheet's root
+  hit-tests the viewport, so no UIKit view enters SwiftUI's content; the parity suite equals native on 17.5, 18.5 and 27.0 in
+  every comparable case, pagers included, and D87's Fable search is not needed. S1's rows recommend the tree route for nesting, `touchesShouldCancel` for controls, the
+  `repr` mark from 18, R2 (R1 = R2 measured), and the refresh control owning the pull with an idle-only inset. Open for S3: K2 (17.x /
+  18.x), K13 / K16 (27.0), nz G1 / G4, zn G4, the mark on ≤ 17, the refresh trigger at large. Estimate now ≈ 16.5–22 points. Next: the
+  user reviews design §5 items 5–11, then S2.
 - D84 (user, 2026-11-03) D40 is ACCEPTED, for parity with native. Requirement (user): a `DatePicker` or wheel `Picker` inside a scroll view must
   be able to collect the user's input, otherwise it is inert, so a drag that starts on one is absorbed by the control and never scrolls the
   content, exactly as in a native `ScrollView`, on every OS and in every topology. D40's two remaining cases are therefore required fixes,
@@ -519,6 +531,14 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   plan rows 10 and 13 landed without row 9, so the attach and item 25's strict expectation are exactly as on a82f144; D40's branch
   (sharp-banach stage B) and D85 (`claude/integ-wave-1-60dda2` at bde9dd7 only: with D40, `.adaptive` takes its shared set while armed
   with a text input edited, because the shield's `.onTapGesture` starves a `.gesture` observer) stay as references.
+- D87 (user, 2026-11-08, SHEET-s4) A `ZTronScrollView` in a sheet gets option (d) of `docs/design/SHEET-parity.md`: an invisible
+  `UIScrollView` per view as the drag source, its pan on the view controller's root view, its offset applied as our render-time offset;
+  measured equal to native `ScrollView` in sheets on 17.5, 18.0, 18.5, 18.6, 26.5 and 27.0. On by default, limited to sheets by a
+  public-UIKit detector, with an opt-out. D60's S scenario (a pager in a sheet) folds into it: U3 / U4 drop their S rows. Target 2 (a
+  vertical view in a native `TabView` pager turns it on every OS) comes after (d) lands. SPEC S2 / S12 / S14 and CLAUDE.md change as in
+  design §8 (S16 untouched). If S1 finds no library-side route around SwiftUI 17.x's large-only pager sheet (design §5 item 10), a Fable
+  5.1 agent at max effort searches for a fix, UIKit, reflection and introspection included. iOS 15/16 at merge: open. Build: design §10
+  (S1 Opus spike → S2 core → S3 shell → S4 UI matrix → S5 docs), ≈ 13.5–18 points.
 - D88 (user, 2026-11-07 / 11-08, PICKER-s2) The picker fix for items 37–39 ships as the opt-in `ztronScrollPickersAbsorbDrags(_:)`, default off
   ("we gate the UIKit recognizer behind a view modifier defaults as off"); while on, the D31 recognizer runs probe-only on 17+, one per
   tree (outermost view; nested views join its hub), and asks only whether the hit view is a wheel. SPEC S2 / S3 / S11 / S12 / S14 text
