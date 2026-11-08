@@ -100,6 +100,7 @@ final class SheetAnchorless {
     private var notes = 0
     private var attempts = 0
     private var found = "-"
+    private var wanted = false
     private weak var root: UIView?
     private var proxy: SheetProxyScrollView?
 
@@ -110,13 +111,20 @@ final class SheetAnchorless {
     }
 
     func attach(state: ZTronScrollState) {
-        guard proxy == nil else { return }
+        wanted = true
+        tryAttach(state: state)
+    }
+
+    /// The sheet may not be presented yet at the first appearance: retries for up to 2 s before taking the key root.
+    private func tryAttach(state: ZTronScrollState) {
+        guard wanted, proxy == nil else { return }
         attempts += 1
         let sheet = SheetScene.presentedSheet()
-        guard let vc = sheet ?? SheetScene.keyWindow?.rootViewController, let rootView = vc.view else {
-            if attempts < 20 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { self.attach(state: state) } }
+        if sheet == nil, attempts < 40 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { self.tryAttach(state: state) }
             return
         }
+        guard let vc = sheet ?? SheetScene.keyWindow?.rootViewController, let rootView = vc.view else { return }
         found = sheet == nil ? "keyRoot" : "sheet"
         let host = S1Args.axHost == "wrapper" ? (rootView.superview ?? rootView) : rootView
         let p = SheetProxyAnchor.makeProxy()
@@ -131,6 +139,7 @@ final class SheetAnchorless {
     }
 
     func detach() {
+        wanted = false
         guard let p = proxy else { return }
         p.panGestureRecognizer.view?.removeGestureRecognizer(p.panGestureRecognizer)
         p.addGestureRecognizer(p.panGestureRecognizer)
@@ -203,31 +212,57 @@ final class SheetDetentKeeper {
         s.animateChanges { s.detents = kept }
     }
 
+    /// The first detents read with a sheet (at the anchor's make or window move), as SwiftUI values; nil when custom.
+    @available(iOS 16, *)
+    var firstDetents: Set<PresentationDetent>? {
+        guard let kept = saved as? [UISheetPresentationController.Detent], !kept.isEmpty else { return nil }
+        var out = Set<PresentationDetent>()
+        for d in kept {
+            switch d.identifier {
+            case .large: out.insert(.large)
+            case .medium: out.insert(.medium)
+            default: return nil
+            }
+        }
+        return out
+    }
+
     var summary: String {
         "rd.n=\(restores) rd.log=\(log.prefix(14).joined(separator: ";")) rd.now=\(SheetScene.detentIDs(sheet))"
     }
 }
 
-/// Item 10 (b): the sheet's standard detents, read when this modifier's state is first made, repeated inside our view.
+/// Item 10 (b): the sheet's standard detents repeated inside our view. Read when this modifier's state is made (the scene's
+/// sheet), else at its appearance and on the next ticks (the detents the anchor's make or window move saw first, else the
+/// scene's). `rdcl=<detents>@<when>`; a late read switches the branch, so the content is rebuilt once (spike only).
 struct SheetRedeclare: ViewModifier {
-    @State private var dets: [String]? = SheetRedeclare.read()
+    @State private var dets: [String]? = SheetRedeclare.read("init")
 
-    @MainActor private static func read() -> [String]? {
-        guard #available(iOS 16, *), let d = SheetScene.swiftUIDetents() else {
-            SheetProbe.shared.redeclared = "nil"
+    @MainActor private static func read(_ when: String) -> [String]? {
+        guard #available(iOS 16, *), let d = SheetDetentKeeper.shared.firstDetents ?? SheetScene.swiftUIDetents() else {
+            SheetProbe.shared.redeclared = "nil@\(when)"
             return nil
         }
         let names = d.map { $0 == .large ? "large" : "medium" }.sorted()
-        SheetProbe.shared.redeclared = names.joined(separator: ",")
+        SheetProbe.shared.redeclared = names.joined(separator: ",") + "@" + when
         return names
     }
 
-    @ViewBuilder func body(content: Content) -> some View {
-        if #available(iOS 16, *), let dets {
-            content.presentationDetents(Set(dets.map { $0 == "large" ? PresentationDetent.large : .medium }))
-        } else {
-            content
+    func body(content: Content) -> some View {
+        Group {
+            if #available(iOS 16, *), let dets {
+                content.presentationDetents(Set(dets.map { $0 == "large" ? PresentationDetent.large : .medium }))
+            } else {
+                content
+            }
         }
+        .onAppear { if dets == nil { retry(0) } }
+    }
+
+    private func retry(_ i: Int) {
+        if let d = SheetRedeclare.read(i == 0 ? "appear" : "t\(i)") { dets = d; return }
+        guard i < 8 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { retry(i + 1) }
     }
 }
 
