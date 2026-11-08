@@ -77,7 +77,9 @@ class SheetUIHarness: XCTestCase {
     func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 
     /// Reads the readout (from the sheet if it is still up, else from the presenting screen) and prints one `SHEETP` line.
-    func evidence(_ app: XCUIApplication, _ tag: String, wait: TimeInterval = 1.5) {
+    /// Returns the readout (HDRSHEET-s1's strict rows parse it).
+    @discardableResult
+    func evidence(_ app: XCUIApplication, _ tag: String, wait: TimeInterval = 1.5) -> String {
         Thread.sleep(forTimeInterval: wait)
         var raw = ""
         var xcui = ""
@@ -102,6 +104,7 @@ class SheetUIHarness: XCTestCase {
         }
         print("SHEETP os=\(osTag) v=\(variantTag) case=\(tag) | \(raw) | \(xcui)")
         XCTAssertFalse(raw.isEmpty, "the readout parsed")
+        return raw
     }
 
     func resetProbe(_ app: XCUIApplication) {
@@ -355,6 +358,70 @@ final class SheetRowsUITests: SheetUIHarness {
         XCTAssertTrue(raw.contains(" off=-240 "), "the content starts at rest: \(raw.prefix(160))")
         XCTAssertTrue(raw.contains(" hdr=240 "), "the header starts expanded: \(raw.suffix(260))")
     }
+
+    /// HDRSHEET-s1 (D92): a push up at medium from rest. The header's swallow keeps the sheet medium and collapses the
+    /// header; the sheet's way (`-ZTronSheetHeaderSwallow 0`, and native) expands the sheet first.
+    func testH7_headerMediumTopUp() throws { try run("H7", Setup(content: "header")) { drag($0, dy: -250) } }
+
+    // MARK: HDRSHEET-s1 (D92), strict: who takes the header's drag in a sheet, the same on every OS
+
+    /// The header swallows (the default): the sheet never moves and the header takes the drag. With
+    /// `-ZTronSheetHeaderSwallow 0` the sheet takes it as with SwiftUI's `ScrollView` (native H1: dismissed).
+    func testW1_headerMediumPullDown() throws {
+        let kv = try headerDrag("W1", Setup(content: "header"), dy: 250)
+        if headerSwallows {
+            XCTAssertNotEqual(kv["dismissed"], "1", "the sheet stays")
+            XCTAssertLessThanOrEqual(num(kv, "topMax") - num(kv, "topMin"), 2, "the sheet never moved")
+            XCTAssertGreaterThanOrEqual(num(kv, "hdrMax"), 260, "the header stretched")
+        } else {
+            XCTAssertEqual(kv["dismissed"], "1", "the sheet took the pull and dismissed, as native H1")
+        }
+    }
+
+    /// Native H3: a large-only sheet that cannot be dismissed rubber-bands under the pull.
+    func testW2_headerLargeOnlyPullDown() throws {
+        let kv = try headerDrag("W2", Setup(detents: "large", start: "large", noDismiss: true, content: "header"), dy: 250)
+        if headerSwallows {
+            XCTAssertLessThanOrEqual(num(kv, "topMax") - num(kv, "topMin"), 2, "the sheet never moved")
+            XCTAssertGreaterThanOrEqual(num(kv, "hdrMax"), 260, "the header stretched")
+        } else {
+            XCTAssertGreaterThanOrEqual(num(kv, "topMax") - num(kv, "topMin"), 20, "the sheet took the pull, as native H3")
+            XCTAssertLessThanOrEqual(num(kv, "hdrMax"), 241, "the header did not stretch")
+        }
+    }
+
+    /// H7, strict: the swallow keeps the medium sheet and collapses the header; the sheet's way expands it first.
+    func testW3_headerMediumPushUp() throws {
+        let kv = try headerDrag("W3", Setup(content: "header"), dy: -250)
+        if headerSwallows {
+            XCTAssertEqual(kv["det"], "medium", "the sheet stays medium")
+            XCTAssertLessThanOrEqual(num(kv, "topMax") - num(kv, "topMin"), 2, "the sheet never moved")
+            XCTAssertLessThanOrEqual(num(kv, "hdrMin"), 200, "the header collapsed")
+        } else {
+            XCTAssertEqual(kv["det"], "large", "the sheet expanded first, as SwiftUI's ScrollView")
+        }
+    }
+
+    /// `-ZTronSheetHeaderSwallow 0` in `ZS_SP_ARGS` hands the drag to the sheet.
+    private var headerSwallows: Bool {
+        guard let i = extra.firstIndex(of: "-ZTronSheetHeaderSwallow"), i + 1 < extra.count else { return true }
+        return extra[i + 1] != "0"
+    }
+
+    private func headerDrag(_ tag: String, _ setup: Setup, dy: CGFloat) throws -> [String: String] {
+        try XCTSkipIf(variant != "proxy", "the header's room is a rule of the sheet drag source (D87's proxy)")
+        let app = try launch(setup)
+        resetProbe(app)
+        drag(app, dy: dy)
+        var kv: [String: String] = [:]
+        for token in evidence(app, tag).split(separator: " ") {
+            let pair = token.split(separator: "=", maxSplits: 1)
+            if pair.count == 2, kv[String(pair[0])] == nil { kv[String(pair[0])] = String(pair[1]) }
+        }
+        return kv
+    }
+
+    private func num(_ kv: [String: String], _ key: String) -> Double { Double(kv[key] ?? "") ?? .nan }
 
     // MARK: a pushed screen in the sheet
 

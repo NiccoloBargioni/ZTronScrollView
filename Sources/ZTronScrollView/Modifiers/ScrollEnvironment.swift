@@ -230,6 +230,32 @@ extension View {
     }
 }
 
+private struct HeaderSwallowsSheetDragKey: EnvironmentKey { static let defaultValue = true }
+
+extension EnvironmentValues {
+    /// `View.ztronScrollHeaderSwallowsSheetDrag(_:)`; read by the sheet drag source only (D92).
+    var ztronHeaderSwallowsSheetDrag: Bool {
+        get { self[HeaderSwallowsSheetDragKey.self] }
+        set { self[HeaderSwallowsSheetDragKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Inside a sheet, decides who takes a drag that starts on a `ZTronScrollView` with a scaling header
+    /// (`withScalingHeader`). `true` (the default): the header does, the same way on every iOS version. A pull past the top
+    /// grows the header (`.stretch`) or opens the gap above the content (`.preserve`) as outside a sheet, and a drag that
+    /// starts on the content never moves, expands or dismisses the sheet; the grabber and the sheet's own areas still do.
+    /// `false`: the sheet does, as with SwiftUI's `ScrollView`. At the top a pull down moves or dismisses the sheet, and at
+    /// a smaller detent a push up expands it first. Applies where the sheet drag source runs (D87: every `ZTronScrollView`
+    /// in a sheet, unless `ztronScrollUIKitPan(_:)` leaves `.inSheet` out). It is ignored by a view without a scaling
+    /// header, by one whose vertical axis does not bounce, and by one with a refresher, whose control owns the pull.
+    /// `ztronScrollYieldsToSheet(true)` wins over it. Environment-backed and propagating, read once per view when it
+    /// enters a sheet.
+    public func ztronScrollHeaderSwallowsSheetDrag(_ swallows: Bool = true) -> some View {
+        environment(\.ztronHeaderSwallowsSheetDrag, swallows)
+    }
+}
+
 private struct PickersAbsorbDragsKey: EnvironmentKey { static let defaultValue = false }
 
 extension EnvironmentValues {
