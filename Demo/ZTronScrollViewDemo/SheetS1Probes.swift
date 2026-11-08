@@ -38,7 +38,7 @@ enum S1Args {
     static var nestAxis: String { value("-ZTronSheetNestAxis") ?? "v" }
     /// `-ZTronSheetNestTree tree|tree0` (zz): the inner proxy lives inside the outer proxy, as UIKit nests scroll views (the
     /// sheet tracks the first scroll view of a depth-first walk and treats the ones inside it as nested); `tree0` also drops
-    /// the outer pan's `require(toFail:)` link to the inner's.
+    /// the outer pan's `require(toFail:)` link to the inner's (on `nz` / `zn` only the link is dropped).
     static var nestTree: String { value("-ZTronSheetNestTree") ?? "none" }
     /// Design §5 item 9: `-ZTronSheetOcclusion repr|press|press2`: the proxy's pan begins only after a touch-down mark from our
     /// viewport (`repr`: a UIKit recognizer vended by `UIGestureRecognizerRepresentable`, 18+; `press`: a 0 s SwiftUI
@@ -550,6 +550,8 @@ enum SheetNestLink {
     static func tick(from anchor: UIView) {
         guard SheetArgs.content == "nest", SheetArgs.option == "proxy" else { return }
         let outer = SheetProxyProbe.shared.proxy, inner = SheetProxyProbe.inner.proxy
+        // `tree0` on a mixed pair: SwiftUI already nests our inner proxy inside its outer scroll view (nz); no link either way.
+        if S1Args.nestTree == "tree0", S1Args.nest != "zz" { return }
         switch S1Args.nest {
         case "zz":
             if S1Args.nestTree != "none", let o = outer, let i = inner, let a = SheetProxyProbe.inner.anchorView {
