@@ -48,6 +48,9 @@ enum S1Args {
     /// pull to the scroll view; at UIKit's trigger our refresher begins (`beginRefreshing`), holds the inset (mirrored to the
     /// proxy) and ends after the 1 s action.
     static var ourRefresher: Bool { args.contains("-ZTronSheetOurRefresher") }
+    /// `-ZTronSheetRefresherKeep` (with `-ZTronSheetOurRefresher`): UIKit's control stays refreshing for our action, so the proxy's
+    /// refreshing inset is UIKit's own (as native), and the mirrored inset leaves our refresher's hold out until both end.
+    static var refresherKeep: Bool { args.contains("-ZTronSheetRefresherKeep") }
     /// `-ZTronSheetProxyCancel`: the proxy's `touchesShouldCancel(in:)` answers true (controls, K2-K9).
     static var proxyCancel: Bool { args.contains("-ZTronSheetProxyCancel") }
 }
@@ -707,13 +710,22 @@ final class SheetRefreshBridge: NSObject {
     private(set) var triggers = 0
     private(set) var holdMax: CGFloat = 0
 
+    /// `-ZTronSheetRefresherKeep`: our adjusted top inset before our refresher's hold, mirrored to the proxy while UIKit's control
+    /// refreshes (the control adds its own inset there).
+    private(set) var keptTop: CGFloat?
+
     @objc func fire(_ rc: UIRefreshControl) {
         triggers += 1
-        rc.endRefreshing()
+        let keep = S1Args.refresherKeep
+        if !keep { rc.endRefreshing() }
         guard let state else { return }
         SheetProbe.shared.refreshRuns += 1
+        if keep { keptTop = state.adjustedContentInset.top }
         state.beginRefreshing(edge: .top)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { state.endRefreshing(edge: .top) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            state.endRefreshing(edge: .top)
+            if keep { rc.endRefreshing(); self.keptTop = nil }
+        }
     }
 
     func sample() { if let state { holdMax = max(holdMax, state.adjustedContentInset.top) } }
