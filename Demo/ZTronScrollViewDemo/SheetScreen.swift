@@ -50,7 +50,7 @@ enum SheetArgs {
     static var refreshable: Bool { args.contains("-ZTronSheetRefreshable") }
     /// SHEET-s4: `-ZTronSheetPresent sheet|cover|popover`: how the content is presented (detection rows of option (b)).
     static var presentation: String { value("-ZTronSheetPresent") ?? "sheet" }
-    /// HDRSHEET-s1 (D92): `-ZTronSheetHeaderSwallow 0` hands the header's drag to the sheet
+    /// HDRSHEET-s1 (D94): `-ZTronSheetHeaderSwallow 0` hands the header's drag to the sheet
     /// (`ztronScrollHeaderSwallowsSheetDrag(false)`); without it the header swallows the drag, the library's default.
     static var headerSwallows: Bool { value("-ZTronSheetHeaderSwallow") != "0" }
 }

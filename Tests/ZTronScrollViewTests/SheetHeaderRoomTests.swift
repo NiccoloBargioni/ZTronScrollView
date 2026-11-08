@@ -5,7 +5,7 @@ import Testing
 import ZTronScrollPhysics
 @testable import ZTronScrollView
 
-/// D92: inside a sheet a scaling header swallows the drag by default (`ztronScrollHeaderSwallowsSheetDrag`). The proxy keeps
+/// D94: inside a sheet a scaling header swallows the drag by default (`ztronScrollHeaderSwallowsSheetDrag`). The proxy keeps
 /// a room above its top edge, so the sheet never finds it at the top, and past our top edge our offset is what our own pan
 /// shows there, the rubber band's displacement.
 @MainActor

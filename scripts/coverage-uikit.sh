@@ -35,7 +35,7 @@ if [ "$run" = 1 ]; then
           -only-testing:ZTronScrollViewTests/PickerAbsorbModifierTests   # PICKER-s2: the modifier installs / updates the recognizer
           -only-testing:ZTronScrollViewTests/SheetDetectorTests -only-testing:ZTronScrollViewTests/SheetPathTests
           -only-testing:ZTronScrollViewTests/SheetProxyCoreTests -only-testing:ZTronScrollViewTests/SheetRefreshBridgeTests   # D87's pure core (SHEET-s6)
-          -only-testing:ZTronScrollViewTests/SheetHeaderRoomTests)   # D92: the header's room
+          -only-testing:ZTronScrollViewTests/SheetHeaderRoomTests)   # D94: the header's room
   ZS_DEST="$dest" scripts/test.sh -derivedDataPath "$out/dd-unit" -enableCodeCoverage YES "${suites[@]}" || { echo "unit run failed"; exit 1; }
   scripts/test-demo-ui.sh "$dest" -derivedDataPath "$out/dd-ui" -enableCodeCoverage YES \
     -only-testing:ZTronScrollViewDemoUITests/UIKitObserverUITests || { echo "UI run failed"; exit 1; }

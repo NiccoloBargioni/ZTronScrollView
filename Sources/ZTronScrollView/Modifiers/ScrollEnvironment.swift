@@ -233,7 +233,7 @@ extension View {
 private struct HeaderSwallowsSheetDragKey: EnvironmentKey { static let defaultValue = true }
 
 extension EnvironmentValues {
-    /// `View.ztronScrollHeaderSwallowsSheetDrag(_:)`; read by the sheet drag source only (D92).
+    /// `View.ztronScrollHeaderSwallowsSheetDrag(_:)`; read by the sheet drag source only (D94).
     var ztronHeaderSwallowsSheetDrag: Bool {
         get { self[HeaderSwallowsSheetDragKey.self] }
         set { self[HeaderSwallowsSheetDragKey.self] = newValue }

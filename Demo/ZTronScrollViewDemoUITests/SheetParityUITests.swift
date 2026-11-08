@@ -359,11 +359,11 @@ final class SheetRowsUITests: SheetUIHarness {
         XCTAssertTrue(raw.contains(" hdr=240 "), "the header starts expanded: \(raw.suffix(260))")
     }
 
-    /// HDRSHEET-s1 (D92): a push up at medium from rest. The header's swallow keeps the sheet medium and collapses the
+    /// HDRSHEET-s1 (D94): a push up at medium from rest. The header's swallow keeps the sheet medium and collapses the
     /// header; the sheet's way (`-ZTronSheetHeaderSwallow 0`, and native) expands the sheet first.
     func testH7_headerMediumTopUp() throws { try run("H7", Setup(content: "header")) { drag($0, dy: -250) } }
 
-    // MARK: HDRSHEET-s1 (D92), strict: who takes the header's drag in a sheet, the same on every OS
+    // MARK: HDRSHEET-s1 (D94), strict: who takes the header's drag in a sheet, the same on every OS
 
     /// The header swallows (the default): the sheet never moves and the header takes the drag. With
     /// `-ZTronSheetHeaderSwallow 0` the sheet takes it as with SwiftUI's `ScrollView` (native H1: dismissed).

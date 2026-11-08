@@ -24,9 +24,11 @@ Changed:
   asserting the swallow or the sheet's way from `ZS_SP_ARGS`. `evidence(…)` returns the readout.
 - Docs:
   - `docs/design/SHEET-parity.md`: §13 (API, mechanism, "For S3", the SPEC text for S5, open), with pointers in §5 item 2 and §10;
-  - `Orchestration.md`: D92, the session paragraph, a State row, the status line.
+  - `Orchestration.md`: D94, the session paragraph, a State row, the status line.
 
-Decisions: D92.
+Decisions: D94.
+- **Renumbered from D92.** REFDELAY-s1 (branch `claude/distracted-hofstadter-30bf67`) took D92 and D93 at 13:41–13:44, before
+  3107636 (13:52). The messages of 3107636 and 50b78de still say D92; read them as D94.
 - **Semantics.** `true` (the default): a drag that starts on the content of a view with a scaling header never moves, expands or
   dismisses the sheet. The pull stretches the header as outside a sheet, and a push up at medium collapses the header inside the medium
   sheet. `false`: the sheet takes the drag as with `ScrollView`.
@@ -46,7 +48,7 @@ Open:
   failed 2 of 3 times alone here; it passes in full-suite runs.
 
 Next:
-1. The user decides on the direction-gated room (push up at medium) or keeps D92 as built.
+1. The user decides on the direction-gated room (push up at medium) or keeps D94 as built.
 2. S3 wires `SheetHeaderRoom` into the shell; S4 adds W1–W3 to the matrix on 6 runtimes.
 3. S5 applies §13's SPEC text (S12, plus a pointer in S10).
 
@@ -82,6 +84,6 @@ Tests:
     - H7: the sheet expands while the header gives 9 pt;
     - H1: the sheet dismisses.
 
-    That is why D92 runs on (d) only.
+    That is why D94 runs on (d) only.
 
 Usage: not read this session.

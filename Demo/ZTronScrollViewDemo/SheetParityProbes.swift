@@ -355,7 +355,7 @@ final class SheetProxyProbe: NSObject, UIScrollViewDelegate {
     /// The proxy pan's own states (began / changed / ended / cancelled), from an extra target on it.
     private var panStates = [0, 0, 0, 0]
 
-    /// HDRSHEET-s1 (D92), the library's `SheetHeaderRoom` as S3 will apply it: with `-ZTronSheetContent header` and the
+    /// HDRSHEET-s1 (D94), the library's `SheetHeaderRoom` as S3 will apply it: with `-ZTronSheetContent header` and the
     /// header swallowing (the default), the proxy's top inset grows by `roomLength`, so the sheet never finds the proxy at
     /// its top edge. Past our top edge our offset is our pan's rubber band of the proxy's (the finger's) travel, and the
     /// band's inverse goes back. It needs R2: under R1 UIKit would decelerate inside the room instead of springing back.

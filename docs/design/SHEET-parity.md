@@ -408,7 +408,7 @@ All UIKit code lives in `Sources/ZTronScrollView/Gesture/UIKit/`, wrapped in `#i
    - bounds = the viewport;
    - `contentSize` = our zoomed scroll extent, the frame our own pan scrolls (not the content's size × zoom: Z3);
    - `contentInset` = our adjusted inset: headers, navigation bars, a refresher while it refreshes; plus the header's room while a
-     scaling header swallows the drag (§13, D92);
+     scaling header swallows the drag (§13, D94);
    - bounce flags per axis from our bounce behaviour;
    - one touch at most while zoom is enabled, because our pinch owns two-finger pans.
 3. **Route (S1: the hit route, item 10).** No UIKit view sits inside SwiftUI's content:
@@ -641,7 +641,7 @@ turn as the first layout. Here it blocked nothing: the non-native variants ran w
    18 (item 9) and the refresh control owning the pull (item 11). **"Accept them" (D89, SHEET-s5).** The open rows go to S3: K2 on
    17.x / 18.x, K13 / K16 on 27.0, nz G1 / G4, zn G4, the mark on ≤ 17, and the refresh trigger at large.
 
-## 13. The scaling header's drag in a sheet (D92, HDRSHEET-s1, 2026-11-08)
+## 13. The scaling header's drag in a sheet (D94, HDRSHEET-s1, 2026-11-08)
 
 **The user's call.** Without the proxy, our header stretched in H1 and H3 where native lets the sheet take the drag, and on 18.5 H3 and H4
 shared the drag (D46). The user (2026-11-08): "Let's try to make it a viewmodifier: default header swallows the drag. Must be consistent

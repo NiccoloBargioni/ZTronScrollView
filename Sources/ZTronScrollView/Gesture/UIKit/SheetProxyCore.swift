@@ -113,7 +113,7 @@ struct SheetMirrorInput: Equatable, Sendable {
     var isScrollEnabled = true
     var isDirectionalLockEnabled = false
     var isZoomEnabled = false
-    /// D92: a scaling header swallows the sheet's drag (`SheetHeaderRoom.applies`). The top inset grows by
+    /// D94: a scaling header swallows the sheet's drag (`SheetHeaderRoom.applies`). The top inset grows by
     /// `SheetHeaderRoom.length`, so the sheet never finds the proxy at its top edge.
     var headerRoom = false
 }
@@ -234,7 +234,7 @@ enum SheetProxySync {
     }
 }
 
-// MARK: - The header's room (D92)
+// MARK: - The header's room (D94)
 
 /// A scaling header that swallows the sheet's drag (`ztronScrollHeaderSwallowsSheetDrag`, on by default) keeps the proxy
 /// away from its top edge. The proxy's top inset grows by `length` (`SheetMirrorInput.headerRoom`), so the sheet never
