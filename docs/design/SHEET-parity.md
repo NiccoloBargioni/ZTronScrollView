@@ -20,6 +20,11 @@ recognizing pan with the sheet's rules replayed (c) each miss cases (§3).
 **Accepted (D87, user, 2026-11-08):** (d), on by default and limited to sheets by a public-UIKit detector, with an opt-out (§4). Cost
 ≈ 13.5–18 points (Max 5x) in five sessions (§10; S1 re-estimated it at ≈ 16.5–22). It needs a SPEC S2 amendment (§8). The user's answers are in §12.
 
+**Accepted (D89, user, 2026-11-08):** S1's recommendations in §5 are the basis for S2. They are the hit route with the
+representable route as the 18+ fallback (items 3, 10), R2 (item 5), the idle sync (item 6), the tree route (item 7),
+`touchesShouldCancel` true (item 8), the `repr` mark from 18 (item 9) and the refresh control owning the pull (item 11). The open rows
+go to S3 (§12 item 7).
+
 Branch `claude/sheet-s4-parity` (demo, tests and docs only; the library is untouched):
 - `Demo/ZTronScrollViewDemo/SheetParityProbes.swift`: the probes for (b), (c) and (d);
 - `Demo/ZTronScrollViewDemo/SheetScreen.swift`: the harness switches;
@@ -619,7 +624,7 @@ turn as the first layout. Here it blocked nothing: the non-native variants ran w
 - (d) neither fixes nor worsens it: the idle sync mirrors whatever offset S7 produces.
 - Once D48 merges, the suite drops the anchor (`ZS_SP_ANCHOR=0`) and gains one 18.x row: a medium sheet opens at 0.
 
-## 12. The user's answers (D87, 2026-11-08)
+## 12. The user's answers (D87 and D89, 2026-11-08)
 
 1. Accept (d) as the sheet design, with the SPEC S2 amendment (one invisible `UIScrollView` per view, in sheets only)? **Yes.**
 2. On by default with an opt-out, or opt-in through D60's `ztronScrollUIKitPan(.inSheet)`? **On by default, with an opt-out.** The opt-out's
@@ -628,4 +633,9 @@ turn as the first layout. Here it blocked nothing: the non-native variants ran w
 4. Target 2: build the `TabView`-pager extension (+2–3 points) with (d), later, or never? **After (d) lands.**
 5. iOS 15/16: may (d) merge with those two runtimes unverified until the M1 Mac lane runs the suite? **Open**, asked at merge time.
 6. If S1 finds no library-side route around SwiftUI 17.x's large-only pager sheet (§5 item 10)? **A Fable 5.1 agent at max effort then
-   searches for a fix, UIKit, reflection and introspection included.** An app-side line or a 17.x fallback is not chosen yet.
+   searches for a fix, UIKit, reflection and introspection included.** An app-side line or a 17.x fallback is not chosen yet. Not
+   triggered: S1 found the hit route (§5 item 10).
+7. Accept S1's recommendations as the basis for S2? They are the hit route on every OS with the representable route as the 18+ fallback
+   (items 3, 10), R2 (item 5), the idle sync (item 6), the tree route (item 7), `touchesShouldCancel` true (item 8), the `repr` mark from
+   18 (item 9) and the refresh control owning the pull (item 11). **"Accept them" (D89, SHEET-s5).** The open rows go to S3: K2 on
+   17.x / 18.x, K13 / K16 on 27.0, nz G1 / G4, zn G4, the mark on ≤ 17, and the refresh trigger at large.
