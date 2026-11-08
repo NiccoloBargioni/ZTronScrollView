@@ -3,7 +3,7 @@ Status: done. This is the shell and the wiring for D60's N on branch `claude/uik
 merged in at 98ebadc and U3 was committed at 0efa652. The S rows were dropped because D87 folds S into SHEET's proxy. Nothing was
 pushed or merged into main.
 
-Decision D95 (agreed with SHEET-s4 on 2026-11-08; user-pending, SHEET-s4 is telling the user):
+Decision D95 (agreed with SHEET-s4 on 2026-11-08; user-accepted 2026-11-08, with the 26.5 SheetYield failure to be fixed first by SHEET-s4):
 - U3 builds on `claude/sheet-s2-core` and writes the generic shell: the per-view latch, the path selection, the detector, the
   representable attach, the D31 anchor form, the coordinator's per-sequence latch and `PanEvent.direction`. `.inNativeScrollView` is
   `1 << 0` beside S2's `.inSheet`, and `.standard = [.inSheet]` is unchanged.
