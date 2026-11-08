@@ -274,6 +274,59 @@ Counters in every row:
 - `c.content.body=0`: no content body re-ran (S4);
 - `px.host`: the root view the pan moved to (`_UIHostingView` on 17.5, `HostingView` or `_UIHostingView` on 27.0).
 
+### (d) in pager pages: S1's routes (SHEET-s5, 2026-11-08)
+
+Branch `claude/silly-poitras-7287e7`, probes in `Demo/ZTronScrollViewDemo/SheetS1Probes.swift`, rows in `SHEET-s5-data/sheetp.txt`.
+
+**The large-only sheet is SwiftUI 17.x's, not the proxy's.**
+- On 17.5 any platform view in a `TabView` page in a sheet triggers it: an inert `UIView` in an overlay, an inert
+  `UIViewControllerRepresentable`, and SwiftUI's own `TextField`.
+- The page gets no hosting controller of its own: the anchor's controller is the sheet's `PresentationHostingController`.
+- SwiftUI swaps the detents between the anchor's `makeUIView` (`[medium, large]`) and its `didMoveToWindow` (`[large]`).
+
+**Native pager behaviour differs per OS**, so a route must follow each OS, not one rule. New cases P6–P8: the content at the top with a
+drag down at large (P6) and at medium (P7), and the content scrolled with a drag down at medium (P8).
+
+| case | 17.5 | 18.5 | 27.0 |
+|---|---|---|---|
+| P2 medium, at the top, drag up | C 0..240 | C 0..240 | S expands |
+| P6 large, at the top, drag down | C −111 (rubber band) | C −112 | S collapses to medium |
+| P7 medium, at the top, drag down | C −98 | C −98 | D |
+| P8 medium, scrolled, drag down | C 660 → 520 | C 660 → 520 | C 660 → 514 |
+
+On 17.5–18.6 a vertical drag that starts on the page's content never moves the sheet: the sheet tracks the pager. On 26+ it tracks the page's
+list as it tracks a plain list. SHEET-s4's representable route equals native on P1–P8 on 18.5 and 27.0.
+
+**Routes measured on 17.5** (P1–P8):
+
+| route | detents | P2 / P6 / P7 | the app's `selection` binding |
+|---|---|---|---|
+| re-declare the detents inside our view (read at the anchor's first `makeUIView`) | kept | = | stale in P4 / P5 |
+| put UIKit's detents back when SwiftUI swaps them | kept | = | stale in P4 / P5 |
+| anchorless: the proxy on the sheet's root view | kept | S / S / D | follows |
+| **anchorless: the proxy in the view the root hit-tests at the viewport's centre** | kept | = | follows |
+
+- Re-declaring overrides the app's `.presentationDetents(_:selection:)`. Restoring changes UIKit's detents behind SwiftUI's back. Either way
+  the app's binding stops following the sheet, so neither is acceptable.
+- On the sheet's root view the proxy is the first scroll view in a depth-first walk of the sheet, so UIKit tracks it instead of the pager.
+- In the hit-tested view the proxy sits where a native `ScrollView`'s scroll view would. In a pager that is the page cell's hosting view,
+  below the pager's `PagingCollectionView`. For plain content it is the root view, and in a `NavigationStack` it is the pushed controller's
+  hosting view.
+
+**The hit route on the whole suite** (`-ZTronSheetProxyRoute anchorless -ZTronSheetAXHost hit`, 35 cases with P4–P8):
+- equal to native in every comparable case on 17.5, 18.5 and 27.0;
+- the misses are config artifacts:
+  - R1 and R2 ran without the refresh control. With it, they are in §5's rows;
+  - X1 is a `fullScreenCover`. There is no sheet, so the probe fell back to the presenting root. The library keeps its own pan outside
+    sheets (§4);
+- on 27.0 the first build aborted the app in N1–N3. The probe hit-tested a hosting view inside SwiftUI's update, which trips an
+  AttributeGraph precondition (17.5 tolerates it). One main-queue hop after the update fixes it: b11f098 is equal on 18.5, and the 27.0 re-run
+  is in §5's rows.
+
+Measured along the way:
+- SwiftUI's `.global` is window space in a sheet on all three OSes: the reported frame equals the scroller's XCUI frame.
+- S4 holds: no content body re-ran. P1 and I1 build the next page, as native does.
+
 ## 4. Decision: (d), limited to sheets, on by default (D87)
 
 **Scope rule (the detector of (b)).** The proxy path applies to a `ZTronScrollView` whose view controller chain reaches a presented controller
@@ -310,8 +363,18 @@ expands, collapses or dismisses at every detent with no cones. Horizontal drags 
 All UIKit code lives in `Sources/ZTronScrollView/Gesture/UIKit/`, wrapped in `#if canImport(UIKit) && os(iOS)`, like D31 and D60.
 
 1. **Detector.** `SheetDetector` is a pure decision over a small protocol that a view controller adapts to (presented, presentation style,
-   sheet controller, parent), so the unit tests need no UIKit. `SheetAnchorView` is a zero-size background leaf (the D31 / D60 anchor form) that
-   publishes `inSheet` through a reference box. A flip re-runs the adapter body once, never the content's (SHEET-s2's precedent).
+   sheet controller, parent, being dismissed), so the unit tests need no UIKit. A flip re-runs the adapter body once, never the content's
+   (SHEET-s2's precedent). With the hit route (item 3) no view of ours is in UIKit's tree, so the view is attributed without a view chain:
+   - at each appearance, the window scene's presented controllers are walked to the topmost sheet that is not being dismissed. The probe
+     uses `UIApplication.shared.connectedScenes`, which is unavailable in app extensions. S2 picks an extension-safe source, such as
+     the window from `UIWindow.didBecomeKeyNotification`, or marks the path unavailable there;
+   - the view belongs to that sheet only if the sheet's root view hit-tests the viewport's centre into one of its descendants;
+   - every touch is confirmed. The proxy's pan begins only after a SwiftUI touch-down mark from its own viewport (item 9's mark), so a
+     proxy attributed to the wrong sheet never takes a drag;
+   - the view re-attributes when its sheet is dismissed or its host leaves the window.
+
+   The scene walk returns no sheet for views outside sheets, so they create nothing: no proxy and no UIKit view, cheaper than SHEET-s4's
+   per-view anchor.
 2. **Proxy.** A `UIScrollView` subclass:
    - clear, with no indicators and no subviews;
    - `.never` inset adjustment, `scrollsToTop = false`, hidden from accessibility;
@@ -320,8 +383,20 @@ All UIKit code lives in `Sources/ZTronScrollView/Gesture/UIKit/`, wrapped in `#i
    - `contentInset` = our adjusted inset: headers, navigation bars, a refresher while it refreshes;
    - bounce flags per axis from our bounce behaviour;
    - one touch at most while zoom is enabled, because our pinch owns two-finger pans.
-3. **Route.** The proxy's `panGestureRecognizer` is attached to the nearest view controller's root view. This is the measured route on 17.5,
-   18.x, 26.5 and 27.0. It is filtered to touches that start in the viewport and restored to the proxy when the anchor is dismantled.
+3. **Route (S1: the hit route, item 10).** No UIKit view sits inside SwiftUI's content:
+   - a SwiftUI leaf in the viewport's background reports its `.global` frame (window space in a sheet, measured on 17.5, 18.5 and 27.0)
+     into a reference box, with no state, so nothing re-renders (S4);
+   - one main-queue hop later, never inside SwiftUI's update (27.0 aborts on a hosting-view hit test there), the shell finds the sheet
+     (item 1). It then hit-tests the presented controller's root view at the viewport's centre and walks up to the deepest view whose
+     bounds hold the whole viewport. It inserts the proxy there at index 0, with hit-testing off;
+   - the proxy's pan goes on the presented controller's root view, filtered to touches that start in the proxy's frame. It goes back to
+     the proxy when the view disappears.
+
+   So the proxy sits where a native `ScrollView`'s scroll view would. UIKit then tracks the pager in a pager page on 17.5–18.6, and the
+   page's list on 26+, as natively (§3 (d) in pager pages). The host is re-validated at each appearance and when it leaves the window,
+   because pager and lazy-stack cells are reused. SHEET-s4's representable route (the anchor's own view chain, the pan on the nearest
+   controller's root view) equals native on 18.0–27.0 but makes 17.x pager sheets large-only. It stays the fallback for 18+ if S2 or
+   S4 find the hit route's attribution (item 1) failing.
 4. **Drag phase.**
    - UIKit owns the offset while the finger is down: `scrollViewDidScroll` → our state, a render-time transform (S4).
    - Our SwiftUI pan and observer are disabled on this path. The mechanism is the yield's: `isEnabled: false` on 18+, `.subviews` on ≤ 17.
@@ -354,15 +429,14 @@ All UIKit code lives in `Sources/ZTronScrollView/Gesture/UIKit/`, wrapped in `#i
    overlay that sits outside the `ScrollView`. Candidates for S1:
    - from 18, the `UIGestureRecognizerRepresentable` route, where SwiftUI hit-tests (D60 uses it), if the proxy's pan can be vended there;
    - otherwise a SwiftUI-side mark of the touch-down on the viewport.
-10. **17.x pager pages.** On 17.x no UIKit view may sit inside a `TabView` page in a sheet (§3 (d), P2). S1 tries, in order:
-    - an anchorless route on 17.x. The scene's key window and its presented controllers (public `UIWindowScene` API) find the sheet.
-      SwiftUI reports the viewport's frame in window space into a reference box (no state, S4). The proxy and its pan live on the sheet's
-      root view, outside the page;
-    - re-declaring the sheet's standard detents from inside our view on 17.x, read from the sheet before SwiftUI replaces them. The timing
-      must be measured, and custom detents cannot be re-declared;
-    - if both fail, a Fable 5.1 agent at max effort searches for a fix, UIKit, reflection and introspection included (D87, within D74's
-      scope and its 100 % coverage). An app-side line (repeat `.presentationDetents` inside the page) or a 17.x fallback comes up only
-      after that (§12 Q6).
+10. **17.x pager pages: solved by item 3's hit route (S1).** On 17.x no platform view may sit inside a `TabView` page in a sheet. Any
+    platform view there, SwiftUI's own `TextField` included, makes the sheet large-only (§3 (d) in pager pages). The hit route puts no
+    view inside SwiftUI's content and equals native on P1–P8 on 17.5, 18.5 and 27.0, with the app's `selection` binding intact. Rejected:
+    - re-declaring the detents, and restoring UIKit's: both break the app's `selection` binding;
+    - the proxy on the sheet's root view: the sheet tracks it instead of the pager.
+
+    D87's Fable 5.1 search is not needed. SwiftUI's own `TextField` in a pager page keeps the bug on 17.x for native apps too, and that
+    is outside this library.
 
 **Not covered by the probe (S1's list).**
 - the 17.x pager route (item 10);
