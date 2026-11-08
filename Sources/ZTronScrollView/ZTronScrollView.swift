@@ -206,7 +206,8 @@ struct ScrollContainer<Content: View>: View {
             }
             // Above the header (z-order contract), in the viewport's own frame again, so their metric coordinates hold.
             .overlay(RefreshOverlay(state: state, pan: coordinator, holder: refreshHolder, axes: axes,
-                                    member: config.refreshers)
+                                    member: config.refreshers, memberFeedback: config.refresherFeedback,
+                                    memberEvents: config.refresherEvents)
                 .ignoresSafeArea(.all, edges: edges))   // refresh indicators (M8b)
             .overlay(ScrollIndicatorsOverlay(state: state, member: chrome)
                 .ignoresSafeArea(.all, edges: edges))   // chrome leaves: the viewport's own frame (M8)

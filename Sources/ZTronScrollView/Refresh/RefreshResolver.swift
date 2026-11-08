@@ -51,9 +51,12 @@ enum RefreshResolver {
         var overlay: Bool
         var configuration: ZTronRefreshConfiguration
         var custom: Bool
+        /// D92: the delay's length (its callback never compares).
+        var delay: ZTronRefreshActionDelay.Duration? = nil
     }
 
     static func signature(_ specs: [Edge: RefresherSpec]) -> [Edge: Signature] {
-        specs.mapValues { Signature(style: $0.style, overlay: $0.overlay, configuration: $0.configuration, custom: $0.indicator != nil) }
+        specs.mapValues { Signature(style: $0.style, overlay: $0.overlay, configuration: $0.configuration,
+                                      custom: $0.indicator != nil, delay: $0.delay.duration) }
     }
 }

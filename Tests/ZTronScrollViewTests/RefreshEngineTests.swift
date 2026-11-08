@@ -31,8 +31,8 @@ struct RefreshEngineTests {
         #expect(e.handle(.sample(input(40))) == [.mode(.pulling, animated: false), .progress(0.4)])
         #expect(e.handle(.sample(input(99))) == [.progress(0.99)])
         #expect(e.phase == .pulling)
-        #expect(e.handle(.sample(input(100))) == [.progress(1), .mode(.refreshing, animated: true), .trigger,
-                                                  .announce("Refreshing")])
+        #expect(e.handle(.sample(input(100))) == [.progress(1), .crossed, .mode(.refreshing, animated: true), .trigger,
+                                                  .announce(.refreshing)])
         #expect(e.phase == .triggered && e.firedThisPull)
         #expect(e.handle(.sample(input(180))) == [], "not again while the finger stays down")
         #expect(e.handle(.sample(input(30))) == [], "dragPosition stays 1 while refreshing")
@@ -49,22 +49,22 @@ struct RefreshEngineTests {
     @Test func aCrossingBetweenSamplesStillCountsAtTheLift() {
         var e = RefreshEngine(config: ZTronRefreshConfiguration(), edge: .top)
         #expect(e.handle(.lift(input(130, t: 1), cancelled: false)) ==
-                [.progress(1), .mode(.refreshing, animated: true), .trigger, .announce("Refreshing"), .hold(60, reveal: false)])
+                [.progress(1), .crossed, .mode(.refreshing, animated: true), .trigger, .announce(.refreshing), .hold(60, reveal: false)])
         #expect(e.phase == .refreshing(since: 1))
     }
 
     @Test func onReleaseFiresOnlyAtTheLiftAtOrPastTheTriggerAndDisarmsBelow() {
         var e = RefreshEngine(config: ZTronRefreshConfiguration(triggerMode: .onRelease), edge: .top)
-        #expect(e.handle(.sample(input(150))) == [.mode(.pulling, animated: false), .progress(1)])
+        #expect(e.handle(.sample(input(150))) == [.mode(.pulling, animated: false), .progress(1), .crossed])
         #expect(e.phase == .armed, "crossed, waiting for the lift: no action yet")
         #expect(e.handle(.sample(input(60))) == [.progress(0.6)])
         #expect(e.phase == .pulling, "back below the trigger: disarmed")
         #expect(e.handle(.lift(input(60, t: 1), cancelled: false)) == [.mode(.notRefreshing, animated: true), .retract(.pull)])
         #expect(e.phase == .retracting(.pull, until: 4) && !e.firedThisPull, "the release springs it back and the indicator goes with it")
         // Past the trigger at the lift: fires then (a new pull takes over from the retraction).
-        #expect(e.handle(.sample(input(120))) == [.retract(nil), .mode(.pulling, animated: false), .progress(1)])
+        #expect(e.handle(.sample(input(120))) == [.retract(nil), .mode(.pulling, animated: false), .progress(1), .crossed])
         #expect(e.handle(.lift(input(120, t: 2), cancelled: false)) ==
-                [.mode(.refreshing, animated: true), .trigger, .announce("Refreshing"), .hold(60, reveal: false)])
+                [.mode(.refreshing, animated: true), .trigger, .announce(.refreshing), .hold(60, reveal: false)])
         // A cancelled touch never fires.
         var c = RefreshEngine(config: ZTronRefreshConfiguration(triggerMode: .onRelease), edge: .top)
         _ = c.handle(.sample(input(150)))
@@ -82,14 +82,14 @@ struct RefreshEngineTests {
         #expect(e.handle(.sample(input(0, tracking: false, settled: false, t: 6))) == [], "a motion still runs: wait")
         #expect(e.handle(.sample(input(0, tracking: false, t: 6))) ==
                 [.progress(0), .mode(.notRefreshing, animated: true), .clearHold(atLift: false, animated: true),
-                 .announce("Refresh complete")])
+                 .announce(.complete)])
         #expect(e.phase == .idle && !e.firedThisPull)
         // A late action ends at once; an early one waits for the remaining time.
         var late = RefreshEngine(config: ZTronRefreshConfiguration(minimumVisibleTime: 0.5), edge: .top)
         _ = late.handle(.lift(input(130, t: 5), cancelled: false))
         #expect(late.handle(.done(input(0, tracking: false, t: 9))) ==
                 [.progress(0), .mode(.notRefreshing, animated: true), .clearHold(atLift: false, animated: true),
-                 .announce("Refresh complete")])
+                 .announce(.complete)])
     }
 
     @Test func theResetWaitsForTheLiftWhileTracking() {
@@ -100,7 +100,7 @@ struct RefreshEngineTests {
         #expect(e.handle(.sample(input(90, t: 9))) == [])
         #expect(e.handle(.lift(input(90, t: 10), cancelled: false)) ==
                 [.progress(0.9), .mode(.notRefreshing, animated: true), .retract(.spinner),
-                 .clearHold(atLift: true, animated: true), .announce("Refresh complete")],
+                 .clearHold(atLift: true, animated: true), .announce(.complete)],
                 "the release pipeline springs the offset: bounds only, and the spinner goes with the content")
         #expect(e.phase == .retracting(.spinner, until: 13))
         // A reset that is not due at the lift completes at the first frame past its deadline, finger up.
@@ -110,7 +110,7 @@ struct RefreshEngineTests {
         #expect(f.handle(.lift(input(80, t: 6), cancelled: false)) == [])
         #expect(f.handle(.sample(input(0, tracking: false, t: 7))) ==
                 [.progress(0), .mode(.notRefreshing, animated: true), .clearHold(atLift: false, animated: true),
-                 .announce("Refresh complete")])
+                 .announce(.complete)])
     }
 
     /// User report 2026-10-21 (D35): a slow pull outlives the action, which used to drop the refreshing look under the finger
@@ -125,7 +125,7 @@ struct RefreshEngineTests {
         #expect(e.handle(.sample(input(40, t: 1.8))) == [], "also when the finger comes back")
         // Lifted after the minimum visible time since the trigger: nothing to hold, the refresh just ends.
         #expect(e.handle(.lift(input(160, t: 2), cancelled: false)) ==
-                [.mode(.notRefreshing, animated: true), .retract(.spinner), .announce("Refresh complete")])
+                [.mode(.notRefreshing, animated: true), .retract(.spinner), .announce(.complete)])
         #expect(e.phase == .retracting(.spinner, until: 5) && !e.firedThisPull && !e.holdApplied)
         #expect(e.handle(.sample(input(130, t: 3))).contains(.trigger), "the next pull is a new pull")
     }
@@ -159,7 +159,7 @@ struct RefreshEngineTests {
         // Pulled to the trigger: the refreshing look takes over in the same place (the carry ends with the mode change).
         var b = regrabbed()
         #expect(b.handle(.sample(input(100, t: 2.4))) ==
-                [.progress(1), .mode(.refreshing, animated: true), .retract(nil), .trigger, .announce("Refreshing")])
+                [.progress(1), .crossed, .mode(.refreshing, animated: true), .retract(nil), .trigger, .announce(.refreshing)])
         #expect(b.phase == .triggered && b.firedThisPull)
         #expect(b.handle(.lift(input(110, t: 2.6), cancelled: false)) == [.hold(60, reveal: false)])
         // Pushed back to rest (or past it) under the finger: an ordinary reset, and the carry ends.
@@ -198,7 +198,7 @@ struct RefreshEngineTests {
         #expect(e.handle(.sample(input(0, tracking: false, t: 10.4))) == [])
         #expect(e.handle(.sample(input(0, tracking: false, t: 10.5))) ==
                 [.progress(0), .mode(.notRefreshing, animated: true), .clearHold(atLift: false, animated: true),
-                 .announce("Refresh complete")])
+                 .announce(.complete)])
         #expect(e.phase == .idle && !e.firedThisPull)
     }
 
@@ -208,13 +208,13 @@ struct RefreshEngineTests {
         _ = a.handle(.sample(input(130, t: 0)))
         _ = a.handle(.done(input(130, t: 0.2)))
         #expect(a.handle(.sequenceEnd(input(0, tracking: false, t: 3))) ==
-                [.progress(0), .mode(.notRefreshing, animated: true), .announce("Refresh complete")])
+                [.progress(0), .mode(.notRefreshing, animated: true), .announce(.complete)])
         #expect(a.phase == .idle && !a.firedThisPull)
         var b = RefreshEngine(config: ZTronRefreshConfiguration(), edge: .top)
         _ = b.handle(.sample(input(130, t: 0)))
         _ = b.handle(.done(input(130, t: 0.2)))
         #expect(b.handle(.sample(input(0, tracking: false, t: 3))) ==
-                [.progress(0), .mode(.notRefreshing, animated: true), .announce("Refresh complete")])
+                [.progress(0), .mode(.notRefreshing, animated: true), .announce(.complete)])
         #expect(b.phase == .idle && !b.firedThisPull)
         // An action still running at the lift behaves as before: the hold opens and waits for `done`.
         var c = RefreshEngine(config: ZTronRefreshConfiguration(), edge: .top)
@@ -226,7 +226,7 @@ struct RefreshEngineTests {
     @Test func beginAndCancel() {
         var e = RefreshEngine(config: ZTronRefreshConfiguration(), edge: .top)
         #expect(e.handle(.begin(input(0, tracking: false, t: 3), runAction: false)) ==
-                [.progress(1), .mode(.refreshing, animated: true), .hold(60, reveal: true), .announce("Refreshing")])
+                [.progress(1), .mode(.refreshing, animated: true), .hold(60, reveal: true), .announce(.refreshing)])
         #expect(e.phase == .refreshing(since: 3))
         #expect(e.handle(.begin(input(0, tracking: false, t: 4), runAction: true)) == [])
         // Cancel: hold cleared unanimated, indicator at rest, idempotent.
@@ -236,7 +236,7 @@ struct RefreshEngineTests {
         #expect(e.handle(.done(input(0, tracking: false, t: 5))) == [], "a late done after a cancel is ignored")
         // The accessibility action runs the action.
         #expect(e.handle(.begin(input(0, tracking: false, t: 6), runAction: true)) ==
-                [.progress(1), .mode(.refreshing, animated: true), .hold(60, reveal: true), .trigger, .announce("Refreshing")])
+                [.progress(1), .mode(.refreshing, animated: true), .hold(60, reveal: true), .trigger, .announce(.refreshing)])
         // Cancel while only pulling has no hold to clear.
         var p = RefreshEngine(config: ZTronRefreshConfiguration(), edge: .top)
         _ = p.handle(.sample(input(50)))

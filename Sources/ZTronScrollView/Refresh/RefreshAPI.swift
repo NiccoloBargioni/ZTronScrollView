@@ -17,18 +17,18 @@ struct RefresherDecl {
     var spec: RefresherSpec
 
     static func async(edges: Edge.Set? = nil, style: ZTronRefreshStyle, overlay: Bool, configuration: ZTronRefreshConfiguration,
-                      indicator: ((Binding<ZTronRefreshState>) -> AnyView)? = nil,
+                      delay: ZTronRefreshActionDelay = .immediate, indicator: ((Binding<ZTronRefreshState>) -> AnyView)? = nil,
                       action: @escaping @MainActor (Edge) async -> Void) -> RefresherDecl {
         RefresherDecl(edges: edges, spec: RefresherSpec(style: style, overlay: overlay, configuration: configuration,
-                                                        action: action, indicator: indicator))
+                                                        action: action, indicator: indicator, delay: delay))
     }
 
     /// A completion-handler action: the refresh ends when `done` is called (idempotent, any thread).
     static func completion(style: ZTronRefreshStyle, overlay: Bool, configuration: ZTronRefreshConfiguration,
-                           indicator: ((Binding<ZTronRefreshState>) -> AnyView)? = nil,
+                           delay: ZTronRefreshActionDelay = .immediate, indicator: ((Binding<ZTronRefreshState>) -> AnyView)? = nil,
                            action: @escaping @MainActor (_ done: @escaping @Sendable () -> Void) -> Void) -> RefresherDecl {
         RefresherDecl(edges: nil, spec: RefresherSpec(style: style, overlay: overlay, configuration: configuration,
-                                                      action: RefresherSpec.awaiting(action), indicator: indicator))
+                                                      action: RefresherSpec.awaiting(action), indicator: indicator, delay: delay))
     }
 }
 
@@ -42,32 +42,38 @@ extension ZTronScrollView {
     /// the edges it names.
     public func refresher(style: ZTronRefreshStyle = .default, overlay: Bool = false,
                           configuration: ZTronRefreshConfiguration = .default,
+                          refreshActionDelay: ZTronRefreshActionDelay = .immediate,
                           action: @escaping @MainActor () async -> Void) -> Self {
-        adding(.async(style: style, overlay: overlay, configuration: configuration, action: { _ in await action() }))
+        adding(.async(style: style, overlay: overlay, configuration: configuration, delay: refreshActionDelay,
+                      action: { _ in await action() }))
     }
 
     /// The completion-handler form: the refresh ends when `done` is called. `done` is idempotent and safe to call from any
     /// thread; it hops to the main actor. If it is never called the refresh never ends (UIKit's `endRefreshing` parity).
     public func refresher(style: ZTronRefreshStyle = .default, overlay: Bool = false,
                           configuration: ZTronRefreshConfiguration = .default,
+                          refreshActionDelay: ZTronRefreshActionDelay = .immediate,
                           action: @escaping @MainActor (_ done: @escaping @Sendable () -> Void) -> Void) -> Self {
-        adding(.completion(style: style, overlay: overlay, configuration: configuration, action: action))
+        adding(.completion(style: style, overlay: overlay, configuration: configuration, delay: refreshActionDelay,
+                           action: action))
     }
 
     /// A custom indicator built from a binding to the refresh state. Writing `.mode = .refreshing` / `.notRefreshing`
     /// through the binding begins / ends the refresh (no action is run, as `beginRefreshing()`); other writes are ignored.
     public func refresher<RefreshView: View>(@ViewBuilder refreshView: @escaping (Binding<ZTronRefreshState>) -> RefreshView,
                                              overlay: Bool = false, configuration: ZTronRefreshConfiguration = .default,
+                                             refreshActionDelay: ZTronRefreshActionDelay = .immediate,
                                              action: @escaping @MainActor () async -> Void) -> Self {
-        adding(.async(style: .default, overlay: overlay, configuration: configuration,
+        adding(.async(style: .default, overlay: overlay, configuration: configuration, delay: refreshActionDelay,
                       indicator: { AnyView(refreshView($0)) }, action: { _ in await action() }))
     }
 
     /// A custom indicator with a completion-handler action.
     public func refresher<RefreshView: View>(@ViewBuilder refreshView: @escaping (Binding<ZTronRefreshState>) -> RefreshView,
                                              overlay: Bool = false, configuration: ZTronRefreshConfiguration = .default,
+                                             refreshActionDelay: ZTronRefreshActionDelay = .immediate,
                                              action: @escaping @MainActor (_ done: @escaping @Sendable () -> Void) -> Void) -> Self {
-        adding(.completion(style: .default, overlay: overlay, configuration: configuration,
+        adding(.completion(style: .default, overlay: overlay, configuration: configuration, delay: refreshActionDelay,
                            indicator: { AnyView(refreshView($0)) }, action: action))
     }
 
@@ -75,8 +81,29 @@ extension ZTronScrollView {
     /// action learns which edge fired. An edge on an axis the view does not scroll is ignored.
     public func refresher(edges: Edge.Set, style: ZTronRefreshStyle = .default, overlay: Bool = false,
                           configuration: ZTronRefreshConfiguration = .default,
+                          refreshActionDelay: ZTronRefreshActionDelay = .immediate,
                           action: @escaping @MainActor (Edge) async -> Void) -> Self {
-        adding(.async(edges: edges, style: style, overlay: overlay, configuration: configuration, action: action))
+        adding(.async(edges: edges, style: style, overlay: overlay, configuration: configuration, delay: refreshActionDelay,
+                      action: action))
+    }
+
+    /// The haptics and VoiceOver text of this view's refreshers (D92). `.automatic` haptics: `.impact(.light)` when the
+    /// action starts; with `.delayed` also `.selection` at the crossing and `.impact(.medium)` when the timer runs out under
+    /// the finger. iOS 17+ plays them with `sensoryFeedback`, iOS 15–16 with UIKit's feedback generators (SPEC S2 D93).
+    /// The member wins over the `ztronRefresherFeedback` twin.
+    public func refresherFeedback(haptics: ZTronRefreshHaptics = .automatic,
+                                  accessibility: ZTronRefreshAccessibility = .automatic) -> Self {
+        var copy = self
+        copy.config.refresherFeedback = RefresherFeedbackDecl(haptics: haptics, accessibility: accessibility)
+        return copy
+    }
+
+    /// Every refresh event of this view's refreshers, on the main actor, after the library's own feedback (analytics,
+    /// sounds, the app's own haptics). Runs after the twins' handlers.
+    public func onRefresherEvent(perform: @escaping @MainActor (ZTronRefreshEvent, Edge) -> Void) -> Self {
+        var copy = self
+        copy.config.refresherEvents.append(perform)
+        return copy
     }
 
     private func adding(_ decl: RefresherDecl) -> Self {

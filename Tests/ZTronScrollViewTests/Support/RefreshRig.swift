@@ -71,7 +71,8 @@ final class RefreshRig {
 
     init(_ path: OSPath, configs: [Edge: ZTronRefreshConfiguration] = [.top: ZTronRefreshConfiguration()],
          axes: Axis.Set = .vertical, viewport: CGSize = CGSize(width: 390, height: 800),
-         content: CGSize = CGSize(width: 390, height: 3000), safe: EdgeInsets = EdgeInsets(), overlay: Bool = false) {
+         content: CGSize = CGSize(width: 390, height: 3000), safe: EdgeInsets = EdgeInsets(), overlay: Bool = false,
+         delays: [Edge: ZTronRefreshActionDelay] = [:]) {
         let clock = Clock()
         let gate = self.gate
         let s = makeState(path)
@@ -93,7 +94,8 @@ final class RefreshRig {
         refresh.schedule = { [weak self] delay, fire in self?.wakes.append((delay, fire)) }
         refresh.announce = { [weak self] in self?.announcements.append($0) }
         refresh.setSpecs(Dictionary(uniqueKeysWithValues: configs.map { edge, config in
-            (edge, RefresherSpec(overlay: overlay, configuration: config, action: { _ in await gate.run() }))
+            (edge, RefresherSpec(overlay: overlay, configuration: config, action: { _ in await gate.run() },
+                                 delay: delays[edge] ?? .immediate))
         }))
     }
 

@@ -16,6 +16,10 @@ struct ScrollViewConfig {
     var anchors: [ZTronScrollAnchorRole: UnitPoint] = [:]
     /// The member `refresher(…)` calls in order (M8b-2); the twins' travel in `EnvironmentValues.ztronRefreshSpecs`.
     var refreshers: [RefresherDecl] = []
+    /// The member's `refresherFeedback(…)` (D92); the twin's travels in `EnvironmentValues.ztronRefresherFeedback`.
+    var refresherFeedback: RefresherFeedbackDecl?
+    /// The member's `onRefresherEvent` calls in order; the twins' travel in `EnvironmentValues.ztronRefresherEvents`.
+    var refresherEvents: [RefresherEventHandler] = []
     /// Content-integral overlays (M6b): the member's calls in order, or on the environment the twins' (appended,
     /// outermost first). The container draws `environment + member` (twins below members).
     var contentOverlays: [ContentOverlayDecl] = []

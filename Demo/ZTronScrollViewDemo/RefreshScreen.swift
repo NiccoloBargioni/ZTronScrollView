@@ -2,7 +2,7 @@ import SwiftUI
 import ZTronScrollView
 
 /// M8b-2: the refresher gallery (docs/design/M8b-refresh-header.md §3). The section comes from
-/// `-ZTronRefreshSection system|default|overlay|custom|completion|loadMore|horizontal|refreshable|blend|blendOverlay`
+/// `-ZTronRefreshSection system|default|overlay|custom|completion|loadMore|horizontal|refreshable|blend|blendOverlay|delayed`
 /// (default `system`); every section shows `refresh.actions` and `content.body` and has `Info` / `Reset` buttons that
 /// write the readout.
 struct RefreshScreen: View {
@@ -13,7 +13,11 @@ struct RefreshScreen: View {
     }
 
     var body: some View {
-        RefreshSectionView(section: Self.section)
+        if Self.section == "delayed" {
+            RefreshDelaySection()
+        } else {
+            RefreshSectionView(section: Self.section)
+        }
     }
 }
 
@@ -40,6 +44,8 @@ struct RefreshLoader: View {
         switch state.mode {
         case .notRefreshing: mode = "idle"
         case .pulling: mode = "pulling"
+        case .waiting: mode = "waiting"
+        case .ready: mode = "ready"
         case .refreshing: mode = "refreshing"
         }
         return HStack(spacing: 6) {

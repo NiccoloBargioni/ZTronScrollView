@@ -14,6 +14,11 @@ struct RefreshEngine: Equatable {
         case pulling
         /// `.onRelease`: crossed the trigger, the action waits for the lift.
         case armed
+        /// `.delayed` (D92): crossed the trigger, the timer runs until `until`, the finger down. Dropping below the trigger,
+        /// a lift or the end of the touch cancels.
+        case waiting(until: TimeInterval)
+        /// `.delayed`: the timer ran out under the finger. The lift at or past the trigger fires; below it, it cancels.
+        case ready
         /// The action runs and the finger is still down: the hold waits for the lift.
         case triggered
         case refreshing(since: TimeInterval)
@@ -60,8 +65,27 @@ struct RefreshEngine: Equatable {
         case cancel
     }
 
+    /// What the accessibility layer announces (its text comes from `ZTronRefreshAccessibility`).
+    enum Announcement: Equatable {
+        case refreshing, complete, ready, cancelled
+    }
+
+    /// How `delayProgress` reaches its target.
+    enum DelayCurve: Equatable {
+        /// The timer: linear over the delay.
+        case linear(TimeInterval)
+        /// A cancel: the ring eases back (never in one frame).
+        case cancel
+        /// The end of a refresh, or a disappearance: no animation.
+        case none
+    }
+
     enum Effect: Equatable {
         case progress(CGFloat)
+        /// The pull reached the trigger (`ZTronRefreshEvent.thresholdCrossed`).
+        case crossed
+        /// `.delayed`: the timer's target and its curve (`ZTronRefreshState.delayProgress` / `delayAnimation`).
+        case delayProgress(CGFloat, curve: DelayCurve)
         case mode(ZTronRefreshState.Mode, animated: Bool)
         /// Start the action (once) and the haptic.
         case trigger
@@ -70,7 +94,7 @@ struct RefreshEngine: Equatable {
         /// Close the hold. `atLift`: the release pipeline follows and springs the offset back; otherwise the M5 inset rule
         /// returns the content to rest (animated per `resetAnimation` iff `animated`).
         case clearHold(atLift: Bool, animated: Bool)
-        case announce(String)
+        case announce(Announcement)
         /// The indicator starts retracting with `look`, or (`nil`) is done: it stays on screen while the content comes back.
         case retract(RetractLook?)
     }
@@ -84,6 +108,8 @@ struct RefreshEngine: Equatable {
     let edge: Edge
     /// Inset the hold opens (`holdSize`); 0 for an overlay indicator.
     let holdSize: CGFloat
+    /// `.delayed` (D92): seconds from the crossing to the action; `nil` = `.immediate` (every path as before).
+    let delay: TimeInterval?
     private(set) var phase: Phase = .idle
     private(set) var mode = ZTronRefreshState.Mode.notRefreshing
     private(set) var progress: CGFloat = 0
@@ -103,11 +129,14 @@ struct RefreshEngine: Equatable {
     /// same place), at the lift (the pull retracts with the carried look), at a cancel, when the pull ends at or below 0
     /// and in the lift's rest guard (`.retract(nil)` then). A `.pull` retraction's re-grab is unchanged.
     private var carried: RetractLook?
+    /// `delayProgress` is at 1 (a timer started this pull and the refresh has not ended).
+    private var delayShown = false
 
-    init(config: ZTronRefreshConfiguration, edge: Edge, overlay: Bool = false) {
+    init(config: ZTronRefreshConfiguration, edge: Edge, overlay: Bool = false, delay: TimeInterval? = nil) {
         self.config = config
         self.edge = edge
         self.holdSize = Self.holdSize(edge: edge, config: config, overlay: overlay)
+        self.delay = delay.map { max(0, $0) }
     }
 
     /// `holdOffset ?? indicatorHeight`, plus `loadMorePadding` on the end edges; an overlay never pushes the content.
@@ -159,6 +188,8 @@ struct RefreshEngine: Equatable {
 
     private mutating func sample(_ i: Input, _ fx: inout [Effect]) {
         switch phase {
+        case .waiting, .ready:
+            sampleDelayed(i, &fx)
         case .idle, .pulling, .armed, .retracting:
             guard i.enabled, i.isTracking, i.pull > 0 else {
                 switch phase {
@@ -185,7 +216,16 @@ struct RefreshEngine: Equatable {
             if phase == .idle { phase = .pulling; setMode(.pulling, animated: false, &fx) }
             setProgress(p, &fx)
             if p >= 1, !firedThisPull {
-                if config.triggerMode == .whilePulling { fire(i, &fx) } else { phase = .armed }
+                if let delay {
+                    fx.append(.crossed)
+                    startDelay(delay, i, &fx)
+                } else if config.triggerMode == .whilePulling {
+                    fx.append(.crossed)
+                    fire(i, &fx)
+                } else if phase != .armed {
+                    fx.append(.crossed)
+                    phase = .armed
+                }
             } else if phase == .armed, p < 1 {
                 phase = .pulling                                  // .onRelease disarms below the trigger
             }
@@ -203,12 +243,27 @@ struct RefreshEngine: Equatable {
 
     private mutating func lift(_ i: Input, cancelled: Bool, _ fx: inout [Effect]) {
         switch phase {
+        case .waiting:
+            // D92 (user, 2026-11-08): a lift while the timer runs cancels, wherever the pull is.
+            cancelDelay(&fx)
+            retractAfterPull(i, &fx)
+        case .ready:
+            if i.enabled, !cancelled, i.pull > 0, progress(for: i.pull) >= 1 {
+                setProgress(1, &fx)
+                fire(i, &fx)
+                startHold(i, reveal: false, &fx)
+            } else {
+                cancelDelay(&fx)
+                retractAfterPull(i, &fx)
+            }
         case .idle, .pulling, .armed, .retracting:
             // The lift is a position too: a crossing between two samples still counts, a pull below the trigger disarms.
-            if i.enabled, !cancelled, i.pull > 0, progress(for: i.pull) >= 1, !firedThisPull {
+            // With a delay, only a timer that would have run out already (`.zero`) fires: no timer ran under the finger.
+            if i.enabled, !cancelled, i.pull > 0, progress(for: i.pull) >= 1, !firedThisPull, (delay ?? 0) <= 0 {
                 if case let .retracting(look, _) = phase { takeOver(look, &fx) }
                 sequenceActive = true
                 setProgress(1, &fx)
+                if phase != .armed { fx.append(.crossed) }                // an armed pull reported it at the crossing
                 fire(i, &fx)
                 startHold(i, reveal: false, &fx)
             } else if phase == .pulling || phase == .armed {
@@ -228,6 +283,11 @@ struct RefreshEngine: Equatable {
 
     private mutating func sequenceEnd(_ i: Input, _ fx: inout [Effect]) {
         switch phase {
+        case .waiting, .ready:
+            cancelDelay(&fx)
+            phase = .idle
+            reset(&fx)
+            dropCarried(&fx)
         case .pulling, .armed:
             phase = .idle
             reset(&fx)
@@ -250,7 +310,7 @@ struct RefreshEngine: Equatable {
         setMode(.refreshing, animated: true, &fx)
         startHold(i, reveal: true, &fx)
         if runAction { fx.append(.trigger) }
-        fx.append(.announce("Refreshing"))
+        fx.append(.announce(.refreshing))
     }
 
     private mutating func done(_ i: Input, _ fx: inout [Effect]) {
@@ -281,6 +341,53 @@ struct RefreshEngine: Equatable {
         setMode(.notRefreshing, animated: false, &fx)
     }
 
+    // MARK: The delay (D92)
+
+    /// A sample while the timer runs or after it ran out: below the trigger, disabled or without the finger it cancels; the
+    /// deadline turns `.waiting` into `.ready`.
+    private mutating func sampleDelayed(_ i: Input, _ fx: inout [Effect]) {
+        guard i.enabled, i.isTracking, i.pull > 0 else {
+            cancelDelay(&fx)
+            phase = .idle
+            reset(&fx)
+            dropCarried(&fx)
+            return
+        }
+        let p = progress(for: i.pull)
+        setProgress(p, &fx)
+        if p < 1 {
+            cancelDelay(&fx)
+            phase = .pulling
+            setMode(.pulling, animated: true, &fx)
+        } else if case let .waiting(until) = phase, i.time >= until {
+            becomeReady(&fx)
+        }
+    }
+
+    private mutating func startDelay(_ delay: TimeInterval, _ i: Input, _ fx: inout [Effect]) {
+        phase = .waiting(until: i.time + delay)
+        dropCarried(&fx)                                          // the pull look takes over, in the same place
+        setMode(.waiting, animated: true, &fx)
+        delayShown = true
+        fx.append(.delayProgress(1, curve: .linear(delay)))
+        if delay <= 0 { becomeReady(&fx) }
+    }
+
+    private mutating func becomeReady(_ fx: inout [Effect]) {
+        phase = .ready
+        setMode(.ready, animated: true, &fx)
+        fx.append(.announce(.ready))
+    }
+
+    /// A started timer is dropped without its action: the ring eases back, the cancel is reported. The caller sets the phase.
+    private mutating func cancelDelay(_ fx: inout [Effect]) {
+        if delayShown {
+            delayShown = false
+            fx.append(.delayProgress(0, curve: .cancel))
+        }
+        fx.append(.announce(.cancelled))
+    }
+
     // MARK: Helpers
 
     private mutating func fire(_ i: Input, _ fx: inout [Effect]) {
@@ -292,7 +399,7 @@ struct RefreshEngine: Equatable {
         setMode(.refreshing, animated: true, &fx)
         dropCarried(&fx)                                          // the refreshing look takes over, in the same place
         fx.append(.trigger)
-        fx.append(.announce("Refreshing"))
+        fx.append(.announce(.refreshing))
     }
 
     /// The touch of a triggered pull is over. While the action runs, the hold opens (the release springs the content to it).
@@ -314,7 +421,7 @@ struct RefreshEngine: Equatable {
                 setProgress(0, &fx)
                 setMode(.notRefreshing, animated: true, &fx)
             }
-            fx.append(.announce("Refresh complete"))
+            fx.append(.announce(.complete))
         } else {
             startHold(i, reveal: reveal, &fx)
             phase = .finishing(until: until)
@@ -341,7 +448,7 @@ struct RefreshEngine: Equatable {
             holdApplied = false
             fx.append(.clearHold(atLift: atLift, animated: true))
         }
-        fx.append(.announce("Refresh complete"))
+        fx.append(.announce(.complete))
         if atLift || !sequenceActive { firedThisPull = false }
     }
 
@@ -395,6 +502,10 @@ struct RefreshEngine: Equatable {
         guard m != mode else { return }
         mode = m
         fx.append(.mode(m, animated: animated))
+        if m == .notRefreshing, delayShown {                      // the refresh is over: the timer's target goes back
+            delayShown = false
+            fx.append(.delayProgress(0, curve: .none))
+        }
     }
 
     private mutating func setProgress(_ p: CGFloat, _ fx: inout [Effect]) {

@@ -11,9 +11,11 @@ struct RefresherSpec {
     var action: @MainActor (Edge) async -> Void
     /// A custom indicator; `nil` = the built-in one of `style`.
     var indicator: ((Binding<ZTronRefreshState>) -> AnyView)?
+    /// When the action runs (D92); `==` compares the length only.
+    var delay = ZTronRefreshActionDelay.immediate
 
     func sameValues(as other: RefresherSpec) -> Bool {
-        style == other.style && overlay == other.overlay && configuration == other.configuration
+        style == other.style && overlay == other.overlay && configuration == other.configuration && delay == other.delay
     }
 
     /// The async action of a completion-handler refresher: suspends until `done` is called. `done` is idempotent
@@ -58,10 +60,19 @@ final class RefreshCoordinator: ObservableObject {
     /// The edges whose indicator is going back with the content, and how the built-in one draws itself meanwhile (display
     /// only: the public `ZTronRefreshState` keeps `mode .notRefreshing` and a falling `dragPosition`).
     private(set) var retractions: [Edge: RefreshEngine.RetractLook] = [:]
-    /// Bumps once per started action: the `sensoryFeedback` trigger of the indicator leaf (iOS 17+).
+    /// Bumps once per started action.
     private(set) var triggerSerial = 0
-    /// Accessibility announcements ("Refreshing", "Refresh complete"); wired by the accessibility layer.
-    var announce: ((String) -> Void)?
+    /// The latest haptic to play: the `sensoryFeedback` trigger of the indicator host (iOS 17+, D92). Below 17 (or with the
+    /// `.sensoryFeedback` fallback forced) `playHaptic` plays it at once instead (SPEC S2 D93).
+    private(set) var hapticPulse = RefreshHapticPulse()
+    /// Accessibility announcements; wired by the accessibility layer. The text comes from `accessibility`.
+    var announce: (@MainActor (String) -> Void)?
+    /// D92 feedback hooks, set by the cold host from `refresherFeedback` / `onRefresherEvent` (read at fire time).
+    var haptics = ZTronRefreshHaptics.automatic
+    var accessibility = ZTronRefreshAccessibility.automatic
+    var onEvent: ((ZTronRefreshEvent, Edge) -> Void)?
+    /// Tests replace how a haptic plays; `nil` = UIKit below 17 (D93), `hapticPulse` from 17 (`RefreshFeedbackPlayer`).
+    var playHaptic: ((ZTronRefreshHaptic) -> Void)?
     /// One-shot timer for the minimum visible time; tests replace it to drive the clock by hand.
     var schedule: (_ delay: TimeInterval, _ fire: @escaping @MainActor () -> Void) -> Void = { delay, fire in
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { MainActor.assumeIsolated { fire() } }
@@ -83,6 +94,9 @@ final class RefreshCoordinator: ObservableObject {
     /// The deadline the pending one-shot timer covers (one timer per deadline, however many frames sample meanwhile).
     private var wakeDeadline: TimeInterval?
     private var heartbeatPending = false
+    /// App callbacks (`onRefreshCancelled`, `onRefresherEvent`) collected while effects apply and run after them, so app
+    /// code never re-enters an engine in the middle of a transition.
+    private var callbacks: [@MainActor () -> Void] = []
     /// How often a retracting edge samples while the frame clock is idle.
     private static let heartbeat: TimeInterval = 1.0 / 30
 
@@ -106,7 +120,8 @@ final class RefreshCoordinator: ObservableObject {
             let isNew = specs[edge] == nil
             specs[edge] = spec
             if isNew || engines[edge] == nil {
-                engines[edge] = RefreshEngine(config: spec.configuration, edge: edge, overlay: spec.overlay)
+                engines[edge] = RefreshEngine(config: spec.configuration, edge: edge, overlay: spec.overlay,
+                                              delay: spec.delay.interval)
                 states[edge] = ZTronRefreshState(style: spec.style, edge: edge)
             } else {
                 syncEngine(edge)
@@ -121,8 +136,9 @@ final class RefreshCoordinator: ObservableObject {
             states[edge]?.style = spec.style
         }
         let size = RefreshEngine.holdSize(edge: edge, config: spec.configuration, overlay: spec.overlay)
-        guard e.phase == .idle, !e.holdApplied, e.config != spec.configuration || e.holdSize != size else { return }
-        engines[edge] = RefreshEngine(config: spec.configuration, edge: edge, overlay: spec.overlay)
+        guard e.phase == .idle, !e.holdApplied,
+              e.config != spec.configuration || e.holdSize != size || e.delay != spec.delay.interval else { return }
+        engines[edge] = RefreshEngine(config: spec.configuration, edge: edge, overlay: spec.overlay, delay: spec.delay.interval)
     }
 
     private func remove(_ edge: Edge) {
@@ -272,7 +288,10 @@ final class RefreshCoordinator: ObservableObject {
         guard !effects.isEmpty else { return }
         let wasApplying = isApplying
         isApplying = true
-        defer { isApplying = wasApplying }
+        defer {
+            isApplying = wasApplying
+            if !wasApplying { runCallbacks() }
+        }
         let configuration = specs[edge]?.configuration
         // The hold clears inside the reset animation and the indicator retracts with the content: both changes ride in ONE
         // transaction, so the indicator's drawing is animated by the same curve as the content's.
@@ -311,17 +330,69 @@ final class RefreshCoordinator: ObservableObject {
                 }
             case .trigger:
                 triggerSerial += 1
+                objectWillChange.send()
+                states[edge]?.actionCount += 1
                 startAction(edge)
+                report(.actionTriggered, edge)
+            case .crossed:
+                if specs[edge]?.delay.interval != nil, playHaptic == nil, RefreshFeedbackPlayer.usesUIKit {
+                    RefreshFeedbackPlayer.prepare()                   // the timer's haptics follow
+                }
+                report(.thresholdCrossed, edge)
+            case let .delayProgress(p, curve):
+                objectWillChange.send()
+                states[edge]?.delayProgress = p
+                states[edge]?.delayAnimation = switch curve {
+                case let .linear(d): Animation.linear(duration: d)
+                case .cancel: Animation.easeOut(duration: 0.2)
+                case .none: nil
+                }
             case let .hold(amount, reveal):
                 openHold(edge, amount: amount, reveal: reveal)
             case let .clearHold(atLift, animated):
                 closeHold(edge, atLift: atLift, animated: animated, animation: configuration?.resetAnimation)
-            case let .announce(text):
-                announce?(text)
+            case let .announce(a):
+                switch a {
+                case .refreshing:
+                    // The action's own report announces it; `beginRefreshing()` runs none and announces here.
+                    if !effects.contains(.trigger), let text = accessibility.announcement(.actionTriggered, edge) { announce?(text) }
+                case .complete: report(.completed, edge)
+                case .ready: report(.delayElapsed, edge)
+                case .cancelled:
+                    if let cancelled = specs[edge]?.delay.onRefreshCancelled { callbacks.append(cancelled) }
+                    report(.cancelled, edge)
+                }
             case let .retract(look):
                 objectWillChange.send()
                 retractions[edge] = look
             }
+        }
+    }
+
+    // MARK: Feedback (D92)
+
+    /// One refresh event: the library's haptic and announcement now, the app's `onRefresherEvent` after the effects.
+    private func report(_ event: ZTronRefreshEvent, _ edge: Edge) {
+        let delayed = specs[edge]?.delay.interval != nil
+        if let haptic = haptics.haptic(event, edge, delayed) {
+            if let playHaptic {
+                playHaptic(haptic)
+            } else if RefreshFeedbackPlayer.usesUIKit {
+                RefreshFeedbackPlayer.play(haptic)
+            } else {
+                objectWillChange.send()
+                hapticPulse = RefreshHapticPulse(serial: hapticPulse.serial + 1, haptic: haptic)
+            }
+        }
+        if let text = accessibility.announcement(event, edge) { announce?(text) }
+        if let onEvent { callbacks.append { onEvent(event, edge) } }
+    }
+
+    private func runCallbacks() {
+        while !callbacks.isEmpty {
+            let pending = callbacks
+            callbacks.removeAll()
+            for callback in pending { callback() }
         }
     }
 
@@ -431,7 +502,7 @@ final class RefreshCoordinator: ObservableObject {
         var retracting = false
         for e in engines.values {
             switch e.phase {
-            case let .finishing(until): next = min(next ?? until, until)
+            case let .finishing(until), let .waiting(until): next = min(next ?? until, until)
             case .retracting: retracting = true
             default: break
             }
@@ -457,4 +528,10 @@ final class RefreshCoordinator: ObservableObject {
             }
         }
     }
+}
+
+/// One haptic for the indicator host's `sensoryFeedback` (iOS 17+): a new serial plays `haptic` once.
+struct RefreshHapticPulse: Equatable {
+    var serial = 0
+    var haptic: ZTronRefreshHaptic?
 }

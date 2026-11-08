@@ -223,14 +223,33 @@ final class RefreshHolder: ObservableObject {
         coordinator = RefreshCoordinator(state: state)
     }
 
-    /// Hands the engines the values of `latest` (cold: on appear and when a value changes). The action is a trampoline.
+    /// The latest `onRefresherEvent` handlers (D92), read when an event fires.
+    private var events: [RefresherEventHandler] = []
+
+    /// Hands the engines the values of `latest` (cold: on appear and when a value changes). The action and the delay's
+    /// `onRefreshCancelled` are trampolines.
     func apply() {
-        coordinator.setSpecs(latest.mapValues { spec in
+        var specs: [Edge: RefresherSpec] = [:]
+        for (edge, spec) in latest {
             var s = spec
             s.indicator = nil
             s.action = { [weak self] edge in await self?.latest[edge]?.action(edge) }
-            return s
-        })
+            if let duration = spec.delay.duration {
+                s.delay = .delayed(duration) { [weak self] in self?.latest[edge]?.delay.onRefreshCancelled() }
+            }
+            specs[edge] = s
+        }
+        coordinator.setSpecs(specs)
+    }
+
+    /// The feedback hooks of the latest evaluation (D92): values set in place, the handlers read through one trampoline.
+    func setFeedback(_ feedback: RefresherFeedbackDecl?, events: [RefresherEventHandler]) {
+        coordinator.haptics = feedback?.haptics ?? .automatic
+        coordinator.accessibility = feedback?.accessibility ?? .automatic
+        self.events = events
+        coordinator.onEvent = events.isEmpty ? nil : { [weak self] event, edge in
+            for handler in self?.events ?? [] { handler(event, edge) }
+        }
     }
 
     /// Reconciles the watchers with the declarations: same edge at the same position keeps its arming (threshold updated
@@ -282,7 +301,12 @@ struct RefreshOverlay: View {
     let axes: Axis.Set
     let member: [RefresherDecl]
     var layer: RefreshLayer = .front
+    /// D92: the member's `refresherFeedback` and `onRefresherEvent` calls.
+    var memberFeedback: RefresherFeedbackDecl?
+    var memberEvents: [RefresherEventHandler] = []
     @Environment(\.ztronRefreshSpecs) private var twin
+    @Environment(\.ztronRefresherFeedback) private var twinFeedback
+    @Environment(\.ztronRefresherEvents) private var twinEvents
     @Environment(\.ztronReachEdges) private var reachDecls
     @Environment(\.refresh) private var refreshable
 
@@ -305,6 +329,7 @@ struct RefreshOverlay: View {
     private func front(_ resolved: [Edge: RefresherSpec]) -> some View {
         holder.latest = resolved
         holder.reach = reachDecls
+        holder.setFeedback(memberFeedback ?? twinFeedback, events: twinEvents + memberEvents)
         let signature = RefreshResolver.signature(resolved)
         let reach = reachDecls.map { ReachSignature(edge: $0.edge, threshold: $0.threshold) }
         return RefreshIndicatorsHost(coordinator: holder.coordinator, state: state, specs: resolved)
@@ -370,7 +395,7 @@ struct RefreshIndicatorsHost: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .refreshHaptic(trigger: coordinator.triggerSerial)
+            .refreshHaptic(coordinator.hapticPulse)
         } else {
             ZStack { leaves }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -484,7 +509,7 @@ struct RefreshEdgeIndicator: View {
         if let custom = spec.indicator {
             // A retraction (a release, a refresh's end) may be drawn by a SwiftUI-animated reset whose last leaf frame is
             // already at rest: it builds every frame, as before.
-            built.view(reuse: !visible && retract == nil, state: refresh) { custom(binding) }
+            built.view(reuse: retract == nil, state: refresh) { custom(binding) }
                 .accessibilityHidden(!visible)
         } else {
             BuiltInRefreshIndicator(refresh: refresh, edge: edge, spinner: retract == .spinner)
@@ -1209,6 +1234,9 @@ struct BuiltInRefreshIndicator: View {
             }
         }
         .animation(.easeOut(duration: 0.15), value: refresh.modeAnimated)
+        // D92: the delay's timer, outside the cross-fade's animation (which would replace its linear curve).
+        .overlay(RefreshDelayArc(progress: refresh.delayProgress, animation: refresh.delayAnimation,
+                                 shown: refresh.modeAnimated != .refreshing && !spinner))
         .modifier(RefreshGlyphBoundary())
     }
 
@@ -1244,15 +1272,53 @@ struct BuiltInRefreshIndicator: View {
     }
 }
 
+/// The built-in indicator's timer (D92): a ring around the glyph, filled by `delayProgress` with SwiftUI's own interpolation
+/// over `delayAnimation` (render time: the body runs at the timer's start, cancel and end only). Always in the tree, so an
+/// interpolation in flight is never restarted by an insertion; with `.immediate` it is trimmed to nothing. It fades with the
+/// glyph when the spinner takes over.
+struct RefreshDelayArc: View {
+    let progress: CGFloat
+    let animation: Animation?
+    let shown: Bool
+
+    var body: some View {
+        #if DEBUG
+        let _ = ZTronRenderCounters.increment("refresh.delayArc.body")
+        #endif
+        Circle()
+            .trim(from: 0, to: progress)
+            .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            .rotationEffect(.degrees(-90))
+            .frame(width: 32, height: 32)
+            .animation(animation, value: progress)
+            .opacity(shown ? 1 : 0)
+            .animation(.easeOut(duration: 0.15), value: shown)
+    }
+}
+
 extension View {
-    /// `.sensoryFeedback` when the action starts, on iOS 17+. Below 17 there is no haptic: UIKit is not allowed in the
-    /// library (SPEC S9, a documented gap).
+    /// The refresher's haptics on iOS 17+: one `.sensoryFeedback` played for each new pulse (D92). Below 17 the coordinator
+    /// plays them through UIKit at once (SPEC S2 D93) and the pulse never changes.
     @ViewBuilder
-    func refreshHaptic(trigger: Int) -> some View {
+    func refreshHaptic(_ pulse: RefreshHapticPulse) -> some View {
         if #available(iOS 17, *) {
-            sensoryFeedback(.impact(weight: .light), trigger: trigger)
+            sensoryFeedback(trigger: pulse) { _, new in new.haptic?.sensory }
         } else {
             self
+        }
+    }
+}
+
+@available(iOS 17, *)
+extension ZTronRefreshHaptic {
+    var sensory: SensoryFeedback {
+        switch self {
+        case let .impact(weight, intensity):
+            return .impact(weight: weight == .light ? .light : weight == .medium ? .medium : .heavy, intensity: intensity)
+        case .selection: return .selection
+        case .success: return .success
+        case .warning: return .warning
+        case .error: return .error
         }
     }
 }

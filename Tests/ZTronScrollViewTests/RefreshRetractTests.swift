@@ -89,7 +89,7 @@ struct RefreshRetractTests {
         // A catch on the content that is still pulled past the trigger, lifted without moving: a position, like any lift. The
         // spinner's look is carried until the refreshing look takes over (open item 32): one update, the same place.
         #expect(e.handle(.lift(input(125, t: 2.2), cancelled: false)) ==
-                [.mode(.refreshing, animated: true), .retract(nil), .trigger, .announce("Refreshing"), .hold(60, reveal: false)])
+                [.crossed, .mode(.refreshing, animated: true), .retract(nil), .trigger, .announce(.refreshing), .hold(60, reveal: false)])
         #expect(e.phase == .refreshing(since: 2.2))
     }
 
@@ -99,7 +99,7 @@ struct RefreshRetractTests {
         // The action returns after the minimum visible time, the content sits at the hold (60 of the 100 pt trigger).
         #expect(e.handle(.done(input(60, tracking: false, t: 6))) ==
                 [.progress(0.6), .mode(.notRefreshing, animated: true), .retract(.spinner),
-                 .clearHold(atLift: false, animated: true), .announce("Refresh complete")])
+                 .clearHold(atLift: false, animated: true), .announce(.complete)])
         #expect(e.phase == .retracting(.spinner, until: 9) && e.mode == .notRefreshing && !e.holdApplied && !e.firedThisPull)
         #expect(e.handle(.sample(input(60, tracking: false, t: 6.01))) == [], "the drawn content has not started to move")
         #expect(e.handle(.sample(input(25, tracking: false, t: 6.2))) == [.progress(0.25)])
@@ -113,7 +113,7 @@ struct RefreshRetractTests {
         _ = e.handle(.done(input(80, t: 8)))                                       // the finger is down: finishing
         #expect(e.handle(.lift(input(90, t: 10), cancelled: false)) ==
                 [.progress(0.9), .mode(.notRefreshing, animated: true), .retract(.spinner),
-                 .clearHold(atLift: true, animated: true), .announce("Refresh complete")],
+                 .clearHold(atLift: true, animated: true), .announce(.complete)],
                 "the release pipeline springs the offset to the cleared bounds: the spinner goes with it")
         #expect(e.retractLook == .spinner)
         // `resetAnimation: nil` snaps the content to rest: there is nothing to follow, as before.
@@ -121,7 +121,7 @@ struct RefreshRetractTests {
         _ = n.handle(.lift(input(130, t: 5), cancelled: false))
         #expect(n.handle(.done(input(60, tracking: false, t: 6))) ==
                 [.progress(0), .mode(.notRefreshing, animated: true), .clearHold(atLift: false, animated: true),
-                 .announce("Refresh complete")])
+                 .announce(.complete)])
         #expect(n.phase == .idle)
         // The user scrolled away while it refreshed: the indicator is not on screen, nothing to follow either.
         var a = RefreshEngine(config: ZTronRefreshConfiguration(), edge: .top)
@@ -135,14 +135,14 @@ struct RefreshRetractTests {
         _ = e.handle(.sample(input(130, t: 0)))
         _ = e.handle(.done(input(140, t: 0.6)))
         #expect(e.handle(.lift(input(160, t: 2), cancelled: false)) ==
-                [.mode(.notRefreshing, animated: true), .retract(.spinner), .announce("Refresh complete")])
+                [.mode(.notRefreshing, animated: true), .retract(.spinner), .announce(.complete)])
         #expect(e.phase == .retracting(.spinner, until: 5) && e.progress == 1 && !e.firedThisPull && !e.holdApplied)
         // No lift was reported: nothing springs the offset, so there is nothing to follow.
         var m = RefreshEngine(config: ZTronRefreshConfiguration(), edge: .top)
         _ = m.handle(.sample(input(130, t: 0)))
         _ = m.handle(.done(input(130, t: 0.2)))
         #expect(m.handle(.sample(input(130, tracking: false, t: 3))) ==
-                [.progress(0), .mode(.notRefreshing, animated: true), .announce("Refresh complete")])
+                [.progress(0), .mode(.notRefreshing, animated: true), .announce(.complete)])
         #expect(m.phase == .idle)
     }
 
@@ -156,7 +156,7 @@ struct RefreshRetractTests {
         // The indicator comes back as a refresh: begin is not swallowed by the retraction.
         var b = retracting()
         #expect(b.handle(.begin(input(40, tracking: false, t: 2.3), runAction: false)) ==
-                [.retract(nil), .progress(1), .mode(.refreshing, animated: true), .hold(60, reveal: true), .announce("Refreshing")])
+                [.retract(nil), .progress(1), .mode(.refreshing, animated: true), .hold(60, reveal: true), .announce(.refreshing)])
         #expect(b.phase == .refreshing(since: 2.3))
         // Cancel drops it at once.
         var c = retracting()

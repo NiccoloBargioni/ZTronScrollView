@@ -1,22 +1,15 @@
 import SwiftUI
 
-// Accessibility of the refreshers (SPEC S9, design M8b §1.3): VoiceOver and Switch Control users cannot pull, so every
-// refresher edge carries an element with the named actions "Refresh" (start edges) / "Load more" (end edges), announced
-// through `AccessibilityNotification.Announcement` on iOS 17+. Below 17 there is no public way to announce from SwiftUI
-// without UIKit: the element's `accessibilityValue` carries the state instead (read on focus, not announced: a documented gap).
+// Accessibility of the refreshers (SPEC S9, design M8b §1.3, D92): VoiceOver and Switch Control users cannot pull, so every
+// refresher edge carries an element with the named actions "Refresh" (start edges) / "Load more" (end edges), and state
+// changes are announced. The text comes from `ZTronRefreshAccessibility` (`refresherFeedback(accessibility:)`). iOS 17+
+// announces through `AccessibilityNotification.Announcement`; iOS 15–16 through UIKit's `UIAccessibility.post`, the one
+// other UIKit use the library has (SPEC S2 D93, `Refresh/UIKit/`).
 
 enum RefreshAccessibility {
-    static func label(for edge: Edge) -> String {
-        edge == .bottom || edge == .trailing ? "Load more" : "Refresh"
-    }
+    static func label(for edge: Edge) -> String { ZTronRefreshAccessibility.automatic.actionName(edge) }
 
-    static func value(for mode: ZTronRefreshState.Mode) -> String {
-        switch mode {
-        case .notRefreshing: return "Idle"
-        case .pulling: return "Pulling"
-        case .refreshing: return "Refreshing"
-        }
-    }
+    static func value(for mode: ZTronRefreshState.Mode) -> String { ZTronRefreshAccessibility.automatic.value(mode) }
 
     static func name(of edge: Edge) -> String {
         switch edge {
@@ -34,9 +27,35 @@ enum RefreshAccessibility {
         coordinator.begin(edge, runAction: true)
     }
 
+    @MainActor static func announce(_ text: String) { RefreshFeedbackPlayer.announce(text) }
+}
+
+/// Plays the refresher's feedback (D92): SwiftUI on iOS 17+, UIKit on iOS 15–16 (SPEC S2 D93). On 17+ the haptics travel as
+/// the indicator host's `sensoryFeedback` trigger (`RefreshHapticPulse`); below 17 they play at once.
+@MainActor
+enum RefreshFeedbackPlayer {
+    /// iOS 15–16, or the `.sensoryFeedback` fallback forced (DEBUG, the demo's `-ZTronForceUIKitFeedback`).
+    static var usesUIKit: Bool { !ZTronAvailability.isAvailable(.sensoryFeedback) }
+
+    static func play(_ haptic: ZTronRefreshHaptic) {
+        #if canImport(UIKit) && os(iOS)
+        UIKitRefreshFeedback.play(haptic)
+        #endif
+    }
+
+    static func prepare() {
+        #if canImport(UIKit) && os(iOS)
+        UIKitRefreshFeedback.prepare()
+        #endif
+    }
+
     static func announce(_ text: String) {
-        if #available(iOS 17, *) {
+        if !usesUIKit, #available(iOS 17, *) {
             AccessibilityNotification.Announcement(text).post()
+        } else {
+            #if canImport(UIKit) && os(iOS)
+            UIKitRefreshFeedback.announce(text)
+            #endif
         }
     }
 }
@@ -48,14 +67,14 @@ struct RefreshAccessibilityElement: View {
     let edge: Edge
 
     var body: some View {
-        let label = RefreshAccessibility.label(for: edge)
+        let label = coordinator.accessibility.actionName(edge)
         let mode = coordinator.states[edge]?.mode ?? .notRefreshing
         let isEnd = edge == .bottom || edge == .trailing
         return Color.clear
             .frame(width: 44, height: 44)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(label))
-            .accessibilityValue(Text(RefreshAccessibility.value(for: mode)))
+            .accessibilityValue(Text(coordinator.accessibility.value(mode)))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("ztron.refresh.a11y.\(RefreshAccessibility.name(of: edge))")
             .accessibilityAction { RefreshAccessibility.perform(edge, on: coordinator) }

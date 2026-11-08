@@ -4,7 +4,12 @@ import SwiftUI
 /// refresh: writes to `mode` from a custom view map to begin / end, everything else is read-only.
 public struct ZTronRefreshState: Equatable, Sendable {
     public enum Mode: Equatable, Sendable {
-        case notRefreshing, pulling, refreshing
+        case notRefreshing, pulling
+        /// `.delayed` (D92): the pull crossed the trigger and the timer runs, the finger down. A lift now cancels.
+        case waiting
+        /// `.delayed` (D92): the timer ran out under the finger. A lift at or past the trigger runs the action.
+        case ready
+        case refreshing
     }
 
     public var mode: Mode
@@ -15,14 +20,28 @@ public struct ZTronRefreshState: Equatable, Sendable {
     public var dragPosition: CGFloat
     public var style: ZTronRefreshStyle
     public var edge: Edge
+    /// `.delayed` (D92): the timer's TARGET, 1 from the crossing until the refresh ends, 0 at a cancel and at rest. Draw it
+    /// with SwiftUI's interpolation, scoped to this value, so no body runs per frame:
+    /// `.trim(from: 0, to: state.delayProgress).animation(state.delayAnimation, value: state.delayProgress)`.
+    public var delayProgress: CGFloat
+    /// The curve that reaches `delayProgress`: `.linear(duration:)` of the delay at the start, a 0.2 s ease-out at a
+    /// cancel, `nil` (no animation) at the end of a refresh.
+    public var delayAnimation: Animation?
+    /// +1 each time this edge's action starts (a pull, a delay, the accessibility action; never `beginRefreshing()`).
+    /// `.onChange(of: state.actionCount)` or `.sensoryFeedback(…, trigger: state.actionCount)` marks the moment.
+    public var actionCount: Int
 
     public init(mode: Mode = .notRefreshing, modeAnimated: Mode? = nil, dragPosition: CGFloat = 0,
-                style: ZTronRefreshStyle = .default, edge: Edge = .top) {
+                style: ZTronRefreshStyle = .default, edge: Edge = .top, delayProgress: CGFloat = 0,
+                delayAnimation: Animation? = nil, actionCount: Int = 0) {
         self.mode = mode
         self.modeAnimated = modeAnimated ?? mode
         self.dragPosition = dragPosition
         self.style = style
         self.edge = edge
+        self.delayProgress = delayProgress
+        self.delayAnimation = delayAnimation
+        self.actionCount = actionCount
     }
 }
 

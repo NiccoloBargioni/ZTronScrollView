@@ -8,8 +8,8 @@ import UIKit
 /// body ran on every frame of a plain scroll although nothing of it was drawn (hosted rig, 17.5: 20 of 20 leaf frames;
 /// SPEC S4 allows an indicator body per frame only during a pull or a collapse). While nothing of it is visible and its
 /// state is the same, the leaf hands SwiftUI the view it built last (`BuiltRefreshIndicator`): the body runs on the
-/// frames with the gap on the screen only, the same view (no new `@StateObject`). The hold's reveal (visible) still runs
-/// it on each leaf frame, as before. D80: on the path without layer groups both slots carry the leaf and only the one that
+/// frames with the gap on the screen only, the same view (no new `@StateObject`). D92: the same holds while it is drawn,
+/// so the hold's reveal (visible, the state unchanged) runs it once, not on each leaf frame. D80: on the path without layer groups both slots carry the leaf and only the one that
 /// draws (behind the content, for this headerless custom indicator) runs the indicator's body; the other one's leaf costs
 /// its evaluation only (at most one per frame per slot).
 @MainActor
@@ -65,7 +65,8 @@ struct RefreshIndicatorBodyTests {
         let behind = !rig.state.usesGeometryGroup
         let drawing = behind ? "refresh.leaf.behind" : "refresh.leaf.front"
         let revealLeaf = ZTronRenderCounters.value(drawing)
-        #expect(revealLeaf > 10 && Self.bodies == revealLeaf, "\(label) reveal: a body per leaf frame, as before (\(Self.bodies) / \(revealLeaf))")
+        // D92: the leaf hands SwiftUI the view it built last whenever its state is unchanged (it was: only while not drawn).
+        #expect(revealLeaf > 10 && Self.bodies <= 3, "\(label) reveal: a body per state change only (\(Self.bodies) / \(revealLeaf))")
         #expect(Self.inits == 1, "\(label) reveal: one indicator")
         let front = ZTronRenderCounters.value("refresh.leaf.front"), back = ZTronRenderCounters.value("refresh.leaf.behind")
         #expect(behind ? front == back : back == 0, "\(label) reveal: one leaf per slot and frame (front \(front), behind \(back))")

@@ -14,6 +14,10 @@ struct DemoApp: App {
             ZTronAvailability.forceFallback(.spatialEvents, true)
             ZTronAvailability.forceUIKitTouchObserver(true)
         }
+        // D93: the refresher's iOS 15-16 feedback (UIKit generators, `UIAccessibility.post`) on a 17+ simulator.
+        if ProcessInfo.processInfo.arguments.contains("-ZTronForceUIKitFeedback") {
+            ZTronAvailability.forceFallback(.sensoryFeedback, true)
+        }
     }
 
     static var screenName: String {
