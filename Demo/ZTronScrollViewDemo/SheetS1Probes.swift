@@ -51,6 +51,9 @@ enum S1Args {
     /// `-ZTronSheetRefresherKeep` (with `-ZTronSheetOurRefresher`): UIKit's control stays refreshing for our action, so the proxy's
     /// refreshing inset is UIKit's own (as native), and the mirrored inset leaves our refresher's hold out until both end.
     static var refresherKeep: Bool { args.contains("-ZTronSheetRefresherKeep") }
+    /// `-ZTronSheetIdleInset`: the proxy's inset is written only while it is idle and no refresh control refreshes (design §5 item 6),
+    /// so UIKit's control keeps its own inset during the pull.
+    static var idleInset: Bool { args.contains("-ZTronSheetIdleInset") }
     /// `-ZTronSheetProxyCancel`: the proxy's `touchesShouldCancel(in:)` answers true (controls, K2-K9).
     static var proxyCancel: Bool { args.contains("-ZTronSheetProxyCancel") }
 }

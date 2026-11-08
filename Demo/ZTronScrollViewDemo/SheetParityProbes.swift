@@ -423,7 +423,8 @@ final class SheetProxyProbe: NSObject, UIScrollViewDelegate {
         // SHEET-s5 `-ZTronSheetRefresherKeep`: while UIKit's control refreshes, it holds the proxy's inset itself.
         let top = self === SheetProxyProbe.shared ? SheetRefreshBridge.shared.keptTop ?? ins.top : ins.top
         let ui = UIEdgeInsets(top: top, left: ins.leading, bottom: ins.bottom, right: ins.trailing)
-        if p.contentInset != ui { p.contentInset = ui }
+        let busy = p.isTracking || p.isDragging || p.isDecelerating || (p.refreshControl?.isRefreshing ?? false)
+        if p.contentInset != ui, !(S1Args.idleInset && busy) { p.contentInset = ui }
         // Our pinch owns two-finger pans while zoom is enabled (design §5 item 2).
         let touches = both ? 1 : Int.max
         if p.panGestureRecognizer.maximumNumberOfTouches != touches { p.panGestureRecognizer.maximumNumberOfTouches = touches }
