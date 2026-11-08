@@ -44,6 +44,8 @@ enum S1Args {
     /// pull to the scroll view; at UIKit's trigger our refresher begins (`beginRefreshing`), holds the inset (mirrored to the
     /// proxy) and ends after the 1 s action.
     static var ourRefresher: Bool { args.contains("-ZTronSheetOurRefresher") }
+    /// `-ZTronSheetProxyCancel`: the proxy's `touchesShouldCancel(in:)` answers true (controls, K2-K9).
+    static var proxyCancel: Bool { args.contains("-ZTronSheetProxyCancel") }
 }
 
 /// What the window scene shows, with no view of ours: the key window's presented controllers.

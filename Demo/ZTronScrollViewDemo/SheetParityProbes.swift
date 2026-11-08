@@ -314,7 +314,15 @@ final class SheetProxyScrollView: UIScrollView {
         passThrough ? nil : super.hitTest(point, with: event)
     }
 
-    func resetCounts() { shouldBeginYes = 0; shouldBeginNo = 0; filtered = 0 }
+    func resetCounts() { shouldBeginYes = 0; shouldBeginNo = 0; filtered = 0; cancelAsked = 0 }
+
+    /// SHEET-s5: `-ZTronSheetProxyCancel`: the pan may cancel touches in UIKit controls, so a vertical drag that starts on a Slider,
+    /// Stepper, color well or text field scrolls, as in SwiftUI's ScrollView (K2-K9). `px.tsc` counts UIKit's questions.
+    private(set) var cancelAsked = 0
+    override func touchesShouldCancel(in view: UIView) -> Bool {
+        cancelAsked += 1
+        return S1Args.proxyCancel ? true : super.touchesShouldCancel(in: view)
+    }
 
     override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
         guard g === panGestureRecognizer else { return super.gestureRecognizerShouldBegin(g) }
@@ -368,7 +376,7 @@ final class SheetProxyProbe: NSObject, UIScrollViewDelegate {
         var vc = anchorView.flatMap { SheetDetect.controller(of: $0) }
         while let c = vc, chain.count < 6 { chain.append(shortName(c)); vc = c.parent }
         let vcs = chain.isEmpty ? "-" : chain.joined(separator: ">")
-        return "px.vc=\(vcs) px=\(Int(p.contentOffset.y.rounded())) px.b=\(dragBegan) px.pan=\(panStates.map(String.init).joined(separator: "/")) px.e=\(dragEnded) px.de=\(decelEnded) px.sb=\(p.shouldBeginYes)/\(p.shouldBeginNo) px.filt=\(p.filtered) px.host=\(shortName(p.panGestureRecognizer.view)) px.h=\(Int(p.bounds.height)) px.cs=\(Int(p.contentSize.height))"
+        return "px.vc=\(vcs) px=\(Int(p.contentOffset.y.rounded())) px.b=\(dragBegan) px.pan=\(panStates.map(String.init).joined(separator: "/")) px.e=\(dragEnded) px.de=\(decelEnded) px.sb=\(p.shouldBeginYes)/\(p.shouldBeginNo) px.filt=\(p.filtered) px.tsc=\(p.cancelAsked) px.host=\(shortName(p.panGestureRecognizer.view)) px.h=\(Int(p.bounds.height)) px.cs=\(Int(p.contentSize.height))"
     }
 
     func scrollViewDidScroll(_ s: UIScrollView) {
