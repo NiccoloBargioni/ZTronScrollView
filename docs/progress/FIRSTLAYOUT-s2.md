@@ -8,12 +8,16 @@ down its pre-layout branch, which stored the new metrics. Since the scaling head
 (`.fixed`), that branch recorded `adjustedContentInset.top` = 240 but left the offset at 0. At the first real layout the start-edge
 rule then compared offset 0 with the recorded start edge −240, found the content "not at the start edge" and kept 0. o′ = 240 is
 past the 176 pt band, so the header opened collapsed (offset 0, height 64; rest is −240). 18.5 and 27.0 deliver the real size first
-(18.5: 402 × 758.3, large-first per D48), where the inset changes at the first layout and the rule places −240. The same hole affected
-every inset input recorded before the first layout: a `contentInset` set before the view appears, the header's `onAppear` before
-the first viewport, and a safe area seen at a zero-height first viewport. All of these left the content at 0 instead of
-−`adjustedContentInset.top`. Evidence: the DEBUG event log of the 17.5 H1–H6 runs (`vp pre-layout 0.0x0.0->72.0x0.0 insets
-[0,0,0,0]->[240,0,0,0] (0,0)->(0,-240)`, then `vp first 72.0x0.0->393.0x409.7 insets [240,0,0,0]->[240,0,34,0]`) and the
-pre-fix unit repro (5 scenarios, all at 0).
+(18.5: 402 × 758.3, large-first per D48; 27.0: the selected detent, 402 × 426.0 medium or 402 × 768.3 large). There the inset changes
+at the first layout, and the rule places −240. The same hole affected every inset input recorded before the first layout: a
+`contentInset` set before the view appears, the header's `onAppear` before the first viewport, and a safe area seen at a zero-height
+first viewport. All of these left the content at 0 instead of −`adjustedContentInset.top`.
+
+Evidence:
+- The DEBUG event log of the 17.5 H1–H6 runs, with the fix: `vp pre-layout 0.0x0.0->72.0x0.0 insets [0,0,0,0]->[240,0,0,0]
+  (0,0)->(0,-240)`, then `vp first 72.0x0.0->393.0x409.7 insets [240,0,0,0]->[240,0,34,0]`.
+- 18.5 and 27.0 log `vp first 0.0x0.0->402.0x…` instead.
+- The state tests of `PreLayoutInsetTests` fail on the pre-D90 tree, with every first-layout scenario at 0 (Tests, below).
 
 Changed:
 - `Sources/ZTronScrollView/State/ZTronScrollState.swift`: in `applyViewport`'s pre-layout branch, the recorded inset change now keeps the
@@ -63,17 +67,20 @@ Tests:
   (before D90) on 17.5. Four fail on both paths, with 24 issues: offset 0 and the header collapsed, a `contentInset` and a safe area left
   at 0. `anOffsetSetBeforeTheFirstLayoutIsKept` passes, as it must, because the rule leaves an explicit offset alone.
 - Demo UI, `SheetRowsUITests` H1–H6, one lane at a time behind `ztron-ui-lane.lock`, `ZS_SP_ANCHOR` default (1). Each OS ran ours with
-  `-ZTronSheetEvents`, then proxy, then native: 17.5 6/6 + 6/6 + 4/4, 18.5 6/6 + 6/6 + 4/4, 27.0 PENDINGLANE. Cells as
+  `-ZTronSheetEvents`, then proxy, then native: 17.5 6/6 + 6/6 + 4/4, 18.5 6/6 + 6/6 + 4/4, 27.0 6/6 + 6/6 + 4/4. Cells as
   `scripts/sheet-parity-table.py`; `=` means as native within max(15 pt, 10 %); H2 and H4 are compared by movement, because our header
   shifts the absolute offsets.
 
 | case | native 17.5 | proxy 17.5 (S5 → now) | ours 17.5 (S5 → now) | proxy 18.5 | ours 18.5 | proxy 27.0 | ours 27.0 |
 |---|---|---|---|---|---|---|---|
-| H1 | D | C 0..−240 → **=** | C 0..−240 → C −340..−240 (stretch) | = | = | PENDING | PENDING |
-| H2 | C 0..237 | = (from 0) → C −240..0 (240 moved, =) | = (from 0) → C −240..0 (=) | C −240..0 (=) | C −240..−9 (231, =) | PENDING | PENDING |
-| H3 | S 69..148 l | C 0..−240 → **=** | C 0..−240 → C −352..−240 (stretch) | = | S 72..152 l + C −319..−240 | PENDING | PENDING |
-| H4 | C 900..760 | C 660..520 (=) | C 660..520 (=) | C 660..520 (=) | S 72..212 l (D46) | PENDING | PENDING |
-| H5/H6 at rest | – | −240 / 240 | −240 / 240 | −240 / 240 | −240 / 240 | PENDING | PENDING |
+| H1 | D | C 0..−240 → **=** | C 0..−240 → C −340..−240 (stretch) | = | = | = | C −344..−240 (stretch) |
+| H2 | C 0..237 | = (from 0) → C −240..0 (240 moved, =) | = (from 0) → C −240..0 (=) | C −240..0 (=) | C −240..−9 (231, =) | C −240..0 (=) | C −240..0 (=) |
+| H3 | S 69..148 l | C 0..−240 → **=** | C 0..−240 → C −352..−240 (stretch) | = | S 72..152 l + C −319..−240 | = | C −353..−240 (stretch) |
+| H4 | C 900..760 | C 660..520 (=) | C 660..520 (=) | C 660..520 (=) | S 72..212 l (D46) | C 660..520 (=) | C 660..520 (=) |
+| H5/H6 at rest | – | −240 / 240 | −240 / 240 | −240 / 240 | −240 / 240 | −240 / 240 | −240 / 240 |
+
+Native on 18.5 and 27.0 matches the 17.5 column within the tolerance: H1 D, H2 C 0..240, H3 S 72..152 / 62..142 l, H4 C 900..760.
+The 18.5 and 27.0 cells compare with their own OS's native row.
 
 Data: the SHEETP lines are in `docs/progress/FIRSTLAYOUT-s2-sheetp.txt`, and the lane script is in the session's scratchpad (`lane.sh`, which
 took the lock per config, recorded an owner file, released in a trap, and treated the lock as stale after 4 h).
