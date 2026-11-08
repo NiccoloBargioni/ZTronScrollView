@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """SHEET-s4: tabulate `SHEETP` lines (SheetParityUITests) into one row per case, OS and variant.
 
-usage: sheet-parity-table.py <file-with-SHEETP-lines>... [--case A1,B1] [--os 27.0] [--variant native] [--wide]
-       sheet-parity-table.py <files>... --matrix [--os 17.5,27.0]   (one table per variant: case x OS, compared with native)
+usage: sheet-parity-table.py <file-with-SHEETP-lines>... [--case A1,B1] [--os 27.0] [--variant native] [--wide] [--fields k,..]
+       sheet-parity-table.py <files>... --matrix [--os 17.5,27.0] [--case ..] [--fields k,..]
+       (one table per variant: case x OS, compared with native; `--fields` appends those readout fields to every cell)
 
 Per row: the sheet's top range while the finger was down and after (window pt), whether it was dismissed, the detent at the
 end, the content offset range and final value, frames in which both moved, the pager tab, and a verdict:
@@ -89,7 +90,11 @@ def same(a, b):
     return True
 
 
-def matrix(rows, oses):
+def fields_of(kv, fields):
+    return " [" + " ".join(f"{k}={kv.get(k, '?')}" for k in fields) + "]" if fields else ""
+
+
+def matrix(rows, oses, fields=None):
     last = {}
     for meta, kv, xcui in rows:
         last[(meta.get("case"), meta.get("os"), meta.get("v"))] = (kv, xcui)
@@ -108,9 +113,9 @@ def matrix(rows, oses):
                 if r is None:
                     cells.append("")
                 elif v == "native" or n is None:
-                    cells.append(compact(*r))
+                    cells.append(compact(*r) + fields_of(r[0], fields))
                 else:
-                    cells.append("=" if same(r, n) else "**" + compact(*r) + "**")
+                    cells.append(("=" if same(r, n) else "**" + compact(*r) + "**") + fields_of(r[0], fields))
             print(f"| {c} | " + " | ".join(cells) + " |")
 
 
@@ -132,6 +137,7 @@ def main(argv):
     if "--matrix" in argv:
         keep = dict(opts)
         oses = keep.pop("os", None)
+        fields = keep.pop("fields", None)
         rows = []
         for f in files:
             for line in open(f, errors="replace"):
@@ -139,8 +145,10 @@ def main(argv):
                     meta, kv, xcui = parse(line.rstrip("\n"))
                     if "case" in keep and meta.get("case") not in keep["case"]:
                         continue
+                    if "variant" in keep and not any(meta.get("v", "").startswith(v) or meta.get("v") == "native" for v in keep["variant"]):
+                        continue
                     rows.append((meta, kv, xcui))
-        matrix(rows, oses)
+        matrix(rows, oses, fields)
         return
     rows = []
     for f in files:
@@ -163,6 +171,8 @@ def main(argv):
         for k in ("uk.b", "uk.acc", "uk.dec", "uk.last", "px.b", "px.sb", "px.host", "c.pan.ev.drag", "pc"):
             if k in kv:
                 extra.append(f"{k}={kv[k]}")
+        for k in opts.get("fields", []):
+            extra.append(f"{k}={kv.get(k, '?')}")
         if wide:
             for k in ("uk.rel", "det.sheet", "det.sel", "det.atL", "det.exp", "det.modal", "det.pc", "det.vc", "det.root"):
                 if k in kv:

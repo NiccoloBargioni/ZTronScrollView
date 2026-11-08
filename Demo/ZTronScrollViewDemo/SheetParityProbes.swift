@@ -363,7 +363,12 @@ final class SheetProxyProbe: NSObject, UIScrollViewDelegate {
 
     var summary: String {
         guard let p = proxy else { return "px=none" }
-        return "px=\(Int(p.contentOffset.y.rounded())) px.b=\(dragBegan) px.pan=\(panStates.map(String.init).joined(separator: "/")) px.e=\(dragEnded) px.de=\(decelEnded) px.sb=\(p.shouldBeginYes)/\(p.shouldBeginNo) px.filt=\(p.filtered) px.host=\(shortName(p.panGestureRecognizer.view)) px.h=\(Int(p.bounds.height)) px.cs=\(Int(p.contentSize.height))"
+        // SHEET-s5: the anchor's nearest view controller and its parents (17.5's pager pages: a child hosting controller?).
+        var chain: [String] = []
+        var vc = anchorView.flatMap { SheetDetect.controller(of: $0) }
+        while let c = vc, chain.count < 6 { chain.append(shortName(c)); vc = c.parent }
+        let vcs = chain.isEmpty ? "-" : chain.joined(separator: ">")
+        return "px.vc=\(vcs) px=\(Int(p.contentOffset.y.rounded())) px.b=\(dragBegan) px.pan=\(panStates.map(String.init).joined(separator: "/")) px.e=\(dragEnded) px.de=\(decelEnded) px.sb=\(p.shouldBeginYes)/\(p.shouldBeginNo) px.filt=\(p.filtered) px.host=\(shortName(p.panGestureRecognizer.view)) px.h=\(Int(p.bounds.height)) px.cs=\(Int(p.contentSize.height))"
     }
 
     func scrollViewDidScroll(_ s: UIScrollView) {
