@@ -40,7 +40,7 @@ enum S1Args {
     /// sheet tracks the first scroll view of a depth-first walk and treats the ones inside it as nested); `tree0` also drops
     /// the outer pan's `require(toFail:)` link to the inner's.
     static var nestTree: String { value("-ZTronSheetNestTree") ?? "none" }
-    /// Design §5 item 9: `-ZTronSheetOcclusion repr|press`: the proxy's pan begins only after a touch-down mark from our
+    /// Design §5 item 9: `-ZTronSheetOcclusion repr|press|press2`: the proxy's pan begins only after a touch-down mark from our
     /// viewport (`repr`: a UIKit recognizer vended by `UIGestureRecognizerRepresentable`, 18+; `press`: a 0 s SwiftUI
     /// `LongPressGesture`), so a touch on an overlay drawn above the viewport is left to whatever is under it.
     static var occlusion: String { value("-ZTronSheetOcclusion") ?? "none" }
@@ -765,6 +765,10 @@ struct SheetOcclusionMark: ViewModifier {
             if #available(iOS 18, *) { content.gesture(SheetTouchMarkRepresentable()) } else { content }
         case "press":
             content.simultaneousGesture(LongPressGesture(minimumDuration: 0, maximumDistance: 2).onEnded { _ in SheetOcclusion.shared.mark() })
+        case "press2":
+            // 17.5: `press` claims the touch at once (the proxy's pan is never asked, A1 / O5 / O6). A press that never completes
+            // reports the touch-down (`onChanged`) without claiming it, as a Button's press does (K13 scrolls).
+            content.simultaneousGesture(LongPressGesture(minimumDuration: 3600, maximumDistance: .infinity).onChanged { _ in SheetOcclusion.shared.mark() })
         default:
             content
         }
