@@ -381,25 +381,52 @@ struct SheetYieldTests {
         }
     }
 
+    /// One content type per test case (D43's method). While SwiftUI has only just met a view type it re-runs that view's
+    /// body on every update of its parent, for any environment key, until some seconds into the process (26.5: one body
+    /// per flip for the flag and for an unrelated key alike, then 0 for both). Measured cold, the comparison depended on
+    /// which of the two runs fell after that window. The type is warmed first, so both run on the same, settled type.
+    struct FirstUseContent<Tag>: View {
+        let counts: BodyCount
+        @State private var id = UUID()
+        var body: some View {
+            counts.bodies += 1
+            counts.ids.insert(id)
+            return Color.red.frame(height: 1000).onAppear { counts.appears += 1 }
+        }
+    }
+    enum PreferredCase {}
+    enum FallbackCase {}
+
     @Test(arguments: OSPath.allCases) func flippingTheFlagCostsTheContentNothingBeyondAnyEnvironmentKey(path: OSPath) {
-        func flips(isFlag: Bool) -> (bodies: Int, counts: BodyCount) {
+        switch path {
+        case .preferred: flagCostsNothingBeyondAnyKey(path, PreferredCase.self)
+        case .forcedFallback: flagCostsNothingBeyondAnyKey(path, FallbackCase.self)
+        }
+    }
+
+    private func flagCostsNothingBeyondAnyKey<Tag>(_ path: OSPath, _: Tag.Type) {
+        func flips(isFlag: Bool, times: Int = 3) -> (bodies: Int, counts: BodyCount) {
             let s = makeState(path)
             let counts = BodyCount()
             let model = YieldModel()
             let w = withOSPath(path) {
-                host(ZTronScrollView(.vertical, state: s) { StatefulContent(counts: counts) }
+                host(ZTronScrollView(.vertical, state: s) { FirstUseContent<Tag>(counts: counts) }
                     .modifier(KeyWriter(model: model, isFlag: isFlag)))
             }
             let before = counts.bodies
-            for _ in 0..<3 {
+            for _ in 0..<times {
                 withOSPath(path) { model.yields = true; pump(0.15) }
                 model.yields = false; pump(0.15)
             }
             _ = w
             return (counts.bodies - before, counts)
         }
+        // Warm-up on throw-away windows: flip the unrelated key until a round costs the type nothing (bounded, ~20 s).
+        var rounds = 0
+        while rounds < 20, flips(isFlag: false).bodies > 0 { rounds += 1 }
         let flag = flips(isFlag: true), other = flips(isFlag: false)
-        #expect(flag.bodies <= other.bodies, "flag \(flag.bodies) vs unrelated key \(other.bodies) content bodies for 6 flips")
+        #expect(flag.bodies <= other.bodies,
+                "flag \(flag.bodies) vs unrelated key \(other.bodies) content bodies for 6 flips (warm-up rounds \(rounds))")
         #expect(flag.counts.ids.count == 1 && flag.counts.appears == 1, "the content keeps its identity")
     }
 
