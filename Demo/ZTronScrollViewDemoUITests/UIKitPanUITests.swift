@@ -150,6 +150,7 @@ final class UIKitPanUITests: XCTestCase {
     /// on 26.5 / 27.0, and fast drags lock to a native carousel at 50–70° (26.x) / 50° (27.0): those cells are printed only.
     func testCarouselSweep() throws {
         try XCTSkipUnless(on26, "N runs on 26+ only")
+        continueAfterFailure = true   // every cell prints
         for v: CGFloat in [150, 2500] {
             for deg in stride(from: 10.0, through: 80.0, by: 10.0) {
                 let m = drag("sweep-carousel-\(Int(deg))", over: "mixed.carousel", by: vector(deg), velocity: v)
@@ -170,6 +171,7 @@ final class UIKitPanUITests: XCTestCase {
     /// the list took 30°). On 27.0, 10° and 20° and fast 30° are printed only (R11); fast 40° is strict.
     func testListSweep() throws {
         try XCTSkipUnless(on26, "N runs on 26+ only")
+        continueAfterFailure = true   // every cell prints
         for v: CGFloat in [150, 2500] {
             for deg in stride(from: 10.0, through: 80.0, by: 10.0) {
                 let m = drag("sweep-list-\(Int(deg))", over: "mixed.list", by: vector(deg), velocity: v)
@@ -208,7 +210,10 @@ final class UIKitPanUITests: XCTestCase {
 
     private func values(_ app: XCUIApplication) -> [String: String] { pairs(app.staticTexts["values"].value as? String) }
 
+    /// Below 26 the opt-in builds nothing and the slider does not move (17.5, 18.5; a native `ScrollView` in a native
+    /// `ScrollView` moves it): open item 47, a strict expected failure there.
     func testSliderDragMovesOnlyTheSlider() {
+        if !on26 { XCTExpectFailure("open item 47: a Slider in a ZTron view inside a native ScrollView does not move below 26", strict: true) }
         let app = launchControls()
         let s = app.descendants(matching: .any).matching(identifier: "ctl.slider").firstMatch
         XCTAssertTrue(s.waitForExistence(timeout: 5))

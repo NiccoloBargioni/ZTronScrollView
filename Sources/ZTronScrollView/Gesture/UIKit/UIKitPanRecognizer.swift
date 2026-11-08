@@ -74,9 +74,8 @@ final class UIKitPanShell: NSObject, UIGestureRecognizerDelegate {
 
     func action(_ g: UIPanGestureRecognizer) {
         let t = g.translation(in: anchor), v = g.velocity(in: anchor)
-        let event = core.handle(stateRaw: g.state.rawValue, translation: CGSize(width: t.x, height: t.y),
-                                velocity: CGVector(dx: v.x, dy: v.y), location: g.location(in: anchor), time: now())
-        if let event { coordinator?.handle(event) }
+        send(core.handleSamples(stateRaw: g.state.rawValue, translation: CGSize(width: t.x, height: t.y),
+                                velocity: CGVector(dx: v.x, dy: v.y), location: g.location(in: anchor), time: now()))
     }
 
     /// The core's decision; a false answer is the only source of `.declined`. A drag that starts on a wheel picker under
@@ -90,7 +89,7 @@ final class UIKitPanShell: NSObject, UIGestureRecognizerDelegate {
             velocity: velocity)
         if coordinator.pickerAbsorbsUIKitPan(direction: direction) { return false }
         let r = core.shouldBegin(coordinator.uikitPanInput(cones: cones, isEnvironmentEnabled: isEnvironmentEnabled),
-                                 location: location, velocity: velocity)
+                                 location: location, velocity: velocity, time: now())
         send(r.events)
         return r.begins
     }

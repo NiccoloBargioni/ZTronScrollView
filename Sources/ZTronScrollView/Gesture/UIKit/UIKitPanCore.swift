@@ -32,6 +32,9 @@ struct UIKitPanCones: Equatable, Sendable {
 /// - `shouldBegin` answers false while the sequence has seen two touches; a false answer is forwarded as `.declined`
 ///   once per sequence.
 /// - An active pan with no `.ended` or `.cancelled` before the next touch-down ends as `.cancelled` there.
+/// - A late begin (UKPAN-s4, 26.5): UIKit sometimes enters `.began` one touch sample after `shouldBegin` said yes, with its
+///   translation restarted at that later sample, so a flick lost its whole recognition sample (58 pt) and its fling.
+///   `handleSamples` detects it against UIKit's usual first translation and adds the difference to every sample.
 struct UIKitPanCore: Sendable {
     /// `UIGestureRecognizer.State` raw values (public and stable); the core never imports UIKit. `recognized` is `ended`.
     enum RawState {
@@ -95,6 +98,8 @@ struct UIKitPanCore: Sendable {
 
     /// Below this displacement the direction is UIKit's velocity (§2 "The direction vector").
     static let minimumDisplacement: CGFloat = 8
+    /// UIKit's pan hysteresis, per axis (U1 Q5).
+    static let hysteresis: CGFloat = 10
     /// Exactly at a tolerance or a half-angle, up to rounding, is a tie (`ScrollArbitrationRules`' slack).
     static let angleSlack = 1e-9
 
@@ -110,6 +115,10 @@ struct UIKitPanCore: Sendable {
     private(set) var didDecline = false
     private var lastTranslation = CGSize.zero
     private var lastVelocity = CGVector.zero
+    /// Where and when `shouldBegin` last said yes in this sequence.
+    private var recognition: (location: CGPoint, time: TimeInterval)?
+    /// Added to UIKit's translation for the rest of a late-begun pan.
+    private(set) var translationCorrection = CGSize.zero
 
     // MARK: Observer
 
@@ -123,6 +132,8 @@ struct UIKitPanCore: Sendable {
         sawSecondFinger = touchCount >= 2
         isSwallowArmed = false
         didDecline = false
+        recognition = nil
+        translationCorrection = .zero
         return dangling ? [.cancelled] : []
     }
 
@@ -157,22 +168,58 @@ struct UIKitPanCore: Sendable {
 
     /// `gestureRecognizerShouldBegin`. `location` is `location(in:)` in viewport space, `velocity` is `velocity(in:)`.
     /// A false answer is the only source of `.declined` (UIKit sends no action for `.failed`), at most once per sequence.
-    mutating func shouldBegin(_ input: Input, location: CGPoint, velocity: CGVector) -> (begins: Bool, events: [PanEvent]) {
+    mutating func shouldBegin(_ input: Input, location: CGPoint, velocity: CGVector,
+                              time: TimeInterval? = nil) -> (begins: Bool, events: [PanEvent]) {
         var i = input
         i.direction = Self.direction(displacement: startLocation.map { CGSize(width: location.x - $0.x, height: location.y - $0.y) },
                                      velocity: velocity)
         i.sawSecondFinger = sawSecondFinger
-        if Self.decide(i) { return (true, []) }
+        if Self.decide(i) {
+            recognition = time.map { (location, $0) }
+            return (true, [])
+        }
         guard !didDecline else { return (false, []) }
         didDecline = true
         return (false, [.declined])
     }
 
+    /// The recognizer's action as the shell forwards it: `handle`, preceded at a late `.began` by the recognition sample
+    /// (`shouldBegin`'s location and time, with UIKit's usual translation there) so the drag and the velocity tracker
+    /// keep the motion UIKit dropped. A `.began` is late when UIKit's translation differs from `firstTranslation` of
+    /// the finger's displacement by more than the hysteresis; the difference then corrects every later sample.
+    mutating func handleSamples(stateRaw: Int, translation: CGSize, velocity: CGVector, location: CGPoint,
+                                time: TimeInterval) -> [PanEvent] {
+        var events: [PanEvent] = []
+        if stateRaw == RawState.began, !sawSecondFinger, let start = startLocation {
+            let expected = Self.firstTranslation(displacement: CGSize(width: location.x - start.x, height: location.y - start.y))
+            let gap = CGSize(width: expected.width - translation.width, height: expected.height - translation.height)
+            translationCorrection = hypot(gap.width, gap.height) > Self.hysteresis ? gap : .zero
+            if translationCorrection != .zero, let r = recognition, r.time < time {
+                let d = CGSize(width: r.location.x - start.x, height: r.location.y - start.y)
+                events.append(.dragChanged(translation: Self.firstTranslation(displacement: d), startLocation: start,
+                                           time: r.time, direction: d))
+            }
+            recognition = nil
+        }
+        if let e = handle(stateRaw: stateRaw, translation: translation, velocity: velocity, location: location, time: time) {
+            events.append(e)
+        }
+        return events
+    }
+
+    /// UIKit's translation at an on-time `.began` (measured on 26.5, UKPAN-s4): the displacement minus the hysteresis on
+    /// each axis, never below zero.
+    static func firstTranslation(displacement d: CGSize) -> CGSize {
+        func axis(_ v: CGFloat) -> CGFloat { v < 0 ? min(v + hysteresis, 0) : max(v - hysteresis, 0) }
+        return CGSize(width: axis(d.width), height: axis(d.height))
+    }
+
     /// The recognizer's action (§2 "Mapping"): began / changed → `.dragChanged`, ended → `.dragEnded` with UIKit's
     /// velocity, cancelled → `.cancelled` unless the swallow is armed, every other raw value → nothing. Samples after a
     /// second touch, and an `.ended` of a pan that is not active, are dropped: the second touch already ended it.
-    mutating func handle(stateRaw: Int, translation: CGSize, velocity: CGVector, location: CGPoint,
+    mutating func handle(stateRaw: Int, translation raw: CGSize, velocity: CGVector, location: CGPoint,
                          time: TimeInterval) -> PanEvent? {
+        let translation = CGSize(width: raw.width + translationCorrection.width, height: raw.height + translationCorrection.height)
         switch stateRaw {
         case RawState.began, RawState.changed:
             guard !sawSecondFinger else { return nil }

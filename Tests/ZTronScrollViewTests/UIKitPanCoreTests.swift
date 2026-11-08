@@ -473,6 +473,74 @@ import Testing
         #expect(!d.isSwallowArmed)
     }
 
+    // MARK: Late begin (UKPAN-s4, 26.5)
+
+    static let recognized = CGPoint(x: 58, y: 92)      // 42 pt left, 8 up: UIKit's first translation (-32, 0)
+    static let lateBegan = CGPoint(x: 32, y: 84)       // the next sample: UIKit restarted its translation here
+
+    func dc(_ t: CGSize, _ time: TimeInterval, _ d: CGSize) -> PanEvent {
+        .dragChanged(translation: t, startLocation: Self.start, time: time, direction: d)
+    }
+
+    /// The measured flick: `.began` one sample after `shouldBegin`, translation zero. The recognition sample is replayed
+    /// and every sample is corrected by what UIKit dropped, through the release.
+    @Test func aLateBeganReplaysTheRecognitionSampleAndCorrectsEverySample() {
+        var c = live()
+        #expect(c.shouldBegin(Mover.carousel.input, location: Self.recognized, velocity: .zero, time: 1).begins)
+        #expect(c.handleSamples(stateRaw: Raw.began, translation: .zero, velocity: .zero, location: Self.lateBegan, time: 2)
+                == [dc(CGSize(width: -32, height: 0), 1, CGSize(width: -42, height: -8)),
+                    dc(CGSize(width: -58, height: -6), 2, CGSize(width: -68, height: -16))])
+        #expect(c.translationCorrection == CGSize(width: -58, height: -6))
+        #expect(c.handleSamples(stateRaw: Raw.changed, translation: CGSize(width: 0, height: -2), velocity: .zero,
+                                location: CGPoint(x: 32, y: 82), time: 3)
+                == [dc(CGSize(width: -58, height: -8), 3, CGSize(width: -68, height: -18))])
+        #expect(c.handleSamples(stateRaw: Raw.ended, translation: CGSize(width: 0, height: -2), velocity: CGVector(dx: -1264, dy: -400),
+                                location: CGPoint(x: 32, y: 82), time: 4)
+                == [.dragEnded(translation: CGSize(width: -58, height: -8), time: 4, fallbackVelocity: CGVector(dx: -1264, dy: -400))])
+        // The next sequence starts uncorrected.
+        #expect(c.touchDown(at: Self.start, touchCount: 1).isEmpty)
+        #expect(c.translationCorrection == .zero)
+    }
+
+    /// An on-time `.began`, also one whose translation UIKit bent by less than the hysteresis, is forwarded unchanged.
+    @Test(arguments: [CGSize(width: -32, height: 0), CGSize(width: -30, height: -5)])
+    func anOnTimeBeganIsForwardedUnchanged(translation: CGSize) {
+        var c = live()
+        #expect(c.shouldBegin(Mover.carousel.input, location: Self.recognized, velocity: .zero, time: 1).begins)
+        #expect(c.handleSamples(stateRaw: Raw.began, translation: translation, velocity: .zero, location: Self.recognized, time: 1)
+                == [dc(translation, 1, CGSize(width: -42, height: -8))])
+        #expect(c.translationCorrection == .zero)
+    }
+
+    /// Without a recognition time, or with one that is not earlier, the correction stands but nothing is replayed.
+    @Test(arguments: [nil, 2.0, 3.0] as [TimeInterval?]) func aLateBeganWithoutAnEarlierRecognitionOnlyCorrects(time: TimeInterval?) {
+        var c = live()
+        #expect(c.shouldBegin(Mover.carousel.input, location: Self.recognized, velocity: .zero, time: time).begins)
+        #expect(c.handleSamples(stateRaw: Raw.began, translation: .zero, velocity: .zero, location: Self.lateBegan, time: 2)
+                == [dc(CGSize(width: -58, height: -6), 2, CGSize(width: -68, height: -16))])
+    }
+
+    /// No observer touch-down, or a second finger: `handleSamples` is `handle`.
+    @Test func withoutAStartOrAfterASecondFingerNothingIsCorrected() {
+        var c = Core()
+        #expect(c.handleSamples(stateRaw: Raw.began, translation: CGSize(width: 3, height: 0), velocity: .zero,
+                                location: CGPoint(x: 113, y: 50), time: 1)
+                == [.dragChanged(translation: CGSize(width: 3, height: 0), startLocation: CGPoint(x: 110, y: 50), time: 1,
+                                 direction: CGSize(width: 3, height: 0))])
+        #expect(c.translationCorrection == .zero)
+        var d = live()
+        _ = d.touchCountChanged(to: 2, time: 1)
+        #expect(d.handleSamples(stateRaw: Raw.began, translation: .zero, velocity: .zero, location: Self.lateBegan, time: 2).isEmpty)
+        #expect(d.translationCorrection == .zero)
+    }
+
+    @Test func firstTranslationSubtractsTheHysteresisPerAxis() {
+        #expect(Core.firstTranslation(displacement: CGSize(width: -41.5, height: 7)) == CGSize(width: -31.5, height: 0))
+        #expect(Core.firstTranslation(displacement: CGSize(width: 4, height: -25)) == CGSize(width: 0, height: -15))
+        #expect(Core.firstTranslation(displacement: CGSize(width: 67, height: 56)) == CGSize(width: 57, height: 46))
+        #expect(Core.firstTranslation(displacement: .zero) == .zero)
+    }
+
     // MARK: Sequence: lift order and dangling pan
 
     /// U1 C5: the observer's last lift comes before the pan's `.ended`: the pan's `.ended` is still the release, with
