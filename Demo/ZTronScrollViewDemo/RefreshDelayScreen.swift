@@ -118,6 +118,7 @@ struct DelayIndicator: View {
 }
 
 /// Counts its creations: the indicator keeps one identity from the pull to the end of the refresh.
+@MainActor
 final class DelayIndicatorIdentity: ObservableObject {
     init() {
         #if DEBUG

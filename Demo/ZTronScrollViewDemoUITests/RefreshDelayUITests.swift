@@ -95,7 +95,8 @@ final class RefreshDelayUITests: XCTestCase {
         XCTAssertEqual(i.counters["content.body"], 0)
         // §4.4: each part runs only when its own input changes; one indicator identity from the pull to the end.
         XCTAssertLessThanOrEqual(i.counters["delay.part.timer"] ?? 99, 6, "timer part: start and end (per D80 slot)")
-        XCTAssertLessThanOrEqual(i.counters["delay.part.trigger"] ?? 99, 4, "trigger part: once per trigger (per D80 slot)")
+        // The trigger part: its appearance, then per trigger the count change and its own `flash` toggle (per D80 slot).
+        XCTAssertLessThanOrEqual(i.counters["delay.part.trigger"] ?? 99, 8, "trigger part: twice per trigger (per D80 slot)")
         XCTAssertLessThanOrEqual(i.counters["delay.indicator.inits"] ?? 99, 2, "one identity per D80 slot")
         let pull = i.counters["delay.part.pull"] ?? 0, top = i.counters["delay.part.top"] ?? 0
         XCTAssertLessThanOrEqual(top, pull + 12, "no top body per frame past the trigger (top \(top), pull \(pull))")
@@ -105,8 +106,8 @@ final class RefreshDelayUITests: XCTestCase {
     func testImmediateRunsTheActionAtTheCrossing() {
         let app = launch(delayMS: 0)
         XCTAssertTrue(element(app, "ztron.refresh.a11y.top").waitForExistence(timeout: 3))
+        // The 600 ms action starts at the crossing, so it may end before the drag returns: no `Refreshing` poll here.
         pull(app, hold: 0.6)
-        XCTAssertTrue(waitFor(3, "Refreshing") { mode(app) == "Refreshing" })
         XCTAssertTrue(waitFor(6, "Idle") { mode(app) == "Idle" })
         Thread.sleep(forTimeInterval: 0.8)
         let i = info(app, "immediate")
