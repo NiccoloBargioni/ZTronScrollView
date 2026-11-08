@@ -85,7 +85,8 @@ Open (S3 owns these unless noted):
 - **The refresher at large on 18.5 and 27.0.** The proxy's control triggers where SwiftUI's does not. Both pulls end at 147–148 pt. One
   lead: the proxy is 34 pt shorter than SwiftUI's scroll view (734 against 768 pt).
 - **Follow-up outside D87:** on 17.5 the scaling header starts collapsed in a sheet without the proxy too (H1 C 0..−240). It looks like
-  D48's first-layout family.
+  D48's first-layout family. Fixed by D90 (`docs/progress/FIRSTLAYOUT-s2.md`): a 17.5 sheet first reports a 72 × 0 viewport, where the
+  header's inset was recorded without the start-edge rule.
 - **Not measured here:** iOS 15/16 (no runtime on this Mac), 18.0 and 18.6 beyond SHEET-s4's rows, 26.x in S1, nesting deeper than two,
   and a sheet presented from a sheet.
 

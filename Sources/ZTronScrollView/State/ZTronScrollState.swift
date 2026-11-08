@@ -776,8 +776,8 @@ public final class ZTronScrollState {
         let sizeChanged = size != old.viewportSize
         let insetsChanged = m.adjustedContentInset != old.adjustedContentInset
         guard size.width > 0, size.height > 0 else {
-            // Before the first layout (a zero viewport, or an inset input such as the scaling header's `onAppear` arriving
-            // before the first viewport, as in a 17.5 sheet): an axis at the start edge follows the recorded insets, so the
+            // Before the first layout (a zero-height first viewport, as a 17.5 sheet delivers, or an inset input such as a
+            // `contentInset` arriving before the first viewport): an axis at the start edge follows the recorded insets, so the
             // first layout does not find them already applied with the content left at the old start edge (D90).
             batch {
                 let s = storage.snapshot()

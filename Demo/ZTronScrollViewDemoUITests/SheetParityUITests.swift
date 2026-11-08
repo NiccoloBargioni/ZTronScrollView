@@ -341,6 +341,20 @@ final class SheetRowsUITests: SheetUIHarness {
     func testH4_headerLargeMidDown() throws {
         try run("H4", Setup(start: "large", content: "header"), mid: "sheet.mid") { drag($0, dy: 150) }
     }
+    /// FIRSTLAYOUT-s2 (D90), strict: our header opens at rest (offset −240, height 240); on 17.5 it opened collapsed (0 / 64).
+    func testH5_headerMediumStartsAtRest() throws { try headerStartsAtRest("H5", Setup(content: "header")) }
+    func testH6_headerLargeStartsAtRest() throws { try headerStartsAtRest("H6", Setup(start: "large", content: "header")) }
+
+    private func headerStartsAtRest(_ tag: String, _ setup: Setup) throws {
+        try XCTSkipIf(variant == "native", "SwiftUI's ScrollView has no scaling header")
+        let app = try launch(setup)
+        app.buttons["sheet.snapshot"].tap()
+        Thread.sleep(forTimeInterval: 0.3)
+        let raw = element(app, "sheet.info").value as? String ?? ""
+        print("SHEETP os=\(osTag) v=\(variantTag) case=\(tag) | \(raw) | xcui at-rest")
+        XCTAssertTrue(raw.contains(" off=-240 "), "the content starts at rest: \(raw.prefix(160))")
+        XCTAssertTrue(raw.contains(" hdr=240 "), "the header starts expanded: \(raw.suffix(260))")
+    }
 
     // MARK: a pushed screen in the sheet
 

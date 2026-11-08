@@ -3,18 +3,17 @@ import Testing
 import ZTronScrollPhysics
 @testable import ZTronScrollView
 
-/// D90 (FIRSTLAYOUT-s2): an inset input that arrives before the first layout (the scaling header's `onAppear` before the first
-/// viewport, as in a 17.5 sheet; a zero viewport; a `contentInset`) is recorded with the start edge kept, so the first layout
-/// starts at rest. Before D90 the first layout found the inset already applied and left the content at 0: the header
-/// collapsed (offset 0, height 64, rest −240).
+/// D90 (FIRSTLAYOUT-s2): an inset recorded before the first layout (at a zero-height first viewport, as a 17.5 sheet delivers;
+/// a `contentInset` or the header's `onAppear` before the first viewport) keeps the start edge, so the first layout starts at
+/// rest. Before D90 the content stayed at 0 and the scaling header opened collapsed (offset 0, height 64, rest −240).
 @MainActor
 @Suite(.serialized)
 struct PreLayoutInsetTests {
     let header = HeaderSizing(size: .fixed(min: 64, max: 240), behavior: .stretch, snap: .disabled)
     let content = CGSize(width: 393, height: 3000)
 
-    func vp(_ w: CGFloat, _ h: CGFloat, top: CGFloat = 0) -> ViewportMetrics {
-        ViewportMetrics(size: CGSize(width: w, height: h), safeArea: EdgeInsets(top: top, leading: 0, bottom: 0, trailing: 0))
+    func vp(_ w: CGFloat, _ h: CGFloat, top: CGFloat = 0, bottom: CGFloat = 0) -> ViewportMetrics {
+        ViewportMetrics(size: CGSize(width: w, height: h), safeArea: EdgeInsets(top: top, leading: 0, bottom: bottom, trailing: 0))
     }
 
     func expectHeaderAtRest(_ s: ZTronScrollState, _ comment: Comment) {
@@ -23,13 +22,18 @@ struct PreLayoutInsetTests {
         #expect(s.headerGeometry?.height == 240 && s.headerGeometry?.progress == 0, comment)
     }
 
-    @Test(arguments: OSPath.allCases) func theHeaderInstalledBeforeTheFirstViewportStartsAtRest(path: OSPath) {
+    /// The sequence a medium sheet delivers on 17.5 (FIRSTLAYOUT-s2's event log): a 72 × 0 viewport (the header's inset is
+    /// recorded there), the content at that width, then the real viewport with the bottom safe area, then the reflow.
+    @Test(arguments: OSPath.allCases) func theFirstLayoutOfA17_5SheetStartsAtRest(path: OSPath) {
         let s = makeState(path)
         s.headerSpec = header                     // the container's cold write
-        s.headerSpecChanged()                     // its `onAppear`, before the viewport's first geometry callback (17.5 sheet)
-        s.setViewport(vp(393, 375))
-        s.setContentSize(content)
-        expectHeaderAtRest(s, "onAppear first")
+        s.setViewport(vp(72, 0))
+        s.setContentSize(CGSize(width: 72, height: 3520))
+        s.setViewport(vp(393, 409.7, bottom: 34))
+        s.headerSpecChanged()                     // its `onAppear`
+        s.setContentSize(CGSize(width: 393, height: 3520))
+        expectHeaderAtRest(s, "17.5 sheet")
+        #expect(s.adjustedContentInset.bottom == 34)
     }
 
     @Test(arguments: OSPath.allCases) func everyFirstLayoutOrderStartsAtRest(path: OSPath) {

@@ -1,6 +1,6 @@
 # ZTronScrollView · Orchestration (resume here)
 
-Last updated: 2026-11-08 (side session SHEET-s5: the S1 spike of D87 done on `claude/silly-poitras-7287e7`, unmerged; D89 = S1's recommendations accepted by the user; handoff `docs/progress/SHEET-s5.md`; next free D90 (D88 = PICKER-s2, on main) · previous: 2026-11-08 (side session PICKER-s2: `ztronScrollPickersAbsorbDrags(_:)`, opt-in, default off, D88 SPEC text accepted; `claude/picker-hitview-spike` merged into main; handoff `docs/progress/PICKER-s2.md`; next free D89 (D87 = SHEET-s4, proposed), open item 41 · previous: 2026-11-03 (side session INTEG-s2: wave 2 subset of `docs/design/INTEGRATION-plan.md` as variant (b2) of D86, rows 10 + 13 merged without row 9, the attach byte-identical to a82f144; handoff `docs/progress/INTEG-s2.md`; next free D87, open item 41 (D85 = bde9dd7 only; item 40 reserved for M9-s1) · previous: 2026-11-01 (side session INTEG-s1: wave 1 of `docs/design/INTEGRATION-plan.md` merged, rows 1–8 + the D52 extension c7172be; handoff `docs/progress/INTEG-s1.md`; next free D76, open item 34 (D74 = SHEET-s3 refused; D75 and items 27–33 = M8b-3 on cool-stonebraker) · previous: 2026-10-20 05:05 (side session M8b-s0 acting as orchestrator: step 3, D27 and the integrated verification of the fan-out green at f985f95; weekly all-models 44% ·
+Last updated: 2026-11-08 (side session FIRSTLAYOUT-s2: D90, the 17.5 sheet's collapsed scaling header fixed in the library (a 72 × 0 first viewport recorded the header's inset without the start-edge rule); branch `claude/practical-maxwell-f7f562` (SHEET-s5 merged in), unmerged; handoff `docs/progress/FIRSTLAYOUT-s2.md`; next free D91 · previous: 2026-11-08 (side session SHEET-s5: the S1 spike of D87 done on `claude/silly-poitras-7287e7`, unmerged; D89 = S1's recommendations accepted by the user; handoff `docs/progress/SHEET-s5.md`; next free D90 (D88 = PICKER-s2, on main) · previous: 2026-11-08 (side session PICKER-s2: `ztronScrollPickersAbsorbDrags(_:)`, opt-in, default off, D88 SPEC text accepted; `claude/picker-hitview-spike` merged into main; handoff `docs/progress/PICKER-s2.md`; next free D89 (D87 = SHEET-s4, proposed), open item 41 · previous: 2026-11-03 (side session INTEG-s2: wave 2 subset of `docs/design/INTEGRATION-plan.md` as variant (b2) of D86, rows 10 + 13 merged without row 9, the attach byte-identical to a82f144; handoff `docs/progress/INTEG-s2.md`; next free D87, open item 41 (D85 = bde9dd7 only; item 40 reserved for M9-s1) · previous: 2026-11-01 (side session INTEG-s1: wave 1 of `docs/design/INTEGRATION-plan.md` merged, rows 1–8 + the D52 extension c7172be; handoff `docs/progress/INTEG-s1.md`; next free D76, open item 34 (D74 = SHEET-s3 refused; D75 and items 27–33 = M8b-3 on cool-stonebraker) · previous: 2026-10-20 05:05 (side session M8b-s0 acting as orchestrator: step 3, D27 and the integrated verification of the fan-out green at f985f95; weekly all-models 44% ·
 Fable 79%; 2026-10-19 session 3 + s3-C ended at 20% · 39%) · Status: **M0–M4 done ·
 physics calibrated (unit) · M5 rotation: user full-screen tree PASSES criteria A+B on 27.0 + 17.5 (D18/D19) · criterion C
 fixed in code (D20, staggered lift; probe + ZoomUITests 7/7 on 27.0 pref+forced, 17.5 pref) · user bounce report fixed
@@ -63,6 +63,7 @@ M8-8 build from the amended SPEC S9/S10/S11 + `docs/design/M8b-refresh-header.md
 | UIKit pan U1 + U2 (UIKITPAN-s1 / s2) | done, not wired | 34d1868 + 82a420a (`claude/keen-lichterman-cfa1e6`, `claude/upbeat-mendeleev-3a9d67`, INTEG-s2): D60, open item 14, design at 9e6d448 (C2 = option (b)); `UIKitPanCore`, `.declined` / `.settle` / revive / F1 and `NestedScrollArbiter.participantDeclined` are unused until U3 |
 | Content gate keeps a focused field (DBG-s2 + DBG-s3b) | done | a4b1338 (`claude/ecstatic-ramanujan-bd7af2`, INTEG-s1): D72, `docs/progress/DBG-s3b.md`, open item 25 |
 | 18.x sheet drag sharing (DBG-s7) | characterized | c00071e (`claude/suspicious-elbakyan-3d1622`, INTEG-s1): D46, open item 10; the fix proposal SHEET-s3 (its own "D47", plan row 16) was REFUSED by the user on 2026-11-02 (D74): parity with `ScrollView` in sheets without touching `TabView`; evaluation SHEET-s4 |
+| First layout: insets before it (FIRSTLAYOUT-s2) | done (branch, not merged) | `docs/progress/FIRSTLAYOUT-s2.md`, D90: the 17.5 sheet's collapsed scaling header (a 72 × 0 first viewport recorded the inset without the start-edge rule); `PreLayoutInsetTests` (6 × 2 paths), `SheetRowsUITests` H5 / H6 strict; unit 828 on 17.5 and 27.0 (27.0's one red, a load flake, green alone); H1–H6 on 17.5 / 18.5, 27.0 pending |
 | M7 (c) … M10 | todo | M7 session 3 (transitions, R1 first), M8-2…7, M9, M10: SPEC O4 l.970–990 |
 
 Test totals (wave-2 code tip 88548e7, 2026-11-03, INTEG-s2): `ZTronScrollViewTests` **798** green on 27.0, 17.5 and 18.5, 797/798 on 26.5 (a ChromeLeaf load flake, 3/3 alone), 0 feedback-loop warnings · physics 119 · arbitration 39 · demo UI: see `docs/progress/INTEG-s2.md` (per-lane totals, the flakes re-run alone).
@@ -514,6 +515,9 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   `repr` mark from 18, R2 (R1 = R2 measured), and the refresh control owning the pull with an idle-only inset. Open for S3: K2 (17.x /
   18.x), K13 / K16 (27.0), nz G1 / G4, zn G4, the mark on ≤ 17, the refresh trigger at large. Estimate now ≈ 16.5–22 points. The user
   accepted the recommendations as D89 (below); next: S2 core.
+  FIRSTLAYOUT-s2 (done 2026-11-08, branch `claude/practical-maxwell-f7f562`, unmerged; handoff `docs/progress/FIRSTLAYOUT-s2.md`): S1's
+  follow-up outside D87 is fixed in the library (D90, below). On 17.5 our scaling header no longer opens collapsed in a sheet: H5 / H6
+  (strict) open at rest, and with the proxy H1–H4 equal native by movement on 17.5 too.
 - D84 (user, 2026-11-03) D40 is ACCEPTED, for parity with native. Requirement (user): a `DatePicker` or wheel `Picker` inside a scroll view must
   be able to collect the user's input, otherwise it is inert, so a drag that starts on one is absorbed by the control and never scrolls the
   content, exactly as in a native `ScrollView`, on every OS and in every topology. D40's two remaining cases are therefore required fixes,
@@ -556,6 +560,12 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   - the proxy's refresh control owns the pull and its inset (item 11).
   The open rows go to S3: K2 (17.x / 18.x), K13 / K16 (27.0), nz G1 / G4, zn G4, the mark on ≤ 17, and the refresh trigger at large.
   D87's Fable search is not triggered, because S1 found the hit route. Build: design §10, ≈ 16.5–22 points.
+- D90 (2026-11-08, FIRSTLAYOUT-s2) An inset recorded before the first layout keeps the start edge. This is SPEC S7's first-layout rule,
+  applied where the inset is recorded: `applyViewport`'s pre-layout branch moves an axis at the start edge with the new insets
+  (`ResizeMath.startEdge`; no clamp, no anchor, since nothing is laid out yet). Why: a 17.5 sheet first reports a 72 × 0 viewport. The
+  scaling header's 240 pt inset was recorded there with the offset left at 0, and the first real layout then kept 0, so the header
+  opened collapsed. The same fix covers a `contentInset` set before the view appears and the header's `onAppear` before the first
+  viewport. Tests: `PreLayoutInsetTests`, `SheetRowsUITests` H5 / H6 (strict).
 - D16 (user, 2026-10-18) Physics and the post-rotation re-centering are generated and tested by **Fable 5.1**
   (builder agents with model fable). Re-centering ports ZTronMapKit's normalized-centre discipline
   (ContentGeometry: capture before resize, restore = centre × newContentSize − newViewport/2, clamp, centre smaller
