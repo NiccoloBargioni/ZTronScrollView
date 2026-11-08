@@ -488,7 +488,8 @@ struct SheetProxyAnchor: UIViewRepresentable {
         var proxy: SheetProxyScrollView?
         override func layoutSubviews() {
             super.layoutSubviews()
-            proxy?.frame = bounds
+            // SHEET-s5 `-ZTronSheetNestTree`: an inner proxy moved into the outer proxy is laid out by `SheetNestLink`.
+            if let p = proxy, p.superview === self { p.frame = bounds }
         }
         override func didMoveToWindow() {
             super.didMoveToWindow()
