@@ -82,8 +82,14 @@ class SheetUIHarness: XCTestCase {
         var raw = ""
         var xcui = ""
         if app.buttons["sheet.snapshot"].exists {
-            let sc = element(app, "sheet.scroller").frame
-            xcui = "xcui scrollerY=\(Int(sc.minY)) scrollerH=\(Int(sc.height))"
+            // A pop (Q2) leaves the sheet up without the scroller.
+            let scroller = element(app, "sheet.scroller")
+            if scroller.exists {
+                let sc = scroller.frame
+                xcui = "xcui scrollerY=\(Int(sc.minY)) scrollerH=\(Int(sc.height))"
+            } else {
+                xcui = "xcui scroller-gone"
+            }
             app.buttons["sheet.snapshot"].tap()
             Thread.sleep(forTimeInterval: 0.3)
             raw = element(app, "sheet.info").value as? String ?? ""
