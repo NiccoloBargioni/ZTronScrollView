@@ -1,0 +1,146 @@
+import Foundation
+
+// Pure core of the sheet detector (D87, D89; design docs/design/SHEET-parity.md §4 "Scope rule", §5 item 1). No UIKit and
+// no `#if`: it compiles everywhere and `SheetDetectorTests` covers it 100 %. The shell (S3) adapts each view controller to
+// `SheetPresentationNode`, runs the hit tests behind `contains` and calls these functions one main-queue hop after the
+// viewport's frame report, never inside SwiftUI's update (27.0 aborts on a hosting-view hit test there, §9).
+
+/// How a view controller is presented, from public UIKit only (§9: no class-name checks).
+enum SheetPresentationKind: Equatable, Sendable {
+    /// Not presented: a window's root controller, or a child whose container is not presented either.
+    case notPresented
+    /// `presentationController` is a `UISheetPresentationController`: SwiftUI's `.sheet`, `.pageSheet`, `.formSheet`.
+    case sheet
+    /// A popover. `adaptsToSheet` while its `adaptiveSheetPresentationController` is in effect (a compact width).
+    case popover(adaptsToSheet: Bool)
+    /// Everything else: `.fullScreen`, `.overFullScreen`, a cover, a custom presentation.
+    case other
+
+    /// The proxy path applies (§4): a sheet, or an adapted popover while the adaptation is in effect.
+    var isSheet: Bool {
+        switch self {
+        case .sheet: return true
+        case let .popover(adaptsToSheet): return adaptsToSheet
+        case .notPresented, .other: return false
+        }
+    }
+}
+
+/// What the shell's adapter exposes of one view controller. The names avoid UIKit's own (`parent`,
+/// `presentedViewController`, `isBeingDismissed`), so `UIViewController` can conform in an extension.
+@MainActor
+protocol SheetPresentationNode: AnyObject {
+    /// The controller this one presents (`presentedViewController` when this controller is its presenter).
+    var sheetNodePresented: (any SheetPresentationNode)? { get }
+    /// The containing controller (`parent`): a navigation or tab controller, a SwiftUI host's own container.
+    var sheetNodeParent: (any SheetPresentationNode)? { get }
+    var sheetNodePresentation: SheetPresentationKind { get }
+    /// `isBeingDismissed`, interactive dismissals included while they run.
+    var sheetNodeIsBeingDismissed: Bool { get }
+}
+
+/// Where a view belongs. A view takes the proxy path only when `outcome == .sheet`.
+@MainActor
+struct SheetAttribution {
+    enum Outcome: Equatable, Sendable {
+        /// In a sheet that is not being dismissed: `node` is the sheet's presented controller.
+        case sheet
+        /// In a presentation that is no sheet (a cover, a real popover) or in a window's root content.
+        case outside
+        /// In a presentation that is being dismissed, or presented above one: no proxy, and an existing one is dropped.
+        case dismissing
+        /// No presentation claimed the viewport (no window yet, or the hit test found nothing). Re-run at the next
+        /// appearance; until then the view keeps today's path.
+        case unresolved
+    }
+
+    var outcome: Outcome
+    /// The containing presented controller (`.sheet`, `.outside`, `.dismissing`), or the root for root content.
+    var node: (any SheetPresentationNode)?
+
+    static let unresolved = SheetAttribution(outcome: .unresolved, node: nil)
+}
+
+/// The window source of the scene walk (§5 item 1). `UIApplication.shared` is unavailable in app extensions.
+enum SheetSceneSource: Equatable, Sendable {
+    /// In an app: the key window first, then the other windows of `UIApplication.shared.connectedScenes`'
+    /// foreground window scenes.
+    case connectedScenes
+    /// In an app extension: the last window `UIWindow.didBecomeKeyNotification` reported (extension-safe).
+    case observedKeyWindow
+    /// An extension that has not seen a key window yet: the path is unavailable and the view keeps today's path.
+    case unavailable
+
+    static func choose(isAppExtension: Bool, hasObservedKeyWindow: Bool) -> SheetSceneSource {
+        guard isAppExtension else { return .connectedScenes }
+        return hasObservedKeyWindow ? .observedKeyWindow : .unavailable
+    }
+
+    /// An app extension's main bundle is an `.appex` (Foundation only, safe everywhere).
+    static func isAppExtension(bundleURL: URL) -> Bool {
+        bundleURL.pathExtension.lowercased() == "appex"
+    }
+}
+
+@MainActor
+enum SheetDetector {
+    /// A presentation chain deeper than this is treated as a cycle and cut (a misbehaving adapter, never UIKit).
+    static let maximumDepth = 64
+
+    /// The hit route's attribution (§5 item 1). `roots` are the windows' root controllers, frontmost window first.
+    /// `contains(node)` is the shell's hit test: the node's root view hit-tests the viewport's centre into one of its
+    /// descendants. Each window's presentation chain is walked top-down; the first node that contains the viewport
+    /// decides:
+    /// - it, or a presenter below it, is being dismissed → `.dismissing`;
+    /// - it is a sheet → `.sheet`;
+    /// - otherwise → `.outside` (a cover or a popover above a sheet claims the viewport before the sheet does).
+    /// No node contains it → `.unresolved`. A wrong `.sheet` (a root view under a sheet that overlaps it) is harmless:
+    /// the proxy's pan begins only after a touch-down mark from its own viewport (§5 item 9).
+    static func attribute(roots: [any SheetPresentationNode],
+                          contains: (any SheetPresentationNode) -> Bool) -> SheetAttribution {
+        for root in roots {
+            let chain = presentationChain(from: root)
+            for (index, node) in chain.enumerated().reversed() where contains(node) {
+                if chain[...index].contains(where: { $0.sheetNodeIsBeingDismissed }) {
+                    return SheetAttribution(outcome: .dismissing, node: node)
+                }
+                return SheetAttribution(outcome: node.sheetNodePresentation.isSheet ? .sheet : .outside, node: node)
+            }
+        }
+        return .unresolved
+    }
+
+    /// The representable route's attribution (§5 item 3's 18+ fallback, SHEET-s4's scope rule): the view's own
+    /// controller, walked up through its containers to the controller that is presented (or to the root).
+    static func attribute(viewControllerChainFrom node: any SheetPresentationNode) -> SheetAttribution {
+        var top = node
+        var depth = 0
+        while let parent = top.sheetNodeParent, depth < maximumDepth {
+            top = parent
+            depth += 1
+        }
+        if top.sheetNodeIsBeingDismissed { return SheetAttribution(outcome: .dismissing, node: top) }
+        return SheetAttribution(outcome: top.sheetNodePresentation.isSheet ? .sheet : .outside, node: top)
+    }
+
+    /// `root`, then what it presents, then what that presents, … A node that repeats ends the chain.
+    static func presentationChain(from root: any SheetPresentationNode) -> [any SheetPresentationNode] {
+        var chain: [any SheetPresentationNode] = [root]
+        var seen: Set<ObjectIdentifier> = [ObjectIdentifier(root)]
+        var current = root
+        while let next = current.sheetNodePresented, seen.insert(ObjectIdentifier(next)).inserted, chain.count < maximumDepth {
+            chain.append(next)
+            current = next
+        }
+        return chain
+    }
+
+    /// Re-attribution (§5 item 1): at each appearance, at each touch-down (the proxy's `gestureRecognizerShouldBegin`),
+    /// when the attributed sheet starts its dismissal and when the host leaves the window. A view whose attribution
+    /// changes drops its proxy (`old` was `.sheet`) or builds one (`new` is `.sheet`); same node, same outcome: nothing.
+    static func needsRebuild(from old: SheetAttribution, to new: SheetAttribution) -> Bool {
+        guard old.outcome == new.outcome else { return old.outcome == .sheet || new.outcome == .sheet }
+        guard new.outcome == .sheet else { return false }
+        return old.node !== new.node
+    }
+}
