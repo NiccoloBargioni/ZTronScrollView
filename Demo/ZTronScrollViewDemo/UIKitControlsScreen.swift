@@ -151,12 +151,16 @@ private struct NativeOuterOffsetKey: PreferenceKey {
 /// PICKER-s1: `-ZTronControlsWheels` shows `WheelsContent`; `-ZTronControlsTopology nested|pager` puts the scroll view in an
 /// outer vertical `ZTronScrollView` (an inner 520 pt tall, outer fillers below) or as page 0 of a horizontal paging one (3
 /// pages); native: `ScrollView` in `ScrollView`, or page 0 of a paging horizontal `ScrollView` (17+) / `TabView` (15-16).
+/// D60 N: `-ZTronControlsTopology nativePage` puts the ZTron view (520 pt tall) in SwiftUI's own vertical `ScrollView` with
+/// fillers below, and `-ZTronUIKitPanN` opts it into `.ztronScrollUIKitPan([.inSheet, .inNativeScrollView])`; the page's
+/// offset is `oy`; `-ZTronPickersAbsorb` adds `ztronScrollPickersAbsorbDrags()` to that view.
 /// `Info` adds the outer offset (`ox`, `oy`) and the probe's counters (`hit`, `miss`, `decl`); `pickerChain` is the class
 /// chain the probe saw from the hit view up to the picker (observed names, DEBUG).
 struct UIKitControlsScreen: View {
     private static let args = ProcessInfo.processInfo.arguments
     private static let native = args.contains("-ZTronNativeScroll")
     private static let wheels = args.contains("-ZTronControlsWheels")
+    private static let uikitPanN = args.contains("-ZTronUIKitPanN")
     private static let topology: String = {
         if let i = args.firstIndex(of: "-ZTronControlsTopology"), i + 1 < args.count { return args[i + 1] }
         return "plain"
@@ -180,6 +184,7 @@ struct UIKitControlsScreen: View {
                 var o = Self.native ? nativeOuter : outer.contentOffset
                 #if canImport(UIKit)
                 if Self.native { (y, o) = { let r = NativeScrollProbe.read(); return (r.inner.y, r.outer) }() }
+                if Self.topology == "nativePage" { o = NativeScrollProbe.read().outer }   // the page, read from UIKit
                 #endif
                 let c = { (k: String) in ZTronRenderCounters.value(k) }
                 info = "phase=\(Self.native ? "n/a" : "\(state.phase.rawValue)") y=\(Int(y.rounded())) "
@@ -242,6 +247,16 @@ struct UIKitControlsScreen: View {
                 .onPreferenceChange(NativeOuterOffsetKey.self) { nativeOuter = $0 }
             } else {
                 nativePager(page: page)
+            }
+        } else if Self.topology == "nativePage" {
+            ScrollView(.vertical) {
+                VStack(spacing: 0) {
+                    ZTronScrollView(.vertical, state: state) { content }
+                        .frame(height: innerHeight)
+                        .ztronScrollUIKitPan(Self.uikitPanN ? [.inSheet, .inNativeScrollView] : .standard)
+                        .ztronScrollPickersAbsorbDrags(Self.args.contains("-ZTronPickersAbsorb"))
+                    outerFillers(30)
+                }
             }
         } else if Self.topology == "nested" {
             ZTronScrollView(.vertical, state: outer) {

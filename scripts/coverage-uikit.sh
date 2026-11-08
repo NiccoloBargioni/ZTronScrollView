@@ -1,5 +1,8 @@
 #!/bin/bash
-# 100 % line-coverage gate of Sources/ZTronScrollView/Gesture/UIKit/ (SPEC S14, D31; design docs/design/UIKIT-touch-observer.md §5, R5/R6).
+# 100 % coverage gate of Sources/ZTronScrollView/Gesture/UIKit/ (SPEC S14, D31; design docs/design/UIKIT-touch-observer.md §5, R5/R6):
+# lines, and since D60 U4 (docs/design/UIKIT-pan.md §6 C1) also kind-0 regions and functions. Every Coverage.profdata of a derived-
+# data dir is merged (a re-run adds to its lane instead of replacing it); regions are keyed by (file, range) with the maximum count
+# over duplicate records and the union over bundles.
 # usage: scripts/coverage-uikit.sh [--run] [--dest <xcodebuild destination>] [--also-dest <destination>] [--out <dir>] [--dd <derivedDataPath> ...]
 #   --run   first run, with coverage, the unit suites of the pure core (+ shell) and UIKitObserverUITests twice (preferred and
 #           -ZTronForceAllFallbacks) into <out>/dd-unit, dd-ui, dd-ui-forced; stops at the first red run.
@@ -51,13 +54,15 @@ fi
 [ ${#dds[@]} -gt 0 ] || { echo "no bundles: pass --run or --dd <derivedDataPath>" >&2; exit 2; }
 
 python3 -I - "${dds[@]}" <<'EOF'
-import glob, os, re, subprocess, sys
+import glob, json, os, re, subprocess, sys, tempfile
 
 DIR = "Sources/ZTronScrollView/Gesture/UIKit/"
 expected = sorted(f for f in glob.glob(DIR + "*.swift"))
 covered, executable, fatal = {}, {}, False   # file -> {line}
 unit_only, ui_seen = {}, False                 # file -> {line} executed by the unit bundle(s) only (R6 report)
 by_kind = {"unit": {}, "ui": {}}               # kind -> file -> {line} executed
+regions, functions = {}, {}                    # file -> {(l0, c0, l1, c1): max count}; file -> {name: max count}
+tmp = tempfile.mkdtemp(prefix="coverage-uikit-")
 
 def objects(dd):
     """Instrumented binaries of one derived-data dir: test bundle executable(s), demo app executable + debug dylibs."""
@@ -75,9 +80,26 @@ for dd in sys.argv[1:]:
     objs = objects(dd)
     if not profs or not objs:
         print(f"FAIL {dd}: no Coverage.profdata / binaries (was it run with -enableCodeCoverage YES?)"); fatal = True; continue
-    cmd = ["xcrun", "llvm-cov", "export", "-format=lcov", f"-instr-profile={profs[-1]}", objs[0]]
+    merged = os.path.join(tmp, f"{len(os.listdir(tmp))}.profdata")
+    m = subprocess.run(["xcrun", "llvm-profdata", "merge", "-o", merged] + profs, capture_output=True, text=True)
+    if m.returncode != 0:
+        print(f"FAIL {dd}: llvm-profdata merge: {m.stderr.strip()[:300]}"); fatal = True; continue
+    cmd = ["xcrun", "llvm-cov", "export", "-format=lcov", f"-instr-profile={merged}", objs[0]]
     for o in objs[1:]: cmd += ["-object", o]
     res = subprocess.run(cmd, capture_output=True, text=True)
+    js = subprocess.run([c if c != "-format=lcov" else "-format=text" for c in cmd], capture_output=True, text=True)
+    if js.returncode == 0:
+        for data in json.loads(js.stdout).get("data", []):
+            for fn in data.get("functions", []):
+                files = fn.get("filenames", [])
+                for reg in fn.get("regions", []):
+                    l0, c0, l1, c1, count, fid, _, kind = reg[:8]
+                    f = next((e for e in expected if fid < len(files) and files[fid].endswith("/" + e)), None)
+                    if f is None or kind != 0: continue
+                    key = (l0, c0, l1, c1)
+                    regions.setdefault(f, {})[key] = max(regions.get(f, {}).get(key, 0), count)
+                f = next((e for e in expected if files and files[0].endswith("/" + e)), None)
+                if f: functions.setdefault(f, {})[fn["name"]] = max(functions.get(f, {}).get(fn["name"], 0), fn.get("count", 0))
     if res.returncode != 0:
         print(f"FAIL {dd}: llvm-cov export: {res.stderr.strip()[:300]}"); fatal = True; continue
     kind = "unit" if any(".xctest/" in o for o in objs) else "ui"
@@ -110,6 +132,12 @@ for f in expected:
     for n in sorted(ex - co):
         print(f"  uncovered {f}:{n}: {src[n-1].strip()}"); total_bad += 1
     if not ex: total_bad += 1
+    regs, fns = regions.get(f, {}), functions.get(f, {})
+    rmiss = sorted(k for k, c in regs.items() if c == 0)
+    fmiss = sorted(n for n, c in fns.items() if c == 0)
+    print(f"     regions {len(regs) - len(rmiss)}/{len(regs)}, functions {len(fns) - len(fmiss)}/{len(fns)}")
+    for k in rmiss: print(f"  uncovered region {f}:{k[0]}:{k[1]}-{k[2]}:{k[3]}: {src[k[0]-1].strip()[:90]}"); total_bad += 1
+    for n in fmiss: print(f"  uncovered function {f}: {n}"); total_bad += 1
 if ui_seen:
     # Lines the demo UI run never reached with a real touch, covered by the unit run only: UIKit never asks a recognizer
     # that never recognizes for `canPrevent` / `shouldRecognizeSimultaneouslyWith`, and the simulators never cancel a touch
@@ -120,6 +148,6 @@ if ui_seen:
         only = sorted(covered.get(f, set()) - by_kind["ui"].get(f, set()))
         for n in only: print(f"  unit-run only (R6 / pinned answers / synthetic batch): {f}:{n}: {open(f, encoding='utf-8').read().splitlines()[n-1].strip()}")
 ok = not fatal and total_bad == 0
-print("coverage-uikit:", "PASS (100 % lines in every file)" if ok else f"FAIL ({total_bad} uncovered line(s)/file(s))")
+print("coverage-uikit:", "PASS (100 % lines, kind-0 regions and functions in every file)" if ok else f"FAIL ({total_bad} uncovered line(s)/file(s))")
 sys.exit(0 if ok else 1)
 EOF
