@@ -507,6 +507,13 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   18.6, 26.5 and 27.0, the live hand-off and the refresher (with a refresh control on the proxy) included; (a), (b) and (c) each miss cases.
   SwiftUI 17.5 makes a sheet large-only once a `TabView` page holds any UIKit view, so (d) needs an S1 route for 17.x pager pages (design
   §5 item 10). Accepted as D87 (below); next: the S1 spike of design §10.
+  SHEET-s5 (S1 spike, done 2026-11-08, branch `claude/silly-poitras-7287e7`, unmerged; handoff `docs/progress/SHEET-s5.md`; design
+  header, §3, §5, §9 and §10 updated): item 10 is solved by the hit route. The proxy sits in the UIKit view where the sheet's root
+  hit-tests the viewport, so no UIKit view enters SwiftUI's content; the parity suite equals native on 17.5, 18.5 and 27.0 in
+  every comparable case, pagers included, and D87's Fable search is not needed. S1's rows recommend the tree route for nesting, `touchesShouldCancel` for controls, the
+  `repr` mark from 18, R2 (R1 = R2 measured), and the refresh control owning the pull with an idle-only inset. Open for S3: K2 (17.x /
+  18.x), K13 / K16 (27.0), nz G1 / G4, zn G4, the mark on ≤ 17, the refresh trigger at large. Estimate now ≈ 16.5–22 points. Next: the
+  user reviews design §5 items 5–11, then S2.
 - D84 (user, 2026-11-03) D40 is ACCEPTED, for parity with native. Requirement (user): a `DatePicker` or wheel `Picker` inside a scroll view must
   be able to collect the user's input, otherwise it is inert, so a drag that starts on one is absorbed by the control and never scrolls the
   content, exactly as in a native `ScrollView`, on every OS and in every topology. D40's two remaining cases are therefore required fixes,
