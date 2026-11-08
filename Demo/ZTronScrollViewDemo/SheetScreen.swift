@@ -56,7 +56,10 @@ enum SheetArgs {
 struct SheetRefreshable: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
         if SheetArgs.refreshable {
-            content.refreshable { try? await Task.sleep(nanoseconds: 1_000_000_000) }
+            content.refreshable {
+                SheetProbe.shared.refreshRuns += 1
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+            }
         } else {
             content
         }
@@ -103,6 +106,18 @@ final class SheetProbe: ZTronScrollViewDelegate {
     var tab = 0
     var detect: (() -> String)?
     var onRestAtTop: ((Bool) -> Void)?
+    /// SHEET-s5 (`-ZTronSheetRedeclare`): the detents our view repeated (`nil` = none read).
+    var redeclared = "-"
+    /// SHEET-s5: `-ZTronSheetContent push`: the navigation path's length; `header`: our scaling header's height.
+    var navDepth = 0
+    /// SHEET-s5: refresh actions run (SwiftUI's `.refreshable` action, ours, or the proxy bridge's).
+    var refreshRuns = 0
+    var headerNow: CGFloat = 0, headerMin: CGFloat = 0, headerMax: CGFloat = 0
+
+    func noteHeader(_ h: CGFloat?) {
+        guard let h else { return }
+        headerNow = h; headerMin = min(headerMin, h); headerMax = max(headerMax, h)
+    }
     private var lastTop: CGFloat?
     private var lastOffset: CGFloat?
 
@@ -138,6 +153,14 @@ final class SheetProbe: ZTronScrollViewDelegate {
         RecognizerLog.shared.reset()
         SheetPanProbe.shared.reset()
         SheetProxyProbe.shared.reset()
+        SheetProxyProbe.inner.reset()
+        UIKitOffsetChannel.shared.reset()
+        SheetKeyboard.shared.reset()
+        SheetNestProbe.shared.reset()
+        SheetZoomProbe.shared.reset()
+        SheetRefreshBridge.shared.reset()
+        refreshRuns = 0
+        headerMin = headerNow; headerMax = headerNow
         #endif
     }
 
@@ -183,6 +206,22 @@ final class SheetProbe: ZTronScrollViewDelegate {
         case "proxy": s += " " + SheetProxyProbe.shared.summary
         default: break
         }
+        s += " " + UIKitOffsetChannel.shared.summary
+        if S1Args.anchorless { s += " " + SheetAnchorless.shared.summary }
+        switch SheetArgs.content {
+        case "controls": s += " " + SheetControlsModel.shared.summary
+        case "nest": s += " " + SheetNestProbe.shared.summary + " nl=\(SheetNestLink.links.joined(separator: ","))"
+            if SheetArgs.option == "proxy" { s += " inner[" + SheetProxyProbe.inner.summary + "]" }
+        case "zoom": s += " " + SheetZoomProbe.shared.summary
+        case "push": s += " nav=\(navDepth)"
+        default: break
+        }
+        if headerMax > 0 { s += " hdr=\(Int(headerNow)) hdrMin=\(Int(headerMin)) hdrMax=\(Int(headerMax))" }
+        if S1Args.release == "r2" { s += " " + SheetReleaseR2.shared.summary }
+        if S1Args.occlusion != "none" { s += " " + SheetOcclusion.shared.summary }
+        if SheetArgs.refreshable { s += " rf.runs=\(refreshRuns)" + (S1Args.ourRefresher ? " " + SheetRefreshBridge.shared.summary : "") }
+        if S1Args.redeclare { s += " rdcl=\(redeclared)" }
+        if S1Args.restoreDetents || SheetProbeArgs.pageInert != nil || SheetArgs.content == "pager" { s += " " + SheetDetentKeeper.shared.summary }
         #endif
         if let detect { s += " " + detect() }
         return s
@@ -267,7 +306,14 @@ private struct SheetSampler: UIViewRepresentable {
             guard window != nil else { return }
             frames += 1
             if SheetArgs.introspect, frames % 20 == 1 { RecognizerLog.shared.scan(from: self) }
-            if SheetArgs.option == "proxy" { SheetProxyProbe.shared.tick() }
+            if SheetArgs.option == "proxy" { SheetProxyProbe.shared.tick(); SheetProxyProbe.inner.tick() }
+            UIKitOffsetChannel.shared.sample(from: self)
+            SheetNestProbe.shared.sample()
+            SheetNestLink.tick(from: self)
+            SheetZoomProbe.shared.sample(state)
+            SheetRefreshBridge.shared.sample()
+            SheetProbe.shared.noteHeader(state?.geometry.header?.height)
+            SheetDetentKeeper.shared.check("tick")
             let r = convert(bounds, to: nil)
             let probe = SheetProbe.shared
             let off = state.map { $0.contentOffset.y } ?? probe.nativeOffset
@@ -440,7 +486,7 @@ private struct SheetNativeList: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                SheetRows()
+                SheetBody(nativeHeader: true)
                     .background(GeometryReader { g in
                         let _ = reports ? SheetProbe.shared.noteNative(-g.frame(in: .named("sheet.native")).minY) : ()
                         Color.clear
@@ -449,7 +495,12 @@ private struct SheetNativeList: View {
             .coordinateSpace(name: "sheet.native")
             .modifier(SheetRefreshable())
             #if canImport(UIKit)
-            .background { if showsInert { SheetPageInert() } }
+            .background { if showsInert, !["vc", "overlay", "textfield"].contains(SheetProbeArgs.pageInert ?? "") { SheetPageInert() } }
+            .background { if SheetProbeArgs.pageInert == "vc" { SheetPageInertVC() } }
+            .overlay { if SheetProbeArgs.pageInert == "overlay" { SheetPageInert() } }
+            .overlay(alignment: .top) {
+                if SheetProbeArgs.pageInert == "textfield" { TextField("Find", text: .constant("")).textFieldStyle(.roundedBorder).frame(width: 160) }
+            }
             .onAppear {
                 if SheetProbeArgs.pageInert == "lazy" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { inertShown = true } }
                 if SheetProbeArgs.pageInert == "transient" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { inertGone = true } }
@@ -486,10 +537,13 @@ private struct SheetOurList: View {
     var yieldAtTop = false
 
     var body: some View {
-        let plainList = SheetArgs.anchorTop
-            ? ZTronScrollView(.vertical, state: state) { SheetRows() }.defaultScrollAnchor(.top, for: .sizeChanges)
-            : ZTronScrollView(.vertical, state: state) { SheetRows() }
-        let list = plainList.modifier(SheetRefreshable())
+        let axes: Axis.Set = SheetArgs.content == "zoom" ? [.horizontal, .vertical] : .vertical
+        let base = ZTronScrollView(axes, state: state) { SheetBody() }
+        let configured = SheetArgs.content == "zoom" ? base.zoomRange(min: .absolute(1), max: .absolute(4)).doubleTapToZoom(true)
+            : SheetArgs.content == "header" ? base.withScalingHeader(size: .fixed(min: 64, max: 240), scalingBehavior: .stretch) { _ in SheetHeaderBlock() }
+            : base
+        let plainList = SheetArgs.anchorTop ? configured.defaultScrollAnchor(.top, for: .sizeChanges) : configured
+        let list = plainList.modifier(SheetRefreshable()).modifier(SheetOcclusionIf(probed: probed))
         #if canImport(UIKit)
         switch (probed ? SheetArgs.option : "none") {
         case "maskTop":
@@ -502,7 +556,13 @@ private struct SheetOurList: View {
                 list.ztronScrollYieldsToSheet(true).background(SheetPanAnchor(state: state))
             }
         case "proxy":
-            list.ztronScrollYieldsToSheet(true).background(SheetProxyAnchor(state: state))
+            if S1Args.anchorless {
+                list.ztronScrollYieldsToSheet(true).background(SheetAnchorlessReporter(state: state)).modifier(SheetRedeclareIf())
+            } else if SheetArgs.content == "zoom" {
+                list.ztronScrollYieldsToSheet(true).modifier(SheetZoomGestures(state: state)).background(SheetProxyAnchor(state: state, axes: axes))
+            } else {
+                list.ztronScrollYieldsToSheet(true).background(SheetProxyAnchor(state: state, axes: axes)).modifier(SheetRedeclareIf())
+            }
         default:
             list
         }
@@ -511,6 +571,59 @@ private struct SheetOurList: View {
         #endif
     }
 }
+
+/// SHEET-s5: what the scroller holds per `-ZTronSheetContent`: rows, the controls, or (native, `header`) a header block
+/// above the rows, where ours uses `withScalingHeader`.
+private struct SheetBody: View {
+    var nativeHeader = false
+    var body: some View {
+        switch SheetArgs.content {
+        case "controls":
+            #if canImport(UIKit)
+            SheetControls()
+            #else
+            SheetRows()
+            #endif
+        case "nest":
+            #if canImport(UIKit)
+            SheetNestRows()
+            #else
+            SheetRows()
+            #endif
+        case "header" where nativeHeader:
+            VStack(spacing: 0) {
+                SheetHeaderBlock().frame(height: 240)
+                SheetRows()
+            }
+        default:
+            SheetRows()
+        }
+    }
+}
+
+/// SHEET-s5: the 240 pt header (ours scales it between 64 and 240 and stretches it on a pull).
+private struct SheetHeaderBlock: View {
+    var body: some View {
+        Color.orange.overlay(Text("Header").font(.title2))
+    }
+}
+
+#if canImport(UIKit)
+/// SHEET-s5: the occlusion mark (design §5 item 9) on the probed list only.
+private struct SheetOcclusionIf: ViewModifier {
+    let probed: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if probed { content.modifier(SheetOcclusionMark()) } else { content }
+    }
+}
+
+/// SHEET-s5: `-ZTronSheetRedeclare` on the probed list.
+private struct SheetRedeclareIf: ViewModifier {
+    @ViewBuilder func body(content: Content) -> some View {
+        if S1Args.redeclare { content.modifier(SheetRedeclare()) } else { content }
+    }
+}
+#endif
 
 /// SHEET-s4: `-ZTronSheetContent pager`: SwiftUI's own horizontal pager, a vertical list per page (ours or native).
 private struct SheetPager: View {
@@ -574,6 +687,14 @@ private struct SheetContent: View {
     /// does not run when this flips).
     @State private var restAtTop = true
 
+    /// The outer scroller is SwiftUI's own (its offset comes from the native preference).
+    private var outerIsNative: Bool {
+        #if canImport(UIKit)
+        if SheetArgs.content == "nest" { return S1Args.nest.hasPrefix("n") }
+        #endif
+        return SheetArgs.native
+    }
+
     var body: some View {
         VStack(spacing: 4) {
             SheetReadout(state: state)
@@ -584,6 +705,10 @@ private struct SheetContent: View {
                     SheetPlainPane(mode: plain, atMedium: detent == "medium" && SheetArgs.detents.contains("large"))
                 } else if SheetArgs.content == "pager" {
                     SheetPager(state: state, yieldAtTop: restAtTop)
+                } else if SheetArgs.content == "nest" {
+                    #if canImport(UIKit)
+                    if S1Args.nest.hasPrefix("n") { SheetNativeList() } else { SheetOurList(state: state, yieldAtTop: restAtTop) }
+                    #endif
                 } else if SheetArgs.native {
                     SheetNativeList()
                 } else {
@@ -594,7 +719,9 @@ private struct SheetContent: View {
             .border(Color.gray)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("sheet.scroller")
+            .overlay { if SheetArgs.content == "overlay" { SheetOverlayCard() } }
             .modifier(SheetNav())
+            .modifier(SheetPush())
         }
         .padding(.top, 8)
         .onAppear {
@@ -604,9 +731,53 @@ private struct SheetContent: View {
             }
         }
         #if canImport(UIKit)
-        .background(SheetSampler(state: SheetArgs.native ? nil : state))
+        .background(SheetSampler(state: outerIsNative ? nil : state))
         .background(SheetDetectAnchor())
         #endif
+    }
+}
+
+/// SHEET-s5: `-ZTronSheetContent overlay`: a card drawn above the middle of the scroller, outside it (design §5 item 9).
+private struct SheetOverlayCard: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 12).fill(Color.orange.opacity(0.8)).frame(width: 220, height: 140)
+            .overlay(Text("Overlay")).accessibilityIdentifier("sheet.overlay")
+    }
+}
+
+/// SHEET-s5: `-ZTronSheetContent push`: a navigation stack whose root pushes the scroller (`sheet.push`); `nav=` is the depth.
+private struct SheetPush: ViewModifier {
+    @State private var depth = 0
+    @ViewBuilder func body(content: Content) -> some View {
+        if SheetArgs.content == "push" {
+            if #available(iOS 16, *) {
+                NavigationStack(path: Binding(get: { Array(repeating: 1, count: depth) },
+                                              set: { depth = $0.count; SheetProbe.shared.navDepth = $0.count })) {
+                    root
+                        .navigationDestination(for: Int.self) { _ in content.navigationTitle("Pushed").navigationBarTitleDisplayMode(.inline) }
+                        .navigationTitle("Root").navigationBarTitleDisplayMode(.inline)
+                }
+            } else {
+                NavigationView {
+                    VStack {
+                        NavigationLink(isActive: Binding(get: { depth > 0 }, set: { depth = $0 ? 1 : 0; SheetProbe.shared.navDepth = depth })) {
+                            content.navigationBarTitle("Pushed", displayMode: .inline)
+                        } label: { Text("Push") }.accessibilityIdentifier("sheet.push")
+                        Spacer()
+                    }
+                }
+                .navigationViewStyle(.stack)
+            }
+        } else {
+            content
+        }
+    }
+
+    private var root: some View {
+        VStack {
+            Button("Push") { depth = 1; SheetProbe.shared.navDepth = 1 }.accessibilityIdentifier("sheet.push")
+            Spacer()
+        }
     }
 }
 

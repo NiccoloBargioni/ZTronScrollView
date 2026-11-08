@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A10000000000000000000020 /* ZTronScrollView in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000001C /* ZTronScrollView */; };
 		A10000000000000000000021 /* ScrollArbitration in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000001E /* ScrollArbitration */; };
+		A10000000000000000000022 /* ZTronScrollPhysics in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000024 /* ZTronScrollPhysics */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -46,6 +47,7 @@
 			files = (
 				A10000000000000000000020 /* ZTronScrollView in Frameworks */,
 				A10000000000000000000021 /* ScrollArbitration in Frameworks */,
+				A10000000000000000000022 /* ZTronScrollPhysics in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -99,6 +101,7 @@
 			packageProductDependencies = (
 				A1000000000000000000001C /* ZTronScrollView */,
 				A1000000000000000000001E /* ScrollArbitration */,
+				A10000000000000000000024 /* ZTronScrollPhysics */,
 			);
 			productName = ZTronScrollViewDemo;
 			productReference = A10000000000000000000001 /* ZTronScrollViewDemo.app */;
@@ -158,6 +161,7 @@
 			packageReferences = (
 				A1000000000000000000001B /* XCLocalSwiftPackageReference ".." */,
 				A1000000000000000000001D /* XCLocalSwiftPackageReference "../Packages/ScrollArbitration" */,
+				A10000000000000000000023 /* XCLocalSwiftPackageReference "../Packages/ZTronScrollPhysics" */,
 			);
 			productRefGroup = A10000000000000000000006 /* Products */;
 			projectDirPath = "";
@@ -331,6 +335,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../Packages/ScrollArbitration;
 		};
+		A10000000000000000000023 /* XCLocalSwiftPackageReference "../Packages/ZTronScrollPhysics" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/ZTronScrollPhysics;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -341,6 +349,11 @@
 		A1000000000000000000001E /* ScrollArbitration */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = ScrollArbitration;
+		};
+		A10000000000000000000024 /* ZTronScrollPhysics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000023 /* XCLocalSwiftPackageReference "../Packages/ZTronScrollPhysics" */;
+			productName = ZTronScrollPhysics;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

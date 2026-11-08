@@ -7,18 +7,19 @@ import XCTest
 /// as one `SHEETP` line per case (`scripts/sheet-parity-table.py` tabulates them). Ours runs with
 /// `defaultScrollAnchor(.top, for: .sizeChanges)` unless `ZS_SP_ANCHOR=0`, so the 18.x presentation transient (D46 (b)) does not
 /// start the medium cases at 169.
-final class SheetParityUITests: XCTestCase {
-    private var env: [String: String] { ProcessInfo.processInfo.environment }
-    private var variant: String { env["ZS_SP_VARIANT"].flatMap { $0.isEmpty ? nil : $0 } ?? "ours" }
-    private var extra: [String] { (env["ZS_SP_ARGS"] ?? "").split(separator: " ").map(String.init) }
-    private var forced: Bool { env["ZS_DEMO_FORCED"] == "1" }
-    private var uikit: Bool { env["ZS_DEMO_UIKIT"] == "1" }
+/// SHEET-s5: the harness both case lists share (no test methods of its own).
+class SheetUIHarness: XCTestCase {
+    var env: [String: String] { ProcessInfo.processInfo.environment }
+    var variant: String { env["ZS_SP_VARIANT"].flatMap { $0.isEmpty ? nil : $0 } ?? "ours" }
+    var extra: [String] { (env["ZS_SP_ARGS"] ?? "").split(separator: " ").map(String.init) }
+    var forced: Bool { env["ZS_DEMO_FORCED"] == "1" }
+    var uikit: Bool { env["ZS_DEMO_UIKIT"] == "1" }
 
     override func setUp() { continueAfterFailure = false }
 
     // MARK: harness
 
-    private struct Setup {
+    struct Setup {
         var detents = "medium,large"
         var start = "medium"
         var interaction = "default"
@@ -27,9 +28,11 @@ final class SheetParityUITests: XCTestCase {
         var inline = false
         var refreshable = false
         var presentation = "sheet"
+        /// SHEET-s5: extra launch arguments of the case (before `ZS_SP_ARGS`).
+        var args: [String] = []
     }
 
-    private func launch(_ s: Setup) throws -> XCUIApplication {
+    func launch(_ s: Setup) throws -> XCUIApplication {
         let app = XCUIApplication()
         var args = ["-ZTronScreen", "sheet", "-ZTronSheetDetents", s.detents, "-ZTronSheetStart", s.start,
                     "-ZTronSheetInteraction", s.interaction, "-ZTronSheetContent", s.content]
@@ -46,6 +49,7 @@ final class SheetParityUITests: XCTestCase {
         if forced { args.append("-ZTronForceAllFallbacks") }
         if uikit { args.append("-ZTronForceUIKitObserver") }
         if let mode = env["ZS_DEMO_PANMODE"], !mode.isEmpty { args += ["-ZTronPanGestureMode", mode] }
+        args += s.args
         args += extra
         app.launchArguments = args
         app.launch()
@@ -55,12 +59,12 @@ final class SheetParityUITests: XCTestCase {
         return app
     }
 
-    private var osTag: String {
+    var osTag: String {
         let v = ProcessInfo.processInfo.operatingSystemVersion
         return "\(v.majorVersion).\(v.minorVersion)"
     }
 
-    private var variantTag: String {
+    var variantTag: String {
         var t = variant
         if !extra.isEmpty { t += "[" + extra.joined(separator: "_") + "]" }
         if let mode = env["ZS_DEMO_PANMODE"], !mode.isEmpty { t += "{pan=\(mode)}" }
@@ -70,10 +74,10 @@ final class SheetParityUITests: XCTestCase {
         return t
     }
 
-    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+    func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 
     /// Reads the readout (from the sheet if it is still up, else from the presenting screen) and prints one `SHEETP` line.
-    private func evidence(_ app: XCUIApplication, _ tag: String, wait: TimeInterval = 1.5) {
+    func evidence(_ app: XCUIApplication, _ tag: String, wait: TimeInterval = 1.5) {
         Thread.sleep(forTimeInterval: wait)
         var raw = ""
         var xcui = ""
@@ -94,24 +98,24 @@ final class SheetParityUITests: XCTestCase {
         XCTAssertFalse(raw.isEmpty, "the readout parsed")
     }
 
-    private func resetProbe(_ app: XCUIApplication) {
+    func resetProbe(_ app: XCUIApplication) {
         app.buttons["sheet.reset"].tap()
         Thread.sleep(forTimeInterval: 0.4)
     }
 
-    private func tapButton(_ app: XCUIApplication, _ id: String) {
+    func tapButton(_ app: XCUIApplication, _ id: String) {
         app.buttons[id].tap()
         Thread.sleep(forTimeInterval: 0.6)
     }
 
-    private func point(_ app: XCUIApplication, _ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+    func point(_ app: XCUIApplication, _ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
     }
 
     /// A vertical drag inside the scroller: `dy` > 0 drags the finger down from near its top, < 0 up from near its bottom.
     /// `flick` lifts at speed, otherwise the finger holds still for 0.3 s before lifting. A navigation bar over the scroller
     /// (SwiftUI's `ScrollView` extends under it, ours starts below it) moves the start below the bar, so both start on content.
-    private func drag(_ app: XCUIApplication, dy: CGFloat, flick: Bool = false) {
+    func drag(_ app: XCUIApplication, dy: CGFloat, flick: Bool = false) {
         let f = element(app, "sheet.scroller").frame
         let x = f.minX + f.width * 0.5
         var top = f.minY
@@ -122,15 +126,22 @@ final class SheetParityUITests: XCTestCase {
                                     withVelocity: flick ? .fast : .slow, thenHoldForDuration: flick ? 0 : 0.3)
     }
 
+    /// SHEET-s5: a vertical drag from the strip between the sheet's top and the readout's buttons (no control, no scroller).
+    func dragStrip(_ app: XCUIApplication, dy: CGFloat) {
+        let b = app.buttons["sheet.snapshot"].frame
+        let x = app.frame.midX, y = b.minY - 5
+        point(app, x, y).press(forDuration: 0.05, thenDragTo: point(app, x, y + dy), withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+
     /// A horizontal swipe across the middle of the scroller, right to left (the next page).
-    private func swipeLeft(_ app: XCUIApplication) {
+    func swipeLeft(_ app: XCUIApplication) {
         let f = element(app, "sheet.scroller").frame
         let y = f.minY + min(160, f.height * 0.4)
         point(app, f.maxX - 60, y).press(forDuration: 0.05, thenDragTo: point(app, f.maxX - 60 - 240, y),
                                          withVelocity: .default, thenHoldForDuration: 0)
     }
 
-    private func run(_ tag: String, _ setup: Setup, mid: String? = nil, _ gesture: (XCUIApplication) -> Void) throws {
+    func run(_ tag: String, _ setup: Setup, mid: String? = nil, _ gesture: (XCUIApplication) -> Void) throws {
         let app = try launch(setup)
         if let mid { tapButton(app, mid) }
         resetProbe(app)
@@ -138,6 +149,42 @@ final class SheetParityUITests: XCTestCase {
         evidence(app, tag)
     }
 
+    // MARK: SHEET-s5 primitives
+
+    /// The frame of an element by identifier.
+    func frame(_ app: XCUIApplication, _ id: String) -> CGRect {
+        let e = element(app, id)
+        XCTAssertTrue(e.waitForExistence(timeout: 5), "\(id) exists")
+        return e.frame
+    }
+
+    /// A drag that starts at a unit point of an element (`ux`, `uy` in 0...1), or `fromMaxX` points left of its right edge.
+    func dragOn(_ app: XCUIApplication, _ id: String, ux: CGFloat = 0.5, uy: CGFloat = 0.5, fromMaxX: CGFloat? = nil,
+                dx: CGFloat = 0, dy: CGFloat = 0, flick: Bool = false) {
+        let f = frame(app, id)
+        let x = fromMaxX.map { f.maxX - $0 } ?? f.minX + f.width * ux, y = f.minY + f.height * uy
+        point(app, x, y).press(forDuration: 0.05, thenDragTo: point(app, x + dx, y + dy),
+                               withVelocity: flick ? .fast : .slow, thenHoldForDuration: flick ? 0 : 0.3)
+    }
+
+    func tapOn(_ app: XCUIApplication, _ id: String, ux: CGFloat = 0.5, fromMaxX: CGFloat? = nil) {
+        let f = frame(app, id)
+        let x = fromMaxX.map { f.maxX - $0 } ?? f.minX + f.width * ux
+        point(app, x, f.midY).tap()
+        Thread.sleep(forTimeInterval: 0.8)
+    }
+
+    /// An interactive pop: from the screen's left edge to the right.
+    func edgeSwipe(_ app: XCUIApplication) {
+        let f = frame(app, "sheet.scroller")
+        let y = f.minY + f.height * 0.4
+        point(app, 1, y).press(forDuration: 0.05, thenDragTo: point(app, 280, y), withVelocity: .default, thenHoldForDuration: 0)
+    }
+
+}
+
+/// SHEET-s4's 30 cases (and SHEET-s5's P4 / P5).
+final class SheetParityUITests: SheetUIHarness {
     // MARK: top edge, drag down (the sheet's in native)
 
     func testA1_mediumTopDown() throws { try run("A1", Setup()) { drag($0, dy: 250) } }
@@ -187,6 +234,9 @@ final class SheetParityUITests: XCTestCase {
     func testP3_pagerInSheetScrolledDown() throws {
         try run("P3", Setup(start: "large", content: "pager"), mid: "sheet.mid") { drag($0, dy: 150) }
     }
+    /// SHEET-s5: a drag on the sheet's top strip (above the readout), so the app's detent binding is exercised.
+    func testP4_pagerInSheetMediumStripUp() throws { try run("P4", Setup(content: "pager")) { dragStrip($0, dy: -250) } }
+    func testP5_pagerInSheetLargeStripDown() throws { try run("P5", Setup(start: "large", content: "pager")) { dragStrip($0, dy: 200) } }
     func testI1_pagerInlineSwipe() throws { try run("I1", Setup(content: "pager", inline: true)) { swipeLeft($0) } }
     func testI2_pagerInlineUp() throws { try run("I2", Setup(content: "pager", inline: true)) { drag($0, dy: -200) } }
 
@@ -197,4 +247,130 @@ final class SheetParityUITests: XCTestCase {
     func testX1_fullScreenCoverTopDown() throws { try run("X1", Setup(presentation: "cover")) { drag($0, dy: 250) } }
     func testX2_popoverTopDown() throws { try run("X2", Setup(presentation: "popover")) { drag($0, dy: 250) } }
     func testX3_popoverAtRest() throws { try run("X3", Setup(presentation: "popover")) { _ in } }
+}
+
+/// SHEET-s5 (design §5 "Not covered", D87's S1): controls (K), nesting (G), zoom (Z), the scaling header (H), a pushed screen
+/// (Q), an overlay above the viewport (O) and flick releases (F), each compared with SwiftUI's ScrollView in the same lane.
+final class SheetRowsUITests: SheetUIHarness {
+    private func controls(_ start: String = "large") -> Setup { Setup(start: start, content: "controls") }
+
+    // MARK: controls in the sheet (D34 / D37 / D84)
+
+    func testK1_sliderThumbRight() throws { try run("K1", controls()) { dragOn($0, "k.slider", dx: 100) } }
+    func testK2_sliderThumbUp() throws { try run("K2", controls()) { dragOn($0, "k.slider", dy: -200) } }
+    func testK3_sliderTrackUp() throws { try run("K3", controls()) { dragOn($0, "k.slider", ux: 0.06, dy: -200) } }
+    func testK4_stepperTap() throws { try run("K4", controls()) { tapOn($0, "k.stepper", fromMaxX: 23) } }
+    func testK5_stepperUp() throws { try run("K5", controls()) { dragOn($0, "k.stepper", fromMaxX: 23, dy: -200) } }
+    func testK6_wheelPickerUp() throws { try run("K6", controls()) { dragOn($0, "k.wheel", dy: -60) } }
+    func testK7_datePickerUp() throws { try run("K7", controls()) { dragOn($0, "k.date", dy: -60) } }
+    func testK8_colorWellUp() throws { try run("K8", controls()) { dragOn($0, "k.color", fromMaxX: 20, dy: -200) } }
+    func testK9_textFieldUp() throws { try run("K9", controls()) { dragOn($0, "k.text", dy: -200) } }
+    func testK10_textFieldTapLarge() throws { try run("K10", controls()) { tapOn($0, "k.text") } }
+    func testK11_textFieldTapMedium() throws { try run("K11", controls("medium")) { tapOn($0, "k.text") } }
+    func testK12_buttonTap() throws { try run("K12", controls()) { tapOn($0, "k.button") } }
+    func testK13_buttonUp() throws { try run("K13", controls()) { dragOn($0, "k.button", dy: -200) } }
+    func testK14_buttonDownMedium() throws { try run("K14", controls("medium")) { dragOn($0, "k.button", dy: 250) } }
+    func testK15_keyboardThenUp() throws {
+        try run("K15", controls()) { app in
+            tapOn(app, "k.text")
+            dragOn(app, "sheet.scroller", uy: 0.4, dy: -200)
+        }
+    }
+    func testK16_keyboardThenDown() throws {
+        try run("K16", controls()) { app in
+            tapOn(app, "k.text")
+            dragOn(app, "sheet.scroller", uy: 0.15, dy: 150)
+        }
+    }
+
+    // MARK: nesting (`-ZTronSheetNest` from the lane's ZS_SP_ARGS; the axis per case)
+
+    private func nest(_ start: String = "large", _ axis: String = "v") -> Setup {
+        Setup(start: start, content: "nest", args: ["-ZTronSheetNestAxis", axis])
+    }
+    func testG1_innerUp() throws { try run("G1", nest()) { dragOn($0, "sheet.inner", uy: 0.75, dy: -150) } }
+    func testG2_innerDown() throws { try run("G2", nest()) { dragOn($0, "sheet.inner", uy: 0.25, dy: 150) } }
+    func testG3_outerUp() throws { try run("G3", nest()) { drag($0, dy: -150) } }
+    func testG4_innerUpMedium() throws { try run("G4", nest("medium")) { dragOn($0, "sheet.inner", uy: 0.75, dy: -150) } }
+    func testG5_innerDownMedium() throws { try run("G5", nest("medium")) { dragOn($0, "sheet.inner", uy: 0.25, dy: 200) } }
+    func testG6_innerSwipeLeftH() throws { try run("G6", nest("large", "h")) { dragOn($0, "sheet.inner", ux: 0.8, dx: -150) } }
+    func testG7_innerUpH() throws { try run("G7", nest("large", "h")) { dragOn($0, "sheet.inner", uy: 0.75, dy: -150) } }
+    func testG8_innerDownMediumH() throws { try run("G8", nest("medium", "h")) { dragOn($0, "sheet.inner", uy: 0.25, dy: 200) } }
+
+    // MARK: zoom (ours only: SwiftUI's ScrollView does not zoom)
+
+    private func zoom(_ start: String = "large") -> Setup { Setup(start: start, content: "zoom") }
+    func testZ1_pinch() throws { try run("Z1", zoom()) { self.element($0, "sheet.scroller").pinch(withScale: 2, velocity: 1) } }
+    func testZ2_doubleTap() throws { try run("Z2", zoom()) { self.element($0, "sheet.scroller").doubleTap() } }
+    func testZ3_doubleTapThenPanLeft() throws {
+        try run("Z3", zoom()) { app in
+            self.element(app, "sheet.scroller").doubleTap()
+            Thread.sleep(forTimeInterval: 1)
+            dragOn(app, "sheet.scroller", ux: 0.7, dx: -120)
+        }
+    }
+    func testZ4_mediumTopDown() throws { try run("Z4", zoom("medium")) { drag($0, dy: 250) } }
+    func testZ5_pinchMedium() throws { try run("Z5", zoom("medium")) { self.element($0, "sheet.scroller").pinch(withScale: 2, velocity: 1) } }
+    func testZ6_doubleTapThenDown() throws {
+        try run("Z6", zoom()) { app in
+            self.element(app, "sheet.scroller").doubleTap()
+            Thread.sleep(forTimeInterval: 1)
+            dragOn(app, "sheet.scroller", uy: 0.3, dy: 200)
+        }
+    }
+
+    // MARK: scaling header (native: a 240 pt block at the top of the content)
+
+    func testH1_headerMediumTopDown() throws { try run("H1", Setup(content: "header")) { drag($0, dy: 250) } }
+    func testH2_headerLargeTopUp() throws { try run("H2", Setup(start: "large", content: "header")) { drag($0, dy: -250) } }
+    func testH3_headerLargeOnlyNoDismissDown() throws {
+        try run("H3", Setup(detents: "large", start: "large", noDismiss: true, content: "header")) { drag($0, dy: 250) }
+    }
+    func testH4_headerLargeMidDown() throws {
+        try run("H4", Setup(start: "large", content: "header"), mid: "sheet.mid") { drag($0, dy: 150) }
+    }
+
+    // MARK: a pushed screen in the sheet
+
+    private func pushed(_ app: XCUIApplication) {
+        app.buttons["sheet.push"].tap()
+        XCTAssertTrue(element(app, "sheet.scroller").waitForExistence(timeout: 5), "pushed")
+        Thread.sleep(forTimeInterval: 1)
+    }
+    func testQ1_pushThenUp() throws {
+        try run("Q1", Setup(start: "large", content: "push")) { app in pushed(app); resetProbe(app); drag(app, dy: -200) }
+    }
+    func testQ2_pushThenEdgeBack() throws {
+        try run("Q2", Setup(start: "large", content: "push")) { app in pushed(app); resetProbe(app); edgeSwipe(app) }
+    }
+    func testQ3_pushMediumTopDown() throws {
+        try run("Q3", Setup(content: "push")) { app in pushed(app); resetProbe(app); drag(app, dy: 250) }
+    }
+    func testQ4_pushMidDown() throws {
+        try run("Q4", Setup(start: "large", content: "push")) { app in
+            pushed(app)
+            tapButton(app, "sheet.mid")
+            resetProbe(app)
+            drag(app, dy: 150)
+        }
+    }
+
+    // MARK: an overlay above the viewport (design §5 item 9); O5 / O6 drag beside it
+
+    func testO1_overlayUpLarge() throws { try run("O1", Setup(start: "large", content: "overlay")) { dragOn($0, "sheet.overlay", dy: -200) } }
+    func testO2_overlayUpMedium() throws { try run("O2", Setup(content: "overlay")) { dragOn($0, "sheet.overlay", dy: -200) } }
+    func testO3_overlayDownLarge() throws { try run("O3", Setup(start: "large", content: "overlay")) { dragOn($0, "sheet.overlay", dy: 200) } }
+    func testO4_overlayMidDown() throws {
+        try run("O4", Setup(start: "large", content: "overlay"), mid: "sheet.mid") { dragOn($0, "sheet.overlay", dy: 150) }
+    }
+    func testO5_besideOverlayUpLarge() throws { try run("O5", Setup(start: "large", content: "overlay")) { drag($0, dy: -250) } }
+    func testO6_besideOverlayMediumTopDown() throws { try run("O6", Setup(content: "overlay")) { drag($0, dy: 250) } }
+
+    // MARK: flick releases (R1 / R2)
+
+    func testF1_largeTopFlickUp() throws { try run("F1", Setup(start: "large")) { drag($0, dy: -300, flick: true) } }
+    func testF2_largeMidFlickUp() throws {
+        try run("F2", Setup(start: "large"), mid: "sheet.mid") { drag($0, dy: -300, flick: true) }
+    }
+    func testF3_mediumMidFlickDown() throws { try run("F3", Setup(), mid: "sheet.mid") { drag($0, dy: 300, flick: true) } }
 }

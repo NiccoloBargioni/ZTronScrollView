@@ -37,13 +37,13 @@ enum SheetProbeArgs {
 }
 
 /// The dynamic type's name up to its generic arguments (`_UIHostingView<…>` → `_UIHostingView`); readouts only.
-private func shortName(_ any: Any?) -> String {
+func shortName(_ any: Any?) -> String {
     guard let any else { return "nil" }
     let full = String(describing: type(of: any)).replacingOccurrences(of: " ", with: "")
     return full.split(separator: "<").first.map(String.init) ?? full
 }
 
-private func lastComponent(_ id: String?) -> String {
+func lastComponent(_ id: String?) -> String {
     guard let id else { return "nil" }
     return id.split(separator: ".").last.map(String.init) ?? id
 }
@@ -307,6 +307,12 @@ struct SheetPanRepresentable: UIGestureRecognizerRepresentable {
 /// Clear, no subviews, no indicators: only its pan and its offset matter. A touch counts only when it starts inside it.
 final class SheetProxyScrollView: UIScrollView {
     private(set) var shouldBeginYes = 0, shouldBeginNo = 0, filtered = 0
+    /// SHEET-s5: on the anchorless route the proxy sits on the sheet's root view; it never takes a touch by hit-testing.
+    var passThrough = false
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        passThrough ? nil : super.hitTest(point, with: event)
+    }
 
     func resetCounts() { shouldBeginYes = 0; shouldBeginNo = 0; filtered = 0 }
 
@@ -317,7 +323,8 @@ final class SheetProxyScrollView: UIScrollView {
             filtered += 1
             return false
         }
-        let ok = super.gestureRecognizerShouldBegin(g)
+        // SHEET-s5 (design §5 item 9): with `-ZTronSheetOcclusion`, only a touch our viewport saw go down.
+        let ok = super.gestureRecognizerShouldBegin(g) && SheetOcclusion.shared.allows()
         if ok { shouldBeginYes += 1 } else { shouldBeginNo += 1 }
         return ok
     }
@@ -326,8 +333,14 @@ final class SheetProxyScrollView: UIScrollView {
 @MainActor
 final class SheetProxyProbe: NSObject, UIScrollViewDelegate {
     static let shared = SheetProxyProbe()
+    /// SHEET-s5: the inner view of a nested pair (`-ZTronSheetContent nest`).
+    static let inner = SheetProxyProbe()
     weak var state: ZTronScrollState?
     weak var proxy: SheetProxyScrollView?
+    /// SHEET-s5: the representable's view (the nested pair's link finds SwiftUI's outer scroll view from it).
+    weak var anchorView: UIView?
+    /// SHEET-s5: the axes the view scrolls; a zoomable view moves both.
+    var axes: Axis.Set = .vertical
     private var syncing = false
     private(set) var dragBegan = 0, dragEnded = 0, decelEnded = 0
     /// The proxy pan's own states (began / changed / ended / cancelled), from an extra target on it.
@@ -354,12 +367,32 @@ final class SheetProxyProbe: NSObject, UIScrollViewDelegate {
     }
 
     func scrollViewDidScroll(_ s: UIScrollView) {
-        guard !syncing, let state else { return }
-        if abs(state.contentOffset.y - s.contentOffset.y) > 0.01 {
-            state.setContentOffset(CGPoint(x: 0, y: s.contentOffset.y), animated: false)
+        guard !syncing, let state, !SheetReleaseR2.shared.owns(self) else { return }
+        let both = state.isZoomEnabled
+        let x = axes.contains(.horizontal) || both ? s.contentOffset.x : state.contentOffset.x
+        let y = axes.contains(.vertical) || both ? s.contentOffset.y : state.contentOffset.y
+        if abs(state.contentOffset.y - y) > 0.01 || abs(state.contentOffset.x - x) > 0.01 {
+            state.setContentOffset(CGPoint(x: x, y: y), animated: false)
         }
     }
-    func scrollViewWillBeginDragging(_ s: UIScrollView) { dragBegan += 1 }
+    func scrollViewWillBeginDragging(_ s: UIScrollView) {
+        dragBegan += 1
+        SheetReleaseR2.shared.noteBegin(self)
+    }
+    /// SHEET-s5: R2 takes the release here (`-ZTronSheetRelease r2`); R1 leaves it to UIKit.
+    func scrollViewWillEndDragging(_ s: UIScrollView, withVelocity v: CGPoint, targetContentOffset t: UnsafeMutablePointer<CGPoint>) {
+        SheetReleaseR2.shared.release(self, s, velocity: v, target: t)
+    }
+
+    /// SHEET-s5: ours -> proxy now, whatever the proxy is doing (R2 holds the proxy on our offset).
+    func forceSync() {
+        guard let p = proxy, let state else { return }
+        if abs(p.contentOffset.y - state.contentOffset.y) > 0.5 || abs(p.contentOffset.x - state.contentOffset.x) > 0.5 {
+            syncing = true
+            p.contentOffset = state.contentOffset
+            syncing = false
+        }
+    }
     func scrollViewDidEndDragging(_ s: UIScrollView, willDecelerate decelerate: Bool) { dragEnded += 1 }
     func scrollViewDidEndDecelerating(_ s: UIScrollView) { decelEnded += 1 }
 
@@ -367,17 +400,25 @@ final class SheetProxyProbe: NSObject, UIScrollViewDelegate {
     /// programmatic scrolls, S7 resizes).
     func tick() {
         guard let p = proxy, let state else { return }
-        let cs = state.geometry.contentSize
-        if abs(p.contentSize.height - cs.height) > 0.5 || abs(p.contentSize.width - p.bounds.width) > 0.5 {
-            p.contentSize = CGSize(width: p.bounds.width, height: cs.height)
-        }
+        // SHEET-s5: the zoomed size on the scrolling axes (both while zoom is enabled), the viewport on the others.
+        let z = max(state.zoomScale, 0.01), cs = state.geometry.contentSize, both = state.isZoomEnabled
+        let w = axes.contains(.horizontal) || both ? cs.width * z : p.bounds.width
+        let h = axes.contains(.vertical) || both ? cs.height * z : p.bounds.height
+        if abs(p.contentSize.height - h) > 0.5 || abs(p.contentSize.width - w) > 0.5 { p.contentSize = CGSize(width: w, height: h) }
         // The sheet's "at the top" is `-adjustedContentInset.top` (a navigation bar's inset in a stack): mirror ours.
         let ins = state.adjustedContentInset
         let ui = UIEdgeInsets(top: ins.top, left: ins.leading, bottom: ins.bottom, right: ins.trailing)
         if p.contentInset != ui { p.contentInset = ui }
-        if !p.isTracking, !p.isDragging, !p.isDecelerating, abs(p.contentOffset.y - state.contentOffset.y) > 0.5 {
+        // Our pinch owns two-finger pans while zoom is enabled (design §5 item 2).
+        let touches = both ? 1 : Int.max
+        if p.panGestureRecognizer.maximumNumberOfTouches != touches { p.panGestureRecognizer.maximumNumberOfTouches = touches }
+        let horizontal = axes == .horizontal
+        if p.alwaysBounceVertical == horizontal { p.alwaysBounceVertical = !horizontal; p.alwaysBounceHorizontal = horizontal }
+        SheetReleaseR2.shared.noteFrame(self)
+        if !SheetReleaseR2.shared.owns(self), !p.isTracking, !p.isDragging, !p.isDecelerating,
+           abs(p.contentOffset.y - state.contentOffset.y) > 0.5 || abs(p.contentOffset.x - state.contentOffset.x) > 0.5 {
             syncing = true
-            p.contentOffset = CGPoint(x: 0, y: state.contentOffset.y)
+            p.contentOffset = state.contentOffset
             syncing = false
         }
     }
@@ -385,9 +426,12 @@ final class SheetProxyProbe: NSObject, UIScrollViewDelegate {
 
 struct SheetProxyAnchor: UIViewRepresentable {
     let state: ZTronScrollState
+    /// SHEET-s5: the probe instance (the inner of a nested pair has its own) and the view's axes.
+    var probe: SheetProxyProbe = .shared
+    var axes: Axis.Set = .vertical
 
-    func makeUIView(context: Context) -> ProxyHostView {
-        let v = ProxyHostView()
+    /// The proxy as both routes make it (SHEET-s5: shared with the anchorless route).
+    static func makeProxy(_ probe: SheetProxyProbe = .shared) -> SheetProxyScrollView {
         let p = SheetProxyScrollView()
         p.backgroundColor = .clear
         p.showsVerticalScrollIndicator = false
@@ -395,18 +439,29 @@ struct SheetProxyAnchor: UIViewRepresentable {
         p.contentInsetAdjustmentBehavior = .never
         p.alwaysBounceVertical = true
         p.scrollsToTop = false
-        p.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        p.delegate = SheetProxyProbe.shared
-        if SheetProbeArgs.proxyRefresh, SheetArgs.refreshable {
+        p.delegate = probe
+        if SheetProbeArgs.proxyRefresh, SheetArgs.refreshable, probe === SheetProxyProbe.shared {
             let rc = UIRefreshControl()
             rc.tintColor = .clear
+            if S1Args.ourRefresher { rc.addTarget(SheetRefreshBridge.shared, action: #selector(SheetRefreshBridge.fire(_:)), for: .valueChanged) }
             p.refreshControl = rc
         }
-        p.panGestureRecognizer.addTarget(SheetProxyProbe.shared, action: #selector(SheetProxyProbe.panFired(_:)))
+        p.panGestureRecognizer.addTarget(probe, action: #selector(SheetProxyProbe.panFired(_:)))
+        return p
+    }
+
+    func makeUIView(context: Context) -> ProxyHostView {
+        SheetDetentKeeper.shared.capture("make")
+        let v = ProxyHostView()
+        let p = Self.makeProxy(probe)
+        p.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         v.addSubview(p)
         v.proxy = p
-        SheetProxyProbe.shared.proxy = p
-        SheetProxyProbe.shared.state = state
+        probe.proxy = p
+        probe.state = state
+        probe.axes = axes
+        probe.anchorView = v
+        if probe === SheetProxyProbe.shared { SheetRefreshBridge.shared.state = state }
         return v
     }
 
@@ -425,6 +480,7 @@ struct SheetProxyAnchor: UIViewRepresentable {
         override func didMoveToWindow() {
             super.didMoveToWindow()
             guard let window, let p = proxy else { return }
+            SheetDetentKeeper.shared.capture("win")
             let target: UIView?
             switch SheetProbeArgs.proxyHost {
             case "window": target = window
@@ -437,15 +493,31 @@ struct SheetProxyAnchor: UIViewRepresentable {
 }
 /// SHEET-s4 check of 17.5's large-only pager sheet (P1 / P2 under the (c) and (d) probes): an inert representable inside a native
 /// pager page. `plain` does nothing; `walk` also walks the responder chain at `didMoveToWindow`, as the probes' anchors do.
+/// SHEET-s5: `restore` keeps and restores the sheet's detents (`SheetDetentKeeper`); `overlay` is the same view in an overlay.
 struct SheetPageInert: UIViewRepresentable {
-    func makeUIView(context: Context) -> InertView { InertView() }
+    func makeUIView(context: Context) -> InertView {
+        SheetDetentKeeper.shared.capture("make")
+        return InertView()
+    }
     func updateUIView(_ view: InertView, context: Context) {}
 
     final class InertView: UIView {
         override func didMoveToWindow() {
             super.didMoveToWindow()
             if window != nil, SheetProbeArgs.pageInert == "walk" { _ = SheetDetect.controller(of: self) }
+            if window != nil { SheetDetentKeeper.shared.capture("win") }
         }
     }
+}
+
+/// SHEET-s5 `-ZTronSheetPageInert vc`: an inert `UIViewControllerRepresentable` in each page.
+struct SheetPageInertVC: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> UIViewController {
+        SheetDetentKeeper.shared.capture("makeVC")
+        let vc = UIViewController()
+        vc.view.isUserInteractionEnabled = false
+        return vc
+    }
+    func updateUIViewController(_ vc: UIViewController, context: Context) {}
 }
 #endif
