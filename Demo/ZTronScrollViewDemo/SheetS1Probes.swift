@@ -105,14 +105,24 @@ final class SheetAnchorless {
     private var found = "-"
     private var wanted = false
     private var placed = false
+    private var pending = false
     private var hitT = "-"
     private weak var root: UIView?
     private var proxy: SheetProxyScrollView?
 
     /// The viewport's frame in SwiftUI's `.global` space (a GeometryReader in the viewport's background).
+    /// Called during SwiftUI's update, so the UIKit work (frame, hit test) waits one main-queue hop: hit-testing a hosting view
+    /// inside its graph's update aborts on 27.0 (AttributeGraph precondition, N1-N3, ax27-3).
     func note(_ r: CGRect) {
         notes += 1
-        if r != global { global = r; layout() }
+        guard r != global else { return }
+        global = r
+        guard !pending else { return }
+        pending = true
+        DispatchQueue.main.async {
+            self.pending = false
+            self.layout()
+        }
     }
 
     func attach(state: ZTronScrollState) {
