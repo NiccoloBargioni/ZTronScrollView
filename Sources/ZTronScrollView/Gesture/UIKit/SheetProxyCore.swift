@@ -249,11 +249,15 @@ struct SheetHeaderRoom: Equatable, Sendable {
     /// Our top edge, `boundsY.min` (the proxy's would be `edge - length`).
     var edge: CGFloat
     var band: RubberBand
+    /// Our offset from which the header is collapsed: `edge` plus the header's collapse distance (resting minus minimum
+    /// height). A header that cannot collapse is collapsed at the edge.
+    var collapsed: CGFloat
 
     /// `viewport` and `coefficient`: our pan's band on the vertical axis (`PanSession.rubberBandCoefficient`).
-    init(edge: CGFloat, viewport: CGFloat, coefficient: CGFloat = 0.55) {
+    init(edge: CGFloat, viewport: CGFloat, collapseDistance: CGFloat = 0, coefficient: CGFloat = 0.55) {
         self.edge = edge
         band = RubberBand(dimension: viewport, coefficient: coefficient)
+        collapsed = edge + Swift.max(0, collapseDistance)
     }
 
     /// Whether a view gets the room: a scaling header that swallows, on a vertical axis that scrolls and bounces, without
@@ -272,6 +276,23 @@ struct SheetHeaderRoom: Equatable, Sendable {
     func proxy(fromOurs y: CGFloat) -> CGFloat {
         y >= edge ? y : edge + band.overscroll(forDisplacement: y - edge)
     }
+
+    /// D94 as the user amended it (2026-11-08): with the header collapsed, a push up expands a sheet that can still
+    /// expand, as a `ScrollView` at its top does. The shell asks in the proxy pan's `gestureRecognizerShouldBegin`, where
+    /// the direction is known and UIKit's sheet has not looked yet. `translation`: the pan's, so a push up is negative and
+    /// mostly vertical. A pull never opens the gate, collapsed or not; neither does a push with the header still open.
+    func opensPushGate(proxyY: CGFloat, translation: CGPoint, sheetCanExpand: Bool) -> Bool {
+        sheetCanExpand && translation.y < 0 && -translation.y >= abs(translation.x)
+            && ours(fromProxy: proxyY) >= collapsed - Self.collapsedTolerance
+    }
+
+    /// Half a point: an offset that rounding left just short of the collapse point still counts as collapsed.
+    static let collapsedTolerance: CGFloat = 0.5
+
+    /// The proxy's top inset while the push gate is open: its top edge where it stands, so the sheet finds it at its top.
+    /// The gate stays open while UIKit owns the offset, because `SheetProxySync.write` writes nothing then; the first idle
+    /// write brings the room back.
+    static func pushGateTopInset(proxyY: CGFloat) -> CGFloat { -proxyY }
 }
 
 // MARK: - Release: R2 (§5 item 5)

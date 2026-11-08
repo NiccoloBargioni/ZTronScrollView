@@ -110,6 +110,50 @@ struct SheetHeaderRoomTests {
         #expect(there.isEmpty)
     }
 
+    // MARK: The push gate (D94 as the user amended it)
+
+    /// The fixture's header rests at 240 pt and collapses to 64: collapsed from our offset -64.
+    static let gated = SheetHeaderRoom(edge: -240, viewport: 420, collapseDistance: 176)
+    static let up = CGPoint(x: 0, y: -12)
+
+    @Test func aPushUpWithTheHeaderCollapsedOpensTheGateWhileTheSheetCanExpand() {
+        let r = Self.gated
+        #expect(r.collapsed == -64)
+        #expect(r.opensPushGate(proxyY: -64, translation: Self.up, sheetCanExpand: true), "collapsed at the point")
+        #expect(r.opensPushGate(proxyY: -64.4, translation: Self.up, sheetCanExpand: true), "rounding just short of it")
+        #expect(r.opensPushGate(proxyY: 500, translation: Self.up, sheetCanExpand: true), "scrolled past it")
+        #expect(!r.opensPushGate(proxyY: -100, translation: Self.up, sheetCanExpand: true), "still open: it collapses")
+        #expect(!r.opensPushGate(proxyY: -240, translation: Self.up, sheetCanExpand: true), "at rest")
+        #expect(!r.opensPushGate(proxyY: 0, translation: Self.up, sheetCanExpand: false), "at the largest detent")
+        #expect(!r.opensPushGate(proxyY: 0, translation: CGPoint(x: 0, y: 12), sheetCanExpand: true), "a pull")
+        #expect(!r.opensPushGate(proxyY: 0, translation: CGPoint(x: 20, y: -12), sheetCanExpand: true), "mostly sideways")
+    }
+
+    @Test func aHeaderThatCannotCollapseIsCollapsedAtTheEdge() {
+        let fixed = SheetHeaderRoom(edge: -240, viewport: 420, collapseDistance: -10)
+        #expect(fixed.collapsed == -240)
+        #expect(fixed.opensPushGate(proxyY: -240, translation: Self.up, sheetCanExpand: true), "a push from rest expands")
+        #expect(Self.room.collapsed == Self.room.edge, "no collapse distance given")
+    }
+
+    @Test func theGatePutsTheProxysTopEdgeWhereItStandsUntilItRests() {
+        var i = Self.header
+        i.headerRoom = true
+        let roomed = SheetProxyMirror.geometry(i)
+        var gated = roomed
+        gated.contentInset.top = SheetHeaderRoom.pushGateTopInset(proxyY: 12)
+        #expect(SheetProxyMirror.bounds(of: gated).y.min == 12, "the sheet finds the proxy at its top")
+        // While UIKit owns the offset nothing is written: the gate stays open for the whole pan.
+        var dragging = SheetProxyPhase()
+        dragging.isDragging = true
+        #expect(SheetProxySync.write(wanted: roomed, ourOffset: CGPoint(x: 0, y: 12), current: gated,
+                                     proxyOffset: CGPoint(x: 0, y: 12), phase: dragging, room: Self.gated).isEmpty)
+        // At rest the first write brings the room back; the offset, past our edge, stays where it is.
+        let w = SheetProxySync.write(wanted: roomed, ourOffset: CGPoint(x: 0, y: 12), current: gated,
+                                     proxyOffset: CGPoint(x: 0, y: 12), phase: SheetProxyPhase(), room: Self.gated)
+        #expect(w.geometry == roomed && w.offset == nil)
+    }
+
     // MARK: The modifier (hosted)
 
     @MainActor final class Seen { var values: [String: Bool] = [:] }

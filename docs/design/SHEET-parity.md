@@ -648,10 +648,15 @@ shared the drag (D46). The user (2026-11-08): "Let's try to make it a viewmodifi
 across all devices." So a scaling header is the one place where (d) does not copy `ScrollView` by default. A header has no native
 counterpart, and its pull is the feature.
 
+**The user's amendment** (2026-11-08, after the first build kept every push in the content): "I would say if the header is collapsed
+then pushing up expands sheet". So a push up that starts with the header collapsed expands a sheet that can still expand, as a
+`ScrollView` at its top does. A push up with the header still open collapses it, and a pull never moves the sheet.
+
 **API.** `View.ztronScrollHeaderSwallowsSheetDrag(_ swallows: Bool = true)` is environment-backed and propagating. The default is `true`.
 - `true`: a drag that starts on the content of a view with a scaling header never moves, expands or dismisses the sheet. A pull past the
   top grows the header (`.stretch`) or opens the gap (`.preserve`) as outside a sheet. A push up at a smaller detent collapses the header
-  and scrolls; it does not expand the sheet. The grabber and the sheet's own areas still move the sheet.
+  first. A push up that starts with the header collapsed expands the sheet, as `ScrollView` does from its top (the push gate, below).
+  Never a pull: the sheet never moves down or dismisses. The grabber and the sheet's own areas still move the sheet.
 - `false`: the sheet takes the drag as with SwiftUI's `ScrollView`, which is (d)'s native behaviour.
 - It is ignored by a view without a header, by one whose vertical axis does not bounce, and by one with a refresher, whose control
   owns the pull (§5 item 11) and already keeps it from the sheet.
@@ -675,25 +680,47 @@ without `.inSheet`) keeps D36 / D46 as documented.
 - The room needs R2 (§5 item 5). Under R1 UIKit would decelerate inside the room and never spring back. R2 is (d)'s release (D89).
   The release's origin and bounds are ours: the banded offset and `boundsY.min`.
 
+**Mechanism: the push gate** (the user's amendment).
+- `SheetHeaderRoom.collapsed` is our offset from which the header is collapsed: `edge` plus `collapseDistance`, the header's resting
+  minus its minimum height. A header that cannot collapse counts as collapsed at the edge, so a push from rest expands the sheet,
+  as native.
+- `opensPushGate(proxyY:translation:sheetCanExpand:)` is true for a pan that meets all three conditions:
+  - it begins upward (a negative translation, mostly vertical);
+  - our offset is at or past `collapsed`, with half a point of tolerance;
+  - the sheet is not at its largest detent.
+- The shell asks in the proxy pan's `gestureRecognizerShouldBegin`. The direction is known there, and the pan's `.began`, where UIKit's
+  sheet decides, has not fired yet. On yes it sets the proxy's top inset to `pushGateTopInset(proxyY:)`, which is `-proxyY`. That puts
+  the proxy at its top edge exactly where it stands. The sheet then expands as for a `ScrollView` at its top, and UIKit holds the proxy
+  (and so our offset) still while the sheet moves.
+- `SheetProxySync.write` writes nothing while UIKit owns the offset, so the gate stays open for the whole pan. The first idle write
+  brings the room back, and the offset, which is past our edge, does not move.
+
 **For S3.**
 - Read `\.ztronHeaderSwallowsSheetDrag` with the other latched values.
 - Set `SheetMirrorInput.headerRoom` from `SheetHeaderRoom.applies(hasHeader:swallows:scrollsVertically:bouncesY:hasRefresher:)`.
-- Build `SheetHeaderRoom(edge: boundsY.min, viewport: viewport.height, coefficient: PanSession.rubberBandCoefficient)` and pass it to
+- Build `SheetHeaderRoom(edge: boundsY.min, viewport: viewport.height, collapseDistance: restingHeight - minHeight,
+  coefficient: PanSession.rubberBandCoefficient)`, with the heights from `ZTronScrollState.headerGeometry`. Pass it to
   `ourOffset(fromProxy:room:)` and `write(…, room:)`.
 - Give `SheetRelease.request` our banded origin.
+- In the proxy pan's `gestureRecognizerShouldBegin`, once the touch gate allows the pan, check
+  `room.opensPushGate(proxyY: proxy.contentOffset.y, translation: pan.translation(in: proxy), sheetCanExpand: !atLargest)`. The
+  detector supplies `atLargest`: the selected detent is the largest, or the sheet has a single detent. On yes, set
+  `proxy.contentInset.top = SheetHeaderRoom.pushGateTopInset(proxyY:)`. Nothing else: `write` restores the room at rest.
 
-The demo proxy (`SheetProxyProbe.room`) does all of this today; it forces R2 when the room is on.
+The demo proxy (`SheetProxyProbe.room` and `gatePush`) does all of this today; it forces R2 when the room is on.
 
 **SPEC text for S5** (S12, "Inside a bottom sheet", after D87's paragraph): "A view with a scaling header keeps a drag that starts on its
-content by default: the header stretches, and the sheet does not move, expand or dismiss
-(`ztronScrollHeaderSwallowsSheetDrag(_:)`, default `true`; `false` hands the drag to the sheet as `ScrollView` does)." In S10, one
-line pointing to it.
+content by default: the header stretches or collapses, and the sheet does not move or dismiss. Once the header is collapsed, a push
+up expands the sheet as `ScrollView` does from its top (`ztronScrollHeaderSwallowsSheetDrag(_:)`, default `true`; `false` hands every
+drag to the sheet as `ScrollView` does)." In S10, one line pointing to it.
 
-**Measured.** The demo proxy, `SheetRowsUITests` H1–H7 and strict W1–W3, on 17.5, 18.5 and 27.0: see `docs/progress/HDRSHEET-s1.md`.
+**Measured.** The demo proxy, `SheetRowsUITests` H1–H7 and strict W1–W5, on 17.5, 18.5 and 27.0: see `docs/progress/HDRSHEET-s1.md`.
 
 **Open.**
-- Some apps may want a push up at medium to expand the sheet while the pull still stretches the header. A direction-gated room would
-  do it: zero room when the proxy's pan begins upward (`SheetTouchGate.shouldBegin` knows the direction). That is unmeasured: does
-  the sheet read the edge before or after `shouldBegin`?
+- Not measured under the gate:
+  - A push long enough to expand the sheet and then scroll, in one drag. UIKit hands the rest of the drag to the scroll view at large
+    (Y1), and from the gate's edge the content should follow.
+  - A push that opens the gate and then reverses. The sheet follows the finger down, as native, possibly below its starting detent.
+  - `prefersScrollingExpandsWhenScrolledToEdge == false`: the gate opens, the sheet stays, and the proxy scrolls from the gate's edge.
 - A header with a refresher: the control's pull (§5 item 11), unmeasured with a header.
 - 18.0, 18.6, 26.x, and 15/16 (M1 lane) are not run.

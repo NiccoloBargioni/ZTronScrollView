@@ -335,6 +335,8 @@ final class SheetProxyScrollView: UIScrollView {
         // SHEET-s5 (design §5 item 9): with `-ZTronSheetOcclusion`, only a touch our viewport saw go down.
         let ok = super.gestureRecognizerShouldBegin(g) && SheetOcclusion.shared.allows()
         if ok { shouldBeginYes += 1 } else { shouldBeginNo += 1 }
+        // HDRSHEET-s1 (D94): the direction is known here, before the pan's `.began` reaches UIKit's sheet.
+        if ok { (delegate as? SheetProxyProbe)?.gatePush(self, translation: t) }
         return ok
     }
 }
@@ -374,7 +376,23 @@ final class SheetProxyProbe: NSObject, UIScrollViewDelegate {
         return r.edge + r.band.overscroll(forDisplacement: y - r.edge)
     }
 
+    /// D94 as the user amended it: a push up that starts with the header collapsed expands a sheet that can still expand.
+    /// The gate moves the proxy's top edge to where the proxy stands, so UIKit's sheet finds a ScrollView at its top; a pull,
+    /// or a push with the header open, keeps the room. `tick` brings the room back once the proxy rests.
+    private(set) var pushTop: CGFloat?
+    private(set) var pushGates = 0
+    func gatePush(_ p: SheetProxyScrollView, translation t: CGPoint) {
+        pushTop = nil
+        guard let r = room, let h = state?.headerGeometry, t.y < 0, -t.y >= abs(t.x),
+              ours(fromProxy: p.contentOffset.y) >= r.edge + max(0, h.restingHeight - h.minHeight) - 0.5,
+              !SheetDetect.read(anchorView).atLargest else { return }
+        pushTop = p.contentOffset.y
+        pushGates += 1
+        p.contentInset.top = -p.contentOffset.y
+    }
+
     func reset() {
+        pushGates = 0
         dragBegan = 0; dragEnded = 0; decelEnded = 0; panStates = [0, 0, 0, 0]
         proxy?.resetCounts()
     }
@@ -396,7 +414,7 @@ final class SheetProxyProbe: NSObject, UIScrollViewDelegate {
         var vc = anchorView.flatMap { SheetDetect.controller(of: $0) }
         while let c = vc, chain.count < 6 { chain.append(shortName(c)); vc = c.parent }
         let vcs = chain.isEmpty ? "-" : chain.joined(separator: ">")
-        return "px.vc=\(vcs) px=\(Int(p.contentOffset.y.rounded())) px.room=\(room == nil ? 0 : 1) px.b=\(dragBegan) px.pan=\(panStates.map(String.init).joined(separator: "/")) px.e=\(dragEnded) px.de=\(decelEnded) px.sb=\(p.shouldBeginYes)/\(p.shouldBeginNo) px.filt=\(p.filtered) px.tsc=\(p.cancelAsked) px.host=\(shortName(p.panGestureRecognizer.view)) px.h=\(Int(p.bounds.height)) px.cs=\(Int(p.contentSize.height)) px.w=\(Int(p.bounds.width)) px.cw=\(Int(p.contentSize.width)) px.x=\(Int(p.contentOffset.x))"
+        return "px.vc=\(vcs) px=\(Int(p.contentOffset.y.rounded())) px.room=\(room == nil ? 0 : 1) px.pg=\(pushGates) px.b=\(dragBegan) px.pan=\(panStates.map(String.init).joined(separator: "/")) px.e=\(dragEnded) px.de=\(decelEnded) px.sb=\(p.shouldBeginYes)/\(p.shouldBeginNo) px.filt=\(p.filtered) px.tsc=\(p.cancelAsked) px.host=\(shortName(p.panGestureRecognizer.view)) px.h=\(Int(p.bounds.height)) px.cs=\(Int(p.contentSize.height)) px.w=\(Int(p.bounds.width)) px.cw=\(Int(p.contentSize.width)) px.x=\(Int(p.contentOffset.x))"
     }
 
     func scrollViewDidScroll(_ s: UIScrollView) {
@@ -443,9 +461,11 @@ final class SheetProxyProbe: NSObject, UIScrollViewDelegate {
         let ins = state.adjustedContentInset
         // SHEET-s5 `-ZTronSheetRefresherKeep`: while UIKit's control refreshes, it holds the proxy's inset itself.
         let top = self === SheetProxyProbe.shared ? SheetRefreshBridge.shared.keptTop ?? ins.top : ins.top
-        // HDRSHEET-s1: the header's room above our top edge.
-        let ui = UIEdgeInsets(top: top + (room == nil ? 0 : Self.roomLength), left: ins.leading, bottom: ins.bottom, right: ins.trailing)
         let busy = p.isTracking || p.isDragging || p.isDecelerating || (p.refreshControl?.isRefreshing ?? false)
+        if pushTop != nil, !busy, !SheetReleaseR2.shared.owns(self) { pushTop = nil }
+        // HDRSHEET-s1: the header's room above our top edge, or the open push gate's edge.
+        let roomTop = pushTop.map { -$0 } ?? top + (room == nil ? 0 : Self.roomLength)
+        let ui = UIEdgeInsets(top: roomTop, left: ins.leading, bottom: ins.bottom, right: ins.trailing)
         if p.contentInset != ui, !(S1Args.idleInset && busy) { p.contentInset = ui }
         // Our pinch owns two-finger pans while zoom is enabled (design §5 item 2).
         let touches = both ? 1 : Int.max
