@@ -376,7 +376,7 @@ final class SheetProxyProbe: NSObject, UIScrollViewDelegate {
         var vc = anchorView.flatMap { SheetDetect.controller(of: $0) }
         while let c = vc, chain.count < 6 { chain.append(shortName(c)); vc = c.parent }
         let vcs = chain.isEmpty ? "-" : chain.joined(separator: ">")
-        return "px.vc=\(vcs) px=\(Int(p.contentOffset.y.rounded())) px.b=\(dragBegan) px.pan=\(panStates.map(String.init).joined(separator: "/")) px.e=\(dragEnded) px.de=\(decelEnded) px.sb=\(p.shouldBeginYes)/\(p.shouldBeginNo) px.filt=\(p.filtered) px.tsc=\(p.cancelAsked) px.host=\(shortName(p.panGestureRecognizer.view)) px.h=\(Int(p.bounds.height)) px.cs=\(Int(p.contentSize.height))"
+        return "px.vc=\(vcs) px=\(Int(p.contentOffset.y.rounded())) px.b=\(dragBegan) px.pan=\(panStates.map(String.init).joined(separator: "/")) px.e=\(dragEnded) px.de=\(decelEnded) px.sb=\(p.shouldBeginYes)/\(p.shouldBeginNo) px.filt=\(p.filtered) px.tsc=\(p.cancelAsked) px.host=\(shortName(p.panGestureRecognizer.view)) px.h=\(Int(p.bounds.height)) px.cs=\(Int(p.contentSize.height)) px.w=\(Int(p.bounds.width)) px.cw=\(Int(p.contentSize.width)) px.x=\(Int(p.contentOffset.x))"
     }
 
     func scrollViewDidScroll(_ s: UIScrollView) {
