@@ -11,8 +11,9 @@ the view controller's root view and becomes the drag source, and its offset driv
 probe on 17.5, 18.0, 18.5, 18.6, 26.5 and 27.0, with a refresh control on the proxy when the content is refreshable, it equals native in
 every comparable case on all six. That includes the live top-edge hand-off (C4), `.scrolls`, `interactiveDismissDisabled`, a
 `NavigationStack` and a `TabView` pager inside the sheet. One refresher row is 16 pt deeper than native (R1 on 27.0). On 17.5 one topology
-still differs, through SwiftUI itself: a sheet whose `TabView` page holds any UIKit view opens large-only (§3 (d)), so S1 must route around
-it before (d) ships on 17.x. Pure SwiftUI (a), detection alone (b) and D60's recognizing pan with the sheet's rules replayed (c) each miss
+still differs, through SwiftUI itself: a sheet whose `TabView` page holds any UIKit view opens large-only (§3 (d)). S1 (SHEET-s5) routes
+around it. The proxy is no longer a SwiftUI view; it sits in the UIKit view the sheet hit-tests at the viewport's centre (the hit route,
+§5 item 3). That equals native on the whole suite on 17.5, 18.5 and 27.0, pagers included. Pure SwiftUI (a), detection alone (b) and D60's recognizing pan with the sheet's rules replayed (c) each miss
 cases (§3).
 
 **Accepted (D87, user, 2026-11-08):** (d), on by default and limited to sheets by a public-UIKit detector, with an opt-out (§4). Cost
@@ -521,8 +522,9 @@ fixture line per token checks the gate itself.
 ## 9. Risks
 
 - **App Store and private API: none.** Only public API is used: `UIScrollView`, `addGestureRecognizer`, `UIResponder.next`,
-  `presentingViewController`, `presentationController`, `sheetPresentationController`, `UIViewRepresentable`. The library makes no
-  class-name checks; the probe uses class names in its readout only.
+  `presentingViewController`, `presentationController`, `sheetPresentationController`, `UIViewRepresentable`. The hit route (S1) adds
+  `UIWindowScene.windows`, `presentedViewController`, `isBeingDismissed`, `UIView.hitTest(_:with:)`, `convert(_:from:)` and
+  `insertSubview(_:at:)`. The library makes no class-name checks; the probe uses class names in its readout only.
 - **Per-OS fragility.**
   - That the sheet works with a scroll view whose pan sits on another view is public API behaviour, but undocumented. It held on every
     runtime measured.
@@ -530,8 +532,17 @@ fixture line per token checks the gate itself.
     runtime, and the fallback is the representable route.
 - **SwiftUI hosting changes** (a new root view type, gesture recognizers moved). The root view is found through the responder chain, not by
   type.
-- **SwiftUI 17.x pager pages** (§3 (d), P2). A UIKit view in a `TabView` page in a sheet makes the sheet large-only on 17.x. Until S1
-  settles §5 item 10, (d) cannot ship on 17.x for views in pager pages.
+- **SwiftUI 17.x pager pages**: settled by the hit route (§5 items 3 and 10). Its own risks:
+  - SwiftUI's `.global` is window space in a sheet, measured on 17.5, 18.5 and 27.0. A runtime that changes it moves the proxy off the
+    viewport, so the contract suite's P and N rows check the reported frame against XCUI's;
+  - UIKit tracking the first scroll view of a depth-first walk is inferred from P2 / P6 / P7, not documented. The hit host follows the
+    native layout, so the inference only explains the rejected routes; the route itself rests on the measured rows;
+  - hit-testing a hosting view during SwiftUI's update aborts on 27.0. All UIKit work runs one main-queue hop after the report;
+  - cell reuse in pagers and lazy stacks can move the host under another page. The host is re-validated at each appearance and when it
+    leaves the window;
+  - attribution has no view chain (§5 item 1). A wrong attribution is made harmless by the per-touch mark, and the representable
+    route stays the fallback on 18+;
+  - `UIApplication.shared` is unavailable in app extensions (§5 item 1).
 - **iOS 15/16 are unverified** (no runtime here). The ≤ 17 route is the one measured on 17.5. The risk is SwiftUI 15/16 hosting
   differences, and 17.x's pager effect may exist on 16 too.
 - **Two sources of offset.** UIKit and us both write the offset. The rules are: UIKit while the proxy is tracking or decelerating, us
