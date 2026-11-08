@@ -147,10 +147,11 @@ final class SheetAnchorless {
         proxy = nil
     }
 
-    /// SwiftUI's `.global` is taken as the presented controller's view space (`ax.pxw` against the scroller's XCUI frame checks it).
+    /// SwiftUI's `.global` is window space in a sheet (17.5: `ax.g` = the scroller's XCUI frame, i10a-1), so the frame is
+    /// converted from the window; `ax.pxw` (the proxy's window frame) checks it.
     func layout() {
-        guard let p = proxy, let host = p.superview, let root else { return }
-        let f = host.convert(global, from: root)
+        guard let p = proxy, let host = p.superview, root != nil else { return }
+        let f = host.convert(global, from: nil)
         if p.frame != f { p.frame = f }
     }
 
