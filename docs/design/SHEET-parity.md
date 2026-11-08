@@ -328,6 +328,26 @@ Measured along the way:
 - SwiftUI's `.global` is window space in a sheet on all three OSes: the reported frame equals the scroller's XCUI frame.
 - S4 holds: no content body re-ran. P1 and I1 build the next page, as native does.
 
+### (d) on S1's rows (SHEET-s5, 2026-11-08)
+
+`SheetRowsUITests` holds 47 new cases in seven groups, and `SheetParityUITests` adds P6–P8. Every case ran against SwiftUI's own
+`ScrollView` (native) on 17.5, 18.5 and 27.0. The matrices are in `docs/progress/SHEET-s5-data/tables.md` and the probe options in
+`SheetS1Probes.swift`. "(d)" is SHEET-s4's probe (the representable route); the pager and navigation cases ran the hit route.
+
+| Group | Native | (d) as SHEET-s4 probed it | S1's fix (probe option) | With the fix |
+|---|---|---|---|---|
+| Controls (K1–K16) | A vertical drag that starts on a Slider's track, a Stepper, a color well or a text field scrolls (on 17.5 the Slider's thumb too). Taps, a horizontal Slider drag, wheel and date pickers (D84) and the keyboard rows act on the control | K3, K5, K8 and K9 (and K2 on 17.5) leave the drag to the control | `touchesShouldCancel(in:)` answers true (`-ZTronSheetProxyCancel`), as SwiftUI's own scroll view does | = on 27.0; PENDING(K 17.5 18.5). Open: K13 on 26+ and K16 on 27.0 (§5 item 8). K15 is a layout difference: under the keyboard our viewport shrinks, while SwiftUI's `ScrollView` keeps its frame and insets its content, so the relative drag point lands on another row |
+| Nesting (G1–G8: zz, nz, zn) | Same axis: the inner scrolls, and a drag down at its top moves the sheet. Across the axis: the outer scrolls, or the sheet moves | zz: G4, G7, G8. nz: G2, G5, G7, G8. zn: G4, G7, G8. The same on 17.5 and 27.0 | The inner proxy inside the outer proxy, with no `require(toFail:)` link (`-ZTronSheetNestTree tree0`) | zz: G1–G8 = on 27.0; PENDING(G 17.5 18.5 nz zn) |
+| Zoom (Z1–Z6) | None (compared with ours) | Pinch, double tap and a vertical pan when zoomed work; a horizontal pan when zoomed does not (Z3) | None | A probe artifact: it mirrors the content's own width × zoom (148 pt in a 402 pt viewport). S3 mirrors our zoomed scroll extent |
+| Scaling header (H1–H4) | A 240 pt block stands in for the header: H1 dismisses, H2 scrolls, H3 moves the large-only sheet, H4 scrolls | = by movement on 27.0. On 17.5, H1 and H3 differ because the header starts collapsed (offset 0; its rest is −240) | None | PENDING(H 17.5) |
+| Pushed screen (Q1–Q4) | Q1 scrolls, Q2's edge swipe pops, Q3 dismisses, Q4 scrolls | = (Q1 by movement: our offsets include the navigation bar's inset, D56) | None | Q2 = on 27.0; PENDING(Q2 17.5) |
+| Overlays (O1–O6) | A drag that starts on an overlay drawn above the view does not scroll it | O1 and O4 scroll | A touch-down mark from our viewport; the proxy's pan begins only after it (§5 item 9) | `repr`: O1–O6 and A1, B1, C1, C4 = on 27.0; PENDING(O 18.5 17.5) |
+| Flicks (F1–F3; A2, B1, B3, C4, D1, D2, M1) | Measured in §2 | = | R2 (`-ZTronSheetRelease r2`) | R1 and R2 are equal on all ten on 17.5 and 27.0; PENDING(F 18.5). Our solver lands where UIKit's deceleration does (F1: 571 against 572 pt) |
+| Refresh (R1, R2) | On 27.0, read from UIKit's offsets: R1 pulls to −144 with the control's 60 pt inset held at the bottom, and the action runs; R2 pulls to −148 and does not trigger at large | The clear refresh control alone: offsets close, but nobody runs the action. Our refresher at UIKit's trigger: it runs, but pulls 33–37 pt deeper | UIKit's control stays refreshing for our action (`-ZTronSheetRefresherKeep`); the inset is written only while the proxy is idle (`-ZTronSheetIdleInset`) | Keep: R2 = on 27.0; R1 pulls 42 pt less (−102), because the probe rewrote the inset during the pull. PENDING(R idle) |
+
+SHEET-s4's "R1 is 16 pt deeper on 27.0" compared our offset with the native readout, which loses the control's 60 pt while refreshing. Read
+from UIKit's offsets, the probe's R1 pull is 42 pt shallower than native's.
+
 ## 4. Decision: (d), limited to sheets, on by default (D87)
 
 **Scope rule (the detector of (b)).** The proxy path applies to a `ZTronScrollView` whose view controller chain reaches a presented controller
@@ -380,7 +400,7 @@ All UIKit code lives in `Sources/ZTronScrollView/Gesture/UIKit/`, wrapped in `#i
    - clear, with no indicators and no subviews;
    - `.never` inset adjustment, `scrollsToTop = false`, hidden from accessibility;
    - bounds = the viewport;
-   - `contentSize` = our content size, zoomed;
+   - `contentSize` = our zoomed scroll extent, the frame our own pan scrolls (not the content's size × zoom: Z3);
    - `contentInset` = our adjusted inset: headers, navigation bars, a refresher while it refreshes;
    - bounce flags per axis from our bounce behaviour;
    - one touch at most while zoom is enabled, because our pinch owns two-finger pans.
@@ -403,33 +423,41 @@ All UIKit code lives in `Sources/ZTronScrollView/Gesture/UIKit/`, wrapped in `#i
    - Our SwiftUI pan and observer are disabled on this path. The mechanism is the yield's: `isEnabled: false` on 18+, `.subviews` on ≤ 17.
    - Pinch and double tap stay attached, because they never hold the sheet (SHEET-s1 P10 / P11).
    - The D31 observer stays the catch and pinch-centroid source on 15–16.
-5. **Release.** One of two, decided by measurement in S1. The probe ran R1.
-   - **(R1)** The proxy decelerates with UIKit's physics, which is exact, and we follow it. Our target behaviours map onto `targetContentOffset`
-     in `scrollViewWillEndDragging`, and the refresher triggers from the same callback.
-   - **(R2)** Our `ReleasePipeline` takes UIKit's release velocity (`willEndDragging` × 1000 pt/s), the proxy's own deceleration is stopped
-     (`targetContentOffset = contentOffset`), and the proxy then follows us. One release path for every feature: targets, refresher, D49,
-     delegate callbacks, nested hand-off. It must not fling content the sheet held: if the sheet moved during the drag, the velocity is 0.
-6. **Idle sync.** We write offset, size and inset to the proxy whenever it is neither tracking, dragging nor decelerating. That covers
-   programmatic scrolls, S7 resizes, zoom and the refresher's inset.
-7. **Nesting.**
-   - Cross-axis nesting (a carousel in a list, lists in a pager) is split by the proxies' own direction rules.
-   - Same-axis nesting: the outer proxy's `gestureRecognizerShouldBegin` asks our arbiter, inner first, through U2's decline. To be measured
-     against nested native `ScrollView`s in a sheet.
-   - A ZTron view inside SwiftUI's `ScrollView` in a sheet: the ancestor scroll view's pan waits for ours (`shouldBeRequiredToFailBy`, inner
-     first). To be measured.
-8. **Controls.** When the proxy's pan begins, it cancels the root view's touches, as a scroll view's pan cancels its content's. A vertical drag
-   that starts on a `Slider` scrolls the content; a horizontal one moves the slider, because the vertical proxy fails it. Re-measure D34's and
-   D37's families in a sheet: Slider, Stepper, wheel Picker, DatePicker, ColorPicker, TextField.
-   - D84 holds here too: a drag that starts on a wheel `Picker` or a `DatePicker` is absorbed by the control and never scrolls the content,
-     as in a native `ScrollView`. The picker's own scroll view is a descendant of the root view that holds the proxy's pan, so UIKit's
-     inner-first rule should give it the drag; S1 measures it, and if it fails, the proxy's `gestureRecognizerShouldBegin` declines touches
-     that start on a `UIPickerView` (a public class check, no private API).
-   - D86's trade-off does not arise on this path: no SwiftUI pan is attached in a sheet, so a SwiftUI `Button` keeps its press until the
-     proxy's pan begins and cancels it, as native does.
-9. **Occlusion.** On the root-view route the proxy also sees touches on overlays drawn above the viewport. Native does not scroll from an
-   overlay that sits outside the `ScrollView`. Candidates for S1:
-   - from 18, the `UIGestureRecognizerRepresentable` route, where SwiftUI hit-tests (D60 uses it), if the proxy's pan can be vended there;
-   - otherwise a SwiftUI-side mark of the touch-down on the viewport.
+5. **Release: R2 (S1).** R1 and R2 are equal on the ten flick rows on 17.5 and 27.0 (PENDING(F 18.5)), and our solver lands where
+   UIKit's deceleration does. So the choice rests on design, and R2 wins: one release path for every feature (targets, the refresher,
+   D49, delegate callbacks, nested hand-off), the same path as outside a sheet, and UIKit owns the offset only while the finger is down.
+   - Our `ReleasePipeline` takes UIKit's release velocity (`willEndDragging` × 1000 pt/s) and stops the proxy's own deceleration
+     (`targetContentOffset = contentOffset`). The proxy then follows us.
+   - It must not fling content the sheet held: if the sheet moved during the drag, the velocity is 0 (A2, C4).
+   - R1 stays the documented fallback: the proxy decelerates with UIKit's physics and we follow it; our target behaviours map onto
+     `targetContentOffset`.
+6. **Idle sync.** We write offset, size and inset to the proxy only while it is neither tracking, dragging nor decelerating, and never
+   while its refresh control refreshes. That covers programmatic scrolls, S7 resizes, zoom and the refresher's inset. In the other
+   direction, `scrollViewDidScroll` writes our offset only while the proxy tracks, drags or decelerates. S1's probe broke both rules: it
+   rewrote the inset every frame, which cost R1's pull (§3 (d) on S1's rows), and it took any `didScroll`. PENDING(H 17.5 cause)
+7. **Nesting (S1: the tree route).** Each nested ZTron view has its own proxy, placed where UIKit nests scroll views: the inner proxy is
+   a subview of the outer proxy, framed in the outer's content coordinates, so it moves with the outer's offset. There is no failure
+   link. UIKit fails the inner's pan at its top edge for a drag down and across its axis, and the sheet treats a scroll view inside the
+   one it tracks as nested. zz: G1–G8 = native on 27.0; PENDING(G 17.5 18.5).
+   - Rejected: the outer pan's `require(toFail:)` on the inner's. It holds the outer until the touch ends (G7, G8), and with sibling
+     proxies the sheet takes the inner's drag at medium (G4).
+   - A ZTron view inside SwiftUI's `ScrollView` (nz): our inner proxy already sits inside SwiftUI's scroll view, which is UIKit's
+     shape; no link. PENDING(nz)
+   - SwiftUI's `ScrollView` inside a ZTron view (zn): SwiftUI's scroll view cannot move into our proxy. Without the link: PENDING(zn)
+8. **Controls (S1).** The proxy answers `touchesShouldCancel(in:)` true, as SwiftUI's own scroll view does. A vertical drag that starts on
+   a Slider's track, a Stepper, a color well or a text field then scrolls (K3, K5, K8, K9 = native on 27.0; PENDING(K 17.5 18.5)). A
+   horizontal Slider drag and taps act on the control (K1, K4, K12), and wheel and date pickers absorb their drags (D84; K6, K7 =).
+   Open, for S3:
+   - K13 on 26+: a drag that starts on a SwiftUI `Button` fires the Button and scrolls 118 pt against 250. The press is SwiftUI's, not a
+     `UIControl`'s, so `touchesShouldCancel` is never asked (D86's family). The candidate is ordering the hosting view's recognizers
+     after the proxy's pan (`shouldBeRequiredToFailBy`), measured against D86's rows;
+   - K16 on 27.0: with the keyboard up, a drag down at the top moves the sheet; native moves nothing.
+9. **Occlusion (S1).** The proxy's pan begins only after a touch-down mark from its own viewport, so a drag that starts on an overlay drawn
+   above the viewport is left alone, as native leaves it. The same mark is item 1's per-touch confirmation.
+   - From 18: a recognizer from `UIGestureRecognizerRepresentable` on the viewport, which SwiftUI hit-tests for us. It marks the touch and
+     fails at once. O1–O6 and A1, B1, C1, C4 = native on 27.0; PENDING(O 18.5).
+   - The mark cannot be a SwiftUI gesture: a 0 s `LongPressGesture`, and one that never completes, both claim the touch and stop every drag
+     that starts on the viewport (27.0; PENDING(O 17.5)).
 10. **17.x pager pages: solved by item 3's hit route (S1).** On 17.x no platform view may sit inside a `TabView` page in a sheet. Any
     platform view there, SwiftUI's own `TextField` included, makes the sheet large-only (§3 (d) in pager pages). The hit route puts no
     view inside SwiftUI's content and equals native on P1–P8 on 17.5, 18.5 and 27.0, with the app's `selection` binding intact. Rejected:
@@ -439,19 +467,17 @@ All UIKit code lives in `Sources/ZTronScrollView/Gesture/UIKit/`, wrapped in `#i
     D87's Fable 5.1 search is not needed. SwiftUI's own `TextField` in a pager page keeps the bug on 17.x for native apps too, and that
     is outside this library.
 
-**Not covered by the probe (S1's list).**
-- the 17.x pager route (item 10);
-- controls, wheel and date pickers included (D84);
-- same-axis nesting, and ZTron in a native `ScrollView` in a sheet;
-- a zoomed zoomer and pinch, double tap;
-- the refresher's own pull (measured with the probe's refresh control in §3 (d); our own refresher on this path is S1's);
-- the scaling header;
-- a pushed screen's edge back swipe;
-- overlays;
-- keyboard and text fields;
-- R1 against R2;
-- 18.0 and 18.6 beyond the rows above;
-- iOS 15/16.
+11. **Refresher (S1).** In a sheet the pull belongs to the proxy's refresh control, which decides whether the sheet or the content takes a
+    drag down at the top (SHEET-s4). Its pull and inset stay UIKit's: at its trigger our refresher begins, the control stays refreshing
+    until our action ends, and its inset is mirrored into our state, never written back (item 6). PENDING(R idle)
+    - Rejected: the clear control alone, because nobody runs the action; and ending it at the trigger and writing our hold into the
+      proxy mid-pull, which pulls 33–37 pt deeper than native.
+
+**Measured by S1** (§3 (d) on S1's rows): controls, wheel and date pickers; same-axis nesting and ZTron in SwiftUI's `ScrollView`; zoom,
+pinch and double tap; our refresher on this path; the scaling header; a pushed screen's edge back swipe; overlays; the keyboard; R1
+against R2.
+
+**Still not covered:** 18.0 and 18.6 beyond SHEET-s4's rows; iOS 15/16; nesting deeper than two; a sheet presented from a sheet.
 
 ## 6. Target 2: a TabView page pager outside a sheet
 
@@ -545,21 +571,27 @@ fixture line per token checks the gate itself.
   - `UIApplication.shared` is unavailable in app extensions (§5 item 1).
 - **iOS 15/16 are unverified** (no runtime here). The ≤ 17 route is the one measured on 17.5. The risk is SwiftUI 15/16 hosting
   differences, and 17.x's pager effect may exist on 16 too.
-- **Two sources of offset.** UIKit and us both write the offset. The rules are: UIKit while the proxy is tracking or decelerating, us
-  otherwise. Any other write is a bug, so the pure core pins these rules.
+- **Two sources of offset.** UIKit and us both write the offset. The rules are: UIKit while the proxy is tracking or dragging, us
+  otherwise (R2, §5 item 5). Any other write is a bug, so the pure core pins these rules. S1's probe broke them twice (§5 item 6).
+- **S1's routes rest on measured, undocumented UIKit rules.** The tree route (§5 item 7) relies on UIKit failing an inner scroll view's
+  pan at its top edge and across its axis, and on the sheet treating a scroll view inside the tracked one as nested; the cancel rule
+  (item 8) on UIKit asking `touchesShouldCancel(in:)` for touches outside the proxy. The contract suite's G and K rows check both on
+  each runtime.
+- **SwiftUI gestures claim touches.** A SwiftUI gesture on the viewport that begins at touch-down stops the proxy's pan (item 9), so the
+  library adds none on this path.
 - **Performance.** One anchor per view, plus a per-frame idle sync only while something moves.
 
 ## 10. Cost and build split (Max 5x points)
 
 | Session | Owns | Est. |
 |---|---|---|
-| S1 spike (Opus) | §5's uncovered rows on 17.5, 18.5 and 27.0; R1 against R2; the occlusion route; the 17.x pager route (§5 item 10); native baselines for the new rows | 4–5 |
-| S2 core (Sonnet builder) | detector decision, path selection, mirroring, sync and release rules, nested decision; unit suites | 2–3 |
-| S3 shell + wiring (Sonnet builder, Opus review) | anchor, proxy, route, adapter switch, `PanCoordinator` / `ReleasePipeline` hooks, DEBUG counters; shell tests | 3–4 |
-| S4 demo + UI matrix (Sonnet; lanes by test-runner) | the parity suite as a contract on 6 runtimes, new rows, regression lanes, coverage and scope gates | 4–5 |
+| S1 spike (Opus) | §5's uncovered rows on 17.5, 18.5 and 27.0; R1 against R2; the occlusion route; the 17.x pager route (§5 item 10); native baselines for the new rows | 4–5 (done: SHEET-s5) |
+| S2 core (Sonnet builder) | detector decision and attribution (§5 item 1), path selection, mirroring, the sync rules (item 6) and R2's release (item 5), the nested placement (item 7), the cancel and mark rules (items 8, 9), the refresher's ownership (item 11); unit suites | 2.5–3.5 |
+| S3 shell + wiring (Sonnet builder, Opus review) | the hit route's reporter, scene walk, host placement and re-validation (item 3); the proxy, nested proxies inside the outer one, the `repr` mark, the refresh-control bridge, adapter switch, `PanCoordinator` / `ReleasePipeline` hooks, DEBUG counters; shell tests; K13, K16 and §5's other open rows | 4–5.5 |
+| S4 demo + UI matrix (Sonnet; lanes by test-runner) | the parity suite as a contract on 6 runtimes, S1's 47 rows and P6–P8 with native baselines per runtime, regression lanes, coverage and scope gates | 5–6 |
 | S5 docs (clerk) | SPEC S2 / S12 / S14, CLAUDE.md, Orchestration (item 10, D36 text), parity rows, D60's S rows | 0.5–1 |
 
-Total ≈ 13.5–18 points. Target 2 adds ≈ 2–3 (§6), after (d) lands. D60's S scenario folds into (d) (D87), so D60's U3 and U4 shrink by about 2–3 points. Order:
+Total ≈ 16–21 points (S1 measured more open rows than SHEET-s4 counted: §3 (d) on S1's rows). Target 2 adds ≈ 2–3 (§6), after (d) lands. D60's S scenario folds into (d) (D87), so D60's U3 and U4 shrink by about 2–3 points. Order:
 S1 → S2 → S3 → S4 → S5 (S5 can draft in parallel). S2 reuses D60's decline from U2's core, which is already on main (34d1868).
 
 ## 11. Separate issue: D48 (18.x lays the sheet's content out at the large size first)
