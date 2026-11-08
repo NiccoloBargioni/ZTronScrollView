@@ -58,14 +58,16 @@ Findings (details in design §3 and §5):
     library's first layout, not the route.
   - **Q2's edge back swipe:** = on all three OSes.
 
-Decisions: none for the user. The design makes these recommendations:
-- R2 (item 5);
-- the hit route on every OS, with the representable route as the 18+ fallback (item 3);
-- the tree route (item 7) and `touchesShouldCancel` true (item 8);
-- the `repr` mark from 18 (item 9);
-- the refresh control owns the pull, and the inset syncs only while idle (items 6 and 11).
-
-No D-number was used. Main is at D88 (PICKER-s2); its Orchestration names D89 as the next free one, so pick from main and `git log --all`.
+Decisions:
+- **D89 (user, 2026-11-08): S1's recommendations are the basis for S2.** The user was asked "Accept S1's recommendations as the basis
+  for S2?" and answered "Accept them" (relayed by the SHEET-s4 session). They are:
+  - the hit route on every OS, with the representable route as the 18+ fallback (items 3, 10);
+  - R2 (item 5) and the idle sync (item 6);
+  - the tree route (item 7) and `touchesShouldCancel` true (item 8);
+  - the `repr` mark from 18 (item 9);
+  - the refresh control owning the pull (item 11).
+- The open rows go to S3. Recorded in `Orchestration.md` (D89), the design's header and §12 item 7.
+- Next free: D90. Main is at D88 (PICKER-s2) and does not hold D89 yet, so check main and `git log --all`.
 
 Open (S3 owns these unless noted):
 - **K2 on 17.5 and 18.5.** A drag on a Slider's thumb scrolls natively, but the proxy leaves it to the Slider. UIKit's
@@ -88,11 +90,11 @@ Open (S3 owns these unless noted):
   and a sheet presented from a sheet.
 
 Next:
-1. The user reads design §3 "(d) on S1's rows" and §5 items 5–11, then accepts or amends the recommendations above.
-2. S2 core (design §10, 2.5–3.5 points): attribution, the sync rules, R2, nested placement, the cancel, mark and refresher rules, and unit
-   suites.
-3. S3, the shell (4.5–6.5 points): the hit route's reporter and host placement, the proxy, and the open rows above, each measured against
+1. S2 core (design §10, 2.5–3.5 points), built on D89: attribution, the sync rules, R2, nested placement, the cancel, mark and refresher
+   rules, and unit suites.
+2. S3, the shell (4.5–6.5 points): the hit route's reporter and host placement, the proxy, and the open rows above, each measured against
    native first.
+3. The 17.5 header follow-up runs in its own session (`header-175-sheet`); it is outside D87.
 
 Tests: 16 lanes ran one at a time under the machine lock (`SHEET-s5-data/lane2.sh`), on fresh `simctl create` devices that were deleted on
 exit. Clones got stuck "in creation".

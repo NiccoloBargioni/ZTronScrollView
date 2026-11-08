@@ -1,6 +1,6 @@
 # ZTronScrollView · Orchestration (resume here)
 
-Last updated: 2026-11-03 (side session INTEG-s2: wave 2 subset of `docs/design/INTEGRATION-plan.md` as variant (b2) of D86, rows 10 + 13 merged without row 9, the attach byte-identical to a82f144; handoff `docs/progress/INTEG-s2.md`; next free D87, open item 41 (D85 = bde9dd7 only; item 40 reserved for M9-s1) · previous: 2026-11-01 (side session INTEG-s1: wave 1 of `docs/design/INTEGRATION-plan.md` merged, rows 1–8 + the D52 extension c7172be; handoff `docs/progress/INTEG-s1.md`; next free D76, open item 34 (D74 = SHEET-s3 refused; D75 and items 27–33 = M8b-3 on cool-stonebraker) · previous: 2026-10-20 05:05 (side session M8b-s0 acting as orchestrator: step 3, D27 and the integrated verification of the fan-out green at f985f95; weekly all-models 44% ·
+Last updated: 2026-11-08 (side session SHEET-s5: the S1 spike of D87 done on `claude/silly-poitras-7287e7`, unmerged; D89 = S1's recommendations accepted by the user; handoff `docs/progress/SHEET-s5.md`; next free D90 (D88 = PICKER-s2, on main) · previous: 2026-11-03 (side session INTEG-s2: wave 2 subset of `docs/design/INTEGRATION-plan.md` as variant (b2) of D86, rows 10 + 13 merged without row 9, the attach byte-identical to a82f144; handoff `docs/progress/INTEG-s2.md`; next free D87, open item 41 (D85 = bde9dd7 only; item 40 reserved for M9-s1) · previous: 2026-11-01 (side session INTEG-s1: wave 1 of `docs/design/INTEGRATION-plan.md` merged, rows 1–8 + the D52 extension c7172be; handoff `docs/progress/INTEG-s1.md`; next free D76, open item 34 (D74 = SHEET-s3 refused; D75 and items 27–33 = M8b-3 on cool-stonebraker) · previous: 2026-10-20 05:05 (side session M8b-s0 acting as orchestrator: step 3, D27 and the integrated verification of the fan-out green at f985f95; weekly all-models 44% ·
 Fable 79%; 2026-10-19 session 3 + s3-C ended at 20% · 39%) · Status: **M0–M4 done ·
 physics calibrated (unit) · M5 rotation: user full-screen tree PASSES criteria A+B on 27.0 + 17.5 (D18/D19) · criterion C
 fixed in code (D20, staggered lift; probe + ZoomUITests 7/7 on 27.0 pref+forced, 17.5 pref) · user bounce report fixed
@@ -512,8 +512,8 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   hit-tests the viewport, so no UIKit view enters SwiftUI's content; the parity suite equals native on 17.5, 18.5 and 27.0 in
   every comparable case, pagers included, and D87's Fable search is not needed. S1's rows recommend the tree route for nesting, `touchesShouldCancel` for controls, the
   `repr` mark from 18, R2 (R1 = R2 measured), and the refresh control owning the pull with an idle-only inset. Open for S3: K2 (17.x /
-  18.x), K13 / K16 (27.0), nz G1 / G4, zn G4, the mark on ≤ 17, the refresh trigger at large. Estimate now ≈ 16.5–22 points. Next: the
-  user reviews design §5 items 5–11, then S2.
+  18.x), K13 / K16 (27.0), nz G1 / G4, zn G4, the mark on ≤ 17, the refresh trigger at large. Estimate now ≈ 16.5–22 points. The user
+  accepted the recommendations as D89 (below); next: S2 core.
 - D84 (user, 2026-11-03) D40 is ACCEPTED, for parity with native. Requirement (user): a `DatePicker` or wheel `Picker` inside a scroll view must
   be able to collect the user's input, otherwise it is inert, so a drag that starts on one is absorbed by the control and never scrolls the
   content, exactly as in a native `ScrollView`, on every OS and in every topology. D40's two remaining cases are therefore required fixes,
@@ -539,6 +539,18 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   design §8 (S16 untouched). If S1 finds no library-side route around SwiftUI 17.x's large-only pager sheet (design §5 item 10), a Fable
   5.1 agent at max effort searches for a fix, UIKit, reflection and introspection included. iOS 15/16 at merge: open. Build: design §10
   (S1 Opus spike → S2 core → S3 shell → S4 UI matrix → S5 docs), ≈ 13.5–18 points.
+- D89 (user, 2026-11-08, SHEET-s5) S1's recommendations in `docs/design/SHEET-parity.md` §5 are the basis for S2 (the user, asked
+  "Accept S1's recommendations as the basis for S2?": "Accept them"):
+  - the hit route on every OS: the proxy sits in the UIKit view where the sheet's root hit-tests the viewport, and SHEET-s4's
+    representable route is the 18+ fallback (items 3, 10);
+  - R2: our release pipeline with UIKit's velocity (item 5);
+  - the idle sync: we write the proxy only while it is idle, and it writes us only while it tracks, drags or decelerates (item 6);
+  - the tree route for nesting: the inner proxy inside the outer one, with no failure link (item 7);
+  - `touchesShouldCancel(in:)` returns true (item 8);
+  - the `UIGestureRecognizerRepresentable` touch-down mark from iOS 18 (item 9);
+  - the proxy's refresh control owns the pull and its inset (item 11).
+  The open rows go to S3: K2 (17.x / 18.x), K13 / K16 (27.0), nz G1 / G4, zn G4, the mark on ≤ 17, and the refresh trigger at large.
+  D87's Fable search is not triggered, because S1 found the hit route. Build: design §10, ≈ 16.5–22 points.
 - D16 (user, 2026-10-18) Physics and the post-rotation re-centering are generated and tested by **Fable 5.1**
   (builder agents with model fable). Re-centering ports ZTronMapKit's normalized-centre discipline
   (ContentGeometry: capture before resize, restore = centre × newContentSize − newViewport/2, clamp, centre smaller
