@@ -181,7 +181,9 @@ struct UIKitPanCore: Sendable {
             lastVelocity = velocity
             let start = startLocation ?? CGPoint(x: location.x - translation.width, y: location.y - translation.height)
             startLocation = start
-            return .dragChanged(translation: translation, startLocation: start, time: time)
+            // The direction the owner ask and the lock read (§2): the finger's displacement, not the bent translation.
+            return .dragChanged(translation: translation, startLocation: start, time: time,
+                                direction: CGSize(width: location.x - start.x, height: location.y - start.y))
         case RawState.ended:
             guard isPanActive else { return nil }
             isPanActive = false

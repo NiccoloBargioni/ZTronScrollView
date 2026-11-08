@@ -339,11 +339,11 @@ import Testing
     static let rawRows: [RawRow] = [
         .init(raw: Raw.possible, active: false, armed: false, event: nil, activeAfter: false, armedAfter: false),
         .init(raw: Raw.possible, active: true, armed: false, event: nil, activeAfter: true, armedAfter: false),
-        .init(raw: Raw.began, active: false, armed: false, event: .dragChanged(translation: t, startLocation: start, time: 7),
+        .init(raw: Raw.began, active: false, armed: false, event: .dragChanged(translation: t, startLocation: start, time: 7, direction: t),
               activeAfter: true, armedAfter: false),
-        .init(raw: Raw.changed, active: true, armed: false, event: .dragChanged(translation: t, startLocation: start, time: 7),
+        .init(raw: Raw.changed, active: true, armed: false, event: .dragChanged(translation: t, startLocation: start, time: 7, direction: t),
               activeAfter: true, armedAfter: false),
-        .init(raw: Raw.changed, active: true, armed: true, event: .dragChanged(translation: t, startLocation: start, time: 7),
+        .init(raw: Raw.changed, active: true, armed: true, event: .dragChanged(translation: t, startLocation: start, time: 7, direction: t),
               activeAfter: true, armedAfter: true),
         .init(raw: Raw.ended, active: true, armed: false, event: .dragEnded(translation: t, time: 7, fallbackVelocity: v),
               activeAfter: false, armedAfter: false),
@@ -388,15 +388,18 @@ import Testing
         var c = Core()
         let first = c.handle(stateRaw: Raw.began, translation: CGSize(width: 3, height: 0), velocity: .zero,
                              location: CGPoint(x: 113, y: 50), time: 1)
-        #expect(first == .dragChanged(translation: CGSize(width: 3, height: 0), startLocation: CGPoint(x: 110, y: 50), time: 1))
+        #expect(first == .dragChanged(translation: CGSize(width: 3, height: 0), startLocation: CGPoint(x: 110, y: 50), time: 1,
+                                     direction: CGSize(width: 3, height: 0)))
         let next = c.handle(stateRaw: Raw.changed, translation: CGSize(width: 20, height: 1), velocity: .zero,
                             location: CGPoint(x: 135, y: 51), time: 2)
-        #expect(next == .dragChanged(translation: CGSize(width: 20, height: 1), startLocation: CGPoint(x: 110, y: 50), time: 2))
+        #expect(next == .dragChanged(translation: CGSize(width: 20, height: 1), startLocation: CGPoint(x: 110, y: 50), time: 2,
+                                    direction: CGSize(width: 25, height: 1)))
         // The observer's point wins whenever it exists.
         var d = live(at: CGPoint(x: 90, y: 50))
         #expect(d.handle(stateRaw: Raw.began, translation: CGSize(width: 3, height: 0), velocity: .zero,
                          location: CGPoint(x: 113, y: 50), time: 1)
-                == .dragChanged(translation: CGSize(width: 3, height: 0), startLocation: CGPoint(x: 90, y: 50), time: 1))
+                == .dragChanged(translation: CGSize(width: 3, height: 0), startLocation: CGPoint(x: 90, y: 50), time: 1,
+                                 direction: CGSize(width: 23, height: 0)))
     }
 
     // MARK: Sequence: second finger and swallow

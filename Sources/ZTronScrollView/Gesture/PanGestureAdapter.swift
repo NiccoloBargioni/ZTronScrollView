@@ -34,6 +34,10 @@ struct PanGestureAdapter: ViewModifier {
     /// The outermost enclosing `ZTronScrollView`'s probe hub; nil when this view is the outermost (PICKER-s2).
     @Environment(\.ztronPickerProbeHub) private var outerProbeHub
     @Environment(\.displayScale) private var displayScale
+    /// `View.ztronScrollUIKitPan(_:)`, latched at the first body (D60 §3).
+    @Environment(\.ztronUIKitPan) private var uikitPanScenarios
+    /// The latch and the N detector's answer; publishes only when the detector flips (D95: S2's selector decides first).
+    @StateObject private var dragPath = ZTronDragPathState()
     @State private var observer = CatchObserverState()
     /// Fallback observer gating (iOS < 28, D34, D37): the zero-distance drag steals touches from UIKit-backed controls, so
     /// it is attached only while the content moves without a finger, or while a touch it saw is still down.
@@ -60,6 +64,19 @@ struct PanGestureAdapter: ViewModifier {
         coordinator.settings.displayScale = displayScale
         coordinator.yieldsToSheet = yields
         coordinator.pickersAbsorbDrags = pickersAbsorb
+        let scenarios = dragPath.latch(uikitPanScenarios)
+        var pathInput = ZTronDragPathInput()
+        pathInput.sheet.yieldsToSheet = yields
+        pathInput.sheet.scenarios = scenarios
+        pathInput.sheet.osMajor = ZTronDragPathSelector.osMajor
+        pathInput.nativePageSupported = ZTronDragPathSelector.nativePageSupported
+        pathInput.inNativeVerticalScrollView = dragPath.inNativeVerticalScrollView
+        let path = ZTronDragPathSelector.select(pathInput)
+        coordinator.dragPath = path
+        // D60 N: the UIKit pan and the D31 observer replace SwiftUI's pan and observer (both stay attached, disabled).
+        let onUIKitPan = path.usesUIKitPan
+        // Constant per view: the opt-in is latched and the OS / SDK gate is static, so this branch never flips.
+        let latchesNativePage = scenarios.contains(.inNativeScrollView) && pathInput.nativePageSupported
         let arming = armed
         let send: @MainActor (PanEvent) -> Void = { [coordinator] event in
             coordinator.handle(event)
@@ -70,8 +87,10 @@ struct PanGestureAdapter: ViewModifier {
         let gated = !coordinator.state.usesSpatialEvents && !uikit
         // 17+: only the outermost view installs the window probe; a nested one joins its hub (an anchor inside a nested
         // view breaks that view's drags, PICKER-s2). 15-16: every view reports through its own D31 recognizer.
-        let reportsPickers = pickersAbsorb && (uikit || outerProbeHub == nil)
-        if pickersAbsorb, !uikit, let outerProbeHub { outerProbeHub.join(coordinator) }
+        // A view on the UIKit pan reports through its own D31 recognizer, as on 15-16.
+        let ownObserver = uikit || onUIKitPan
+        let reportsPickers = pickersAbsorb && (ownObserver || outerProbeHub == nil)
+        if pickersAbsorb, !ownObserver, let outerProbeHub { outerProbeHub.join(coordinator) }
         let obs = observer
         let tap = doubleTap.map { PinchGestureAdapter.doubleTap(coordinator: coordinator, observer: obs, config: $0) }
         return content
@@ -79,12 +98,15 @@ struct PanGestureAdapter: ViewModifier {
             .modifier(ArbitrationRegistration(coordinator: coordinator, policy: nestedPolicy))
             .modifier(GatedGestureAttach(mode: mode, pan: pan(send: send),
                                          observer: uikit ? nil : observerGestureBox(send: send), arming: arming, gated: gated,
-                                         yields: yields))
+                                         yields: yields, uikitPan: onUIKitPan))
             .modifier(PinchGestureAttach(pinch: PinchGestureAdapter.gesture(coordinator: coordinator, observer: observer),
                                          doubleTap: tap, yields: yields))
             .modifier(CatchArmingProbe(state: gated ? coordinator.state : nil, arming: arming, observer: observer))
-            .modifier(UIKitObserverAttach(enabled: uikit || reportsPickers, feedsCore: uikit,
-                                          reportsPickers: reportsPickers, coordinator: coordinator, catchState: observer))
+            .modifier(uikitPanAttach(latches: latchesNativePage, active: onUIKitPan, cones: path, input: pathInput))
+            .modifier(UIKitObserverAttach(enabled: ownObserver || reportsPickers, feedsCore: ownObserver,
+                                          reportsPickers: reportsPickers, coordinator: coordinator, catchState: observer,
+                                          anchorForm: latchesNativePage, panShell: panShell(latches: latchesNativePage,
+                                                                                          active: onUIKitPan)))
             .onChangeCompat(of: yields) { yielding in
                 // The masked gestures are cancelled by SwiftUI without `onEnded`: forget what they left behind, then end
                 // a sequence in flight like a cancelled touch.
@@ -94,6 +116,25 @@ struct PanGestureAdapter: ViewModifier {
                 coordinator.cancelForSheetYield()
             }
     }
+
+    #if canImport(UIKit) && os(iOS)
+    /// The view's shell while the D31 observer must feed it (N holds), else nil.
+    private func panShell(latches: Bool, active: Bool) -> UIKitPanShell? {
+        latches && active ? dragPath.shell(for: coordinator) : nil
+    }
+
+    private func uikitPanAttach(latches: Bool, active: Bool, cones path: ZTronDragPath,
+                                input: ZTronDragPathInput) -> UIKitPanAttach {
+        let shell = latches ? dragPath.shell(for: coordinator) : nil
+        shell?.cones = ZTronDragPathSelector.cones(nativePageHolds: ZTronDragPathSelector.nativePageHolds(input),
+                                                   osMajor: input.sheet.osMajor)
+        return UIKitPanAttach(shell: shell, state: dragPath, isActive: active)
+    }
+    #else
+    private func panShell(latches: Bool, active: Bool) -> Never? { nil }
+    private func uikitPanAttach(latches: Bool, active: Bool, cones path: ZTronDragPath,
+                                input: ZTronDragPathInput) -> EmptyModifier { EmptyModifier() }
+    #endif
 
     private func pan(send: @escaping @MainActor (PanEvent) -> Void) -> some Gesture {
         DragGesture(minimumDistance: 10, coordinateSpace: .local)
@@ -147,13 +188,16 @@ struct GestureAttach<P: Gesture>: ViewModifier {
     let observer: AnyGesture<Void>?
     var observerEnabled = true
     var yields = false
+    /// D60 N: the UIKit pan and the D31 observer carry the drag; SwiftUI's pan and observer stay attached, disabled
+    /// (iOS 26+ only, so only the 18+ arm reads it).
+    var uikitPan = false
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(iOS 18, *) {
             // Named so a pager's UIKit pan can run alongside (SPEC S12, S16). `isEnabled: false` is `.subviews`.
             let n = scrollArbitrationGestureName
-            let on = !yields
+            let on = !yields && !uikitPan
             switch (mode, observer) {
             case (.simultaneous, let observer?):
                 // Armed gating (`observerEnabled`) holds on 18.x too: the observer that is not `SpatialEventGesture`
@@ -249,10 +293,11 @@ struct GatedGestureAttach<P: Gesture>: ViewModifier {
     @ObservedObject var arming: CatchArming
     let gated: Bool
     var yields = false
+    var uikitPan = false
 
     func body(content: Content) -> some View {
         content.modifier(GestureAttach(mode: mode, pan: pan, observer: observer,
-                                       observerEnabled: !gated || arming.isArmed, yields: yields))
+                                       observerEnabled: !gated || arming.isArmed, yields: yields, uikitPan: uikitPan))
     }
 }
 
@@ -266,11 +311,29 @@ struct UIKitObserverAttach: ViewModifier {
     let reportsPickers: Bool
     let coordinator: PanCoordinator
     let catchState: CatchObserverState
+    /// D60: a view that latched N keeps the anchor in its background whatever `enabled` says, so the observer's flips
+    /// never change the content's structure (review C-8). Every other view keeps the form below.
+    var anchorForm = false
+    #if canImport(UIKit) && os(iOS)
+    var panShell: UIKitPanShell? = nil
+    #else
+    var panShell: Never? = nil
+    #endif
 
     @ViewBuilder
     func body(content: Content) -> some View {
         #if canImport(UIKit) && os(iOS)
-        if enabled {
+        if anchorForm {
+            content.background(alignment: .topLeading) {
+                if enabled {
+                    // A new recognizer when the observer starts or stops feeding the core (the old one uninstalls).
+                    UIKitTouchObserverAnchor(coordinator: coordinator, catchState: catchState, feedsCore: feedsCore,
+                                             reportsPickers: reportsPickers, panShell: panShell)
+                        .id(feedsCore)
+                        .frame(width: 0, height: 0).allowsHitTesting(false)
+                }
+            }
+        } else if enabled {
             content.background(alignment: .topLeading) {
                 UIKitTouchObserverAnchor(coordinator: coordinator, catchState: catchState, feedsCore: feedsCore,
                                          reportsPickers: reportsPickers)

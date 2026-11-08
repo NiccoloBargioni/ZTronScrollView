@@ -24,6 +24,11 @@ final class PanCoordinator: ObservableObject {
     /// are the second line for the one source no mask covers, the iOS 15-16 UIKit window observer (D31), which would
     /// otherwise begin sequences (touch-down catches, taps) that no pan ever follows.
     var yieldsToSheet = false
+    /// The drag path the adapter selected from its live inputs (D60 §3, D95). Only `.uikitPan` changes anything here.
+    var dragPath = ZTronDragPath.swiftUI
+    /// `dragPath` latched at this sequence's touch-down (D60 §3 "Per sequence"): the pinch takes its values from the
+    /// D31 observer instead of its own gesture while true (recognition only).
+    private(set) var sequenceUsesUIKitPan = false
     private(set) var session = PanSession()
     private var tracker = PointVelocityTracker()
     private var pendingBegin = false
@@ -180,7 +185,42 @@ final class PanCoordinator: ObservableObject {
         // gate: a scroll-disabled outer (`.ztronScrollDisabled(true)`, R7's idiom) or one without an axis arbitrates
         // nothing and its inners behave as if alone.
         env.isContainer = nestedArbiter.hasParticipants && env.isScrollEnabled && !env.axes.isEmpty
+        // F1: UIKit's translation excludes its hysteresis; the session latches this at the touch-down.
+        env.translationExcludesHysteresis = dragPath.usesUIKitPan
         return env
+    }
+
+    /// What the UIKit pan's `shouldBegin` decides with (D60 §2 "Axis rule"; U2's shell contract). Never `bouncesX/Y`.
+    func uikitPanInput(cones: UIKitPanCones, isEnvironmentEnabled: Bool) -> UIKitPanCore.Input {
+        let e = peekEnvironment()
+        var i = UIKitPanCore.Input()
+        i.isScrollEnabled = e.isScrollEnabled
+        i.yieldsToSheet = yieldsToSheet
+        i.isEnvironmentEnabled = isEnvironmentEnabled
+        i.horizontal = .init(isInAxes: e.axes.contains(.horizontal), isScrollable: e.boundsX.isScrollable,
+                             bouncesAlways: settings.bounceX == .always && state.bounces,
+                             alwaysBounces: state.alwaysBounceHorizontal, refresherBounces: refresh?.bouncesHorizontal ?? false)
+        i.vertical = .init(isInAxes: e.axes.contains(.vertical), isScrollable: e.boundsY.isScrollable,
+                           bouncesAlways: settings.bounceY == .always && state.bounces,
+                           alwaysBounces: state.alwaysBounceVertical, refresherBounces: refresh?.bouncesVertical ?? false)
+        i.container = e.hasArbiter ? uikitPanContainer() : nil
+        i.cones = cones
+        return i
+    }
+
+    /// The one-axis container this view is a participant of: a nested outer's effective axis with the arbiter's 30°,
+    /// or an external reference arbiter's own axis and tolerance. Nil for a two-axis outer or any other arbiter.
+    private func uikitPanContainer() -> UIKitPanCore.Container? {
+        if let nested = participant?.arbiter as? NestedScrollArbiter {
+            switch nested.container?.effectiveAxes {
+            case .horizontal?: return .init(pagingAxis: .horizontal)
+            case .vertical?: return .init(pagingAxis: .vertical)
+            default: return nil
+            }
+        }
+        guard let reference = participant?.arbiter as? ReferenceScrollArbiter else { return nil }
+        return .init(pagingAxis: reference.pagingAxis == .horizontal ? .horizontal : .vertical,
+                     tolerance: reference.directionTolerance)
     }
 
     func handle(_ incoming: PanEvent) {
@@ -198,6 +238,7 @@ final class PanCoordinator: ObservableObject {
         // stamp it on the state clock (D14: observer/event clocks differ from the state clock on iOS 27 and on the
         // DragGesture fallback), so `touchDuration` is never negative or decades long.
         if case let .touchDown(location, _, touchCount) = incoming {
+            sequenceUsesUIKitPan = dragPath.usesUIKitPan
             event = .touchDown(location: location, time: state.now(), touchCount: touchCount)
             // Container role: the sequence begins at the first finger down (before the catch below stops our motion,
             // so the snapshot sees it). Without inners, or while we cannot scroll, nothing is asked and nothing begins.
@@ -217,7 +258,7 @@ final class PanCoordinator: ObservableObject {
         }
         if synthesizedPanStart != nil, !isFeedingSynthesizedSample, case .dragging = session.phase {
             switch incoming {
-            case let .dragChanged(translation, _, _):
+            case let .dragChanged(translation, _, _, _):
                 // The DragGesture (re)appears under the synthesized pan (it followed the remaining finger and only now
                 // passed its hysteresis): it takes over from where the content is, no jump; its samples restart.
                 session.rebase(presentation: state.peek.presentationOffset, translation: translation, env: environment())
@@ -249,7 +290,7 @@ final class PanCoordinator: ObservableObject {
         }
         if case .cancelled = incoming { heldRelease = nil }
         switch event {
-        case let .dragChanged(translation, _, _):
+        case let .dragChanged(translation, _, _, _):
             lastPanTranslation = translation
             synthesizedPanStart = nil
         case .touchesEnded, .cancelled, .dragEnded: synthesizedPanStart = nil
@@ -257,7 +298,7 @@ final class PanCoordinator: ObservableObject {
         }
         var env = environment()
         var effects = session.handle(event, env: env)
-        if case let .dragChanged(translation, start, time) = event {
+        if case let .dragChanged(translation, start, time, _) = event {
             tracker.add(CGPoint(x: start.x + translation.width, y: start.y + translation.height), at: time)
         }
         // The catch's interrupt() changes what the recognition sample must read.
@@ -301,6 +342,20 @@ final class PanCoordinator: ObservableObject {
         declinedForPicker = false
     }
 
+    /// D60's UIKit pan asks before it begins (its `shouldBegin`): true = the sequence began on a wheel picker under
+    /// `ztronScrollPickersAbsorbDrags(true)` and `direction` turns the wheel (y dominant), so the pan never begins and the
+    /// picker keeps the drag. Same rule and bookkeeping as `pickerAbsorbs`, one sequence at a time.
+    func pickerAbsorbsUIKitPan(direction: CGSize) -> Bool {
+        guard sequenceBeganOnPicker, pickersAbsorbDrags else { return false }
+        sequenceBeganOnPicker = false
+        guard abs(direction.height) >= abs(direction.width) else { return false }
+        #if DEBUG
+        ZTronRenderCounters.increment("picker.declined")
+        #endif
+        handle(.declined)
+        return true
+    }
+
     /// True = `incoming` is a drag sample of a sequence the picker under the finger owns: dropped. A wheel turns along y,
     /// so the first sample decides with UIKit's cross-axis cone (45°, U1 C2): within it of vertical the picker's own pan
     /// takes the drag and this view declines the sequence (a caught motion settles, a nested container passes over this
@@ -313,7 +368,7 @@ final class PanCoordinator: ObservableObject {
             default: return false
             }
         }
-        guard sequenceBeganOnPicker, pickersAbsorbDrags, case let .dragChanged(translation, _, _) = incoming else {
+        guard sequenceBeganOnPicker, pickersAbsorbDrags, case let .dragChanged(translation, _, _, _) = incoming else {
             return false
         }
         sequenceBeganOnPicker = false

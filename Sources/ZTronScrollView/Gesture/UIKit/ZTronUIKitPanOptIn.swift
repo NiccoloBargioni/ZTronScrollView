@@ -10,6 +10,12 @@ public struct ZTronUIKitPan: OptionSet, Sendable, Hashable {
 
     public init(rawValue: Int) { self.rawValue = rawValue }
 
+    /// Inside SwiftUI's own vertical `ScrollView`, on iOS 26+ in apps built with the iOS 26 SDK or later, the view's drags
+    /// come from a UIKit pan that lets the page scroll under drags the view cannot follow (D60 N). Off by default; it
+    /// does nothing on older OSes or SDKs, in a `List`, a `Form`, a `TabView` page or a horizontal `ScrollView`.
+    /// Name `.inSheet` too to keep the sheet path: `[.inNativeScrollView]` alone turns it off below (D91).
+    public static let inNativeScrollView = ZTronUIKitPan(rawValue: 1 << 0)
+
     /// Inside a sheet the view's drags come from an invisible `UIScrollView`, so the sheet, its detents and the content
     /// share drags as they do with SwiftUI's `ScrollView` (D87). On by default.
     public static let inSheet = ZTronUIKitPan(rawValue: 1 << 1)

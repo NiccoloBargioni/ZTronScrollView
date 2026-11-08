@@ -21,6 +21,8 @@ final class UIKitTouchObserverRecognizer: UIGestureRecognizer, UIGestureRecogniz
     /// `ztronScrollPickersAbsorbDrags`: at a sequence's first touch-down, the coordinator's hub (it and the views nested
     /// in it, `PickerProbeHub`) learns whether it began on a picker.
     var reportsPickers: Bool
+    /// D60's UIKit pan of this view: it sees every output before the coordinator (U2's shell contract).
+    weak var panShell: UIKitPanShell?
 
     init(anchor: UIView, coordinator: PanCoordinator, catchState: CatchObserverState, feedsCore: Bool = true,
          reportsPickers: Bool = false) {
@@ -70,6 +72,7 @@ final class UIKitTouchObserverRecognizer: UIGestureRecognizer, UIGestureRecogniz
 
     private func deliver(_ outputs: [ObserverOutput]) {
         for output in outputs {
+            panShell?.observe(output)
             switch output {
             case let .pan(event): coordinator?.handle(event)
             case let .pinch(event): coordinator?.handlePinch(event)
@@ -140,18 +143,23 @@ struct UIKitTouchObserverAnchor: UIViewRepresentable {
     let catchState: CatchObserverState
     let feedsCore: Bool
     let reportsPickers: Bool
+    /// D60: the UIKit pan this observer feeds, which also reads viewport points in this anchor's space.
+    var panShell: UIKitPanShell? = nil
 
     func makeUIView(context: Context) -> UIKitTouchAnchorView {
         let view = UIKitTouchAnchorView()
         view.isUserInteractionEnabled = false
         view.recognizer = UIKitTouchObserverRecognizer(anchor: view, coordinator: coordinator, catchState: catchState,
                                                        feedsCore: feedsCore, reportsPickers: reportsPickers)
+        updateUIView(view, context: context)
         return view
     }
 
     /// 15-16: the recognizer stays while the modifier flips (17+ adds and removes the anchor instead).
     func updateUIView(_ view: UIKitTouchAnchorView, context: Context) {
         view.recognizer?.reportsPickers = reportsPickers
+        view.recognizer?.panShell = panShell
+        panShell?.anchor = view
     }
 
     static func dismantleUIView(_ view: UIKitTouchAnchorView, coordinator: ()) { view.recognizer?.install(on: nil) }

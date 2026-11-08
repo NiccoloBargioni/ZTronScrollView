@@ -16,7 +16,9 @@ import os, re, sys
 ALLOWED = "Sources/ZTronScrollView/Gesture/UIKit/"
 GUARD = "#if canImport(UIKit) && os(iOS)"
 SCOPED = re.compile(r"import\s+UIKit|UIKit\.|UIViewRepresentable|UIScrollView|UISheetPresentationController"
-                    r"|UIPresentationController|UIViewController")
+                    r"|UIPresentationController|UIViewController"
+                    # D60 (UIKIT-pan §6): SwiftUI re-exports UIKit, so UIKit's type names count without the import.
+                    r"|\bUI(?:View|Window|Touch|GestureRecognizer\w*|PanGestureRecognizer|Control|Slider|Switch|Responder)\b")
 FORBIDDEN = re.compile(r"UIHostingController|NSClassFromString|value\(forKey|Mirror\(")
 
 # The gate's own check: (fixture code line, expected class). "none" = neither pattern.
@@ -33,6 +35,17 @@ FIXTURES = [
     ("let c = NSClassFromString(name)", "forbidden"),
     ("let x = o.value(forKey: k)", "forbidden"),
     ("let m = Mirror(reflecting: v)", "forbidden"),
+    ("let g = UIPanGestureRecognizer()", "scoped"),
+    ("struct P: UIGestureRecognizerRepresentable {}", "scoped"),
+    ("extension Shell: UIGestureRecognizerDelegate {}", "scoped"),
+    ("guard touch.view is UISlider || touch.view is UISwitch else { return }", "scoped"),
+    ("other.view is UIControl", "scoped"),
+    ("weak var anchor: UIView?", "scoped"),
+    ("let w: UIWindow? = nil", "scoped"),
+    ("func f(_ t: UITouch) {}", "scoped"),
+    ("var r: UIResponder?", "scoped"),
+    ("var shell: UIKitPanShell?", "none"),
+    ("UIKitTouchObserverAnchor(coordinator: c)", "none"),
     ("let presentedViewController = node", "none"),
     ("struct SheetProxyGeometry {}", "none"),
 ]

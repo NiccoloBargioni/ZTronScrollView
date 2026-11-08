@@ -9,7 +9,9 @@ enum PanEvent: Equatable {
     /// Observer; may be missing on iOS 17 and older for fast swipes (a `dragChanged` then synthesizes it).
     case touchDown(location: CGPoint, time: TimeInterval, touchCount: Int)
     /// Pan `DragGesture` recognized (>= 10 pt): the first one is the recognition sample.
-    case dragChanged(translation: CGSize, startLocation: CGPoint, time: TimeInterval)
+    /// `direction`: the UIKit path's finger displacement since the observer's touch-down (D60 §2), which the owner ask and
+    /// the directional lock read instead of the translation (UIKit's bends toward the dominant axis). Nil on the SwiftUI path.
+    case dragChanged(translation: CGSize, startLocation: CGPoint, time: TimeInterval, direction: CGSize? = nil)
     /// `fallbackVelocity`: `DragGesture.Value.velocity` (17+), used only when the tracker has < 2 samples.
     case dragEnded(translation: CGSize, time: TimeInterval, fallbackVelocity: CGVector?)
     /// Last finger up (observer); ends a sequence that never became a drag.
@@ -83,6 +85,10 @@ struct PanSession: Equatable {
         var caught: Bool
         var startLocation: CGPoint
         var translation: CGSize
+        var direction: CGSize? = nil
+
+        /// What the ask and the lock read: the UIKit path's direction, else the translation.
+        var heading: CGSize { direction ?? translation }
     }
     struct Drag: Equatable {
         var baseline: CGPoint
@@ -132,11 +138,12 @@ struct PanSession: Equatable {
                 guard caught else { return [] }
                 phase = .touching(down: down, caught: false)
                 return [.settle]
-            case let .dragChanged(translation, startLocation, _):
-                let pending = Pending(down: down, caught: caught, startLocation: startLocation, translation: translation)
+            case let .dragChanged(translation, startLocation, _, direction):
+                let pending = Pending(down: down, caught: caught, startLocation: startLocation, translation: translation,
+                                      direction: direction)
                 if env.arbitrates {
                     phase = .awaitingDecision(pending)
-                    return [.askOwner(start: startLocation, translation: translation, touchCount: 1)]
+                    return [.askOwner(start: startLocation, translation: pending.heading, touchCount: 1)]
                 }
                 return beginDrag(pending, env: env, deferredTracking: false)
             case .dragEnded, .touchesEnded, .cancelled:
@@ -148,8 +155,9 @@ struct PanSession: Equatable {
 
         case var .awaitingDecision(pending):
             switch event {
-            case let .dragChanged(translation, _, _):
+            case let .dragChanged(translation, _, _, direction):
                 pending.translation = translation
+                pending.direction = direction
                 phase = .awaitingDecision(pending)
                 return []
             case .dragEnded, .touchesEnded, .cancelled:
@@ -161,7 +169,7 @@ struct PanSession: Equatable {
 
         case .ignored:
             switch event {
-            case let .dragChanged(translation, _, _): yielded?.translation = translation
+            case let .dragChanged(translation, _, _, direction): yielded?.translation = translation; yielded?.direction = direction
             case .dragEnded, .touchesEnded, .cancelled: phase = .idle; yielded = nil
             default: break
             }
@@ -169,7 +177,7 @@ struct PanSession: Equatable {
 
         case var .dragging(drag):
             switch event {
-            case let .dragChanged(translation, _, _):
+            case let .dragChanged(translation, _, _, _):
                 let p = Self.offset(baseline: drag.baseline, translation: translation, lock: drag.lock, env: env)
                 drag.current = p
                 phase = .dragging(drag)
@@ -228,7 +236,7 @@ struct PanSession: Equatable {
             var effects: [PanEffect] = caught ? [.catchMotion] : []
             if !env.arbitrates { effects.append(.beginTracking) }
             return effects
-        case let .dragChanged(_, startLocation, time):
+        case let .dragChanged(_, startLocation, time, _):
             // The observer missed the touch-down (iOS 17 and older): synthesize it, then recognize.
             var effects = handleIdle(.touchDown(location: startLocation, time: time, touchCount: 1), env: env)
             effects += handle(event, env: env)
@@ -246,7 +254,7 @@ struct PanSession: Equatable {
                                      coefficient: rubberBandCoefficient, hysteresis: hysteresis)
         var lock: Axis?
         if env.isDirectionalLockEnabled, env.axes.contains(.horizontal), env.axes.contains(.vertical) {
-            let dx = abs(p.translation.width), dy = abs(p.translation.height)
+            let dx = abs(p.heading.width), dy = abs(p.heading.height)
             lock = dx >= 2 * dy ? .horizontal : (dy >= 2 * dx ? .vertical : nil)
         }
         let offset = Self.offset(baseline: baseline, translation: p.translation, lock: lock, env: env,
