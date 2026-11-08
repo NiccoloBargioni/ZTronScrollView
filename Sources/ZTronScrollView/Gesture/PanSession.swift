@@ -72,6 +72,9 @@ struct ReleaseRequest: Equatable {
     var caughtVelocity: CGVector = .zero
     /// Cancelled gesture: lift with velocity 0 (`liftTime` is NaN: the release uses the state clock).
     var zeroVelocity = false
+    /// Finger direction, pt/s: the rubber-band spring-back seed when set, in place of the tracker's last motion velocity
+    /// (the sheet proxy's R2 release passes its pan's velocity, design SHEET-parity §5 item 5). Nil: the tracker's.
+    var springBackVelocity: CGVector?
 }
 
 struct PanSession: Equatable {

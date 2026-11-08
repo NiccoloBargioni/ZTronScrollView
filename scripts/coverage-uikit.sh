@@ -32,7 +32,9 @@ if [ "$run" = 1 ]; then
           -only-testing:ZTronScrollViewTests/UIKitObserverGatingTests -only-testing:ZTronScrollViewTests/UIKitObserverShellTests
           -only-testing:ZTronScrollViewTests/UIKitPanCoreTests    # D60's pure core (U2); U3 rewrites this gate for regions
           -only-testing:ZTronScrollViewTests/PickerProbeRuleTests      # PICKER-s1's probe rule
-          -only-testing:ZTronScrollViewTests/PickerAbsorbModifierTests)   # PICKER-s2: the modifier installs / updates the recognizer
+          -only-testing:ZTronScrollViewTests/PickerAbsorbModifierTests   # PICKER-s2: the modifier installs / updates the recognizer
+          -only-testing:ZTronScrollViewTests/SheetDetectorTests -only-testing:ZTronScrollViewTests/SheetPathTests
+          -only-testing:ZTronScrollViewTests/SheetProxyCoreTests -only-testing:ZTronScrollViewTests/SheetRefreshBridgeTests)   # D87's pure core (SHEET-s6)
   ZS_DEST="$dest" scripts/test.sh -derivedDataPath "$out/dd-unit" -enableCodeCoverage YES "${suites[@]}" || { echo "unit run failed"; exit 1; }
   scripts/test-demo-ui.sh "$dest" -derivedDataPath "$out/dd-ui" -enableCodeCoverage YES \
     -only-testing:ZTronScrollViewDemoUITests/UIKitObserverUITests || { echo "UI run failed"; exit 1; }

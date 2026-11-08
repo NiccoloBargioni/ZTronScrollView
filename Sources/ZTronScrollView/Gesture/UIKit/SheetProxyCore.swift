@@ -1,0 +1,377 @@
+import CoreGraphics
+import Foundation
+import ZTronScrollPhysics
+
+// Pure core of the sheet drag source (D87, D89; design docs/design/SHEET-parity.md §5 items 2 and 4-9). No UIKit and no
+// `#if`: it compiles everywhere and the `Sheet…Tests` suites cover it 100 %. The shell (S3) owns the proxy `UIScrollView`,
+// reads its state into these inputs and applies what they return. The rules pinned here are the two-writer contract of
+// §9 ("Two sources of offset"): UIKit writes the offset while the proxy moves by itself or under the finger, we write it
+// otherwise, and nothing else writes it.
+
+// MARK: - Path selection (§4)
+
+/// Which drag code a `ZTronScrollView` runs.
+enum SheetDragPath: Equatable, Sendable {
+    /// `ztronScrollYieldsToSheet(true)`: inert to drags, as today (SHEET-s2; D60 §3 rule 1, first match wins).
+    case yielding
+    /// The proxy `UIScrollView` is the drag source.
+    case proxy(SheetProxyRoute)
+    /// Today's code: no proxy and no UIKit view.
+    case today
+}
+
+/// Where the proxy goes (§5 item 3).
+enum SheetProxyRoute: Equatable, Sendable {
+    /// S1's hit route, every OS: the proxy sits in the UIKit view where the sheet's root hit-tests the viewport.
+    case hit
+    /// SHEET-s4's representable route: the anchor's own view chain. 18+ only, the fallback if the hit route's
+    /// attribution fails (it makes 17.x pager sheets large-only, §5 item 10).
+    case representable
+
+    static let representableMinimumOS = 18
+}
+
+struct SheetPathInput: Equatable, Sendable {
+    /// `ztronScrollYieldsToSheet(true)`, live.
+    var yieldsToSheet = false
+    /// The view's latched `ztronScrollUIKitPan(_:)` set.
+    var scenarios = ZTronUIKitPan.standard
+    /// The attribution of the route `select` picks (the scene walk for `.hit`, the view chain for `.representable`).
+    var attribution = SheetAttribution.Outcome.unresolved
+    var sceneSource = SheetSceneSource.connectedScenes
+    /// `ProcessInfo.operatingSystemVersion.majorVersion`.
+    var osMajor = 18
+    /// The library's fallback switch (S2 / S4 found the hit attribution failing on this runtime). Ignored before 18.
+    var prefersRepresentableRoute = false
+}
+
+enum SheetPathSelector {
+    /// The route the view's attribution is computed for.
+    static func route(_ i: SheetPathInput) -> SheetProxyRoute {
+        i.prefersRepresentableRoute && i.osMajor >= SheetProxyRoute.representableMinimumOS ? .representable : .hit
+    }
+
+    /// First match wins: the yield, then the opt-out, then the sheet; everything else keeps today's path. The hit route
+    /// needs a window source; the representable route finds its window through its own view.
+    static func select(_ i: SheetPathInput) -> SheetDragPath {
+        if i.yieldsToSheet { return .yielding }
+        guard i.scenarios.contains(.inSheet) else { return .today }
+        let route = route(i)
+        if route == .hit && i.sceneSource == .unavailable { return .today }
+        return i.attribution == .sheet ? .proxy(route) : .today
+    }
+}
+
+// MARK: - Geometry mirroring (§5 item 2)
+
+/// The proxy's insets: `UIEdgeInsets`' fields, without UIKit.
+struct SheetProxyInsets: Equatable, Sendable {
+    var top: CGFloat = 0
+    var left: CGFloat = 0
+    var bottom: CGFloat = 0
+    var right: CGFloat = 0
+}
+
+/// Everything the shell writes to the proxy apart from its offset. `contentInsetAdjustmentBehavior = .never`,
+/// `scrollsToTop = false`, no indicators, clear, hidden from accessibility and `canCancelContentTouches = true` are
+/// constants of the shell.
+struct SheetProxyGeometry: Equatable, Sendable {
+    /// The proxy's bounds size: the viewport.
+    var size: CGSize = .zero
+    var contentSize: CGSize = .zero
+    var contentInset = SheetProxyInsets()
+    /// `bounces`: any axis bounces.
+    var bounces = true
+    /// `bouncesHorizontally` / `bouncesVertically` (iOS 17.4+).
+    var bouncesHorizontally = true
+    var bouncesVertically = true
+    var alwaysBounceHorizontal = false
+    var alwaysBounceVertical = false
+    var isScrollEnabled = true
+    var isDirectionalLockEnabled = false
+    /// The pan's `maximumNumberOfTouches`: 1 while zoom is enabled (our pinch owns two-finger pans), else UIKit's
+    /// default (nil).
+    var maximumTouches: Int?
+}
+
+/// Our side of the mirror: `PanCoordinator.peekEnvironment()`'s numbers.
+struct SheetMirrorInput: Equatable, Sendable {
+    var viewport: CGSize = .zero
+    /// The scroll extent at the presentation zoom, insets included (`PanEnvironment.boundsX/Y`): the frame our own pan
+    /// scrolls, not the content's size × zoom (S1's Z3).
+    var boundsX = AxisBounds(min: 0, max: 0)
+    var boundsY = AxisBounds(min: 0, max: 0)
+    /// The effective axes (`PanEnvironment.axes`).
+    var scrollsHorizontally = true
+    var scrollsVertically = true
+    /// `PanEnvironment.bouncesX/Y`, resolved.
+    var bouncesX = true
+    var bouncesY = true
+    /// Our refresher's hold, inside `boundsY.min`. The proxy's refresh control owns that inset (§5 item 11), so it is
+    /// left out of the inset we write.
+    var refresherHoldTop: CGFloat = 0
+    var isScrollEnabled = true
+    var isDirectionalLockEnabled = false
+    var isZoomEnabled = false
+}
+
+enum SheetProxyMirror {
+    /// The proxy geometry whose UIKit bounds equal ours (`SheetProxyMirror.bounds(of:)` returns the input's bounds,
+    /// minus the refresher's hold). Per axis: the start inset is `-min`, the content length `max(0, max + viewport)`,
+    /// and the end inset takes the rest (negative only when the insets exceed the viewport). An axis the view does not
+    /// scroll gets the viewport's length and no inset, so UIKit cannot move it.
+    static func geometry(_ i: SheetMirrorInput) -> SheetProxyGeometry {
+        let x = axis(i.boundsX, viewport: i.viewport.width, enabled: i.scrollsHorizontally, hold: 0)
+        let y = axis(i.boundsY, viewport: i.viewport.height, enabled: i.scrollsVertically, hold: i.refresherHoldTop)
+        let bx = i.scrollsHorizontally && i.bouncesX
+        let by = i.scrollsVertically && i.bouncesY
+        var g = SheetProxyGeometry()
+        g.size = i.viewport
+        g.contentSize = CGSize(width: x.length, height: y.length)
+        g.contentInset = SheetProxyInsets(top: y.start, left: x.start, bottom: y.end, right: x.end)
+        g.bounces = bx || by
+        g.bouncesHorizontally = bx
+        g.bouncesVertically = by
+        g.alwaysBounceHorizontal = bx
+        g.alwaysBounceVertical = by
+        g.isScrollEnabled = i.isScrollEnabled
+        g.isDirectionalLockEnabled = i.isDirectionalLockEnabled
+        g.maximumTouches = i.isZoomEnabled ? 1 : nil
+        return g
+    }
+
+    private static func axis(_ b: AxisBounds, viewport: CGFloat, enabled: Bool,
+                             hold: CGFloat) -> (start: CGFloat, length: CGFloat, end: CGFloat) {
+        guard enabled else { return (0, viewport, 0) }
+        let reach = b.max + viewport
+        let length = Swift.max(0, reach)
+        return (-b.min - hold, length, reach - length)
+    }
+
+    /// UIKit's bounds for a geometry: `-inset.start` to `max(-inset.start, contentLength + inset.end - viewport)`, with
+    /// `extraTop` added to the top inset (the refresh control's, in `adjustedContentInset`).
+    static func bounds(of g: SheetProxyGeometry, extraTop: CGFloat = 0) -> (x: AxisBounds, y: AxisBounds) {
+        let x = AxisBounds(contentLength: g.contentSize.width, viewportLength: g.size.width,
+                           insets: AxisInsets(start: g.contentInset.left, end: g.contentInset.right))
+        let y = AxisBounds(contentLength: g.contentSize.height, viewportLength: g.size.height,
+                           insets: AxisInsets(start: g.contentInset.top + extraTop, end: g.contentInset.bottom))
+        return (x, y)
+    }
+
+    /// True when the geometry needs the per-axis bounce flags (17.4+): one axis scrolls without bouncing while the other
+    /// bounces. Before 17.4 `bounces` alone bounces both. An axis that fits and does not bounce never moves, flags or not.
+    static func needsPerAxisBounce(_ g: SheetProxyGeometry) -> Bool {
+        let b = bounds(of: g)
+        return g.bounces && ((b.x.isScrollable && !g.bouncesHorizontally) || (b.y.isScrollable && !g.bouncesVertically))
+    }
+}
+
+// MARK: - Idle sync (§5 item 6)
+
+/// The proxy's moving state, read from UIKit.
+struct SheetProxyPhase: Equatable, Sendable {
+    var isTracking = false
+    var isDragging = false
+    var isDecelerating = false
+    /// UIKit animates the offset itself: the refresh control's begin or end inset animation, until it settles.
+    var isAnimatingRefreshInset = false
+    /// The proxy's refresh control is refreshing.
+    var isRefreshing = false
+
+    /// UIKit owns the offset: under the finger, in its own deceleration (R1 only; R2 stops it) and in the refresh
+    /// control's inset animation.
+    var ownsOffset: Bool { isTracking || isDragging || isDecelerating || isAnimatingRefreshInset }
+}
+
+/// What the shell writes to the proxy this frame. Nil fields stay as they are.
+struct SheetProxyWrite: Equatable, Sendable {
+    var geometry: SheetProxyGeometry?
+    var offset: CGPoint?
+
+    var isEmpty: Bool { geometry == nil && offset == nil }
+}
+
+enum SheetProxySync {
+    /// Below this an offset difference is the same offset (no feedback loop through `scrollViewDidScroll`).
+    static let offsetTolerance: CGFloat = 0.01
+
+    /// `scrollViewDidScroll` writes our offset only while UIKit owns it. Our own writes, made while it does not, come
+    /// back through `didScroll` and are dropped here (S1's probe took every `didScroll`).
+    static func acceptsDidScroll(_ p: SheetProxyPhase) -> Bool { p.ownsOffset }
+
+    /// What to write to the proxy, given what it holds now. Nothing while UIKit owns the offset. While the refresh control
+    /// refreshes the inset stays the control's and our offset is not written (the control holds it); size, bounces
+    /// and the other fields still follow, so content that grows during a refresh can be reached.
+    static func write(wanted: SheetProxyGeometry, ourOffset: CGPoint, current: SheetProxyGeometry,
+                      proxyOffset: CGPoint, phase: SheetProxyPhase) -> SheetProxyWrite {
+        guard !phase.ownsOffset else { return SheetProxyWrite() }
+        var g = wanted
+        if phase.isRefreshing { g.contentInset = current.contentInset }
+        var w = SheetProxyWrite()
+        if g != current { w.geometry = g }
+        let moved = abs(ourOffset.x - proxyOffset.x) > offsetTolerance || abs(ourOffset.y - proxyOffset.y) > offsetTolerance
+        if moved && !phase.isRefreshing { w.offset = ourOffset }
+        return w
+    }
+
+    /// The finger lands on the proxy (`isTracking` turns true) while our motion runs (an R2 release, an animation, a
+    /// spring-back): our motion stops there, as UIKit stops its own deceleration at touch-down. The proxy already holds
+    /// our offset, written while it was idle.
+    static func catches(from old: SheetProxyPhase, to new: SheetProxyPhase, isOurMotionRunning: Bool) -> Bool {
+        !old.isTracking && new.isTracking && isOurMotionRunning
+    }
+}
+
+// MARK: - Release: R2 (§5 item 5)
+
+/// Watches the sheet's top edge (its presented view's frame in the window) during one drag.
+struct SheetMoveWatch: Equatable, Sendable {
+    /// More than this between the drag's start and any later frame is a sheet that moved (S1's probe: 1 pt).
+    static let tolerance: CGFloat = 1
+
+    private(set) var topAtBegin: CGFloat?
+    private(set) var moved = false
+
+    /// `scrollViewWillBeginDragging`.
+    mutating func begin(top: CGFloat) {
+        topAtBegin = top
+        moved = false
+    }
+
+    /// Once per display frame while the proxy tracks or drags, and once more at the release.
+    mutating func note(top: CGFloat) {
+        guard let start = topAtBegin else { return }
+        if abs(top - start) > Self.tolerance { moved = true }
+    }
+}
+
+enum SheetRelease {
+    /// `scrollViewWillEndDragging`'s velocity is in points per millisecond.
+    static let velocityScale: CGFloat = 1000
+
+    /// The release handed to `ZTronScrollState.endDrag` (with an empty tracker, so UIKit's velocity is the one used).
+    /// - `uikitVelocity`: `willEndDragging`'s velocity, content direction, pt/ms. `ReleaseRequest` speaks finger motion
+    ///   in pt/s, so it is negated and scaled by 1000.
+    /// - `panVelocity`: the proxy pan's `velocity(in:)`, finger direction, pt/s: the spring-back seed (UIKit seeds it
+    ///   with the pan's last velocity, ungated).
+    /// - `sheetMoved`: the sheet moved during the drag, so it held the content: velocity 0, no fling (A2, C4).
+    static func request(origin: CGPoint, dragStart: CGPoint, liftTime: TimeInterval, uikitVelocity: CGPoint,
+                        panVelocity: CGVector, sheetMoved: Bool, caughtAt: TimeInterval? = nil,
+                        caughtVelocity: CGVector = .zero) -> ReleaseRequest {
+        var r = ReleaseRequest(origin: origin, dragStart: dragStart, liftTime: liftTime,
+                               fallbackVelocity: CGVector(dx: -uikitVelocity.x * velocityScale,
+                                                          dy: -uikitVelocity.y * velocityScale),
+                               lock: nil, caughtAt: caughtAt, caughtVelocity: caughtVelocity, zeroVelocity: sheetMoved)
+        r.springBackVelocity = panVelocity
+        return r
+    }
+
+    /// `willEndDragging`'s `targetContentOffset`: the current offset, so UIKit does not decelerate the proxy; it follows
+    /// our motion through the idle sync.
+    static func uikitTarget(contentOffset: CGPoint) -> CGPoint { contentOffset }
+}
+
+// MARK: - Nesting: the tree route (§5 item 7)
+
+/// Where a view's proxy goes.
+enum SheetNestPlacement: Equatable, Sendable {
+    /// The hit route's host (§5 item 3): a view alone, or inside SwiftUI's `ScrollView` (nz), whose UIKit scroll view
+    /// already holds the host.
+    case hitHost
+    /// A subview of the enclosing ZTron view's proxy, framed in its content coordinates, so it moves with the outer
+    /// offset as UIKit nests scroll views (zz).
+    case insideOuterProxy(frame: CGRect)
+
+    /// The tree route has no `require(toFail:)` between the two pans: UIKit fails the inner's pan at its edges and
+    /// across its axis, and the sheet treats a scroll view inside the one it tracks as nested. The link held the outer
+    /// until the touch ended (G7, G8).
+    static let linksFailure = false
+
+    /// The enclosing `ZTronScrollView`, as the inner's shell sees it.
+    struct Outer: Equatable, Sendable {
+        /// The outer viewport's frame in window space (the hit route's `.global` report).
+        var viewport: CGRect
+        /// The outer proxy's `contentOffset`.
+        var contentOffset: CGPoint
+        /// The outer took the proxy path in the same sheet.
+        var isOnProxyPathInSameSheet: Bool
+    }
+
+    /// `inner` is the inner viewport's frame in window space. The frame in the outer's content coordinates is the inner's
+    /// offset from the outer viewport plus the outer offset: it does not change while the outer scrolls.
+    static func decide(inner: CGRect, outer: Outer?) -> SheetNestPlacement {
+        guard let outer, outer.isOnProxyPathInSameSheet else { return .hitHost }
+        let origin = CGPoint(x: inner.minX - outer.viewport.minX + outer.contentOffset.x,
+                             y: inner.minY - outer.viewport.minY + outer.contentOffset.y)
+        return .insideOuterProxy(frame: CGRect(origin: origin, size: inner.size))
+    }
+
+    /// The inner frame is rewritten only while the outer proxy is idle: mid-drag, SwiftUI's frame report and UIKit's
+    /// offset can be a frame apart, and the frame is constant under scrolling anyway.
+    static func reframes(outerPhase: SheetProxyPhase) -> Bool { !outerPhase.ownsOffset }
+}
+
+// MARK: - Controls and the touch-down mark (§5 items 8 and 9)
+
+enum SheetMarkSource: Equatable, Sendable {
+    /// A `UIGestureRecognizerRepresentable` recognizer on the viewport (18+): SwiftUI hit-tests it for us; it marks the
+    /// touch and fails at once.
+    case representable
+    /// No mark (≤ 17, open for S3): every touch that starts in the proxy's frame may begin the pan.
+    case none
+
+    static let representableMinimumOS = 18
+
+    static func source(osMajor: Int) -> SheetMarkSource {
+        osMajor >= representableMinimumOS ? .representable : .none
+    }
+}
+
+/// The proxy pan's per-sequence gate (§5 item 1's per-touch confirmation, item 9's occlusion rule) and its cancel rule.
+struct SheetTouchGate: Equatable, Sendable {
+    /// `touchesShouldCancel(in:)`: true for every view, as SwiftUI's own scroll view answers (K3, K5, K8, K9).
+    static let touchesShouldCancel = true
+    /// Two touch-down timestamps closer than this are the same touch (UIKit gives both recognizers the same event).
+    static let timeTolerance: TimeInterval = 1e-4
+
+    /// The touch-down time of the sequence's first touch that the pan received, inside the proxy's frame.
+    private(set) var acceptedTouchDown: TimeInterval?
+    /// The last mark's touch-down time.
+    private(set) var markedTouchDown: TimeInterval?
+
+    /// The mark recognizer saw a touch begin on its own viewport.
+    mutating func mark(touchDownAt time: TimeInterval) {
+        markedTouchDown = time
+    }
+
+    /// The pan's `shouldReceive` for a touch. The first touch of a sequence (`isFirstTouch`) must start in the proxy's
+    /// frame (the root-view pan's viewport filter, §5 item 3); later touches follow the first one's answer.
+    mutating func receive(touchDownAt time: TimeInterval, location: CGPoint, proxyFrame: CGRect, isFirstTouch: Bool) -> Bool {
+        guard isFirstTouch else { return acceptedTouchDown != nil }
+        guard proxyFrame.contains(location) else {
+            acceptedTouchDown = nil
+            return false
+        }
+        acceptedTouchDown = time
+        return true
+    }
+
+    /// The pan's `gestureRecognizerShouldBegin`: a received touch, and with a mark source, a mark for that very touch.
+    /// A drag that starts on an overlay above the viewport gets no mark and is left alone (O1-O6); a proxy attributed
+    /// to the wrong sheet never gets one either.
+    func shouldBegin(source: SheetMarkSource) -> Bool {
+        guard let accepted = acceptedTouchDown else { return false }
+        switch source {
+        case .none: return true
+        case .representable:
+            guard let marked = markedTouchDown else { return false }
+            return abs(marked - accepted) < Self.timeTolerance
+        }
+    }
+
+    /// The last touch lifted or the sequence was cancelled.
+    mutating func sequenceEnded() {
+        acceptedTouchDown = nil
+        markedTouchDown = nil
+    }
+}
