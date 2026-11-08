@@ -1,5 +1,6 @@
 # SHEET-s4 handoff · 2026-11-02 / 08 · Opus 5.5 · max
-Status: done (spike + design). No library code changed; nothing pushed, nothing merged into main. Design: `docs/design/SHEET-parity.md`.
+Status: done (spike + design); the user accepted (d) as D87 (2026-11-08). No library code changed; nothing pushed, nothing merged into
+main. Design: `docs/design/SHEET-parity.md`.
 
 Changed (branch `claude/sheet-s4-parity`, worktree `.claude/worktrees/sheet-s4`, from main ec5179b; main dc4892e merged in at 3c69c9b):
 - `Demo/ZTronScrollViewDemo/SheetParityProbes.swift`: probes for (b) detection, (c) `uikitPan`, (d) `proxy` (a `UIScrollView` as the drag
@@ -25,19 +26,21 @@ Findings (design §2–§3, §6):
 - Target 2: the proxy turns an inline `TabView` pager on all six OSes (I1); ours turns it on 18.x only. Extension cost +2–3 points.
 - Detection with public UIKit reads the same on all six: a `fullScreenCover` has no sheet (X1); a popover on iPhone is an adapted sheet (X3).
 
-Decisions: none taken. Proposal for the user (design §4, §12): (d), on by default and limited to sheets, with an opt-out; ≈ 13.5–18 points
-in five sessions. Its D-number is taken from main and `git log --all` when the user decides (D87 was the next free one on 2026-11-08).
+Decisions: D87 (user, 2026-11-08; design §12): (d) is the sheet design, on by default in sheets with an opt-out (§4's first shape unless
+S2 finds a reason against it); D60's S scenario folds into (d), so U3 / U4 drop their S rows; target 2 comes after (d) lands; if S1 finds no
+library-side route for 17.x pager pages, a Fable 5.1 agent at max effort searches for a fix, UIKit, reflection and introspection included.
+D88 is PICKER-s2's (claude/picker-hitview-spike).
 
 Open:
-- the user's questions, design §12 Q1–Q6;
+- design §12 Q5: may (d) merge with iOS 15/16 unverified (asked at merge time);
 - S1's list: design §5 "Not covered" and item 10 (17.x pager pages);
 - iOS 15/16 (M1 lane, not set up), including whether D31's representable already makes a pager sheet large-only on 16;
 - R1 on 27.0: compare UIKit offsets directly (S1).
 
 Next:
-1. The user answers design §12.
-2. If (d) is accepted: S1 spike (Opus) per design §10, starting with §5 item 10, because it decides whether (d) can ship on 17.x.
-3. Then S2–S5 per §10; D60's U3 / U4 drop their S rows if §12 Q3 says so.
+1. S1 spike (Opus) per design §10, starting with §5 item 10 (17.x pager pages), from this branch's probes and harness.
+2. If item 10 has no library-side route: a Fable 5.1 agent at max effort searches for a fix (UIKit, reflection, introspection; D87).
+3. Then S2–S5 per design §10 (S5 applies design §8 on main); target 2 after (d) lands.
 
 Tests (SHEETP lanes, every config green; rows in `SHEET-s4-data/sheetp.txt`): native and proxy 30 / 30 on all six OSes; ours 30 / 30 on
 17.5, 18.5, 26.5, 27.0; `ours{pan=gesture}` 14 / 14 on 18.5; maskTop and uikitPan 12 / 12 on 17.5, 18.5, 27.0; proxy refresh 3 / 3 on 17.5,

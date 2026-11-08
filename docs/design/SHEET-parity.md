@@ -15,8 +15,8 @@ still differs, through SwiftUI itself: a sheet whose `TabView` page holds any UI
 it before (d) ships on 17.x. Pure SwiftUI (a), detection alone (b) and D60's recognizing pan with the sheet's rules replayed (c) each miss
 cases (§3).
 
-**Recommended:** (d), on by default and limited to sheets by a public-UIKit detector, with an opt-out (§4). Cost ≈ 13.5–18 points (Max 5x) in
-five sessions (§10). It needs a SPEC S2 amendment (§8). Nothing in the library changes until the user accepts. The questions are in §12.
+**Accepted (D87, user, 2026-11-08):** (d), on by default and limited to sheets by a public-UIKit detector, with an opt-out (§4). Cost
+≈ 13.5–18 points (Max 5x) in five sessions (§10). It needs a SPEC S2 amendment (§8). The user's answers are in §12.
 
 Branch `claude/sheet-s4-parity` (demo, tests and docs only; the library is untouched):
 - `Demo/ZTronScrollViewDemo/SheetParityProbes.swift`: the probes for (b), (c) and (d);
@@ -274,7 +274,7 @@ Counters in every row:
 - `c.content.body=0`: no content body re-ran (S4);
 - `px.host`: the root view the pan moved to (`_UIHostingView` on 17.5, `HostingView` or `_UIHostingView` on 27.0).
 
-## 4. Recommendation: (d), limited to sheets, on by default
+## 4. Decision: (d), limited to sheets, on by default (D87)
 
 **Scope rule (the detector of (b)).** The proxy path applies to a `ZTronScrollView` whose view controller chain reaches a presented controller
 whose `presentationController` is a `UISheetPresentationController`. An adapted popover's `adaptiveSheetPresentationController` counts too
@@ -303,7 +303,7 @@ while it is in effect.
 
 **D60.** (d) covers D60's S scenario natively. On a horizontal ZTron pager in a sheet, the horizontal proxy fails vertical drags, so the sheet
 expands, collapses or dismisses at every detent with no cones. Horizontal drags page. D60's N scenario (ZTron in SwiftUI's vertical
-`ScrollView` on 26+, outside sheets) is unchanged. Its S rows in U3 and U4 would be replaced by (d)'s matrix (§12 Q3).
+`ScrollView` on 26+, outside sheets) is unchanged. Its S rows in U3 and U4 are replaced by (d)'s matrix (D87, §12 Q3).
 
 ## 5. (d) in the library (design sketch, for S1–S3 of §10)
 
@@ -360,8 +360,9 @@ All UIKit code lives in `Sources/ZTronScrollView/Gesture/UIKit/`, wrapped in `#i
       root view, outside the page;
     - re-declaring the sheet's standard detents from inside our view on 17.x, read from the sheet before SwiftUI replaces them. The timing
       must be measured, and custom detents cannot be re-declared;
-    - if both fail, an app-side line (repeat `.presentationDetents` inside the page), documented for 17.x. That is the user's call
-      (§12 Q6).
+    - if both fail, a Fable 5.1 agent at max effort searches for a fix, UIKit, reflection and introspection included (D87, within D74's
+      scope and its 100 % coverage). An app-side line (repeat `.presentationDetents` inside the page) or a 17.x fallback comes up only
+      after that (§12 Q6).
 
 **Not covered by the probe (S1's list).**
 - the 17.x pager route (item 10);
@@ -391,8 +392,8 @@ vertical `ZTronScrollView` with an ancestor `UIScrollView` that pages horizontal
 superview walk at `didMoveToWindow`. Everything else outside sheets keeps today's path. On 18.x the rule swaps today's turning mechanism
 (sharing) for UIKit's, with the same result, so the regression lanes must show I1 and the native-pager suites unchanged there.
 
-Cost: +2–3 points (the scope rule and its shell test, I1 / I2 and the native-pager suites as contract rows). Build it only on the user's
-word (§12 Q4).
+Cost: +2–3 points (the scope rule and its shell test, I1 / I2 and the native-pager suites as contract rows). The user chose to build it after (d)
+lands (D87, §12 Q4).
 
 ## 7. Coverage plan ("100 %", D60 §6's gates)
 
@@ -428,7 +429,7 @@ fixture line per token checks the gate itself.
 
 **C4 · not runnable here.** Reported as "user run", never as passed: iOS 15/16 (the M1 Mac lane), real fingers, two fingers.
 
-## 8. Proposed amendments (applied only after the user accepts)
+## 8. Amendments (accepted with D87; S5 applies them on main, at the latest with S3's merge)
 
 - **SPEC S2**, a new exception next to D31 and D60: "On every iOS version, inside a sheet only, a `ZTronScrollView` may use one invisible
   `UIScrollView` as its drag source. Its pan recognizer is attached to the view controller's root view, and its offset is applied as our
@@ -473,7 +474,7 @@ fixture line per token checks the gate itself.
 | S4 demo + UI matrix (Sonnet; lanes by test-runner) | the parity suite as a contract on 6 runtimes, new rows, regression lanes, coverage and scope gates | 4–5 |
 | S5 docs (clerk) | SPEC S2 / S12 / S14, CLAUDE.md, Orchestration (item 10, D36 text), parity rows, D60's S rows | 0.5–1 |
 
-Total ≈ 13.5–18 points. Target 2 adds ≈ 2–3 (§6). If D60's S scenario folds into (d), D60's U3 and U4 shrink by about 2–3 points. Order:
+Total ≈ 13.5–18 points. Target 2 adds ≈ 2–3 (§6), after (d) lands. D60's S scenario folds into (d) (D87), so D60's U3 and U4 shrink by about 2–3 points. Order:
 S1 → S2 → S3 → S4 → S5 (S5 can draft in parallel). S2 reuses D60's decline from U2's core, which is already on main (34d1868).
 
 ## 11. Separate issue: D48 (18.x lays the sheet's content out at the large size first)
@@ -484,12 +485,13 @@ turn as the first layout. Here it blocked nothing: the non-native variants ran w
 - (d) neither fixes nor worsens it: the idle sync mirrors whatever offset S7 produces.
 - Once D48 merges, the suite drops the anchor (`ZS_SP_ANCHOR=0`) and gains one 18.x row: a medium sheet opens at 0.
 
-## 12. Questions only the user can answer
+## 12. The user's answers (D87, 2026-11-08)
 
-1. Accept (d) as the sheet design? That means a SPEC S2 amendment: one invisible `UIScrollView` per view, in sheets only.
-2. On by default with an opt-out (recommended), or opt-in through D60's `ztronScrollUIKitPan(.inSheet)`?
-3. Fold D60's S scenario (a pager in a sheet) into (d), and drop its S rows from D60's U3 and U4?
-4. Target 2: build the `TabView`-pager extension (+2–3 points) with (d), later, or never?
-5. iOS 15/16: may (d) merge with those two runtimes unverified until the M1 Mac lane runs the suite?
-6. If S1 finds no library-side route around SwiftUI 17.x's large-only pager sheet (§5 item 10): ship (d) on 17.x with a documented
-   one-line app fix for pagers in sheets, or keep today's behaviour on 17.x?
+1. Accept (d) as the sheet design, with the SPEC S2 amendment (one invisible `UIScrollView` per view, in sheets only)? **Yes.**
+2. On by default with an opt-out, or opt-in through D60's `ztronScrollUIKitPan(.inSheet)`? **On by default, with an opt-out.** The opt-out's
+   shape is §4's first option, one switch for every UIKit drag path, unless S2 finds a reason against it.
+3. Fold D60's S scenario (a pager in a sheet) into (d), and drop its S rows from D60's U3 and U4? **Yes.**
+4. Target 2: build the `TabView`-pager extension (+2–3 points) with (d), later, or never? **After (d) lands.**
+5. iOS 15/16: may (d) merge with those two runtimes unverified until the M1 Mac lane runs the suite? **Open**, asked at merge time.
+6. If S1 finds no library-side route around SwiftUI 17.x's large-only pager sheet (§5 item 10)? **A Fable 5.1 agent at max effort then
+   searches for a fix, UIKit, reflection and introspection included.** An app-side line or a 17.x fallback is not chosen yet.

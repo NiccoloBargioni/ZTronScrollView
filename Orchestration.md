@@ -506,7 +506,7 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   `docs/progress/SHEET-s4.md`): option (d), an invisible `UIScrollView` per view as the drag source, equals native on 17.5, 18.0, 18.5,
   18.6, 26.5 and 27.0, the live hand-off and the refresher (with a refresh control on the proxy) included; (a), (b) and (c) each miss cases.
   SwiftUI 17.5 makes a sheet large-only once a `TabView` page holds any UIKit view, so (d) needs an S1 route for 17.x pager pages (design
-  §5 item 10). D87 (proposed, pending the user): (d), on by default in sheets, with an opt-out; ≈ 13.5–18 points; questions in design §12.
+  §5 item 10). Accepted as D87 (below); next: the S1 spike of design §10.
 - D84 (user, 2026-11-03) D40 is ACCEPTED, for parity with native. Requirement (user): a `DatePicker` or wheel `Picker` inside a scroll view must
   be able to collect the user's input, otherwise it is inert, so a drag that starts on one is absorbed by the control and never scrolls the
   content, exactly as in a native `ScrollView`, on every OS and in every topology. D40's two remaining cases are therefore required fixes,
@@ -524,6 +524,14 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   plan rows 10 and 13 landed without row 9, so the attach and item 25's strict expectation are exactly as on a82f144; D40's branch
   (sharp-banach stage B) and D85 (`claude/integ-wave-1-60dda2` at bde9dd7 only: with D40, `.adaptive` takes its shared set while armed
   with a text input edited, because the shield's `.onTapGesture` starves a `.gesture` observer) stay as references.
+- D87 (user, 2026-11-08, SHEET-s4) A `ZTronScrollView` in a sheet gets option (d) of `docs/design/SHEET-parity.md`: an invisible
+  `UIScrollView` per view as the drag source, its pan on the view controller's root view, its offset applied as our render-time offset;
+  measured equal to native `ScrollView` in sheets on 17.5, 18.0, 18.5, 18.6, 26.5 and 27.0. On by default, limited to sheets by a
+  public-UIKit detector, with an opt-out. D60's S scenario (a pager in a sheet) folds into it: U3 / U4 drop their S rows. Target 2 (a
+  vertical view in a native `TabView` pager turns it on every OS) comes after (d) lands. SPEC S2 / S12 / S14 and CLAUDE.md change as in
+  design §8 (S16 untouched). If S1 finds no library-side route around SwiftUI 17.x's large-only pager sheet (design §5 item 10), a Fable
+  5.1 agent at max effort searches for a fix, UIKit, reflection and introspection included. iOS 15/16 at merge: open. Build: design §10
+  (S1 Opus spike → S2 core → S3 shell → S4 UI matrix → S5 docs), ≈ 13.5–18 points.
 - D16 (user, 2026-10-18) Physics and the post-rotation re-centering are generated and tested by **Fable 5.1**
   (builder agents with model fable). Re-centering ports ZTronMapKit's normalized-centre discipline
   (ContentGeometry: capture before resize, restore = centre × newContentSize − newViewport/2, clamp, centre smaller
