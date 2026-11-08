@@ -22,10 +22,18 @@ final class ScriptedPan: UIPanGestureRecognizer {
     override func location(in view: UIView?) -> CGPoint { at }
 }
 
-/// A touch whose hit view the test sets.
+/// A touch whose hit view and phase the test sets.
 final class ScriptedTouch: UITouch {
     var hit: UIView?
+    var scriptedPhase: UITouch.Phase = .began
     override var view: UIView? { hit }
+    override var phase: UITouch.Phase { scriptedPhase }
+}
+
+/// An event whose touches the test sets.
+final class ScriptedEvent: UIEvent {
+    var touchSet: Set<UITouch>?
+    override var allTouches: Set<UITouch>? { touchSet }
 }
 
 @MainActor
@@ -216,6 +224,22 @@ struct UIKitPanShellTests {
         #expect(!rig.shell.core.isSequenceLive)
         observer.install(on: nil)
         _ = window
+    }
+
+    /// The picker probe's "first finger of a sequence" (D88), with a second touch in every phase (C2: XCUI lands one finger).
+    @Test func aSequenceBeginsOnlyWithoutAnotherLiveTouch() {
+        let first = ScriptedTouch(), other = ScriptedTouch()
+        let e = ScriptedEvent()
+        #expect(UIKitTouchObserverRecognizer.beginsSequence([first], e))                   // no touches
+        e.touchSet = [first]
+        #expect(UIKitTouchObserverRecognizer.beginsSequence([first], e))
+        e.touchSet = [first, other]
+        other.scriptedPhase = .moved
+        #expect(!UIKitTouchObserverRecognizer.beginsSequence([first], e))                  // a finger is still down
+        other.scriptedPhase = .ended
+        #expect(UIKitTouchObserverRecognizer.beginsSequence([first], e))
+        other.scriptedPhase = .cancelled
+        #expect(UIKitTouchObserverRecognizer.beginsSequence([first], e))
     }
 
     // MARK: Hosted attach
