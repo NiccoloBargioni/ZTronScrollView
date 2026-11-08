@@ -100,8 +100,8 @@ extension ZTronScrollState {
         let vx = axisVelocity(finger.dx, caught: r.caughtVelocity.dx, enabled: enabledX)
         let vy = axisVelocity(finger.dy, caught: r.caughtVelocity.dy, enabled: enabledY)
         // UIKit seeds the rubber-band spring-back with the pan's last velocity, ungated and not zeroed by a pause.
-        let rawX = enabledX && !r.zeroVelocity ? -tracker.x.lastMotionVelocity : 0
-        let rawY = enabledY && !r.zeroVelocity ? -tracker.y.lastMotionVelocity : 0
+        let rawX = enabledX && !r.zeroVelocity ? -(r.springBackVelocity?.dx ?? tracker.x.lastMotionVelocity) : 0
+        let rawY = enabledY && !r.zeroVelocity ? -(r.springBackVelocity?.dy ?? tracker.y.lastMotionVelocity) : 0
         let rate = settings.rate
         let ix = ReleaseInput(origin: r.origin.x, dragStart: r.dragStart.x, velocity: vx, bounds: env.boundsX,
                               bounces: env.bouncesX, rate: rate, thresholds: settings.thresholds, rubberBandVelocity: rawX)
