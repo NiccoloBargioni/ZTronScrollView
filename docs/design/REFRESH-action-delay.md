@@ -1,6 +1,7 @@
 # Refresh action delay, refresher feedback hooks (D92, D93 proposed)
 
-Status: **design, waiting for the user's acceptance** (SPEC S9 amendment + one S2 rule exception). Nothing is built yet.
+Status: **accepted by the user 2026-11-08** (D92 with one change, D93, every default in §8). The change: **a lift while the
+timer runs cancels the refresh** (it does not commit it). §1, §2, §3, §5.4 and §6 below carry the accepted text.
 Session: REFDELAY-s1, branch `claude/distracted-hofstadter-30bf67`.
 
 **Base.** This branch starts at `claude/cool-stonebraker-0015c9` @ ce73fa1 (M8b-s8 s9). That branch holds the refresher
@@ -18,7 +19,8 @@ M8b-s8 commits more, this branch merges `claude/cool-stonebraker-0015c9`, never 
   crosses the trigger.
 - `.delayed(.milliseconds(…) | .seconds(…), onRefreshCancelled:)`. Crossing the trigger starts a timer:
   - the pull drops back below the trigger before the timer ends → the refresh is cancelled;
-  - the timer ends after the finger has lifted → the action runs then;
+  - the finger lifts while the timer runs → the refresh is cancelled (user, 2026-11-08: this replaces the first brief's
+    "the timer ends after the lift → the action runs");
   - the timer ends while the finger is still down → the action runs at the lift, unless the pull first drops back below
     the trigger, which cancels it.
 - Haptic and accessibility hooks.
@@ -88,8 +90,7 @@ public var delayAnimation: Animation?    // NEW: the curve that reaches it (§4.
 public var actionCount: Int              // NEW: +1 each time this edge's action starts (§4.3)
 ```
 
-- `.waiting`: the pull crossed the trigger and the timer runs. This holds both under the finger and after a lift that
-  committed the refresh.
+- `.waiting`: the pull crossed the trigger and the timer runs, the finger down (a lift now cancels).
 - `.ready`: the timer ran out under the finger. Lifting now runs the action.
 - With `.immediate` neither mode ever appears. Runtime behaviour is unchanged for existing indicators. An exhaustive
   `switch` over `Mode` in app code needs the two new cases (source break, pre-1.0, documented).
@@ -142,10 +143,10 @@ per scroll view, and the event carries the edge. They also give localisation a h
 
 ## 3. State machine (`RefreshEngine`, pure; `.delayed` only)
 
-The engine gains `delay: TimeInterval?` (nil = `.immediate`, every existing path byte-identical) and three phases:
+The engine gains `delay: TimeInterval?` (nil = `.immediate`, every existing path byte-identical) and two phases, both
+with the finger down (no hold is ever open in them):
 
-- `.waiting(until: T, held: true)`: the finger that crossed the trigger is down.
-- `.waiting(until: T, held: false)`: committed. The finger lifted at or past the trigger, and the hold is open.
+- `.waiting(until: T)`: the timer runs.
 - `.ready`: the timer ran out under the finger.
 
 "Below the trigger" means `progress(pull) < 1`, the value `dragPosition` shows, with no hysteresis. The ring and the
@@ -154,18 +155,16 @@ while a finger holds still.
 
 | From | Event / condition | To | Effects |
 |---|---|---|---|
-| idle / pulling / retracting | sample, tracking, p ≥ 1, not fired this pull | waiting(t+d, held) | mode .waiting · delayProgress 0→1 linear d · event thresholdCrossed |
-| waiting(held) | sample, p < 1 (finger still down) | pulling | **cancel**: delayProgress →0 (easeOut 0.2) · mode .pulling · onRefreshCancelled · event cancelled |
-| waiting(held) | sample, t ≥ until (timer wake), p ≥ 1 | ready | mode .ready · event delayElapsed |
-| waiting(held) | lift, not cancelled, p ≥ 1 (the lift is a position too) | waiting(until, committed) | hold opens (release springs to it) · mode stays .waiting |
-| waiting(held) / ready | lift with p < 1, or a cancelled lift, or sequenceEnd | retracting(.pull) / idle | **cancel** (as above) |
-| waiting(held) / ready | sample, disabled (zoomed, scroll disabled) | idle / pulling | **cancel** |
+| idle / pulling / retracting | sample, tracking, p ≥ 1, not fired this pull | waiting(t+d) | mode .waiting · delayProgress 0→1 linear d · event thresholdCrossed |
+| waiting | sample, p < 1 (finger still down) | pulling | **cancel**: delayProgress →0 (easeOut 0.2) · mode .pulling · onRefreshCancelled · event cancelled |
+| waiting | sample, t ≥ until (timer wake), p ≥ 1 | ready | mode .ready · event delayElapsed |
+| waiting | lift (any position, cancelled or not), or sequenceEnd | retracting(.pull) / idle | **cancel**, then the pull retracts with the content as today |
+| waiting / ready | sample, disabled (zoomed, scroll disabled) | idle / pulling | **cancel** |
 | ready | sample, p < 1 | pulling | **cancel** |
-| ready | lift, not cancelled, p ≥ 1 | refreshing | fire (action, actionCount+1, event actionTriggered) + hold, as `.onRelease` today |
-| waiting(committed) | sample, t ≥ until | refreshing(since: t) | fire (hold already open; minimumVisibleTime counts from here) |
-| waiting(committed) | `endRefreshing()` (done) | idle / retracting(.spinner) | **cancel** + hold clears (reset animation) |
-| waiting(committed) | a new touch | unchanged | a committed refresh is not cancelled by a later pull |
-| waiting / ready | `beginRefreshing()` / accessibility action | unchanged | no-op (deferred until the lift while tracking, as today) |
+| ready | lift with p < 1, a cancelled lift, or sequenceEnd | retracting(.pull) / idle | **cancel** |
+| ready | lift, not cancelled, p ≥ 1 (the lift is a position too) | refreshing | fire (action, actionCount+1, event actionTriggered) + hold, as `.onRelease` today |
+| waiting / ready | `beginRefreshing()` / accessibility action | unchanged | deferred until the lift (finger down, as today); at the lift the deferred begin runs after the lift's own transition |
+| waiting / ready | `endRefreshing()` | unchanged | no-op (nothing refreshes; `done` is idempotent today) |
 | any | `.cancel` (disappear, refresher removed) | idle | as today; **no** onRefreshCancelled (the view is going away, like Task cancellation) |
 
 Rules worth stating in S9:
@@ -174,9 +173,8 @@ Rules worth stating in S9:
   calls `onRefreshCancelled`. Still at most one action per pull.
 - The accessibility action runs the action at once with no delay. The delay filters accidental pulls; a VoiceOver
   activation is deliberate.
-- Placement. A held wait or `.ready` keeps the pull look and place. A committed wait takes the refreshing place (the hold),
-  as `.refreshing` does: `holdsPlacement` becomes `.refreshing || (.waiting && holdApplied)`. The leaf learns
-  `holdApplied` as a cold input from the host, and it changes once.
+- Placement. `.waiting` and `.ready` keep the pull look and place (`holdsPlacement` is unchanged: only `.refreshing`
+  and a spinner retraction hold the refreshing place).
 
 ## 4. How the indicator reads the three values without re-running bodies
 
@@ -218,7 +216,7 @@ identity and an in-flight interpolation is never restarted. A UI test checks it:
 SwiftUI skips a child whose stored inputs are unchanged. A custom indicator built from three children (pull part ←
 `dragPosition`, timer part ← `delayProgress` + `delayAnimation`, trigger part ← `actionCount`) re-runs only the part whose
 input changed. The demo (§6) shows exactly this, with a render counter per part. Expected counts, held pull past the
-trigger, then a lift after the timer:
+trigger, then a lift after the timer (`.ready`):
 
 - pull part: one run per frame until the trigger, 0 after;
 - timer part: ≤ 3;
@@ -309,9 +307,8 @@ S11 / the parity matrix:
 > **Amendment 2026-11-xx (user, D92) — refresh action delay and feedback hooks.** Every `refresher` member and `ztronRefresher` twin
 > takes `refreshActionDelay: ZTronRefreshActionDelay = .immediate`. `.immediate` is the behaviour above. `.delayed(_:onRefreshCancelled:)`
 > (`ZTronRefreshActionDelay.Duration`: `.milliseconds`, `.seconds`, iOS 15) starts a timer when the pull crosses the trigger. A pull that
-> drops below the trigger (`dragPosition < 1`) before the lift cancels it. A lift at or past the trigger commits it: the hold opens and
-> the action runs when the timer ends. A timer that ends under the finger waits for the lift, and the action runs at the lift unless
-> the pull dropped below the trigger first. Each cancel calls `onRefreshCancelled`; a disappearance does not. A cancel is not the pull's
+> drops below the trigger (`dragPosition < 1`), or a lift, while the timer runs cancels it. A timer that ends under the finger waits
+> for the lift: the action runs at a lift at or past the trigger, and a pull that drops below the trigger first cancels it. Each cancel calls `onRefreshCancelled`; a disappearance does not. A cancel is not the pull's
 > one action, so crossing again restarts the timer. `triggerMode` has no effect with `.delayed`. The accessibility action runs the action
 > at once. `ZTronRefreshState` gains `mode` `.waiting` / `.ready`, `delayProgress` + `delayAnimation` (a target and its curve, so a view
 > interpolates the timer at render time) and `actionCount`. New modifiers: `refresherFeedback(haptics:accessibility:)` and
@@ -323,7 +320,7 @@ S11 / the parity matrix:
 - **Unit tests, engine:** `RefreshDelayEngineTests`, pure and clock by hand. Every row of §3, plus:
   - `.immediate` produces the same effect lists as today, checked against the existing `RefreshEngineTests` fixtures;
   - re-crossing restarts the timer;
-  - a cancel after a committed `endRefreshing`;
+  - a lift while waiting cancels at any pull, and `endRefreshing` while waiting is a no-op;
   - `.delayed(.zero)` ≡ `.onRelease`;
   - a disabled edge mid-wait;
   - no callback on `.cancel`.
@@ -332,8 +329,8 @@ S11 / the parity matrix:
   - `onRefreshCancelled` and `onRefresherEvent` order and counts;
   - `actionCount`;
   - haptic serial and payload per the table;
-  - the hold opening at a committed lift (an over-pull springs to `−(aci.top + H)`);
-  - the action's `Task` starting only at expiry.
+  - the hold opening at the `.ready` lift (an over-pull springs to `−(aci.top + H)`);
+  - no action `Task` before the `.ready` lift.
 - **Hosted indicator tests:** the custom-view body count with `ZTronRenderCounters`: 0 per frame past the trigger, timer
   part ≤ 3, content 0. `.immediate` built-in look unchanged.
 - **UIKit feedback (if D93):** `RefreshFeedbackUIKitTests`, forced path, for the calls and the gate. Coverage 100 % via
@@ -345,7 +342,7 @@ S11 / the parity matrix:
   - a delay picker (immediate / 300 ms / 800 ms / 2 s).
 - **UI tests:** `RefreshDelayUITests`, one lane under the `ztron-ui-lane.lock`, private clones. XCUI drags are single
   segment with a final hold, so pull-backs are unit-tested, not UI-tested. The UI cases:
-  - (a) a drag past the trigger released at once: no action until the delay, then one action;
+  - (a) a drag past the trigger released at once: no action, ever; one cancel;
   - (b) a drag past the trigger held longer than the delay: no action until the lift, one at the lift;
   - (c) `.immediate`: one action at the crossing, today's test;
   - (d) the counters of §4.4;
@@ -364,7 +361,7 @@ S11 / the parity matrix:
 6. Demo section + `RefreshDelayUITests`. Full `RefreshUITests` re-run on 27.0 + 17.5.
 7. SPEC S9 / S2 text, parity row, handoff `docs/progress/REFDELAY-s1.md`, Orchestration line.
 
-## 8. Decisions for the user
+## 8. Decisions (accepted by the user 2026-11-08, with the lift-cancels change of §1)
 
 1. **D92 API as above.** The defaults to confirm:
    - a parameter on the refresher calls, not a configuration field;

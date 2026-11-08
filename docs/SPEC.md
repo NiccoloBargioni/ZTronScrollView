@@ -57,6 +57,15 @@ Requirements:
       `UIHostingController`, introspection, superview/class walks that identify SwiftUI internals, private API.
     - That directory has a **100 % line-coverage gate** and a **scope gate** (S14 §5). iOS 17 stays pure SwiftUI with the S3 fallbacks and
       their documented divergences; iOS 18+ keeps `SpatialEventGesture`.
+  - **Amendment 2026-11-08 (user, D93) — refresh feedback on iOS 15–16.** One more UIKit use, **only on iOS 15.0–16.x**, and only to give the
+    refresher the feedback that iOS 17+ gives in SwiftUI (S9 "Haptics" and "Accessibility"). Rules (design `docs/design/REFRESH-action-delay.md` §5.3):
+    - The code lives **only** in `Sources/ZTronScrollView/Refresh/UIKit/`, wrapped in `#if canImport(UIKit) && os(iOS)`. It runs only under
+      `if #unavailable(iOS 17)`, or under the DEBUG launch argument `-ZTronForceUIKitFeedback`, so the 17.5 / 27.0 simulators can run it.
+    - Allowed there: `UIImpactFeedbackGenerator`, `UISelectionFeedbackGenerator` and `UINotificationFeedbackGenerator` (`prepare()` at the
+      crossing, one play per refresh event the haptics table names), and `UIAccessibility.post(notification: .announcement, argument:)` for the
+      refresh announcements. Nothing else: no view, no representable, no window or responder access.
+    - That directory gets the same **100 % line-coverage gate** and **scope gate** as `Gesture/UIKit/` (S14 §5). On 17+ the library installs and
+      calls no UIKit object for the refresher.
 - **Minimum deployment:** iOS/iPadOS 15.0, the lowest Xcode 27 accepts.
   - Every newer API sits behind `if #available` / `@available`.
   - Each gated API has a fallback that keeps the same public API and behavior.
@@ -389,7 +398,7 @@ completion-handler forms are the same shapes with `{ done in … }` (overloads r
 - `overlay: true` floats the indicator over fixed content, such as a header image, without pushing the content down.
 
 **`ZoomRefreshState`:**
-- `mode`: `.notRefreshing`, `.pulling`, `.refreshing`
+- `mode`: `.notRefreshing`, `.pulling`, `.refreshing`; with `.delayed` also `.waiting` (the timer runs) and `.ready` (it ran out under the finger) (D92)
 - `modeAnimated`: the same value, delivered with animation
 - `dragPosition`: 0…1 progress toward the trigger
 - `style`
@@ -404,6 +413,19 @@ completion-handler forms are the same shapes with `{ done in … }` (overloads r
 - allowed edges
 
 Calibrate the defaults side by side with UIRefreshControl.
+
+**Amendment 2026-11-08 (user, D92) — refresh action delay and feedback hooks** (design `docs/design/REFRESH-action-delay.md`). Every `refresher`
+member and `ztronRefresher` twin takes `refreshActionDelay: ZTronRefreshActionDelay = .immediate`. `.immediate` is the behaviour above.
+`.delayed(_:onRefreshCancelled:)` (`ZTronRefreshActionDelay.Duration`: `.milliseconds`, `.seconds`, iOS 15) starts a timer when the pull crosses
+the trigger. A pull that drops below the trigger (`dragPosition < 1`), or a lift, while the timer runs cancels it. A timer that ends under the
+finger waits for the lift: the action runs at a lift at or past the trigger, and a pull that drops below the trigger first cancels it. Each
+cancel calls `onRefreshCancelled`; a disappearance does not. A cancel is not the pull's one action, so crossing again restarts the timer.
+There is no hysteresis at the trigger. `triggerMode` has no effect with `.delayed`. The accessibility action runs the action at once.
+`ZTronRefreshState` gains `mode` `.waiting` / `.ready`, `delayProgress` + `delayAnimation` (a target and its curve, so a view interpolates the
+timer at render time) and `actionCount` (+1 per started action). New modifiers: `refresherFeedback(haptics:accessibility:)` and
+`onRefresherEvent(perform:)`, with twins `ztronRefresherFeedback` / `onZTronRefresherEvent` (`ZTronRefreshEvent`, `ZTronRefreshHaptics`,
+`ZTronRefreshHaptic`, `ZTronRefreshAccessibility`). The S4 rule for indicators holds: per frame only during a pull, and a custom view's body
+runs only when its state changes.
 
 **Programmatic control:** `beginRefreshing()` and `endRefreshing()` on `ZoomScrollState`. Both animate the indicator in and out.
 
@@ -468,7 +490,13 @@ Calibrate the defaults side by side with UIRefreshControl.
 - **One action per pull.** Only one refresh runs at a time. Never call the action twice for one pull. Cancel the async task when the view disappears.
 - **Disabled** while `zoomScale` is above minimum (configurable) and while scrolling is disabled.
 - **Haptic at trigger:** `.sensoryFeedback` on iOS 17+. On iOS 15–16 there is no haptic, because UIKit isn't allowed; document this.
+  **Amendment 2026-11-08 (user, D92 / D93):** haptics follow `refresherFeedback(haptics:)` (`.automatic`: `.impact(.light)` at the action as
+  before; with `.delayed` also `.selection` at the crossing and `.impact(.medium)` when the timer runs out under the finger). iOS 17+ plays them
+  with `.sensoryFeedback`, iOS 15–16 with the S2 D93 generators: no 15–16 gap.
 - **Accessibility:** add named "Refresh" and "Load more" accessibility actions, since VoiceOver and Switch Control users can't pull. Announce state changes.
+  **Amendment 2026-11-08 (user, D92 / D93):** names, values and announcements come from `refresherFeedback(accessibility:)` (defaults: today's
+  strings plus "Waiting", "Release to refresh" and "Refresh cancelled"); announcements post through `AccessibilityNotification.Announcement` on
+  17+ and through the S2 D93 `UIAccessibility.post` on 15–16.
 - **Parity:** `didScroll` fires during the pull, and phase changes follow SwiftUI's rules.
 - **Performance:**
   - Indicators live in the viewport overlay.
