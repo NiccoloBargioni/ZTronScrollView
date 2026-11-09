@@ -554,6 +554,8 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   (partial / full swipe, edge tap, `onPresentationChanged`, `ReorderDifference` equal to a native `ScrollView`), except that
   `swipeActionsContainer` does not close an open row when our view scrolls. Options sent: (a) twins forward native on 27+
   (recommended), (b) ours everywhere, (c) native + identity reset on scroll. Until the user picks, the twins are ours on every OS.
+  Follow-up: the native close comes from any native SwiftUI `ScrollView` in the container entering `.interacting`. No public, UIKit or
+  native-wrapper route reaches it (4 public routes measured; evidence in `M8-6-Q4-close-on-scroll-evidence.md`), so the choice stays with the user.
 - D16 (user, 2026-10-18) Physics and the post-rotation re-centering are generated and tested by **Fable 5.1**
   (builder agents with model fable). Re-centering ports ZTronMapKit's normalized-centre discipline
   (ContentGeometry: capture before resize, restore = centre × newContentSize − newViewport/2, clamp, centre smaller
