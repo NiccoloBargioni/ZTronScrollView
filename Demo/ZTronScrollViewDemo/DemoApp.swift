@@ -58,6 +58,7 @@ struct DemoApp: App {
         case "uikitPanPage": UIKitPanPageScreen()
         case "uikitPanPager": UIKitPanPagerScreen()
         case "uikitPanDetect": UIKitPanDetectScreen()
+        case "swipeReorder": SwipeReorderScreen()
         default: ProofScreen()
         }
     }
