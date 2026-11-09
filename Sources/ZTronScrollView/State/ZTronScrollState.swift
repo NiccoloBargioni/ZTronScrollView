@@ -46,6 +46,10 @@ public final class ZTronScrollState {
     /// The view's `contentMargins(for: .scrollContent)` (M8-2), added to `contentInset`: written cold by the container's
     /// layout host and read by the next viewport commit; `contentMarginsChanged()` applies a change after the first layout.
     var contentMarginInset = EdgeInsets()
+    /// The resolved `scrollDismissesKeyboard` mode (M8-3, `DismissKeyboardReader`); the content gate reads it at a drag.
+    var keyboardDismissMode = ZTronScrollDismissesKeyboardMode.automatic
+    /// The resolved `scrollInputBehavior(_:for:)` per kind (M8-3, `ScrollInputReader`); the pan reads `.drag` at each sample.
+    var inputBehaviors = ScrollInputBehaviors()
     /// Which safe-area edges are added to the inset; `.automatic` = the scrollable axes' edges. Set before the view appears.
     public var contentInsetAdjustmentBehavior = ZTronContentInsetAdjustmentBehavior.automatic {
         didSet { if contentInsetAdjustmentBehavior != oldValue { adjustedInputsChanged() } }

@@ -53,6 +53,12 @@ struct ChromeConfig: Equatable {
     var clipDisabled: Bool?
     /// `scrollContentBackground(_:)` (M8-2; the member only: the twin is SwiftUI's own environment).
     var contentBackground: Visibility?
+    /// `scrollDismissesKeyboard(_:)` (M8-3); `nil` defers to the next layer.
+    var dismissesKeyboard: ZTronScrollDismissesKeyboardMode?
+    /// `scrollInputBehavior(_:for:)` per kind (M8-3).
+    var inputBehaviors = ScrollInputBehaviors()
+    /// `ztronScrollKeyboardScrolling(_:)` (M8-3; environment only).
+    var keyboardScrolling: ZTronKeyboardScrollingMode?
     /// `scrollIndicatorsFlash(onAppear:)`.
     var flashOnAppear: Bool?
     /// `scrollIndicatorsFlash(trigger:)`: the indicators flash once each time the value changes.

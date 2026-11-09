@@ -154,6 +154,7 @@ final class PanCoordinator: ObservableObject {
         let effAxes = PanEnvironment.effectiveAxes(axes, zoomEnabled: state.isZoomEnabled, boundsX: bx, boundsY: by)
         env.axes = effAxes
         env.isScrollEnabled = state.isScrollEnabled && settings.isScrollEnabled && nativeScrollEnabled
+            && state.inputBehaviors.allows(.drag)   // scrollInputBehavior(.disabled, for: .drag), M8-3
         env.isDirectionalLockEnabled = state.isDirectionalLockEnabled
         env.presentationOffset = s.presentationOffset
         env.boundsX = bx
@@ -446,7 +447,8 @@ final class PanCoordinator: ObservableObject {
     /// A `didScroll` flush (the end of `deliverPending`): the refresh engines sample the offset, at most once per frame.
     private func refreshFlush() {
         guard let refresh, refresh.isActive else { return }
-        refresh.sample(isScrollEnabled: state.isScrollEnabled && settings.isScrollEnabled && nativeScrollEnabled)
+        refresh.sample(isScrollEnabled: state.isScrollEnabled && settings.isScrollEnabled && nativeScrollEnabled
+                       && state.inputBehaviors.allows(.drag))
     }
 
     // MARK: Pinch

@@ -28,11 +28,14 @@ struct ContentLock: Equatable {
 /// for the press under the finger. Otherwise it is the pair that reaches every control on every OS: hit-testing for new
 /// touches, `.disabled` (a drag only) for the press under the finger.
 enum ContentGatePolicy {
-    static func lock(phase: ZTronScrollPhase, isTracking: Bool, isDragging: Bool, isEditingText: Bool) -> ContentLock {
+    /// `resignsTextOnDrag` (`scrollDismissesKeyboard(.immediately)`, M8-3): a recognized drag takes the `.disabled` pair even
+    /// while a text input is edited, so UIKit resigns it and the keyboard goes as the drag begins.
+    static func lock(phase: ZTronScrollPhase, isTracking: Bool, isDragging: Bool, isEditingText: Bool,
+                     resignsTextOnDrag: Bool = false) -> ContentLock {
         let movesWithoutFinger = (phase == .decelerating || phase == .animating) && !isTracking
         let blocksNewTouches = movesWithoutFinger || isDragging
         var lock = ContentLock()
-        if isEditingText {
+        if isEditingText && !(resignsTextOnDrag && isDragging) {
             lock.shields = blocksNewTouches
             lock.masksGestures = isDragging
         } else {

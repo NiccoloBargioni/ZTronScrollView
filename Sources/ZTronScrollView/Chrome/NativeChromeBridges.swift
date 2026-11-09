@@ -89,3 +89,47 @@ extension ZTronContentMarginPlacement {
         }
     }
 }
+
+// MARK: Scroll dismisses keyboard mode (16.0 / 18.2)
+
+@available(iOS 16, *)
+extension ZTronScrollDismissesKeyboardMode {
+    /// SwiftUI's value for this case.
+    public var native: ScrollDismissesKeyboardMode {
+        switch self {
+        case .automatic: return .automatic
+        case .immediately: return .immediately
+        case .interactively: return .interactively
+        case .never: return .never
+        }
+    }
+}
+
+@available(iOS 18.2, *)
+extension ZTronScrollDismissesKeyboardMode {
+    /// Our case for SwiftUI's value, by comparing with its statics (`Equatable` from iOS 18.2); `nil` for a case this
+    /// library does not know.
+    public init?(_ native: ScrollDismissesKeyboardMode) {
+        if native == .automatic {
+            self = .automatic
+        } else if native == .immediately {
+            self = .immediately
+        } else if native == .interactively {
+            self = .interactively
+        } else if native == .never {
+            self = .never
+        } else {
+            return nil
+        }
+    }
+}
+
+/// Reads SwiftUI's `scrollDismissesKeyboardMode` (the environment the native `scrollDismissesKeyboard(_:)` writes, 16+),
+/// mapped from 18.2 on.
+@available(iOS 18.2, *)
+struct NativeDismissKeyboardReader<Content: View>: View {
+    let content: (ZTronScrollDismissesKeyboardMode?) -> Content
+    @Environment(\.scrollDismissesKeyboardMode) private var mode
+
+    var body: some View { content(ZTronScrollDismissesKeyboardMode(mode)) }
+}

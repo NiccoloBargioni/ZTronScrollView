@@ -200,7 +200,8 @@ struct TransformHost: ViewModifier {
         // while a text input is edited without `.disabled` and `allowsHitTesting(false)`, which make UIKit resign it. Leaf
         // modifier changes on the placeholder and an overlay: content bodies are not re-evaluated.
         let lock = ContentGatePolicy.lock(phase: storage.phase, isTracking: storage.isTracking, isDragging: storage.isDragging,
-                                          isEditingText: TextEditingMonitor.shared.isEditing)
+                                          isEditingText: TextEditingMonitor.shared.isEditing,
+                                          resignsTextOnDrag: state.keyboardDismissMode.resignsOnDrag)   // M8-3
         #if DEBUG
         // Evaluations per means (the field tests of `PanUITests` check which path the gate took).
         if lock.shields { ZTronRenderCounters.increment("gate.shield") }

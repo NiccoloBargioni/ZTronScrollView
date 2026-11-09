@@ -154,9 +154,13 @@ struct ScrollContainer<Content: View>: View {
             .modifier(MeasurementIsolation())
             .background(FrameClockDriver(state: state))
             .background(TargetEnvironmentCapture(state: state))
+            .background(DismissKeyboardReader(state: state, member: chrome))   // M8-3
+            .background(ScrollInputReader(state: state, member: chrome))   // M8-3
             .background(Group { if let proxyScope { ProxyFrameReporter(scope: proxyScope, state: state) } })
             .modifier(ViewportClipModifier(member: chrome))   // clipped unless scrollClipDisabled (M8-2)
             .contentShape(Rectangle())
+            .modifier(KeyboardScrollingHost(state: state, axes: axes, member: chrome))   // M8-3
+            .modifier(AccessibilityScrollHost(state: state, axes: axes, member: chrome, zoomable: effectiveLimits != ZoomLimits()))
             .modifier(PanGestureAdapter(coordinator: coordinator, axes: axes, doubleTap: doubleTap ?? envDoubleTap,
                                         nestedPolicy: nestedPolicy))
             .modifier(ObserverRegistration(state: state, boxes: observerBoxes))
