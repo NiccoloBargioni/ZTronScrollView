@@ -45,8 +45,14 @@ struct ChromeConfig: Equatable {
     var indicators = AxisPair<ZTronScrollIndicatorVisibility>()
     /// `ZTronScrollView.init(_:showsIndicators:content:)`: `false` hides both axes; `true` is the default and says nothing.
     var showsIndicators: Bool?
-    /// `contentMargins(_:_:for: .scrollIndicators)` (M8-2) lands here: added to the scroll indicator insets.
-    var indicatorInsets: EdgeInsets?
+    /// `contentMargins(_:_:for:)` with `.scrollContent` / `.automatic` (M8-2): added to `adjustedContentInset`.
+    var contentMargins = EdgeValues()
+    /// `contentMargins(_:_:for:)` with `.scrollIndicators` / `.automatic` (M8-2): added to the scroll indicator insets.
+    var indicatorMargins = EdgeValues()
+    /// `scrollClipDisabled(_:)` (M8-2).
+    var clipDisabled: Bool?
+    /// `scrollContentBackground(_:)` (M8-2; the member only: the twin is SwiftUI's own environment).
+    var contentBackground: Visibility?
     /// `scrollIndicatorsFlash(onAppear:)`.
     var flashOnAppear: Bool?
     /// `scrollIndicatorsFlash(trigger:)`: the indicators flash once each time the value changes.

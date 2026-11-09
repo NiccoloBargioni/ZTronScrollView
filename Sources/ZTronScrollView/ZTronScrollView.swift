@@ -12,7 +12,7 @@ public struct ZTronScrollView<Content: View>: View {
     private var doubleTap: DoubleTapZoom?
     private var nestedPolicy: ZTronNestedScrollPolicy?
     var config = ScrollViewConfig()
-    /// Chrome members (indicators, M8): the `ztron…` twins carry the same settings in the environment.
+    /// Chrome members (indicators, margins, clip, M8): the `ztron…` twins carry the same settings in the environment.
     var chrome = ChromeConfig()
     @StateObject private var holder = StateHolder()
 
@@ -142,7 +142,8 @@ struct ScrollContainer<Content: View>: View {
             .modifier(NamedSpaceModifier(name: "ztronScroll.content", useNew: state.usesNamedCoordinateSpace))
             .modifier(NamedSpaceModifier(name: nested.coordinateSpaceName, useNew: state.usesNamedCoordinateSpace))
             .modifier(HeaderContentReserve(state: state))   // a horizontal view's content lays out below the banner (M8b-3)
-            .modifier(ContentLayoutHost(axes: axes, useLayout: state.usesLayoutProtocol))
+            .modifier(ContentBackgroundForwarding(visibility: chrome.contentBackground))   // M8-2
+            .modifier(ContentMarginsLayout(state: state, axes: axes, useLayout: state.usesLayoutProtocol, member: chrome))
             .modifier(TransformHost(state: state, axes: axes))
             .modifier(NamedSpaceModifier(name: "ztronScroll.viewport", useNew: state.usesNamedCoordinateSpace))
             .overlay(alignment: .top) { HeaderOverlay(spec: header, state: state) }   // scaling header (M8b-3)
@@ -154,7 +155,7 @@ struct ScrollContainer<Content: View>: View {
             .background(FrameClockDriver(state: state))
             .background(TargetEnvironmentCapture(state: state))
             .background(Group { if let proxyScope { ProxyFrameReporter(scope: proxyScope, state: state) } })
-            .clipped()
+            .modifier(ViewportClipModifier(member: chrome))   // clipped unless scrollClipDisabled (M8-2)
             .contentShape(Rectangle())
             .modifier(PanGestureAdapter(coordinator: coordinator, axes: axes, doubleTap: doubleTap ?? envDoubleTap,
                                         nestedPolicy: nestedPolicy))

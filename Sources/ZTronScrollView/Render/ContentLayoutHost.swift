@@ -5,14 +5,17 @@ import SwiftUI
 @available(iOS 16, *)
 struct ScrollContentLayout: Layout {
     let axes: Axis.Set
+    /// Content margins across the axes the view does not scroll (M8-2): taken off the proposal there.
+    var crossInsets = EdgeInsets()
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         CGSize(width: proposal.width ?? 0, height: proposal.height ?? 0)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let p = ProposedViewSize(width: axes.contains(.horizontal) ? nil : bounds.width,
-                                 height: axes.contains(.vertical) ? nil : bounds.height)
+        let c = crossInsets
+        let p = ProposedViewSize(width: axes.contains(.horizontal) ? nil : max(0, bounds.width - c.leading - c.trailing),
+                                 height: axes.contains(.vertical) ? nil : max(0, bounds.height - c.top - c.bottom))
         for sub in subviews { sub.place(at: bounds.origin, anchor: .topLeading, proposal: p) }
     }
 }
@@ -22,17 +25,21 @@ struct ScrollContentLayout: Layout {
 struct ContentLayoutHost: ViewModifier {
     let axes: Axis.Set
     let useLayout: Bool
+    var crossInsets = EdgeInsets()
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if useLayout, #available(iOS 16, *) {
-            ScrollContentLayout(axes: axes) { content }
+            ScrollContentLayout(axes: axes, crossInsets: crossInsets) { content }
         } else {
             // The host takes the parent's proposal; the content overflows it from the top-leading corner. (A flexible
             // frame around the fixed-size content would adopt the overflowing size and get centered by the parent.)
+            // Cross-axis content margins shrink the inner box from its trailing / bottom side, so the content keeps the origin.
             Color.clear.overlay(alignment: .topLeading) {
                 content.fixedSize(horizontal: axes.contains(.horizontal), vertical: axes.contains(.vertical))
             }
+            .padding(EdgeInsets(top: 0, leading: 0, bottom: crossInsets.top + crossInsets.bottom,
+                                trailing: crossInsets.leading + crossInsets.trailing))
         }
     }
 }

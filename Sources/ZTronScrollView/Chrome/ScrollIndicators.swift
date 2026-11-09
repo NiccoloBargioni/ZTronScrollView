@@ -382,7 +382,7 @@ struct ScrollIndicatorsHost: View {
         ZTronRenderCounters.increment("indicators.host.body")
         #endif
         let resolved = IndicatorResolution.resolve(member: member, twin: twin, native: native)
-        let extra = member.indicatorInsets ?? twin.indicatorInsets ?? EdgeInsets()
+        let extra = member.indicatorMargins.over(twin.indicatorMargins).insets
         let flashOnAppear = member.flashOnAppear ?? twin.flashOnAppear ?? false
         return ScrollIndicatorsLeaf(state: state, controller: controller, resolved: resolved, extraInsets: extra)
             .modifier(OverlayFrameProbe(controller: controller))

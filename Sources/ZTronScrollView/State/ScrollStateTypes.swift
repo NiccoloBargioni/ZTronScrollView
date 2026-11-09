@@ -60,7 +60,8 @@ public extension ZTronScrollViewDelegate {
 struct ScrollMetrics: Equatable, Sendable {
     var viewportSize: CGSize = .zero
     var contentSize: CGSize = .zero
-    /// Developer inset (`state.contentInset`).
+    /// Developer inset (`state.contentInset`) plus the view's `contentMargins(for: .scrollContent)` (M8-2; UIKit's
+    /// `contentInset` under a native `ScrollView` with margins, measured).
     var contentInset: EdgeInsets = EdgeInsets()
     /// Observed safe area of the container (bars, keyboard), unmasked.
     var safeAreaInsets: EdgeInsets = EdgeInsets()

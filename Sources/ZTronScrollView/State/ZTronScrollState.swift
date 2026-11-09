@@ -43,6 +43,9 @@ public final class ZTronScrollState {
     public var isZoomEnabled: Bool { ZoomLimits.isZoomEnabled(resolvedZoom) }
     /// Developer inset on top of the safe area (UIKit `contentInset`); changes follow the inset-only rule (M5 section 6).
     public var contentInset = EdgeInsets() { didSet { if contentInset != oldValue { adjustedInputsChanged() } } }
+    /// The view's `contentMargins(for: .scrollContent)` (M8-2), added to `contentInset`: written cold by the container's
+    /// layout host and read by the next viewport commit; `contentMarginsChanged()` applies a change after the first layout.
+    var contentMarginInset = EdgeInsets()
     /// Which safe-area edges are added to the inset; `.automatic` = the scrollable axes' edges. Set before the view appears.
     public var contentInsetAdjustmentBehavior = ZTronContentInsetAdjustmentBehavior.automatic {
         didSet { if contentInsetAdjustmentBehavior != oldValue { adjustedInputsChanged() } }
@@ -655,6 +658,9 @@ public final class ZTronScrollState {
 
     private func notifyAdjustedInsetChange() { notifyDidChangeAdjustedContentInset() }
 
+    /// The content margins changed after the first layout (M8-2): the same path as a `contentInset` change.
+    func contentMarginsChanged() { adjustedInputsChanged() }
+
     /// `contentInset` / behavior changed: recompute the adjusted inset and apply the inset-only rule.
     private func adjustedInputsChanged() {
         let m = storage.snapshot().metrics
@@ -767,10 +773,11 @@ public final class ZTronScrollState {
         m.safeAreaInsets = safe
         if let hold = holdOverride { m.refreshHold = hold }
         m.header = resolvedHeader(viewport: size, safe: safe, current: old.header)
-        m.adjustedContentInset = Self.adjusted(contentInset: contentInset, safe: safe,
+        let inset = contentInset + contentMarginInset   // the margins count as content inset (UIKit's, measured: M8-2)
+        m.adjustedContentInset = Self.adjusted(contentInset: inset, safe: safe,
                                                behavior: contentInsetAdjustmentBehavior, axes: scrollAxes,
                                                hold: m.refreshHold, header: m.header)
-        m.contentInset = contentInset
+        m.contentInset = inset
         if let header { m.headerObscured = header }
         guard m != old || m.adjustedContentInset != old.adjustedContentInset else { return }
         let sizeChanged = size != old.viewportSize

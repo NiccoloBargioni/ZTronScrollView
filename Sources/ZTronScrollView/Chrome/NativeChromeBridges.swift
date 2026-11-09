@@ -72,3 +72,20 @@ struct IndicatorNativeEnvironment<Content: View>: View {
         }
     }
 }
+
+// MARK: Content margin placement (17.0)
+
+// One way only (as `ScrollBounceBehavior`, D8): SwiftUI's `ContentMarginPlacement` is not `Equatable` in any SDK up to 27.0,
+// so a native value cannot be mapped back.
+
+@available(iOS 17, *)
+extension ZTronContentMarginPlacement {
+    /// SwiftUI's value for this case.
+    public var native: ContentMarginPlacement {
+        switch self {
+        case .automatic: return .automatic
+        case .scrollContent: return .scrollContent
+        case .scrollIndicators: return .scrollIndicators
+        }
+    }
+}
