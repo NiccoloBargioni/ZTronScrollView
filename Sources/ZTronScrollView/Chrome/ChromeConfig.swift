@@ -59,6 +59,10 @@ struct ChromeConfig: Equatable {
     var inputBehaviors = ScrollInputBehaviors()
     /// `ztronScrollKeyboardScrolling(_:)` (M8-3; environment only).
     var keyboardScrolling: ZTronKeyboardScrollingMode?
+    /// `scrollEdgeEffectStyle(_:for:)` per edge (M8-5; `nil` styles are stored as `.automatic`).
+    var edgeEffectStyle = EdgeSlots<ZTronScrollEdgeEffectStyle>()
+    /// `scrollEdgeEffectHidden(_:for:)` per edge (M8-5).
+    var edgeEffectHidden = EdgeSlots<Bool>()
     /// `scrollIndicatorsFlash(onAppear:)`.
     var flashOnAppear: Bool?
     /// `scrollIndicatorsFlash(trigger:)`: the indicators flash once each time the value changes.

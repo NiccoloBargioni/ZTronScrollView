@@ -1,5 +1,6 @@
 #!/bin/bash
-# 100 % line-coverage gate of Sources/ZTronScrollView/Gesture/UIKit/ (SPEC S14, D31; design docs/design/UIKIT-touch-observer.md §5, R5/R6).
+# 100 % line-coverage gate of Sources/ZTronScrollView/Gesture/UIKit/ (SPEC S14, D31; design docs/design/UIKIT-touch-observer.md §5, R5/R6)
+# and of Sources/ZTronScrollView/Chrome/UIKit/ (M8-5's iOS 26+ scroll-pocket mirror, D98: its unit suites run on a 26+ destination).
 # usage: scripts/coverage-uikit.sh [--run] [--dest <xcodebuild destination>] [--also-dest <destination>] [--out <dir>] [--dd <derivedDataPath> ...]
 #   --run   first run, with coverage, the unit suites of the pure core (+ shell) and UIKitObserverUITests twice (preferred and
 #           -ZTronForceAllFallbacks) into <out>/dd-unit, dd-ui, dd-ui-forced; stops at the first red run.
@@ -32,7 +33,8 @@ if [ "$run" = 1 ]; then
           -only-testing:ZTronScrollViewTests/UIKitObserverGatingTests -only-testing:ZTronScrollViewTests/UIKitObserverShellTests
           -only-testing:ZTronScrollViewTests/UIKitPanCoreTests    # D60's pure core (U2); U3 rewrites this gate for regions
           -only-testing:ZTronScrollViewTests/PickerProbeRuleTests      # PICKER-s1's probe rule
-          -only-testing:ZTronScrollViewTests/PickerAbsorbModifierTests)   # PICKER-s2: the modifier installs / updates the recognizer
+          -only-testing:ZTronScrollViewTests/PickerAbsorbModifierTests   # PICKER-s2: the modifier installs / updates the recognizer
+          -only-testing:ZTronScrollViewTests/EdgeEffectTests)   # D98: the pocket mirror (26+ only: pass a 26+ --dest)
   ZS_DEST="$dest" scripts/test.sh -derivedDataPath "$out/dd-unit" -enableCodeCoverage YES "${suites[@]}" || { echo "unit run failed"; exit 1; }
   scripts/test-demo-ui.sh "$dest" -derivedDataPath "$out/dd-ui" -enableCodeCoverage YES \
     -only-testing:ZTronScrollViewDemoUITests/UIKitObserverUITests || { echo "UI run failed"; exit 1; }
@@ -50,8 +52,9 @@ fi
 python3 -I - "${dds[@]}" <<'EOF'
 import glob, os, re, subprocess, sys
 
-DIR = "Sources/ZTronScrollView/Gesture/UIKit/"
-expected = sorted(f for f in glob.glob(DIR + "*.swift"))
+DIRS = ("Sources/ZTronScrollView/Gesture/UIKit/", "Sources/ZTronScrollView/Chrome/UIKit/")
+DIR = " + ".join(DIRS)
+expected = sorted(f for d in DIRS for f in glob.glob(d + "*.swift"))
 covered, executable, fatal = {}, {}, False   # file -> {line}
 unit_only, ui_seen = {}, False                 # file -> {line} executed by the unit bundle(s) only (R6 report)
 by_kind = {"unit": {}, "ui": {}}               # kind -> file -> {line} executed

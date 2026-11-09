@@ -150,6 +150,7 @@ struct ScrollContainer<Content: View>: View {
             .overlay(RefreshOverlay(state: state, pan: coordinator, axes: axes, member: config.refreshers))   // refresh indicators (M8b)
             .overlay(ScrollIndicatorsOverlay(state: state, member: chrome))   // chrome leaves: the viewport's own frame (M8)
             .ignoresSafeArea(.all, edges: edges)
+            .overlay(EdgeEffectsOverlay(state: state, axes: axes, member: chrome))   // edge effects: sees the safe area (M8-5)
             .modifier(ViewportObserver(state: state, edges: edges))
             .modifier(MeasurementIsolation())
             .background(FrameClockDriver(state: state))

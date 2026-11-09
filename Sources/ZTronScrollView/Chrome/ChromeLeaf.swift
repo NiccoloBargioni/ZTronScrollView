@@ -74,18 +74,22 @@ struct ChromeLeaf<Content: View>: View {
     let state: ZTronScrollState
     let channels: ChannelSet
     let content: (ChromeSample) -> Content
+    /// The DEBUG render counter this leaf increments (tests count each kind of leaf apart).
+    let counter: String
     @StateObject private var relay = ChannelRelay()
 
-    init(_ state: ZTronScrollState, channels: ChannelSet, @ViewBuilder body: @escaping (ChromeSample) -> Content) {
+    init(_ state: ZTronScrollState, channels: ChannelSet, counter: String = "chromeLeaf.body",
+         @ViewBuilder body: @escaping (ChromeSample) -> Content) {
         self.state = state
         self.channels = channels
+        self.counter = counter
         self.content = body
     }
 
     var body: some View {
         if let storage = state.storage as? ChannelStorage { relay.subscribe(to: channels.stateChannels, of: storage) }
         #if DEBUG
-        ZTronRenderCounters.increment("chromeLeaf.body")
+        ZTronRenderCounters.increment(counter)
         #endif
         return content(state.chromeSample(channels))
     }

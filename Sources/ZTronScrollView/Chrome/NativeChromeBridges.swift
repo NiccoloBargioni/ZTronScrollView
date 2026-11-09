@@ -133,3 +133,30 @@ struct NativeDismissKeyboardReader<Content: View>: View {
 
     var body: some View { content(ZTronScrollDismissesKeyboardMode(mode)) }
 }
+
+// MARK: Scroll edge effect style (26.0)
+
+@available(iOS 26, *)
+extension ZTronScrollEdgeEffectStyle {
+    /// SwiftUI's value for this case.
+    public var native: ScrollEdgeEffectStyle {
+        switch self {
+        case .automatic: return .automatic
+        case .soft: return .soft
+        case .hard: return .hard
+        }
+    }
+
+    /// Our case for SwiftUI's value; `nil` for a style this library does not know.
+    public init?(_ native: ScrollEdgeEffectStyle) {
+        if native == .automatic {
+            self = .automatic
+        } else if native == .soft {
+            self = .soft
+        } else if native == .hard {
+            self = .hard
+        } else {
+            return nil
+        }
+    }
+}

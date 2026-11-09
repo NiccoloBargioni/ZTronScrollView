@@ -24,12 +24,18 @@ struct NativeRecorder: ScrollTargetBehavior, @unchecked Sendable {
 }
 
 @MainActor
-func firstScrollView(in view: UIView) -> UIScrollView? {
-    if let scrollView = view as? UIScrollView { return scrollView }
+func firstScrollView(in view: UIView, mirrors: Bool = false) -> UIScrollView? {
+    if let scrollView = view as? UIScrollView, mirrors || !isEdgePocketMirror(scrollView) { return scrollView }
     for sub in view.subviews {
-        if let found = firstScrollView(in: sub) { return found }
+        if let found = firstScrollView(in: sub, mirrors: mirrors) { return found }
     }
     return nil
+}
+
+/// M8-5's scroll-pocket mirror (iOS 26+), skipped unless `mirrors`: it is not the app's scroll view.
+func isEdgePocketMirror(_ scrollView: UIScrollView) -> Bool {
+    if #available(iOS 26, *) { return scrollView is EdgePocketScrollView }
+    return false
 }
 
 /// Releases a drag on the hosting `UIScrollView`: the proposed target offset goes in, SwiftUI's answer comes out.
