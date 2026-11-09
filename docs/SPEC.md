@@ -74,6 +74,35 @@ Requirements:
     - It stays exactly as passive as above (never leaves `.possible`, cancels and delays nothing, simultaneous with everything, prevents nothing).
       What the answer decides (the scroll view declines that drag) is decided in SwiftUI, by the pan coordinator.
     - Same directory, same `#if`, same coverage and scope gates (S14 §5).
+  - **Amendment 2026-11-09 (user, D60 as built for N; S moved to the sheet proxy, D87): the opt-in UIKit pan inside SwiftUI's
+    `ScrollView`.** Design `docs/design/UIKIT-pan.md`, handoffs UIKITPAN-s3 / -s4.
+    - **Replaces, for N only,** D31's "only on iOS 15.0–16.x", "never for … gesture recognition", "runs only under
+      `#unavailable(iOS 17)`" and "iOS 28+ keeps `SpatialEventGesture`".
+    - **Opt-in.** Only a view under `ztronScrollUIKitPan(_:)` whose set holds `.inNativeScrollView` builds any of this, on iOS 26+ in an
+      app built with the iOS 26 SDK or later, while the view sits in SwiftUI's vertical `ScrollView` (detected with
+      `bounds(of: .scrollView(axis: .vertical))` in `onGeometryChange`, which runs only when the answer flips). The set is latched per
+      view at its first body. On iOS 15–25, and for every other view, the structure stays pure SwiftUI.
+    - **Allowed in `Sources/ZTronScrollView/Gesture/UIKit/`:**
+      - one `UIPanGestureRecognizer` per opted-in view, installed through `UIGestureRecognizerRepresentable`. It takes one touch,
+        cancels and delays nothing, and is named `scrollArbitrationGestureName`. Its `isEnabled` follows the path and
+        `\.isEnabled`; `shouldBegin` is decided by the pure core;
+      - its delegate (D60 user allowance, 2026-10-28). These are checks against public UIKit control types, never against a
+        recognizer's class:
+        - simultaneous only with recognizers of that name;
+        - it requires the failure of a recognizer whose `view is UIControl`;
+        - it refuses touches whose `view is UISlider` or `is UISwitch`;
+      - the D31 observer, also named, on every OS while the path is active. It feeds the core (touch-down, count, lift) and D88's
+        picker probe.
+    - **While the path is active,** SwiftUI's pan and observer stay attached but disabled; the pinch only recognises. The release
+      velocity, the decline, the second finger and the per-OS cones (26.x 45° / 85°, 27+ 45° / 65°) follow design §2.
+    - **Flags.** None. `-ZTronForceAllFallbacks` leaves the path on.
+    - **Gates.** 100 % kind-0 regions, lines and functions over the lane union (`scripts/coverage-uikit.sh`), plus the widened scope
+      gate (`scripts/check-uikit-scope.sh`).
+    - **Still forbidden:**
+      - `UIScrollView` and `UIHostingController`;
+      - matching recognizers by their class or a private name, and matching any view by a private class name;
+      - superview and class walks other than D88's;
+      - private API.
 - **Minimum deployment:** iOS/iPadOS 15.0, the lowest Xcode 27 accepts.
   - Every newer API sits behind `if #available` / `@available`.
   - Each gated API has a fallback that keeps the same public API and behavior.
@@ -916,6 +945,11 @@ Coexistence with a delegate object:
     `name:`, `including:`, `highPriorityGesture`, cancelling after the gesture began and a per-axis attach change nothing; a larger `minimumDistance` N (16–24 pt) lets the page win only while the first touch sample past its 10 pt hysteresis is shorter than N (slow and medium drags, not flicks) and costs
     hysteresis (not shipped). A UIKit recognizer with a simultaneous-recognition delegate would work (Apple's workaround for FB18199844), outside S2. **Supported:** a `ZTronScrollView` page (the arbiter decides, the same on every OS),
     a native `ScrollView(.horizontal)` for the inner carousel, or drags that start outside the ZTron view. `MixedTopologyUITests` keeps the numbers; the 26+ page scroll is a strict expected failure.
+    **Amendment 2026-11-09 (D60 N):** under `ztronScrollUIKitPan(.inNativeScrollView)` on iOS 26+, a UIKit pan replaces the SwiftUI
+    pan of that view (S2), so the page scrolls under a drag that the view cannot follow. A drag within the view's cone (45° around
+    the horizontal axis; 85° (26.x) / 65° (27+) around the vertical) is the view's, any other drag is the page's. Buttons, sliders,
+    steppers and wheels keep their native behavior. `UIKitPanUITests` holds the matrix, strict on 26+. Without the modifier the
+    paragraph above stands.
   - Buttons in a scaling header work, and drags that start on the header scroll the content.
   - Lifting one finger mid-pinch continues as a pan.
   - Content scrolled outside the viewport receives no touches.
@@ -941,7 +975,7 @@ When ZoomScroll sits in a page of a pager that provides a `ScrollArbiter` (ZTron
   - `.participant`: proceed normally.
   - `.container`: ignore the whole touch sequence until every finger lifts. No baseline, offset change, rubber band, indicator flash, delegate callback or phase change.
   - Pinches don't ask: two-finger gestures are always ZoomScroll's.
-- **Gesture names (iOS 18+).** Attach the pan, the pinch and the raw-touch observer with the `name:` variants of the gesture modifiers, using `scrollArbitrationGestureName`, so the pager's UIKit pan can run alongside them. On iOS 15–17 the pager handles this on its side.
+- **Gesture names (iOS 18+).** Attach the pan, the pinch and the raw-touch observer with the `name:` variants of the gesture modifiers, using `scrollArbitrationGestureName`, so the pager's UIKit pan can run alongside them (D60's opt-in UIKit pan carries the same name). On iOS 15–17 the pager handles this on its side.
 - **Touch during motion.** The S6 catch still applies; the arbiter agrees, because a moving ZoomScroll owns the touch.
 - **Scope.** The decision is made when each swipe starts. Reaching an edge partway through a swipe does not hand it to the pager; the next swipe pages. Mid-swipe takeover is deferred on both sides.
 
