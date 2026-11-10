@@ -22,17 +22,30 @@ struct HeaderSlotReader: ViewModifier {
     /// D76 (`stretchContent:`), handed to the leaf.
     var stretchContent: ZTronHeaderStretchContent = .keepTextMagnified
 
+    /// cost6-E `-ZTronE6Slots boundslot` (candidate): the engine lives here and the boundary probe is this slot's static
+    /// background (outside the header's clip, inside every clip above it; its frame does not move in a pull).
+    @StateObject private var raster = HeaderRasterEngine()
+    private var shared: HeaderRasterEngine? {
+        #if canImport(UIKit) && os(iOS)
+        return SpikeRaster.probeOn && E6Slots.boundSlot ? raster : nil
+        #else
+        return nil
+        #endif
+    }
+
     @ViewBuilder
     func body(content: Content) -> some View {
         if state.usesLayoutProtocol, #available(iOS 16, *) {
             content.modifier(HeaderFrameModifier(state: state, size: size, overflow: overflow, fade: fade,
-                                                 stretchContent: stretchContent))
+                                                 stretchContent: stretchContent, shared: shared))
+                .background(HeaderRasterBoundarySlot(engine: shared), alignment: .topLeading)
         } else {
-            let state = state, size = size, overflow = overflow, fade = fade, stretchContent = stretchContent
+            let state = state, size = size, overflow = overflow, fade = fade, stretchContent = stretchContent, shared = shared
             GeometryReader { proxy in
                 content.modifier(HeaderFrameModifier(state: state, size: size, overflow: overflow, fade: fade,
-                                                     stretchContent: stretchContent, slot: Self.noted(proxy.size)))
+                                                     stretchContent: stretchContent, slot: Self.noted(proxy.size), shared: shared))
             }
+            .background(HeaderRasterBoundarySlot(engine: shared), alignment: .topLeading)
         }
     }
 
@@ -84,6 +97,8 @@ struct HeaderFrameModifier: ViewModifier {
     var stretchContent: ZTronHeaderStretchContent = .keepTextMagnified
     /// 15 / forced: the slot's size (`HeaderSlotReader`); `nil` on 16+ (the layout's proposal) and without a reader.
     var slot: CGSize? = nil
+    /// cost6-E `boundslot`: the slot reader's engine (nil: this modifier's own).
+    var shared: HeaderRasterEngine? = nil
     @StateObject private var relay = ChannelRelay()
     @StateObject private var reporter = HeaderNaturalReporter()
     @State private var liftMemo = HeaderStretchLiftMemo()
@@ -97,7 +112,7 @@ struct HeaderFrameModifier: ViewModifier {
     /// The engine the chrome installs: only with `-ZTronSpikeRaster` (scratch flag; off = the tip's rendering).
     private var rasterEngine: HeaderRasterEngine? {
         #if canImport(UIKit) && os(iOS)
-        return SpikeRaster.probeOn ? raster : nil
+        return SpikeRaster.probeOn ? (shared ?? raster) : nil
         #else
         return nil
         #endif
@@ -196,9 +211,10 @@ struct HeaderFrameModifier: ViewModifier {
                                 raster: HeaderRasterEngine? = nil) -> some View {
         framed
             .modifier(HeaderFadeOverlay(live: costNoFade && !HeaderFadeMath.draws(fade) ? HeaderLiveInput() : live, fade: fade))
-            .background(HeaderRasterProbeSlot(engine: raster), alignment: .topLeading)
-            .modifier(HeaderRasterTickSlot(live: live.geometry, engine: raster))
+            .background(HeaderRasterProbeSlot(engine: E6Slots.innerIn ? raster : nil), alignment: .topLeading)
+            .modifier(HeaderRasterTickSlot(live: live.geometry, engine: E6Slots.tick ? raster : nil))
             .modifier(HeaderStretchEffect(live: live.geometry))
+            .background(HeaderRasterProbeSlot(engine: E6Slots.innerOut ? raster : nil), alignment: .topLeading)
             // The scaled stack (wider than W, taller by g) clipped to `W × h_L · s` in the unscaled frame: sides cut, the
             // bottom edge on the content's top; the frame itself when nothing stretches (`.clipped()` before D69).
             .clipShape(HeaderStretchClip(live: live.geometry, grown: grownFrame, displayScale: displayScale))
@@ -206,7 +222,7 @@ struct HeaderFrameModifier: ViewModifier {
             // pre-intersected with the container's clip (an uncapped header taller than the landscape viewport drew its
             // bottom edge at the container's clip, 40 pt above the content's top, all through a rotation).
             .modifier(HeaderLayerGroup(useGeometryGroup: group))
-            .background(HeaderRasterBoundarySlot(engine: raster), alignment: .topLeading)
+            .background(HeaderRasterBoundarySlot(engine: E6Slots.bound ? raster : nil), alignment: .topLeading)
             .allowsHitTesting(visible)
             .accessibilityHidden(!visible)
     }
