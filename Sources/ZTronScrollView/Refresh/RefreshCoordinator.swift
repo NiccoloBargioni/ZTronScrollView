@@ -376,7 +376,20 @@ final class RefreshCoordinator: ObservableObject {
         let pulled = RefreshMath.signedPull(edge: edge, offset: before.presentationOffset, zoom: before.presentationZoom,
                                             metrics: before.metrics, alignment: state.contentAlignment)
         holds[edge] = amount > 0 ? amount : nil
-        state.setRefreshHold(holdInset, followsOffset: false)
+        // D100: the hold entering the slack moves the travel (`.headerFollows`: `L` shrinks by `a · hold`, and the content's
+        // alignment padding with it): at rest the header keeps its place in the travel (collapsed stays collapsed, the
+        // content stays at its bottom edge) in the bounds' batch, as `closeHold`'s `.uikit` path. Above rest (a pull, the
+        // release pipeline's spring) and during a motion the offset stays where it is.
+        state.batch {
+            state.setRefreshHold(holdInset, followsOffset: false)
+            let s = state.peek
+            guard s.phase == .idle, !s.isTracking,
+                  let y = HeaderMath.keepTravel(offsetY: before.presentationOffset.y, old: before.metrics, new: s.metrics,
+                                                zoom: s.presentationZoom) else { return }
+            let kept = CGPoint(x: s.presentationOffset.x,
+                               y: state.makeZoomGeometry(s.metrics).y.bounds(at: s.presentationZoom).clamped(y))
+            if kept != s.presentationOffset { state.setContentOffset(kept, animated: false) }
+        }
         guard amount > 0 else { return }
         if reveal {
             if pulled >= -0.5 { scrollToHold(edge) }

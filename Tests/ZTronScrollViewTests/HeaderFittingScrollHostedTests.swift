@@ -287,6 +287,41 @@ struct HeaderFittingScrollHostedTests {
         #expect(r.bodies.content == bodies, "\(tag): the content body re-ran")
     }
 
+    /// `beginRefreshing()` while collapsed (d100-ui, found by the seam lab's held refresh started collapsed): the hold
+    /// enters the slack away from the edge (no reveal), so under `.headerFollows` `L` shrinks by `a · hold` while the
+    /// offset was kept: the content was drawn `a · hold` (30 pt) under the collapsed header for the whole hold, then
+    /// stepped back at its end. No drawn frame may move through the begin, and the header stays collapsed; then
+    /// `endRefreshing()` moves nothing either.
+    @Test(arguments: OSPath.allCases, ResetCase.allCases)
+    func beginRefreshingWhileCollapsedMovesNothing(path: OSPath, kind: ResetCase) async {
+        let fitting = kind.fitting, reset = kind.reset
+        var setup = collapsing()
+        setup.refresh = ZTronRefreshConfiguration(resetAnimation: reset == .uikit ? .uikit : .swiftUI(.easeOut(duration: 0.3)))
+        let r = f.host(path, fitting, hold: true, setup: setup)
+        defer { r.sampler.stop(); unhost(r.window) }
+        let s = r.state, tag = "\(path) \(fitting) \(reset)"
+        s.snapHeader(to: .collapsed, animated: false)
+        pump(0.4)
+        #expect(collapsed(s), "\(tag): collapsed (o′ \(oPrime(s)), E \(end(s)))")
+        await f.drainMainQueue()
+        let bodies = r.bodies.content
+        for begin in [true, false] {
+            let e0 = end(s)
+            let t0 = CACurrentMediaTime()
+            r.sampler.tick(nil)
+            if begin { s.beginRefreshing() } else { s.endRefreshing() }
+            pump(1.2)
+            let xs = r.sampler.since(t0)
+            let c = F.motion(f.contentTops(xs)), h = F.motion(f.headerBottoms(xs))
+            let step = begin ? "begin" : "end"
+            print("D100 beginRefreshing \(tag) \(step): E \(e0) -> \(end(s)); content \(c); header \(h); \(f.seamText(f.seams(xs)))")
+            #expect(c.range < 0.5 && h.range < 0.5, "\(tag) \(step): content \(c); header \(h)")
+            #expect(seamsWithin(xs), "\(tag) \(step): \(f.seamText(f.seams(xs)))")
+            #expect(collapsed(s), "\(tag) \(step): still collapsed (o′ \(oPrime(s)), E \(end(s)))")
+        }
+        #expect(r.bodies.content == bodies, "\(tag): the content body re-ran")
+    }
+
     /// Control (no D100): `.uikit` hold reset at rest under `.headerFollows` with `.bounce`: the header rides on the
     /// content while the hold retracts (`L` grows by `a · hold`).
     @Test(arguments: OSPath.allCases)
