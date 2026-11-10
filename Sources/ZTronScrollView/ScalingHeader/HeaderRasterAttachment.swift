@@ -13,6 +13,21 @@ extension HeaderLiveInput {
     }
 }
 
+/// cost6-E `-ZTronE6Slots <tokens>` (scratch attribution): `notick` (no per-frame tick effect), `noinner` (no inner probe),
+/// `nobound` (no boundary probe), `innerout` (the inner probe above the stretch effect, inside the clip).
+enum E6Slots {
+    static let tokens: Set<String> = {
+        let a = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "-ZTronE6Slots"), i + 1 < a.count else { return [] }
+        return Set(a[i + 1].split(separator: ",").map(String.init))
+    }()
+    static let tick = !tokens.contains("notick")
+    static let innerIn = !tokens.contains("noinner") && !tokens.contains("innerout")
+    static let innerOut = tokens.contains("innerout")
+    static let bound = !tokens.contains("nobound") && !tokens.contains("boundslot")
+    static let boundSlot = tokens.contains("boundslot")
+}
+
 #if canImport(UIKit) && os(iOS)
 /// The inner raster probe's slot (nothing without an engine): the shipped lean chain only (`HeaderRasterLeanSlot`).
 struct HeaderRasterProbeSlot: View {

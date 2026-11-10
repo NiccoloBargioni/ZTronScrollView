@@ -224,6 +224,9 @@ enum SpikeRaster {
     /// attribute the first raise's redraw share.
     static let e5NoSet = e4.contains("noset")
     static let e5DryWarm = e4.contains("drywarm")
+    /// cost6-E `nosnd` (candidate): the density write on a drawn layer is not followed by `setNeedsDisplay` (Core Animation
+    /// and RenderBox redraw a layer whose `contentsScale` changed; the explicit call may draw it a second time).
+    static let e6NoSND = e4.contains("nosnd")
     /// `bridgewarm`: warm2 (at rest, 0.5 s after the probe reaches its window) also casts an `NSString` to
     /// `NSKeyValueChangeKey` once: the `_ObjectiveCBridgeable` conformance lookup the observer's `observeValue` thunk
     /// otherwise misses at the first notified `contentsScale` write (lldb: the one main-thread miss of the pull, 17.5).
@@ -317,7 +320,7 @@ enum SpikeRaster {
         t(SpikeRaster.gcRestoreNil); t(SpikeRaster.gcNilCheck); t(SpikeRaster.gcDispTwice); t(SpikeRaster.gcWarm); t(SpikeRaster.gcWarm2)
         t(SpikeRaster.gvWarmScope); t(SpikeRaster.p2Log); t(SpikeRaster.p2Gate); t(SpikeRaster.e3Lean); t(SpikeRaster.e3Gate)
         t(SpikeRaster.e3ObjcKVO); t(SpikeRaster.e4Fast); t(SpikeRaster.e4RestSkip); t(SpikeRaster.e4Trace); t(SpikeRaster.e4TickCache)
-        t(SpikeRaster.e5NoSet); t(SpikeRaster.e5DryWarm); t(SpikeRaster.e4BridgeWarm)
+        t(SpikeRaster.e5NoSet); t(SpikeRaster.e6NoSND); t(SpikeRaster.e5DryWarm); t(SpikeRaster.e4BridgeWarm)
         t(SpikeRaster.e5FWarm); t(SpikeRaster.e4LateProbe == nil); t(SpikeRaster.kvo == ""); t(SpikeRaster.platSkipImageCSF)
         t(SpikeRaster.platNeedsDisplay); t(SpikeRaster.watch); t(SpikeRaster.rb)
         t(SpikeRaster.gapALog)
@@ -1177,7 +1180,7 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
                 let tW = CACurrentMediaTime()
                 l.contentsScale = density
                 e3Set += CACurrentMediaTime() - tW
-                l.setNeedsDisplay()
+                if !SpikeRaster.e6NoSND { l.setNeedsDisplay() }
                 changed += 1
             }
         }
@@ -1268,7 +1271,7 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
                 let tW = CACurrentMediaTime()
                 layer.contentsScale = density
                 e3Set += CACurrentMediaTime() - tW
-                layer.setNeedsDisplay()
+                if !SpikeRaster.e6NoSND { layer.setNeedsDisplay() }
                 e3Wr += CACurrentMediaTime() - tW
                 changed += 1
             }

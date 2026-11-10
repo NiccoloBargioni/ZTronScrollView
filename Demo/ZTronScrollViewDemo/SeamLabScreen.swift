@@ -287,6 +287,9 @@ struct SeamLabScreen: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: kbFake ? SeamLab.fakeKeyboard ?? 0 : 0) }
+        // cost6-E `-ZTronE6StaticProbe 1` (attribution): one zero-size UIView outside the scroll view (does any platform view
+        // in the window's hosting view turn SwiftUI's asynchronous renderer off?).
+        .background(alignment: .topLeading) { if ProcessInfo.processInfo.arguments.contains("-ZTronE6StaticProbe") { E6StaticProbe().frame(width: 0, height: 0) } }
         .background(SeamLab.blue.ignoresSafeArea())
         .overlay(alignment: .topLeading) { if SeamLab.info { SeamLabInfo(state: state) } }
         .task {
@@ -1138,4 +1141,10 @@ struct SpikeHeaderText: View {
             print("GAPB font size=\(size) opsz=\(opsz.map { "\($0)" } ?? "auto") name=\(CTFontCopyPostScriptName(f)) opt=\(opt) width=\(String(format: "%.4f", w)) w/size*24=\(String(format: "%.4f", w / size * 24)) axes=\(axes) vars=\(vars) pos24=\(adv.joined(separator: ","))")
         }
     }
+}
+
+/// cost6-E attribution probe (demo only).
+struct E6StaticProbe: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView { let v = UIView(frame: .zero); v.isUserInteractionEnabled = false; return v }
+    func updateUIView(_ view: UIView, context: Context) {}
 }
