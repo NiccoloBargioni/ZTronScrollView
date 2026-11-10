@@ -90,6 +90,25 @@ extension ZTronScrollState {
         }
         guard next != m.header else { return }
         setHeaderMetrics(next)
+        if next?.fittingScroll != m.header?.fittingScroll { fittingScrollChanged() }
+    }
+
+    /// D100: a `fittingScroll:` change (the header otherwise unchanged moves nothing in the inset rule): the offset is
+    /// clamped into the new range, in the change's animation (`withAnimation`: a `.collapse → .bounce` change while
+    /// collapsed opens the header on the curve; one frame without), as `alignmentChanged()` adopts its change. At rest only
+    /// (a gesture or a motion clamps itself at its end).
+    func fittingScrollChanged() {
+        let s = peek
+        guard s.metrics.viewportSize.height > 0, s.phase == .idle, !s.isTracking, !isResizeInFlight else { return }
+        let y = makeZoomGeometry(s.metrics).y.bounds(at: s.presentationZoom).clamped(s.presentationOffset.y)
+        guard y != s.presentationOffset.y else { return }
+        let o = CGPoint(x: s.presentationOffset.x, y: y)
+        if let a = positionDriver.animationInTurn {
+            noteSwiftUIDrawnMotion()
+            withAnimation(catchable(a)) { scroll(to: o) }
+        } else {
+            setContentOffset(o, animated: false)
+        }
     }
 
     /// `.fit`: the header's measured ideal height at the viewport width (`HeaderMeasure`); a change is a discrete inset

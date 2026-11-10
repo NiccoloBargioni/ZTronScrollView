@@ -9,9 +9,15 @@ enum ResizeMath {
         (AxisInsets(start: i.leading, end: i.trailing), AxisInsets(start: i.top, end: i.bottom))
     }
 
-    static func geometry(viewport: CGSize, content: CGSize, insets: EdgeInsets, alignment: UnitPoint) -> ZoomGeometry {
-        ZoomGeometry(viewportSize: viewport, unscaledContentSize: content, insets: axisInsets(insets),
-                     alignment: CGPoint(x: alignment.x, y: alignment.y))
+    /// The solver geometry. `reach` (required, D100): the vertical minimum end bound of a scaling header's collapse
+    /// travel (`HeaderMath.reach`) at a site that clamps or moves the offset; `nil` at a site that reads only placement
+    /// (the alignment padding, which never reads it) or the content's own end (reach-edge, the size anchors).
+    static func geometry(viewport: CGSize, content: CGSize, insets: EdgeInsets, alignment: UnitPoint,
+                         reach: AxisReach?) -> ZoomGeometry {
+        var g = ZoomGeometry(viewportSize: viewport, unscaledContentSize: content, insets: axisInsets(insets),
+                             alignment: CGPoint(x: alignment.x, y: alignment.y))
+        g.y.reach = reach
+        return g
     }
 
     static func lerp(_ a: CGFloat, _ b: CGFloat, _ t: CGFloat) -> CGFloat { a + (b - a) * t }
@@ -130,9 +136,11 @@ enum ResizeMath {
     static func intent(offset: CGPoint, scale: CGFloat, in snap: ResizeCommit.Snapshot, header: CGFloat, focus: UnitPoint,
                        alignment: UnitPoint) -> ResizeIntent {
         let s = scale > 0 && scale.isFinite ? scale : 1
-        let g = geometry(viewport: snap.viewport, content: snap.contentSize, insets: snap.insets, alignment: alignment)
+        let g = geometry(viewport: snap.viewport, content: snap.contentSize, insets: snap.insets, alignment: alignment,
+                         reach: nil)
         // The scaling header (M8b-3): its place is captured; a collapsed one counts at its minimum height in the centre.
-        let anchor = snap.header.map { HeaderMath.resizeAnchor(offsetY: offset.y, $0) }
+        // D100: with a reach, the travel's lift share `L` at this geometry (dead zone, band after it).
+        let anchor = snap.header.map { HeaderMath.resizeAnchor(offsetY: offset.y, $0, lift: $0.lift(free: g.y.freeLength(at: s))) }
         let header = header + (anchor == .collapsed ? -(snap.header?.band ?? 0) : 0)
         let o = mapKitOffset(offset, insets: snap.insets, header: header, pad: g.alignmentPadding(at: s))
         let v = unobscuredViewport(snap.viewport, insets: snap.insets, header: header)
@@ -153,13 +161,15 @@ enum ResizeMath {
         if intent.atFit, let f = fitScale(content: content, viewport: viewport, insets: insets) { s = f }
         let range = limits.resolve(unscaledContentSize: content, viewportSize: viewport, insets: axisInsets(insets))
         s = min(max(s, range.lowerBound), range.upperBound)
-        let g = geometry(viewport: viewport, content: content, insets: insets, alignment: alignment)
+        let g = geometry(viewport: viewport, content: content, insets: insets, alignment: alignment, reach: nil)
         let pad = g.alignmentPadding(at: s)
         let v = unobscuredViewport(viewport, insets: insets, header: header)
         let k = CGSize(width: content.width * s, height: content.height * s)
         let o = CenterGeometry.contentOffset(normalizedPoint: intent.normalizedCenter, viewport: v, contentSize: k, focus: focus)
         var r = libraryOffset(o, insets: insets, header: header, pad: pad)
-        if let anchor = intent.header, let g = headerGeometry { r.y = HeaderMath.resizeOffsetY(anchor, centred: r.y, g) }
+        if let anchor = intent.header, let h = headerGeometry {
+            r.y = HeaderMath.resizeOffsetY(anchor, centred: r.y, h, lift: h.lift(free: g.y.freeLength(at: s)))
+        }
         return (r, s, pad)
     }
 
@@ -214,7 +224,8 @@ enum ResizeMath {
                                 trailing: e.insets.trailing + (b.insets.trailing - a.insets.trailing) * k)
         var header = e.header
         if let h = e.header, let ha = a.header, let hb = b.header {
-            header = HeaderResize(base: h.base + (hb.base - ha.base) * k, band: h.band + (hb.band - ha.band) * k)
+            header = HeaderResize(base: h.base + (hb.base - ha.base) * k, band: h.band + (hb.band - ha.band) * k,
+                                  reach: HeaderResize.moved(h.reach, ha.reach, hb.reach, by: k))
         }
         return ResizeCommit.Snapshot(viewport: viewport, contentSize: content, insets: insets, header: header)
     }
@@ -234,7 +245,8 @@ enum ResizeMath {
             let hs = snaps.compactMap(\.header)
             if !hs.isEmpty {
                 r.header = HeaderResize(base: min(max(h.base, hs.map(\.base).min()!), hs.map(\.base).max()!),
-                                        band: min(max(h.band, hs.map(\.band).min()!), hs.map(\.band).max()!))
+                                        band: min(max(h.band, hs.map(\.band).min()!), hs.map(\.band).max()!),
+                                        reach: h.reach)
             }
         }
         return r
@@ -262,7 +274,8 @@ enum ResizeMath {
         }
         var header = b.header
         if let h = s.header, let ha = a.header, let hb = b.header {
-            header = HeaderResize(base: h.base + hb.base - ha.base, band: h.band + hb.band - ha.band)
+            header = HeaderResize(base: h.base + hb.base - ha.base, band: h.band + hb.band - ha.band,
+                                  reach: HeaderResize.moved(h.reach, ha.reach, hb.reach, by: 1))
         }
         return ResizeCommit.Snapshot(viewport: d(s.viewport, a.viewport, b.viewport),
                                      contentSize: d(s.contentSize, a.contentSize, b.contentSize),
@@ -287,7 +300,9 @@ enum ResizeMath {
         var o = r.offset
         if paging.contains(.horizontal), let k = commit.pagingIndex.x { o.x = CGFloat(k) * size.width }
         if paging.contains(.vertical), let k = commit.pagingIndex.y { o.y = CGFloat(k) * size.height }
-        let g = geometry(viewport: size, content: content, insets: insets, alignment: alignment)
+        // D100: the drawn clamp takes the presented snapshot's reach, so a header collapsed over content that fits keeps
+        // its content at the travel's end on every slow-path frame (a rotation, a keyboard or inset animation).
+        let g = geometry(viewport: size, content: content, insets: insets, alignment: alignment, reach: p.header?.reach)
         return (g.clamped(o, at: r.scale), r.scale, r.pad)
     }
 

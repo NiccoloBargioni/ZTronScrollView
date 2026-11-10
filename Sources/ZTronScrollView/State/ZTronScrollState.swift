@@ -460,7 +460,7 @@ public final class ZTronScrollState {
                                    header: m.headerObscured, focus: sizeChangesAnchor ?? .center, limits: zoomLimits,
                                    alignment: contentAlignment, headerGeometry: HeaderMath.resizeGeometry(m))
         let g = ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
-                                    alignment: contentAlignment)
+                                    alignment: contentAlignment, reach: HeaderMath.reach(m))   // D100: the settle clamp
         return (g.clamped(r.offset, at: r.scale), r.scale)
     }
 
@@ -564,10 +564,11 @@ public final class ZTronScrollState {
             // while a second animation for the metrics in that turn (plain beside catchable) drops its frames.
             let z0 = old.presentationZoom
             let padOld = ResizeMath.geometry(viewport: old.metrics.viewportSize, content: old.metrics.contentSize,
-                                             insets: old.metrics.adjustedContentInset, alignment: old.metrics.alignment.content)
+                                             insets: old.metrics.adjustedContentInset, alignment: old.metrics.alignment.content,
+                                             reach: nil)
                 .alignmentPadding(at: z0)
             let padNew = ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
-                                             alignment: m.alignment.content).alignmentPadding(at: z0)
+                                             alignment: m.alignment.content, reach: nil).alignmentPadding(at: z0)
             let together = offsetMoves && follow != nil && padOld == padNew
             // R1-RC1-1: a resize's slow reflow is unanimated (D17): it moves the shape's base, not its animatable data.
             if settling { m.shapeBase = m.shapeBase + (m.shape - old.metrics.shape) }
@@ -621,10 +622,19 @@ public final class ZTronScrollState {
     /// The `.sizeChanges` rule's offset for a content-size change with no resize open: the anchor's content point kept, or
     /// the old offset clamped to the new geometry, at the drawn zoom.
     private func keptOffset(old: StorageSnapshot, new m: ScrollMetrics) -> CGPoint {
-        let gOld = makeZoomGeometry(old.metrics), gNew = makeZoomGeometry(m)
         let z = old.presentationZoom
         let o = old.presentationOffset
-        guard let a = sizeChangesAnchor else { return gNew.clamped(o, at: z) }
+        guard let a = sizeChangesAnchor else {
+            let gNew = makeZoomGeometry(m)
+            var kept = gNew.clamped(o, at: z)
+            // D100: the header's place in the travel (dead zone, band progress, collapsed) is kept, then clamped.
+            if let y = HeaderMath.keepTravel(offsetY: o.y, old: old.metrics, new: m, zoom: z) {
+                kept.y = gNew.y.bounds(at: z).clamped(y)
+            }
+            return kept
+        }
+        // D100: the `.sizeChanges` anchor places by the content's own bounds (Q7), inside the motion range.
+        let gOld = makeZoomGeometry(old.metrics, reach: false), gNew = makeZoomGeometry(m, reach: false)
         let pOld = CGPoint(x: gOld.x.insets.start + (gOld.x.viewportLength - gOld.x.insets.total) * a.x,
                            y: gOld.y.insets.start + (gOld.y.viewportLength - gOld.y.insets.total) * a.y)
         let u = ZoomSolver.contentPoint(under: pOld, offset: o, scale: z, geometry: gOld)
@@ -687,15 +697,28 @@ public final class ZTronScrollState {
                 // R1-RC1-1: unanimated while a resize draws: the base moves, an animation of the shape in flight keeps its curve.
                 if isResizeOpen { m.shapeBase = m.shapeBase + (m.shape - before) }
                 storage.metrics = m
+                // D100: a `fittingContent:` (or zoom-default) change moves the lift share of a collapse travel: the
+                // header keeps its place in it (collapsed stays collapsed, S10), in the change's animation. At rest only.
+                let s = storage.snapshot()
+                if !isResizeOpen, sizeChangesAnchor == nil, s.phase == .idle, !s.isTracking, m.viewportSize.height > 0,
+                   let y = HeaderMath.keepTravel(offsetY: s.presentationOffset.y, old: old, new: m,
+                                                 zoom: s.presentationZoom) {
+                    let oy = makeZoomGeometry(m).y.bounds(at: s.presentationZoom).clamped(y)
+                    if oy != s.presentationOffset.y {
+                        writeBoth(offset: CGPoint(x: s.presentationOffset.x, y: oy), zoom: s.presentationZoom)
+                    }
+                }
             }
         }
     }
 
-    /// Solver geometry for `metrics` (adjusted insets included).
-    func makeZoomGeometry(_ m: ScrollMetrics? = nil) -> ZoomGeometry {
+    /// Solver geometry for `metrics` (adjusted insets included). D100: with the vertical reach of a scaling header's
+    /// collapse travel (`HeaderMath.reach`, the motion range: gestures, commands, clamps); `reach: false` gives the
+    /// content's own bounds (reach-edge, the size anchors).
+    func makeZoomGeometry(_ m: ScrollMetrics? = nil, reach: Bool = true) -> ZoomGeometry {
         let m = m ?? storage.snapshot().metrics
         return ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
-                                   alignment: contentAlignment)
+                                   alignment: contentAlignment, reach: reach ? HeaderMath.reach(m) : nil)
     }
 
     /// Re-resolves fit/fill for the current geometry; a scale outside the new range is clamped around the visible
@@ -774,7 +797,7 @@ public final class ZTronScrollState {
         guard m.viewportSize.width > 0, m.viewportSize.height > 0, m.contentSize.width > 0, m.contentSize.height > 0 else { return }
         isEvaluatingReachEdges = true
         defer { isEvaluatingReachEdges = false }
-        let geometry = makeZoomGeometry(m)
+        let geometry = makeZoomGeometry(m, reach: false)   // D100: the content's own bounds (Q7)
         var fired: [ReachEdgeWatcher] = []
         for watcher in reachEdgeWatchers {
             let d = ReachEdgeWatcher.distance(edge: watcher.edge, offset: s.presentationOffset, zoom: s.presentationZoom,
@@ -864,7 +887,8 @@ public final class ZTronScrollState {
     private func alignedIDs(offset: CGPoint, scale: CGFloat, in cap: ResizeCommit.Snapshot, alignment: UnitPoint)
         -> (x: AnyHashable?, y: AnyHashable?)? {
         guard let aligned = alignedBehavior else { return nil }
-        let g = ResizeMath.geometry(viewport: cap.viewport, content: cap.contentSize, insets: cap.insets, alignment: alignment)
+        let g = ResizeMath.geometry(viewport: cap.viewport, content: cap.contentSize, insets: cap.insets, alignment: alignment,
+                                    reach: nil)
         let a = aligned.anchor ?? alignmentAnchor ?? .topLeading
         func id(_ axis: Axis, _ ag: AxisGeometry, _ o: CGFloat, _ unit: CGFloat) -> AnyHashable? {
             targets.nearestAligned(axis: axis, anchor: unit, scale: scale, pad: ag.alignmentPadding(at: scale),
@@ -940,7 +964,7 @@ public final class ZTronScrollState {
     static func alignedPadMoves(old: ScrollMetrics, new: ScrollMetrics, zoom: CGFloat) -> Bool {
         func pad(_ m: ScrollMetrics) -> CGPoint {
             ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
-                                alignment: m.alignment.content).alignmentPadding(at: zoom)
+                                alignment: m.alignment.content, reach: nil).alignmentPadding(at: zoom)
         }
         guard old.contentSize.width > 0, old.contentSize.height > 0 else { return false }
         let a = pad(old), b = pad(new)
@@ -1046,7 +1070,8 @@ public final class ZTronScrollState {
                     // A header change that keeps the insets but not the band (D68: a `collapse:` switch, `R − min` ↔ `R`;
                     // a `min` change) keeps its progress too (S10), as one that moves them does below.
                     if hadViewport, sizeChangesAnchor == nil, let a = old.header, let b = m.header, a.band != b.band,
-                       let y = HeaderMath.keepProgress(offsetY: s.presentationOffset.y, old: old, new: m) {
+                       let y = HeaderMath.keepProgress(offsetY: s.presentationOffset.y, old: old, new: m,
+                                                       zoom: s.presentationZoom) {
                         let oy = makeZoomGeometry(m).y.bounds(at: s.presentationZoom).clamped(y)
                         if oy != s.presentationOffset.y {
                             writeBoth(offset: CGPoint(x: s.presentationOffset.x, y: oy), zoom: s.presentationZoom)
@@ -1070,8 +1095,15 @@ public final class ZTronScrollState {
                 var o = ResizeMath.insetChange(offset: s.presentationOffset, scale: s.presentationZoom, old: gOld, new: gNew,
                                                anchor: sizeChangesAnchor)
                 if hadViewport, sizeChangesAnchor == nil, old.header != m.header,
-                   let y = HeaderMath.keepProgress(offsetY: s.presentationOffset.y, old: old, new: m) {
+                   let y = HeaderMath.keepProgress(offsetY: s.presentationOffset.y, old: old, new: m,
+                                                   zoom: s.presentationZoom) {
                     o.y = gNew.y.bounds(at: s.presentationZoom).clamped(y)   // a header change keeps its progress (S10)
+                } else if hadViewport, sizeChangesAnchor == nil,
+                          let y = HeaderMath.keepTravel(offsetY: s.presentationOffset.y, old: old, new: m,
+                                                        zoom: s.presentationZoom) {
+                    // D100: an inset change (a refresh hold, the keyboard, a bar) that moves the travel (`L` follows the
+                    // slack) keeps the header's place in it: collapsed stays collapsed.
+                    o.y = gNew.y.bounds(at: s.presentationZoom).clamped(y)
                 }
                 if o != s.presentationOffset {
                     if hadViewport { writeBoth(offset: o, zoom: s.presentationZoom) } else { unanimated { writeBoth(offset: o, zoom: s.presentationZoom) } }

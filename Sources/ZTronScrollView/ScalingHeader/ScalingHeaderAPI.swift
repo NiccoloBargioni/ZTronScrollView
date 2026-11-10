@@ -67,6 +67,14 @@ extension ZTronScrollView {
     ///     edge; `.headerFollows` keeps its alignment (`defaultScrollAnchor(_:for: .alignment)`) with the header riding on
     ///     its top edge; `.headerPinned` keeps its alignment below the resting header. A change at run time animates in
     ///     the transaction it is made in.
+    ///   - fittingScroll: what scrolling does when the content is too short to scroll the header away
+    ///     (``ZTronHeaderFittingScroll``): `.bounce` (the default, as a native scroll view) rubber-bands, and the header follows
+    ///     the rubber band and comes back; `.collapse` makes the range at least the header's collapse travel, so a drag up
+    ///     collapses the header, a release rests at the nearer end (expanded or collapsed) and stays there, and past the travel
+    ///     it rubber-bands. `snap:` positions, when set, replace the nearer end. The content's size, insets and edges are
+    ///     unchanged: reach-edge callbacks and `defaultScrollAnchor(_:for:)` see the content, while
+    ///     ``ZTronScrollGeometry/maximumContentOffset`` includes the travel. A change at run time animates in the transaction
+    ///     it is made in (`withAnimation`), and lands in one frame otherwise; removing `.collapse` opens a collapsed header.
     ///   - stretchContent: with `pull: .stretch`, what the content does while a pull grows the header
     ///     (``ZTronHeaderStretchContent``): `.keepTextMagnified` (the default) magnifies the whole header;
     ///     `.keepTextSize` lays it out larger, so text and controls keep their size and an aspect-fit image still grows.
@@ -81,21 +89,22 @@ extension ZTronScrollView {
                                                 background: ZTronHeaderBackground? = nil,
                                                 overflow: ZTronHeaderOverflow = .uncapped,
                                                 fittingContent: ZTronHeaderFittingContent = .topAligned,
+                                                fittingScroll: ZTronHeaderFittingScroll = .bounce,
                                                 stretchContent: ZTronHeaderStretchContent = .keepTextMagnified,
                                                 @ViewBuilder header: @escaping (ZTronHeaderProxy) -> Header) -> Self {
         var copy = self
         copy.config.header = HeaderSpec(size: size, behavior: pull, collapse: collapse, snap: snap, fade: fade,
                                         background: background, overflow: overflow, fitting: fittingContent,
-                                        stretchContent: stretchContent, builder: { AnyView(header($0)) })
+                                        fittingScroll: fittingScroll, stretchContent: stretchContent, builder: { AnyView(header($0)) })
         return copy
     }
 
     /// The former spelling of
-    /// ``withScalingHeader(size:collapse:pull:snap:fade:background:overflow:fittingContent:stretchContent:header:)``:
+    /// ``withScalingHeader(size:collapse:pull:snap:fade:background:overflow:fittingContent:fittingScroll:stretchContent:header:)``:
     /// `scalingBehavior:` is now `pull:` (same type, same meaning), the header collapses with `.compress`, content that
-    /// fits is top-aligned under it (`fittingContent: .topAligned`) and a `.stretch` pull magnifies it
-    /// (`stretchContent: .keepTextMagnified`). (The rename lists the new member without `collapse:`, `fittingContent:`
-    /// and `stretchContent:`, so the fix-it maps `scalingBehavior:` onto `pull:` label for label.)
+    /// fits is top-aligned under it (`fittingContent: .topAligned`), bounces when it fits (`fittingScroll: .bounce`) and a
+    /// `.stretch` pull magnifies it (`stretchContent: .keepTextMagnified`). (The rename lists the new member without
+    /// `collapse:`, `fittingContent:`, `fittingScroll:` and `stretchContent:`, so the fix-it maps `scalingBehavior:` onto `pull:` label for label.)
     @available(*, deprecated, renamed: "withScalingHeader(size:pull:snap:fade:background:overflow:header:)",
                message: "scalingBehavior: is now pull:")
     public func withScalingHeader<Header: View>(size: ZTronHeaderSize, scalingBehavior: ZTronHeaderScalingBehavior,
@@ -104,7 +113,8 @@ extension ZTronScrollView {
                                                 overflow: ZTronHeaderOverflow = .uncapped,
                                                 @ViewBuilder header: @escaping (ZTronHeaderProxy) -> Header) -> Self {
         withScalingHeader(size: size, pull: scalingBehavior, snap: snap, fade: fade, background: background,
-                          overflow: overflow, fittingContent: .topAligned, stretchContent: .keepTextMagnified,
+                          overflow: overflow, fittingContent: .topAligned, fittingScroll: .bounce,
+                          stretchContent: .keepTextMagnified,
                           header: header)
     }
 

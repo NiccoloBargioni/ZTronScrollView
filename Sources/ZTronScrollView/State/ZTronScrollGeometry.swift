@@ -49,11 +49,34 @@ public struct ZTronScrollGeometry: Equatable {
             let l = HeaderMath.lift(zoom: zoomScale, metrics: m)
             if header.behavior == .stretch, l > 0 {
                 g = HeaderMath.geometry(o: HeaderMath.headerOffset(offset: offset, zoom: zoom, metrics: m) - l, m: header)
+            } else if l > 0, HeaderStretchLift.consumesLift(header) {
+                // D100 `.preserve` + `fittingScroll: .collapse`: the lift is consumed first; `lift` is the drawn one.
+                let o = HeaderMath.headerOffset(offset: offset, zoom: zoom, metrics: m)
+                let d = Swift.min(Swift.max(o, 0), l)
+                g = HeaderMath.geometry(o: o - d, m: header)
+                g?.lift = l - d
             } else {
                 g?.lift = l
             }
         }
         return g
+    }
+
+    /// D100: the lowest content offset the gestures and commands use, `(−aci.leading, −aci.top)` (UIKit's
+    /// `−adjustedContentInset`). Reads the metrics and the zoom; not part of `==`.
+    public var minimumContentOffset: CGPoint {
+        let b = HeaderMath.motionGeometry(metrics).bounds(at: zoomScale)
+        return CGPoint(x: b.x.min, y: b.y.min)
+    }
+
+    /// D100: the highest content offset the gestures and commands use: the content's end (UIKit's `contentSize +
+    /// adjustedContentInset − bounds`, never below the minimum), raised on the vertical axis to a scaling header's collapse
+    /// travel with `fittingScroll: .collapse` over content shorter than it (`contentSize` and `contentInsets` stay
+    /// honest, so the native formula underestimates the end there). A value geometry (no header) returns the content's
+    /// end. Reads the metrics and the zoom; not part of `==`.
+    public var maximumContentOffset: CGPoint {
+        let b = HeaderMath.motionGeometry(metrics).bounds(at: zoomScale)
+        return CGPoint(x: b.x.max, y: b.y.max)
     }
 
     public nonisolated static func == (l: Self, r: Self) -> Bool {

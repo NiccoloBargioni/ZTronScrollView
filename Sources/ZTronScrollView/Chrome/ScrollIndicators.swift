@@ -148,12 +148,17 @@ enum IndicatorMath {
     /// V/E·T)` the length and `p = o′/(E − V)` the position, with `o′ = o + aci.start` (0 at the start rest position, the
     /// same convention as the resize math). Past an edge by `d` the thumb shrinks to `max(minLengthRubber, ℓ − d)` and
     /// stays pinned to that edge, as UIKit's does.
+    ///
+    /// D100: `maxOffset`, a range end raised above the content's (a scaling header's collapse travel with
+    /// `fittingScroll: .collapse`, `HeaderMath.reach`), grows the extent to `V + max − min` (Q5: the thumb runs over the
+    /// grown range and its rubber-band shrink starts past it); `nil` keeps the content's extent bit for bit.
     static func thumb(viewport V: CGFloat, content C: CGFloat, zoom s: CGFloat,
                       inset aci: (start: CGFloat, end: CGFloat), indInset: (start: CGFloat, end: CGFloat),
-                      offset o: CGFloat, otherVisible: Bool) -> IndicatorThumb? {
+                      offset o: CGFloat, otherVisible: Bool, maxOffset: CGFloat? = nil) -> IndicatorThumb? {
         guard V.isFinite, V > 0, C.isFinite, s.isFinite, o.isFinite else { return nil }
         let zoom = s > 0 ? s : 1
-        let extent = max(0, C) * zoom + aci.start + aci.end
+        var extent = max(0, C) * zoom + aci.start + aci.end
+        if let e = maxOffset, e.isFinite { extent = max(extent, V + e + aci.start) }
         guard extent > V else { return nil }
         let track = V - indInset.start - indInset.end - 2 * IndicatorStyle.edgeGap
             - (otherVisible ? IndicatorStyle.thickness + IndicatorStyle.edgeGap : 0)
@@ -185,8 +190,11 @@ enum IndicatorMath {
         }
         let horizontalOn = (axes.contains(.horizontal) || zoomEnabled) && resolved.draws(resolved.horizontal)
             && exceeds(m.viewportSize.width, m.contentSize.width, aci.leading, aci.trailing)
+        // D100: the vertical range's end with a scaling header's collapse travel (`nil` without one).
+        let reachMax = HeaderMath.reach(m).map { _ in HeaderMath.reachAxis(m).bounds(at: s).max }
         let verticalOn = (axes.contains(.vertical) || zoomEnabled) && resolved.draws(resolved.vertical)
-            && exceeds(m.viewportSize.height, m.contentSize.height, aci.top, aci.bottom)
+            && (exceeds(m.viewportSize.height, m.contentSize.height, aci.top, aci.bottom)
+                || (reachMax.map { $0 + aci.top > 0 } ?? false))
         return IndicatorLayout(
             horizontal: horizontalOn
                 ? thumb(viewport: m.viewportSize.width, content: m.contentSize.width, zoom: s,
@@ -196,7 +204,7 @@ enum IndicatorMath {
             vertical: verticalOn
                 ? thumb(viewport: m.viewportSize.height, content: m.contentSize.height, zoom: s,
                         inset: (aci.top, aci.bottom), indInset: (t.top, t.bottom), offset: offset.y,
-                        otherVisible: horizontalOn)
+                        otherVisible: horizontalOn, maxOffset: reachMax)
                 : nil)
     }
 

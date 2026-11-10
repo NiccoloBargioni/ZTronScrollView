@@ -16,6 +16,8 @@ struct HeaderSpec {
     /// D75, `fittingContent:`: where content that fits sits relative to the header (in `HeaderSizing`: a change runs
     /// `headerSpecChanged()`, which publishes the content's alignment, `ZTronScrollState.alignmentChanged()`).
     var fitting: ZTronHeaderFittingContent = .topAligned
+    /// D100, `fittingScroll:` (in `HeaderSizing`, carried into `HeaderMetrics.fittingScroll`: a cold spec change).
+    var fittingScroll: ZTronHeaderFittingScroll = .bounce
     /// D76, `stretchContent:`: render-only (not in `HeaderSizing`): a change runs no `headerSpecChanged()` and leaves the
     /// metrics alone; it reaches the frame leaf through the host's body (one cold run, like a `fade:` change).
     var stretchContent: ZTronHeaderStretchContent = .keepTextMagnified
@@ -25,7 +27,7 @@ struct HeaderSpec {
     /// resolved by the container, which reads both).
     func sizing(pull: ZTronHeaderPullBehavior) -> HeaderSizing {
         HeaderSizing(size: size, behavior: behavior, collapse: collapse, snap: snap, overflow: overflow, pull: pull,
-                     fitting: fitting)
+                     fitting: fitting, fittingScroll: fittingScroll)
     }
 }
 
@@ -42,13 +44,16 @@ struct HeaderSizing: Equatable {
     var pull: ZTronHeaderPullBehavior = .openGap
     /// D75: where content that fits sits (`ZTronScrollState.resolvedAlignment()`); a change is a cold spec change.
     var fitting: ZTronHeaderFittingContent = .topAligned
+    /// D100: carried into `HeaderMetrics.fittingScroll` (the range's reach, the release rule); a cold spec change.
+    var fittingScroll: ZTronHeaderFittingScroll = .bounce
 
     /// `HeaderMath.metrics` plus its DEBUG warnings (cold: the state's commits, never the layout path); `nil` while the
     /// width is unknown or `.fit` unmeasured.
     @MainActor func resolve(width: CGFloat, natural: CGFloat?, vertical: Bool, containerHeight: CGFloat) -> HeaderMetrics? {
         let metrics = HeaderMath.metrics(size: size, width: width, natural: natural, behavior: behavior,
                                          collapse: collapse.kind, pull: pull, vertical: vertical,
-                                         containerHeight: containerHeight, overflow: overflow)
+                                         containerHeight: containerHeight, overflow: overflow,
+                                         fittingScroll: fittingScroll)
         #if DEBUG
         if let warning = HeaderMath.warning(size: size, width: width, natural: natural, containerHeight: containerHeight,
                                             overflow: overflow, collapse: collapse.kind) {
@@ -59,6 +64,11 @@ struct HeaderSizing: Equatable {
         }
         if metrics != nil, behavior == .stretch, !vertical {
             HeaderDiagnostics.note("withScalingHeader: .stretch is inert on a scroll view without the vertical axis (a fixed banner)")
+        }
+        if let metrics, fittingScroll.collapses, !vertical || metrics.band <= 0 {
+            HeaderDiagnostics.note(vertical
+                ? "withScalingHeader: fittingScroll: .collapse is inert on a header without a collapse band (min >= max)"
+                : "withScalingHeader: fittingScroll: .collapse is inert on a scroll view without the vertical axis (a fixed banner)")
         }
         #endif
         return metrics

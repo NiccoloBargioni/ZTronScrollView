@@ -243,7 +243,15 @@ enum HeaderStretchLift {
     /// alignments are 0, i.e. outside `.headerFollows` and its animated way in or out).
     static func applies(_ m: ScrollMetrics) -> Bool {
         guard let h = m.header else { return false }
-        return h.vertical && h.behavior == .stretch
+        return consumesLift(h)
+    }
+
+    /// The header's frame chain takes the lift `L` (`HeaderLiveInput.lifted(_:)`): a vertical `.stretch` header (D75 s10,
+    /// it grows by `L`), and D100 a vertical `.preserve` header with `fittingScroll: .collapse` (it rises with the content
+    /// through `[0, L]` before it compresses, so collapsed is the same picture as over long content). Keyed by the
+    /// configuration, not by the content's size.
+    static func consumesLift(_ h: HeaderMetrics) -> Bool {
+        h.vertical && (h.behavior == .stretch || (h.behavior == .preserve && h.fittingScroll.collapses))
     }
 }
 

@@ -418,9 +418,16 @@ final class RefreshCoordinator: ObservableObject {
             state.noteSwiftUIDrawnMotion()      // D79, as in `apply`
             withAnimation(state.catchable(a)) { state.setRefreshHold(inset, followsOffset: true) }
         case .uikit:
+            let before = state.peek.metrics
             state.setRefreshHold(inset, followsOffset: false)
             let s = state.peek
-            let clamped = state.makeZoomGeometry(s.metrics).clamped(s.presentationOffset, at: s.presentationZoom)
+            let g = state.makeZoomGeometry(s.metrics)
+            var clamped = g.clamped(s.presentationOffset, at: s.presentationZoom)
+            // D100: the hold leaving the slack moves the travel (`.headerFollows`): a collapsed header stays collapsed.
+            if let y = HeaderMath.keepTravel(offsetY: s.presentationOffset.y, old: before, new: s.metrics,
+                                             zoom: s.presentationZoom) {
+                clamped.y = g.y.bounds(at: s.presentationZoom).clamped(y)
+            }
             if clamped != s.presentationOffset { state.setContentOffset(clamped, animated: true) }
         }
     }

@@ -6,10 +6,34 @@ import ZTronScrollPhysics
 struct HeaderResize: Equatable, Sendable {
     var base: CGFloat
     var band: CGFloat
+    /// D100: the snapshot's reach (`HeaderMath.reach`), `nil` without `fittingScroll: .collapse`. The presented
+    /// snapshot's reach clamps the drawn offset (`ResizeMath.resolve`), and its lift share maps the anchors.
+    var reach: AxisReach? = nil
 
     static func lerp(_ a: HeaderResize?, _ b: HeaderResize?, _ t: CGFloat) -> HeaderResize? {
         guard let a, let b else { return b ?? a }
-        return HeaderResize(base: a.base + (b.base - a.base) * t, band: a.band + (b.band - a.band) * t)
+        return HeaderResize(base: a.base + (b.base - a.base) * t, band: a.band + (b.band - a.band) * t,
+                            reach: lerp(a.reach, b.reach, t))
+    }
+
+    /// The reaches interpolated field by field when both exist; otherwise the end's (`b`).
+    static func lerp(_ a: AxisReach?, _ b: AxisReach?, _ t: CGFloat) -> AxisReach? {
+        guard let a, let b else { return b }
+        return AxisReach(origin: a.origin + (b.origin - a.origin) * t, length: a.length + (b.length - a.length) * t,
+                         freeShare: a.freeShare + (b.freeShare - a.freeShare) * t)
+    }
+
+    /// `r + k · (b − a)` field by field (a track's slope), `r` when any is missing.
+    static func moved(_ r: AxisReach?, _ a: AxisReach?, _ b: AxisReach?, by k: CGFloat) -> AxisReach? {
+        guard let r, let a, let b else { return r ?? b }
+        return AxisReach(origin: r.origin + (b.origin - a.origin) * k, length: r.length + (b.length - a.length) * k,
+                         freeShare: r.freeShare + (b.freeShare - a.freeShare) * k)
+    }
+
+    /// D100: the lift share of the travel at a free length (`L = freeShare · free`), 0 without a reach.
+    func lift(free: CGFloat) -> CGFloat {
+        guard let reach else { return 0 }
+        return Swift.max(0, reach.freeShare * Swift.max(0, free.isFinite ? free : 0))
     }
 }
 
@@ -77,6 +101,9 @@ struct HeaderLiveInput: Equatable {
     /// unanimated lift step (`HeaderStretchLiftShift`'s memo, E1) keeps every other update from interpolating it. 0 in
     /// every other configuration, so the input is bit for bit as without it.
     var lift: CGFloat = 0
+    /// D100: while a resize is open with the anchor in the lift's dead zone (`HeaderResizeAnchor.lead`), the share of the
+    /// lift consumed (0…1); 0 otherwise (the input is bit for bit as without it).
+    var lead: CGFloat = 0
 
     var layoutDriven: Bool { metrics?.vertical == true }
 
@@ -137,12 +164,14 @@ struct HeaderLiveInput: Equatable {
         c.offset = o
         guard followsOffset, let m = metrics else { return c }
         // D75 `.stretch` lift: the geometry at `o″ = o′ − L`, the stack moved up by `L` (`lift`); the fade's pull stays
-        // the finger's (`o′`).
-        let o2 = lift == 0 ? o : o - lift
+        // the finger's (`o′`). D100 `.preserve` with `fittingScroll: .collapse`: the lift is consumed first, `o″ = o′ −
+        // clamp(o′, 0, L)`: the header (height `R`) rises with the content by the consumed part, then compresses at `top0`.
+        let consumed = lift == 0 ? 0 : (m.behavior == .stretch ? lift : Swift.min(Swift.max(o, 0), lift))
+        let o2 = lift == 0 ? o : o - consumed
         let g = HeaderMath.geometry(o: o2, m: m)
         c.progress = g.progress
         c.stretch = g.stretch
-        c.translation = lift == 0 ? HeaderMath.translation(o: o, m: m) : HeaderMath.translation(o: o2, m: m) - lift
+        c.translation = lift == 0 ? HeaderMath.translation(o: o, m: m) : HeaderMath.translation(o: o2, m: m) - consumed
         c.stateHeight = Self.layoutHeight(m, progress: g.progress)
         if c.tracksPull { c.pull = HeaderMath.pullDistance(o: o) }
         return c
@@ -153,19 +182,34 @@ struct HeaderLiveInput: Equatable {
     /// an anchor in the band keeps its progress (content that fits has no band to scroll in; only a rubber band reaches
     /// it). Identity for `l == 0` and without a `.stretch` vertical header.
     func lifted(_ l: CGFloat) -> HeaderLiveInput {
-        guard l.isFinite, l > 0, let m = metrics, m.vertical, m.behavior == .stretch else { return self }
+        guard l.isFinite, l > 0, let m = metrics, HeaderStretchLift.consumesLift(m) else { return self }
         var c = self
         c.lift = l
         if followsOffset { return c.at(offset: offset) }
-        if progress == 0 { c.stretch = stretch + l }
-        c.translation = translation - l
+        c.applyAnchorLift(l, m)
         return c
+    }
+
+    /// D100: the share of the lift a resize anchor has consumed (`lead`; 1 in the band and collapsed, 0 at the top).
+    private var anchorConsumed: CGFloat {
+        progress > 0 ? 1 : (lead.isFinite ? Swift.min(Swift.max(lead, 0), 1) : 0)
+    }
+
+    /// While a resize is open (the anchor, not the offset): a lift change `d` grows a `.stretch` header at the top by the
+    /// unconsumed share and moves its stack up by `d`; a D100 `.preserve` header rises by the consumed share.
+    private mutating func applyAnchorLift(_ d: CGFloat, _ m: HeaderMetrics) {
+        if m.behavior == .stretch {
+            if progress == 0 { stretch += lead == 0 ? d : (1 - anchorConsumed) * d }
+            translation -= d
+        } else {
+            translation -= anchorConsumed * d
+        }
     }
 
     /// This input with the lift `l` in place of `lift` (`lifted(_:)` from the current lift; identity when equal).
     func relifted(_ l: CGFloat) -> HeaderLiveInput {
         let l = l.isFinite ? Swift.max(0, l) : 0
-        guard l != lift, let m = metrics, m.vertical, m.behavior == .stretch else { return self }
+        guard l != lift, let m = metrics, HeaderStretchLift.consumesLift(m) else { return self }
         var c = self
         if followsOffset {
             c.lift = l
@@ -173,8 +217,7 @@ struct HeaderLiveInput: Equatable {
         }
         let d = l - lift
         c.lift = l
-        if progress == 0 { c.stretch = stretch + d }
-        c.translation = translation - d
+        c.applyAnchorLift(d, m)
         return c
     }
 
@@ -203,6 +246,9 @@ struct HeaderCatchPin: Equatable {
 enum HeaderResizeAnchor: Equatable, Sendable {
     /// At or above rest: `o′ ≤ 0` (a pull or a refresh hold) is kept.
     case top(CGFloat)
+    /// D100: inside the lift's dead zone `(0, L)` of a `fittingScroll: .collapse` travel: the share of the lift consumed is
+    /// kept (`o′ = f · L` in the new geometry).
+    case lead(CGFloat)
     /// Inside the band: the progress is kept (`o′ = p · band` in the new geometry).
     case progress(CGFloat)
     /// Collapsed: the visible centre below the minimum-height header is kept, and the header stays collapsed.
@@ -258,7 +304,8 @@ enum HeaderMath {
                         behavior: ZTronHeaderScalingBehavior = .preserve,
                         collapse: ZTronHeaderCollapseBehavior.Kind = .compress, pull: ZTronHeaderPullBehavior = .openGap,
                         vertical: Bool = true, containerHeight: CGFloat = 0,
-                        overflow: ZTronHeaderOverflow = .uncapped) -> HeaderMetrics? {
+                        overflow: ZTronHeaderOverflow = .uncapped,
+                        fittingScroll: ZTronHeaderFittingScroll = .bounce) -> HeaderMetrics? {
         var minimum = max(0, size.minimum.isFinite ? size.minimum : 0)
         var resting: CGFloat
         switch size {
@@ -280,8 +327,8 @@ enum HeaderMath {
         // `min ≥ R`: a fixed-height header of height `min` (band 0, progress 0, no snapping; `.stretch` still grows).
         if minimum >= resting { resting = minimum }
         let w = width.isFinite ? Swift.max(0, width) : 0
-        return HeaderMetrics(min: minimum, resting: resting, behavior: behavior, collapse: collapse, pull: pull, width: w,
-                             vertical: vertical)
+        return HeaderMetrics(min: minimum, resting: resting, behavior: behavior, collapse: collapse, pull: pull,
+                             fittingScroll: fittingScroll, width: w, vertical: vertical)
     }
 
     /// The overflow policy's limit `L` on the resting height and `min` (D59) for a container `containerHeight` tall
@@ -470,29 +517,40 @@ enum HeaderMath {
         m.behavior == .preserve && !followsContent(m) ? max(0, -(oPrime.isFinite ? oPrime : 0)) : 0
     }
 
-    /// The `o′` of collapse progress `p` (ONE convention: 0 expanded, 1 collapsed).
-    static func snapOffset(progress p: CGFloat, m: HeaderMetrics) -> CGFloat {
-        m.band * min(max(p.isFinite ? p : 0, 0), 1)
+    /// The `o′` of collapse progress `p` (ONE convention: 0 expanded, 1 collapsed). D100: with a lift `L` in the travel
+    /// (`fittingScroll: .collapse` over content shorter than it), position 0 stays at `o′ = 0` and `p > 0` maps to
+    /// `L + p · band` (the lift is consumed first); `L = 0` is the plain band, bit for bit.
+    static func snapOffset(progress p: CGFloat, m: HeaderMetrics, lift: CGFloat = 0) -> CGFloat {
+        let q = min(max(p.isFinite ? p : 0, 0), 1)
+        guard lift > 0, lift.isFinite else { return m.band * q }
+        return q > 0 ? lift + m.band * q : 0
     }
 
-    /// The snap position nearest to `o′`, as an `o′`; `nil` outside the open band `(0, band)`, without a band or without
-    /// positions. A tie goes to the more expanded position.
-    static func nearestSnap(to oPrime: CGFloat, positions: [CGFloat], m: HeaderMetrics) -> CGFloat? {
+    /// The snap position nearest to `o′`, as an `o′`; `nil` outside the open travel `(0, L + band)` (`L` the D100 lift
+    /// share, 0 otherwise: the band), without a band or without positions. A tie goes to the more expanded position.
+    static func nearestSnap(to oPrime: CGFloat, positions: [CGFloat], m: HeaderMetrics, lift: CGFloat = 0) -> CGFloat? {
         let band = m.band
-        guard band > 0, oPrime.isFinite, oPrime > 0, oPrime < band, !positions.isEmpty else { return nil }
-        let candidates = positions.map { snapOffset(progress: $0, m: m) }.sorted()
+        let l = lift.isFinite ? max(0, lift) : 0
+        guard band > 0, oPrime.isFinite, oPrime > 0, oPrime < l + band, !positions.isEmpty else { return nil }
+        let candidates = positions.map { snapOffset(progress: $0, m: m, lift: l) }.sorted()
         var best = candidates[0]
         for c in candidates.dropFirst() where abs(c - oPrime) < abs(best - oPrime) { best = c }
         return best
     }
 
-    /// The `o′` a `snapHeader(to:)` target asks for, clamped to the range.
-    static func offset(for target: ZTronHeaderSnapTarget, m: HeaderMetrics) -> CGFloat {
+    /// The `o′` a `snapHeader(to:)` target asks for, clamped to the range. D100 (`lift` = the travel's `L`):
+    /// `.collapsed` → `L + band`, `.progress(p)` → `snapOffset(progress:m:lift:)`, `.height(h)` through the progress
+    /// `(R − clamp(h, collapsedHeight, R)) / band`, so `h ≥ R` is expanded (`o′ = 0`, a resting view does not move).
+    static func offset(for target: ZTronHeaderSnapTarget, m: HeaderMetrics, lift: CGFloat = 0) -> CGFloat {
+        let l = lift.isFinite ? max(0, lift) : 0
         switch target {
         case .expanded: return 0
-        case .collapsed: return m.band
-        case let .progress(p): return snapOffset(progress: p, m: m)
-        case let .height(h): return m.resting - min(max(h.isFinite ? h : m.resting, m.collapsedHeight), m.resting)
+        case .collapsed: return m.band + l
+        case let .progress(p): return snapOffset(progress: p, m: m, lift: l)
+        case let .height(h):
+            let covered = m.resting - min(max(h.isFinite ? h : m.resting, m.collapsedHeight), m.resting)
+            guard l > 0 else { return covered }
+            return m.band > 0 && covered > 0 ? l + covered : 0
         }
     }
 
@@ -583,6 +641,12 @@ enum HeaderMath {
         if header.behavior == .stretch, l > 0 {
             return visibleHeight(o: o - l, m: header) + translation(o: o - l, m: header) - header.resting
         }
+        // D100: a `.preserve` header with `fittingScroll: .collapse` consumes the lift first (it rises with the content
+        // through `[0, L]`, then compresses at `top0`): the drawn lift is `L − clamp(o′, 0, L)`.
+        if l > 0, HeaderStretchLift.consumesLift(header) {
+            let d = min(max(o, 0), l)
+            return visibleHeight(o: o - d, m: header) + translation(o: o - d, m: header) - header.resting + l - d
+        }
         // D75: a `.headerFollows` header rides `L` below its resting place (`lift`).
         return visibleHeight(o: o, m: header) + translation(o: o, m: header) - header.resting + l
     }
@@ -591,8 +655,11 @@ enum HeaderMath {
     /// measurement, install over an existing header): at or above rest `o′` is kept, inside the band the progress, and a
     /// collapsed header stays collapsed with the content where it was. `nil` when either side has no header (the plain
     /// inset rule applies). The caller clamps.
-    static func keepProgress(offsetY: CGFloat, old: ScrollMetrics, new: ScrollMetrics) -> CGFloat? {
+    static func keepProgress(offsetY: CGFloat, old: ScrollMetrics, new: ScrollMetrics, zoom: CGFloat = 1) -> CGFloat? {
         guard let a = old.header, let b = new.header, a.vertical || b.vertical else { return nil }
+        if travel(old, zoom: zoom) != nil || travel(new, zoom: zoom) != nil {
+            return keepTravel(offsetY: offsetY, old: old, new: new, zoom: zoom, force: true)
+        }
         let x = offsetY + base(old)
         let next: CGFloat
         if x <= 0 {
@@ -658,25 +725,108 @@ enum HeaderMath {
     /// The header's resize geometry for `m` (`nil` without a header driven by the vertical offset).
     static func resizeGeometry(_ m: ScrollMetrics) -> HeaderResize? {
         guard let header = m.header, header.vertical else { return nil }
-        return HeaderResize(base: base(m), band: header.band)
+        return HeaderResize(base: base(m), band: header.band, reach: reach(m))
     }
 
-    /// Where the header is at a content offset (captured by the resize intent).
-    static func resizeAnchor(offsetY: CGFloat, _ g: HeaderResize) -> HeaderResizeAnchor {
+    /// Where the header is at a content offset (captured by the resize intent). D100: `lift` is the travel's `L` (0
+    /// without a reach): the dead zone `(0, L)` is `.lead`, the band is `(L, L + band)`, collapsed from `L + band`.
+    static func resizeAnchor(offsetY: CGFloat, _ g: HeaderResize, lift: CGFloat = 0) -> HeaderResizeAnchor {
         let x = offsetY + g.base
         if x <= 0 { return .top(x) }
+        let l = lift.isFinite ? max(0, lift) : 0
+        if l > 0 {
+            if x < l { return .lead(x / l) }
+            if g.band > 0, x < l + g.band { return .progress((x - l) / g.band) }
+            return .collapsed
+        }
         if g.band > 0, x < g.band { return .progress(x / g.band) }
         return .collapsed
     }
 
     /// The offset (y) that realises `anchor` in `g`: `o′` kept at or above rest, the progress inside the band, and while
-    /// collapsed the centre rule's `centred` (computed with the header at its minimum height), kept collapsed.
-    static func resizeOffsetY(_ anchor: HeaderResizeAnchor, centred: CGFloat, _ g: HeaderResize) -> CGFloat {
+    /// collapsed the centre rule's `centred` (computed with the header at its minimum height), kept collapsed. D100:
+    /// `lift` is the new travel's `L` (`.lead` keeps the share of it, the band and collapsed start after it).
+    static func resizeOffsetY(_ anchor: HeaderResizeAnchor, centred: CGFloat, _ g: HeaderResize,
+                              lift: CGFloat = 0) -> CGFloat {
+        let l = lift.isFinite ? max(0, lift) : 0
         switch anchor {
         case let .top(x): return x - g.base
-        case let .progress(p): return p * g.band - g.base
-        case .collapsed: return max(centred, g.band - g.base)
+        case let .lead(f): return f * l - g.base
+        case let .progress(p): return (l > 0 ? l + p * g.band : p * g.band) - g.base
+        case .collapsed: return max(centred, (l > 0 ? l + g.band : g.band) - g.base)
         }
+    }
+
+    // MARK: D100 `fittingScroll: .collapse` (SPEC S10 "Collapsing over content that fits")
+
+    /// The vertical range's minimum end bound (`AxisReach`, offset space): `origin = hold.bottom − base`, `length = band`,
+    /// `freeShare = liftY` (the D75 lift `L = slack · liftY` is the share of the free length), so `max = max(contentMax,
+    /// band + L − base + hold.bottom)`, i.e. `o′ ∈ [−hold.top, max(N, E) + hold.bottom]` with `E = band + L`. Derived per
+    /// call from the committed metrics, never stored. `nil` (the content's bounds, bit for bit) unless the header is
+    /// resolved, drives the vertical offset, has `fittingScroll: .collapse` and a band, and the viewport is known (D90).
+    static func reach(_ m: ScrollMetrics) -> AxisReach? {
+        guard let header = m.header, header.vertical, header.fittingScroll.collapses, header.band > 0,
+              m.viewportSize.height > 0 else { return nil }
+        return AxisReach(origin: m.refreshHold.bottom - base(m), length: header.band, freeShare: m.alignment.liftY)
+    }
+
+    /// The solver geometry of `m` (its own alignment) with the vertical reach: the motion range (`ZTronScrollGeometry`'s
+    /// minimum / maximum offsets).
+    static func motionGeometry(_ m: ScrollMetrics) -> ZoomGeometry {
+        ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
+                            alignment: m.alignment.content, reach: reach(m))
+    }
+
+    /// The vertical axis of `m` with its reach (alignment from `m`).
+    static func reachAxis(_ m: ScrollMetrics) -> AxisGeometry {
+        let aci = m.adjustedContentInset
+        return AxisGeometry(viewportLength: m.viewportSize.height, unscaledContentLength: m.contentSize.height,
+                            insets: AxisInsets(start: aci.top, end: aci.bottom), alignment: m.alignment.content.y,
+                            reach: reach(m))
+    }
+
+    /// D100: the travel at `zoom`: `lift` = `L` (the lift share of the free length), `band`, `end` = `E = L + band`
+    /// (in `o′`), and whether it binds (the content's own end is shorter: `N < E`). `nil` without a reach.
+    struct Travel: Equatable {
+        var lift: CGFloat
+        var band: CGFloat
+        var binds: Bool
+        var end: CGFloat { lift + band }
+    }
+
+    static func travel(_ m: ScrollMetrics, zoom: CGFloat) -> Travel? {
+        let y = reachAxis(m)
+        guard let r = y.reach else { return nil }
+        let s = zoom.isFinite && zoom > 0 ? zoom : 1
+        let l = max(0, r.freeShare * y.freeLength(at: s))
+        return Travel(lift: l, band: r.length, binds: y.bounds(at: s).max > y.contentBounds(at: s).max)
+    }
+
+    /// D100: the offset (y) that keeps the header's place in the travel across a change of the metrics (content size,
+    /// insets, a refresh hold, zoom, an option): above rest `nil` (the caller's rule), inside the lift's dead zone the
+    /// share of the lift, inside the band the progress, and collapsed stays collapsed (`max(o′, E_new)`). `nil` without
+    /// a travel on either side, or when the travel did not change (the caller's clamp then keeps the offset bit for bit),
+    /// unless `force` (`keepProgress`, a header change). The caller clamps.
+    static func keepTravel(offsetY: CGFloat, old: ScrollMetrics, new: ScrollMetrics, zoom: CGFloat,
+                           force: Bool = false) -> CGFloat? {
+        guard let a = old.header, let b = new.header, a.vertical || b.vertical else { return nil }
+        let to = travel(old, zoom: zoom), tn = travel(new, zoom: zoom)
+        guard force || to != nil || tn != nil else { return nil }
+        let lo = to?.lift ?? 0, ln = tn?.lift ?? 0
+        let bo = a.band, bn = b.band
+        let x = offsetY + base(old)
+        guard x.isFinite else { return nil }
+        if x <= 0 { return force ? x - base(new) : nil }
+        guard force || lo != ln || bo != bn else { return nil }
+        let next: CGFloat
+        if lo > 0, x < lo {
+            next = ln * (x / lo)
+        } else if bo > 0, x < lo + bo {
+            next = ln + bn * ((x - lo) / bo)
+        } else {
+            next = max(offsetY + base(new), ln + bn)
+        }
+        return next - base(new)
     }
 
     /// The content offset (y) that puts something where `place(startInset)` says, with the unobscured top edge evaluated at

@@ -97,7 +97,8 @@ struct ContentTransform: GeometryEffect {
         let cur = commit.current
         if isPlainFrame(size: size) {
             let v = cur.viewport.width <= 0 || cur.viewport.height <= 0 ? size : cur.viewport
-            let g = ResizeMath.geometry(viewport: v, content: cur.contentSize, insets: insets, alignment: alignment)
+            let g = ResizeMath.geometry(viewport: v, content: cur.contentSize, insets: insets, alignment: alignment,
+                                        reach: nil)   // padding only
             return (offset, scale, g.alignmentPadding(at: scale))
         }
         return ResizeMath.resolve(size: size, offset: offset, scale: scale, insetsAnimated: insets, commit: commit,

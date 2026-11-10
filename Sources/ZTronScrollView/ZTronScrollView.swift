@@ -154,7 +154,15 @@ struct ScrollContainer<Content: View>: View {
             // content-integral overlays: it moves with the content and covers exactly its rect, so a `.slideBehind` header
             // never shows through a content without its own background). Always applied (`Color.clear`, drawing and
             // hit-testing nothing, without one): a backdrop or collapse mode change never changes the content's structure.
-            .background { header?.collapse.backdrop ?? Color.clear }
+            // D100 Q8 (b): with `fittingScroll: .collapse` under `.slideBehind(parallax: k < 1)` a tail of the backdrop below
+            // the content's frame covers the collapsed header's part below short content (nothing at rest).
+            .background {
+                ContentBackdrop(state: state, color: header?.collapse.backdrop,
+                                tails: header.map { h in
+                                    h.collapse.backdrop != nil && h.fittingScroll.collapses && axes.contains(.vertical)
+                                        && (h.collapse.kind.parallax ?? 1) < 1
+                                } ?? false)
+            }
             // Content-integral overlays (M6b): laid out from the content's own size, inside both content spaces and under
             // the transform; twins below members. Always applied (an empty list draws nothing).
             .overlay(alignment: .topLeading) {
