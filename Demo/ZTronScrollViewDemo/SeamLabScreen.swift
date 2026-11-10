@@ -91,6 +91,8 @@ import ZTronScrollView
 // bottom` scrolls to the content's bottom 0.6 s after launch.
 // M8b-s8 s9 (D75): `-ZTronSeamZoomable 1` makes the lab's (vertical) scroll view zoomable (`zoomRange(min: 1, max: 4)`;
 // centred alignment by default, testPinch).
+// D100: `-ZTronSeamFittingScroll bounce|collapse|anywhere` is `withScalingHeader`'s `fittingScroll:` (with `-ZTronSeamRows <n>`
+// short content: the header collapses over content that fits; testSnap / testScroll / testFling / testDrag).
 
 enum SeamLab {
     static let red = Color(red: 1, green: 0, blue: 0)
@@ -409,7 +411,7 @@ extension SeamLabScreen {
         var view = SeamLab.noHeader ? zoomed : zoomed
             .withScalingHeader(size: SeamLab.size, collapse: SeamLab.collapse, pull: SeamLab.behavior, fade: SeamLab.fade,
                                background: SeamLab.background, overflow: SeamLab.overflow, fittingContent: fitting,
-                               stretchContent: stretchContent) { [tall] _ in SeamLabHeader(tall: tall) }
+                               fittingScroll: SeamLab.fittingScroll, stretchContent: stretchContent) { [tall] _ in SeamLabHeader(tall: tall) }
         if let pull = SeamLab.pull { view = view.scalingHeaderPullBehavior(pull) }
         if SeamLab.hold {
             if let (style, ho) = SeamLab.holdBuiltIn {
@@ -744,6 +746,15 @@ extension SeamLab {
     static var fittingCycle: [ZTronHeaderFittingContent]? {
         let list = HeaderDemo.argument("-ZTronSeamFittingTo", "").split(separator: ",").compactMap { fittingCase(String($0)) }
         return list.isEmpty ? nil : list
+    }
+    /// `-ZTronSeamFittingScroll bounce|collapse|anywhere` (D100): `fittingScroll:` (default `.bounce`, the API's default;
+    /// anywhere = `.collapse(rest: .anywhere)`).
+    static var fittingScroll: ZTronHeaderFittingScroll {
+        switch HeaderDemo.argument("-ZTronSeamFittingScroll", "bounce") {
+        case "collapse": return .collapse
+        case "anywhere": return .collapse(rest: .anywhere)
+        default: return .bounce
+        }
     }
     /// `-ZTronSeamZoomable 1` (M8b-s8 s9): the scroll view is zoomable (1...4).
     static var zoomable: Bool { HeaderDemo.argument("-ZTronSeamZoomable", "0") == "1" }

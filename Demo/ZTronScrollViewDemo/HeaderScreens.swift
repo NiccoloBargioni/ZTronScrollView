@@ -79,6 +79,8 @@ enum HeaderDemo {
     /// The largest stretch and height the header's readers saw since the last reset (written by leaves, read by `Info`).
     @MainActor static var maxStretch: CGFloat = 0
     @MainActor static var maxHeight: CGFloat = 0
+    /// D100: the smallest height the header's reader saw since the last reset (`hmin`; 9999 before any).
+    @MainActor static var minSeenHeight: CGFloat = 9999
     @MainActor static var taps = 0
     /// `-ZTronScreen appbanner`: the largest drawn bottom edge (global y) and width of the image its probe saw.
     @MainActor static var maxBottom: CGFloat = 0
@@ -110,12 +112,14 @@ struct StretchContentPicker: View {
 /// A content row that counts its own body: no collapse, stretch, snap or refresh may run it.
 struct HeaderRow: View {
     let index: Int
+    /// The row's height (50; the short-content page's `-ZTronShortRowHeight`).
+    var height: CGFloat = 50
     var body: some View {
         #if DEBUG
         ZTronRenderCounters.increment("content.body")
         #endif
         return Text("Row \(index)")
-            .frame(maxWidth: .infinity, minHeight: 50, maxHeight: 50)
+            .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
             .background(index % 2 == 0 ? Color.blue.opacity(0.12) : Color.green.opacity(0.12))
             .accessibilityIdentifier("header.row.\(index)")
     }
@@ -129,6 +133,10 @@ struct HeaderDemoChrome: View {
     var extra: AnyView = AnyView(EmptyView())
     /// A row under the buttons (the app banner's `stretchContent:` picker), `nil`: none.
     var below: AnyView? = nil
+    /// The readout's height, fixed (D100, the short-content page): a readout that wraps onto more lines on `Info` would
+    /// resize the scroll view below it (its viewport, the fitting content's lift and the collapse travel). `nil`: as tall
+    /// as the text.
+    var infoHeight: CGFloat? = nil
     /// The `header.` identifiers VoiceOver reaches, in its order (`VoiceOverTree`, read on Info): `vo.header`'s value.
     @State private var voiceOver = ""
 
@@ -150,11 +158,21 @@ struct HeaderDemoChrome: View {
             HStack(spacing: 6) {
                 ForEach(HeaderDemo.keys, id: \.self) { CounterRow(key: $0, value: snapshot[$0] ?? 0) }
             }
-            Text(info).font(.caption2).accessibilityIdentifier("stateInfo").accessibilityValue(info)
+            readoutText
                 // An overlay: the list never changes the chrome's height (a taller readout resizes the scroll view).
                 .overlay(Color.clear.accessibilityElement().accessibilityIdentifier("vo.header").accessibilityValue(voiceOver))
         }
         .font(.caption)
+    }
+
+    @ViewBuilder private var readoutText: some View {
+        if let infoHeight {
+            Text(info).font(.caption2).lineLimit(4)
+                .frame(maxWidth: .infinity, minHeight: infoHeight, maxHeight: infoHeight, alignment: .top)
+                .accessibilityIdentifier("stateInfo").accessibilityValue(info)
+        } else {
+            Text(info).font(.caption2).accessibilityIdentifier("stateInfo").accessibilityValue(info)
+        }
     }
 
     private func reset() {
@@ -167,6 +185,7 @@ struct HeaderDemoChrome: View {
             #endif
             HeaderDemo.maxStretch = 0
             HeaderDemo.maxHeight = 0
+            HeaderDemo.minSeenHeight = 9999
             HeaderDemo.taps = 0
             HeaderDemo.maxBottom = 0
             HeaderDemo.maxWidth = 0
@@ -179,9 +198,11 @@ struct HeaderDemoChrome: View {
         #endif
         voiceOver = VoiceOverTree.identifiers(prefix: "header.").joined(separator: ",")
         let g = state.headerGeometry
-        info = String(format: "y=%.1f p=%.4f h=%.1f R=%.3f smax=%.1f hmax=%.1f taps=%d phase=%d bmax=%.2f wmax=%.2f hook=%d",
+        let geo = state.geometry
+        info = String(format: "y=%.1f p=%.4f h=%.1f R=%.3f smax=%.1f hmax=%.1f taps=%d phase=%d bmax=%.2f wmax=%.2f hook=%d lift=%.2f st=%.2f omin=%.2f omax=%.2f z=%.3f hmin=%.1f",
                       state.contentOffset.y, g?.progress ?? -1, g?.height ?? -1, g?.restingHeight ?? -1, HeaderDemo.maxStretch,
-                      HeaderDemo.maxHeight, HeaderDemo.taps, state.phase.rawValue, HeaderDemo.maxBottom, HeaderDemo.maxWidth, PressScrollHook.fired)
+                      HeaderDemo.maxHeight, HeaderDemo.taps, state.phase.rawValue, HeaderDemo.maxBottom, HeaderDemo.maxWidth, PressScrollHook.fired,
+                      g?.lift ?? -1, g?.stretch ?? -1, geo.minimumContentOffset.y, geo.maximumContentOffset.y, state.zoomScale, HeaderDemo.minSeenHeight)
     }
 }
 
@@ -214,6 +235,7 @@ struct HeaderProbe: View {
         ZTronHeaderGeometryReader(header) { g in
             let _ = HeaderDemo.maxStretch = max(HeaderDemo.maxStretch, g.stretch)
             let _ = HeaderDemo.maxHeight = max(HeaderDemo.maxHeight, g.height)
+            let _ = HeaderDemo.minSeenHeight = min(HeaderDemo.minSeenHeight, g.height)
             Color.clear.frame(width: 1, height: 1)
         }
     }
