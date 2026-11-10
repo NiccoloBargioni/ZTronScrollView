@@ -1,5 +1,8 @@
 import SwiftUI
+import os
 import ZTronScrollView
+import UIKit
+import CoreText
 
 // M8b-3 R5: the seam lab (`-ZTronScreen seamlab`). A full-screen scaling-header scroll view drawn in pure colors so a
 // screen recording can be classified per pixel (scripts/seam/analyze.py): pure blue background (also behind the
@@ -188,7 +191,9 @@ struct SeamLabScreen: View {
     @State private var fittingStep = 0
 
     var body: some View {
-        if SeamLab.appBanner {
+        if VerifyLab.twin {
+            VerifyTwinScreen()
+        } else if SeamLab.appBanner {
             // A no-break space as the title: the bar is shown (an empty title shows none on 27.0) with no glyph in it.
             NavigationView { lab.navigationTitle("\u{00A0}").navigationBarTitleDisplayMode(.inline) }
         } else {
@@ -306,6 +311,100 @@ struct SeamLabScreen: View {
                     withAnimation(.easeInOut(duration: 1.0)) { state.scroll(to: CGPoint(x: 0, y: top - pt)) }
                     try? await Task.sleep(nanoseconds: 4_000_000_000)
                     withAnimation(.easeInOut(duration: 1.0)) { state.scroll(to: CGPoint(x: 0, y: top)) }
+                }
+            }
+            Spike28Lab.start()
+            GapBFont.info()
+            VerifyLab.start()
+            // cost-K `-ZTronCostNudge <t>[,<pt>]`: at t, an unanimated scroll by -pt (default 1) and back in the next turn
+            // (C2 diagnostic: do the pull-start frame's first-change costs move to this nudge?).
+            if let spec = Spike28Lab.arg("-ZTronCostNudge") {
+                let v = spec.split(separator: ",").compactMap { Double($0) }
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: UInt64((v.first ?? 0.5) * 1_000_000_000))
+                    let top = -state.adjustedContentInset.top
+                    let t0 = CACurrentMediaTime()
+                    state.scroll(to: CGPoint(x: 0, y: top - CGFloat(v.count > 1 ? v[1] : 1)))
+                    try? await Task.sleep(nanoseconds: 50_000_000)
+                    state.scroll(to: CGPoint(x: 0, y: top))
+                    print(String(format: "COSTNUDGE t=%.4f", t0))
+                }
+            }
+            // cost2-S `-ZTronS2Nudge <t>,<pt>,<dur>`: at t, an ANIMATED scroll by -pt over dur s and back (C2 diagnostic).
+            if let spec = Spike28Lab.arg("-ZTronS2Nudge") {
+                let v = spec.split(separator: ",").compactMap { Double($0) }
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: UInt64((v.first ?? 0.3) * 1_000_000_000))
+                    let top = -state.adjustedContentInset.top
+                    let d = v.count > 2 ? v[2] : 0.05
+                    print(String(format: "S2WARM t=%.4f", CACurrentMediaTime()))
+                    withAnimation(.linear(duration: d)) { state.scroll(to: CGPoint(x: 0, y: top - CGFloat(v.count > 1 ? v[1] : 0.5))) }
+                    try? await Task.sleep(nanoseconds: UInt64((d + 0.05) * 1_000_000_000))
+                    withAnimation(.linear(duration: d)) { state.scroll(to: CGPoint(x: 0, y: top)) }
+                }
+            }
+            if let spec = Spike28Lab.arg("-ZTronP2Steps") {
+                // cost2-P: unanimated scroll(to:) steps from a main-run-loop Timer (finger-like updates outside SwiftUI's
+                // animation clock): "<pt per step>,<steps>,<interval s>[,<cycles>]" at 1.5 s, held 1 s, released animated.
+                let v = spec.split(separator: ",").compactMap { Double($0) }
+                let step = v.count > 0 ? v[0] : 12, n = v.count > 1 ? Int(v[1]) : 10, dt = v.count > 2 ? v[2] : 1.0 / 60, cycles = v.count > 3 ? Int(v[3]) : 3
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    let top = -state.adjustedContentInset.top
+                    for _ in 0..<cycles {
+                        var k = 0
+                        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+                            let t = Timer(timeInterval: dt, repeats: true) { timer in
+                                nonisolated(unsafe) let timer = timer
+                                MainActor.assumeIsolated {
+                                    k += 1
+                                    state.scroll(to: CGPoint(x: 0, y: top - CGFloat(k) * CGFloat(step)))
+                                    if k >= n { timer.invalidate(); cont.resume() }
+                                }
+                            }
+                            RunLoop.main.add(t, forMode: .common)
+                        }
+                        try? await Task.sleep(nanoseconds: 300_000_000)
+                        withAnimation(.easeInOut(duration: 0.4)) { state.scroll(to: CGPoint(x: 0, y: top)) }
+                        try? await Task.sleep(nanoseconds: 700_000_000)
+                    }
+                }
+            }
+            if let pt = Spike28Lab.arg("-ZTronSpikePull").flatMap(Double.init) {
+                // d76:uikit: -ZTronSpikePullDelay / -ZTronSpikePullDur / -ZTronSpikePullHold (defaults 1 / 1 / 2 s)
+                let delay = Spike28Lab.arg("-ZTronSpikePullDelay").flatMap(Double.init) ?? 1
+                let dur = Spike28Lab.arg("-ZTronSpikePullDur").flatMap(Double.init) ?? 1
+                let hold = Spike28Lab.arg("-ZTronSpikePullHold").flatMap(Double.init) ?? 2
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                    let top = -state.adjustedContentInset.top
+                    // gap-C `-ZTronGapCPullRepeat <n>` (default 1) cycles, `-ZTronGapCPullGap <s>` (default 2) at rest between them.
+                    let cycles = Int(Spike28Lab.arg("-ZTronGapCPullRepeat") ?? "1") ?? 1
+                    let gap = Spike28Lab.arg("-ZTronGapCPullGap").flatMap(Double.init) ?? 2
+                    for c in 0..<max(1, cycles) {
+                        if c > 0 { try? await Task.sleep(nanoseconds: UInt64(gap * 1_000_000_000)) }
+                        print(String(format: "SPIKE28 pull start t=%.4f", CACurrentMediaTime()))
+                        os_signpost(.event, log: costPOI, name: "pull")
+                        withAnimation(.easeInOut(duration: dur)) { state.scroll(to: CGPoint(x: 0, y: top - CGFloat(pt))) }
+                        try? await Task.sleep(nanoseconds: UInt64((dur + hold) * 1_000_000_000))
+                        print(String(format: "SPIKE28 release start t=%.4f", CACurrentMediaTime()))
+                        os_signpost(.event, log: costPOI, name: "release")
+                        withAnimation(.easeInOut(duration: dur)) { state.scroll(to: CGPoint(x: 0, y: top)) }
+                        if Spike28Lab.arg("-ZTronGapCMemAfter") == "1" {
+                            try? await Task.sleep(nanoseconds: UInt64((dur + 1) * 1_000_000_000))
+                            print(String(format: "VERIFY mem cycle=%d after+1s footprint=%.2f MB", c, VerifyLab.footprintMB()))
+                        }
+                    }
+                }
+            }
+            if let t = Spike28Lab.arg("-ZTronSpikeAutoWidth").flatMap(Double.init) {
+                // d76:uikit: an app-animated resize (the seam lab's width change) at t, and back at t + 3.
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: UInt64(t * 1_000_000_000))
+                    print(String(format: "SPIKE28 width start t=%.4f", CACurrentMediaTime()))
+                    withAnimation(SeamLab.resizeAnimation) { narrow.toggle() }
+                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                    withAnimation(SeamLab.resizeAnimation) { narrow.toggle() }
                 }
             }
             if let y = SeamLab.startY {
@@ -597,13 +696,12 @@ struct SeamLabHeader: View {
         } else if SeamLab.ruler {
             content.overlay(alignment: .topLeading) { SeamLabRuler() }
         } else if SeamLab.headerText {
-            content
-                .overlay {
-                    Text(SeamLab.textLong ? "The quick brown fox jumps over the lazy dog, twice over" : "Stretch Aa 0123")
-                        .font(.system(size: SeamLab.textSize, weight: .bold)).foregroundColor(.black)
-                        .multilineTextAlignment(.center).padding(.horizontal, 16)
-                }
+            content.overlay { SpikeHeaderText() }
                 .overlay(alignment: .top) { if !SeamLab.extras.isEmpty { SeamLabHeaderExtras().padding(.top, 8) } }
+                .overlay(alignment: .bottom) { if VerifyLab.para { VerifyPara().padding(.bottom, 8) } }
+                .overlay(alignment: .bottom) { if let t = VerifyLab.nativePara { GapCNativePara(target: t).padding(.bottom, 8) } }
+                .overlay { if let t = GapVNativeScale.target { GapVNativeScale(target: t) } }   // gap-V C2 counterpart
+                .overlay { if SeamLab.extras.contains("matover") { Color.clear.frame(width: 120, height: 60).background(.ultraThinMaterial).offset(x: -60) } }
         } else {
             content
         }
@@ -685,9 +783,11 @@ struct SeamLabRows: View {
     private func stripes(first: Color) -> some View {
         VStack(spacing: 0) {
             first.frame(height: 80)
+                .overlay { if Spike28Lab.arg("-ZTronSeamContentText") == "1" { Text("Content Aa 0123").font(.system(size: 24, weight: .bold)).foregroundColor(.black) } }
             ForEach(0..<(SeamLab.rowsGrow ? SeamLab.rows ?? 40 : count), id: \.self) { i in
                 (i == 4 && SeamLab.marker ? SeamLab.cyan : i % 2 == 0 ? SeamLab.yellow : SeamLab.magenta)
                     .frame(height: SeamLab.rowsGrow ? 12 * CGFloat(count) : 60)
+                    .overlay { if i < 6 && Spike28Lab.arg("-ZTronSeamContentText") == "1" { Text("Row \(i) Aa 0123").font(.system(size: 24, weight: .bold)).foregroundColor(.black) } }
             }
         }
         .frame(minWidth: SeamLab.horizontal ? 2000 : 0, maxWidth: .infinity)
@@ -886,11 +986,156 @@ struct SeamLabHeaderExtras: View {
                 case "toggle": Toggle("", isOn: $on).labelsHidden()
                 case "spinner": ProgressView().progressViewStyle(.circular)
                 case "material": Text("Mat").padding(6).background(.ultraThinMaterial)
+                case "matover": Color.clear.frame(width: 1, height: 1)
                 case "symbol": Image(systemName: "star.fill").font(.system(size: 28)).foregroundColor(.black)
                 case "button": Button("Tap \(taps)") { taps += 1 }.foregroundColor(.black).accessibilityIdentifier("seam.extra.button")
+                case "blend": Color.white.frame(width: 30, height: 30).blendMode(.difference)
+                case "dgtext": Text("DG").font(.system(size: 20, weight: .bold)).foregroundColor(.black).drawingGroup()
+                case "gradient": LinearGradient(colors: [.black, .white], startPoint: .leading, endPoint: .trailing).frame(width: 40, height: 20)
+                case "shadow": Text("Sh").font(.system(size: 20, weight: .bold)).foregroundColor(.black).shadow(color: .white, radius: 2)
+                case "image": SeamLab.redImage.resizable().frame(width: 30, height: 20).overlay(Color.black.frame(width: 10, height: 10))
+                case "shape": Circle().stroke(Color.black, lineWidth: 2).frame(width: 24, height: 24)
+                case "uilabel": VerifyUILabel().frame(width: 100, height: 22)
+                case "uidraw": VerifyDraw().frame(width: 90, height: 24)
+                case "mtk": VerifyMTK().frame(width: 24, height: 24)
+                case "canvas": VerifyCanvas()
+                case "uiimage": VerifyUIImage().frame(width: 40, height: 20)
+                // d76:verify r2: UIKit-side and SwiftUI-side changes inside platform views mid-hold
+                case "fieldtick": VerifyFieldTick()
+                case "canvastick": VerifyCanvasTick()
+                case "uitick": VerifyUITick().frame(width: 110, height: 22)
+                case "uiimgtick": VerifyUIImageTick().frame(width: 40, height: 20)
+                case "uiimgcenter": VerifyUIImageCenter().frame(width: 60, height: 30)
+                case "swimgfixed": Image(uiImage: VerifyUIImage.image)
+                case "uitext": VerifyUIText().frame(width: 110, height: 22)
+                case "rot": Text("Rot 0123").font(.system(size: 18, weight: .bold)).foregroundColor(.black).rotationEffect(.degrees(12))
+                case "scaled": Text("Sc 0123").font(.system(size: 24, weight: .bold)).foregroundColor(.black).scaleEffect(0.75)
+                // gap-C: native references for group E held at s (rotated 18·s pt text; 24·s pt text scaled 0.75), resting optical size
+                case "rotref125", "rotref15":
+                    Text("Rot 0123").font(Font(GapBFont.pinned(size: 18 * (e == "rotref15" ? 1.5 : 1.25), opsz: 18))).foregroundColor(.black).rotationEffect(.degrees(12))
+                case "scaledref125", "scaledref15":
+                    Text("Sc 0123").font(Font(GapBFont.pinned(size: 24 * (e == "scaledref15" ? 1.5 : 1.25), opsz: 24))).foregroundColor(.black).scaleEffect(0.75)
+                // d76:verify native references at the magnified sizes (s 1.25 / 1.5) for the platform-view meters
+                case "fieldref125": TextField("f", text: $text).font(.system(size: 17 * 1.25)).frame(width: 75).background(Color.white)
+                case "fieldref15": TextField("f", text: $text).font(.system(size: 17 * 1.5)).frame(width: 90).background(Color.white)
+                case "fieldsys": TextField("f", text: $text).font(.system(size: 17)).frame(width: 60).background(Color.white)
+                // gap-V: A6's reference with the resting optical size (gap-B's R(s) for the field: 17·s pt, opsz pinned to 17)
+                case "fieldrefo125": TextField("f", text: $text).font(Font(GapBFont.pinnedRegular(size: 17 * 1.25, opsz: 17))).frame(width: 75).background(Color.white)
+                case "fieldrefo15": TextField("f", text: $text).font(Font(GapBFont.pinnedRegular(size: 17 * 1.5, opsz: 17))).frame(width: 90).background(Color.white)
+                case "uilabelref125": VerifyUILabel(size: 20).frame(width: 125, height: 27.5)
+                case "uilabelref15": VerifyUILabel(size: 24).frame(width: 150, height: 33)
+                case "uidrawref125": VerifyDraw(size: 20).frame(width: 112.5, height: 30)
+                case "uidrawref15": VerifyDraw(size: 24).frame(width: 135, height: 36)
+                case "swimage": Image(uiImage: VerifyUIImage.image).resizable().frame(width: 40, height: 20)
                 default: EmptyView()
                 }
             }
+        }
+    }
+}
+
+
+/// d76:uikit: the header text (i28's), optionally alternating every `-ZTronSpikeTextTick <s>` seconds (a header content
+/// change mid-pull / mid-hold) or hosted in a child UIHostingController with `-ZTronSpikeHC <displayScale>` (Q6).
+struct SpikeHeaderText: View {
+    var body: some View {
+        if let hc = Spike28Lab.arg("-ZTronSpikeHC").flatMap(Double.init) {
+            SpikeHostedText(text: "Stretch Aa 0123", size: SeamLab.textSize, scale: CGFloat(hc))
+        } else if let period = Spike28Lab.arg("-ZTronSpikeTextAppear").flatMap(Double.init) {
+            // d76:uikit Q3: a second text (a new drawn layer) appears in odd periods, disappears in even ones, mid-hold.
+            TimelineView(.periodic(from: .now, by: period)) { ctx in
+                let odd = Int(ctx.date.timeIntervalSinceReferenceDate / period) % 2 == 1
+                if Spike28Lab.arg("-ZTronSpikeTextAppearZ") == "1" {
+                    // the same size: the new text appears in an overlay (no layout change, no stretch-effect evaluation)
+                    text("Stretch Aa 0123").overlay(alignment: .bottom) {
+                        if odd { Text("New 4567").font(.system(size: 9, weight: .bold)).foregroundColor(.black).offset(y: 10) }
+                    }
+                } else {
+                    VStack(spacing: 4) {
+                        text("Stretch Aa 0123")
+                        if odd { text("New 4567").transition(.identity) }
+                    }
+                }
+            }
+        } else if let tick = Spike28Lab.arg("-ZTronSpikeTextTick").flatMap(Double.init) {
+            TimelineView(.periodic(from: .now, by: tick)) { ctx in
+                let odd = Int(ctx.date.timeIntervalSinceReferenceDate / tick) % 2 == 1
+                text(odd ? "Stretch Aa 0124" : "Stretch Aa 0123")
+            }
+        } else {
+            text(Spike28Lab.arg("-ZTronSeamTextLong") == "1" ? "The quick brown fox jumps over the lazy dog, twice over" : "Stretch Aa 0123")
+        }
+    }
+
+    private func text(_ s: String) -> some View {
+        // gap-B `-ZTronGapBLead <pt>`: a zero-width leading character kerned by <pt>, so the glyph run moves by a sub-pixel
+        // amount inside its own text layer (the phase sweep of the text-phase outliers; native and engine alike).
+        // (U+2009 THIN SPACE: a zero-width U+200B drops its kerning; `-ZTronGapBLeadChar 200A` picks another space.)
+        let lead = String(UnicodeScalar(UInt32(Spike28Lab.arg("-ZTronGapBLeadChar") ?? "2009", radix: 16) ?? 0x2009).map(Character.init) ?? " ")
+        let run: Text = Spike28Lab.arg("-ZTronGapBLead").flatMap(Double.init).map { Text(lead).kerning(CGFloat($0)) + Text(s) } ?? Text(s)
+        return run.font(VerifyLab.style ? .title2.bold() : GapBFont.font(size: SeamLab.textSize))
+            .foregroundColor(VerifyLab.primary ? .primary : .black).multilineTextAlignment(.center)
+            .padding(.horizontal, 16)
+    }
+}
+
+
+/// gap-B (text phase outliers, scratch): `-ZTronGapBOpsz <pt>`: the header text's bold system font of the seam lab's size with
+/// its optical size pinned to <pt> (`kCTFontOpticalSizeAttribute`, public CoreText): native text at the magnified size drawn
+/// with the RESTING design (the reference `.keepTextMagnified` must match). `-ZTronGapBFontInfo 1` prints the system font's
+/// variation axes, values and line widths at 24, 27.84 and the pinned size.
+@MainActor enum GapBFont {
+    static func font(size: CGFloat) -> Font {
+        // `-ZTronGapBFontName <PostScript name>`: a font without size-specific designs (control: native at 24 s pt and the
+        // resting glyph magnified are then the same design).
+        if let name = Spike28Lab.arg("-ZTronGapBFontName") { return Font(CTFontCreateWithName(name as CFString, size, nil)) }
+        guard let o = Spike28Lab.arg("-ZTronGapBOpsz").flatMap(Double.init) else { return .system(size: size, weight: .bold) }
+        return Font(pinned(size: size, opsz: CGFloat(o)))
+    }
+
+    /// gap-V: the regular-weight system font at `size` with its optical size pinned to `opsz` (A6's field reference).
+    static func pinnedRegular(size: CGFloat, opsz: CGFloat) -> CTFont {
+        let base = UIFont.systemFont(ofSize: size, weight: .regular)
+        let d = base.fontDescriptor.addingAttributes([UIFontDescriptor.AttributeName(rawValue: kCTFontOpticalSizeAttribute as String): NSNumber(value: Double(opsz))])
+        return UIFont(descriptor: d, size: size) as CTFont
+    }
+
+    static func pinned(size: CGFloat, opsz: CGFloat?) -> CTFont {
+        let base = UIFont.systemFont(ofSize: size, weight: .bold)
+        guard let opsz else { return base as CTFont }
+        let d = base.fontDescriptor.addingAttributes([UIFontDescriptor.AttributeName(rawValue: kCTFontOpticalSizeAttribute as String): NSNumber(value: Double(opsz))])
+        return UIFont(descriptor: d, size: size) as CTFont
+    }
+
+    static func info() {
+        guard Spike28Lab.arg("-ZTronGapBFontInfo") == "1" else { return }
+        if let name = Spike28Lab.arg("-ZTronGapBFontName") {
+            for size in [CGFloat(24), 27.84] {
+                let f = CTFontCreateWithName(name as CFString, size, nil)
+                let axes = (CTFontCopyVariationAxes(f) as? [[String: Any]])?.count ?? 0
+                let line = CTLineCreateWithAttributedString(NSAttributedString(string: "Stretch Aa 0123", attributes: [.font: f as UIFont]))
+                print("GAPB named font \(name) -> \(CTFontCopyPostScriptName(f)) size=\(size) axes=\(axes) width/size*24=\(String(format: "%.4f", CTLineGetTypographicBounds(line, nil, nil, nil) / size * 24))")
+            }
+        }
+        let text = "Stretch Aa 0123"
+        for (size, opsz) in [(CGFloat(24), CGFloat?.none), (27.84, nil), (27.84, 24), (24, 27.84), (28.8, nil), (28.8, 24), (30, nil), (30, 24)] {
+            let f = pinned(size: size, opsz: opsz)
+            let axes = (CTFontCopyVariationAxes(f) as? [[String: Any]])?.map { a in
+                "\((a[kCTFontVariationAxisNameKey as String] as? String) ?? "?")[\((a[kCTFontVariationAxisIdentifierKey as String] as? NSNumber)?.uint32Value ?? 0)] \((a[kCTFontVariationAxisMinimumValueKey as String] as? NSNumber)?.doubleValue ?? 0)...\((a[kCTFontVariationAxisMaximumValueKey as String] as? NSNumber)?.doubleValue ?? 0)"
+            } ?? []
+            let vars = (CTFontCopyVariation(f) as? [NSNumber: NSNumber])?.map { "\($0.key.uint32Value)=\($0.value.doubleValue)" }.sorted() ?? []
+            let opt = CTFontDescriptorCopyAttribute(CTFontCopyFontDescriptor(f), kCTFontOpticalSizeAttribute).map { "\($0)" } ?? "-"
+            let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: f as UIFont]))
+            let w = CTLineGetTypographicBounds(line, nil, nil, nil)
+            var adv: [String] = []
+            for run in (CTLineGetGlyphRuns(line) as? [CTRun]) ?? [] {
+                let n = CTRunGetGlyphCount(run)
+                var pos = [CGPoint](repeating: .zero, count: n)
+                CTRunGetPositions(run, CFRange(location: 0, length: n), &pos)
+                adv += pos.map { String(format: "%.3f", $0.x / size * 24) }
+            }
+            _ = 0
+            print("GAPB font size=\(size) opsz=\(opsz.map { "\($0)" } ?? "auto") name=\(CTFontCopyPostScriptName(f)) opt=\(opt) width=\(String(format: "%.4f", w)) w/size*24=\(String(format: "%.4f", w / size * 24)) axes=\(axes) vars=\(vars) pos24=\(adv.joined(separator: ","))")
         }
     }
 }

@@ -91,6 +91,17 @@ struct HeaderFrameModifier: ViewModifier {
     @State private var warm: CGFloat = 1
     /// D76: the clip snaps a grown frame's side inset to the pixel grid (`HeaderMath.stretchClip`).
     @Environment(\.displayScale) private var displayScale
+    /// D76 engine (cost6-E rebase, M8b-s9 material): one per header instance; never publishes (no invalidation).
+    @StateObject private var raster = HeaderRasterEngine()
+
+    /// The engine the chrome installs: only with `-ZTronSpikeRaster` (scratch flag; off = the tip's rendering).
+    private var rasterEngine: HeaderRasterEngine? {
+        #if canImport(UIKit) && os(iOS)
+        return SpikeRaster.probeOn ? raster : nil
+        #else
+        return nil
+        #endif
+    }
 
     func body(content: Content) -> some View {
         // D75 `.headerFollows` + `.stretch` (`HeaderStretchLift`): the lift's two attributes evaluated per frame around the
@@ -106,7 +117,7 @@ struct HeaderFrameModifier: ViewModifier {
         let lifting = stretch && (metrics.alignment.liftY != 0 || state.headerSpec?.fitting == .headerFollows)
         let live = wake(phase: lifting)
         let chain = HeaderFrameChain(live: live, state: state, fade: fade, slot: slot, reporter: reporter,
-                                     displayScale: displayScale, liftMemo: lifting ? liftMemo : nil)
+                                     displayScale: displayScale, liftMemo: lifting ? liftMemo : nil, raster: rasterEngine)
         let viewport = HeaderStretchLift.viewport(metrics)
         let base: ContentTransform, shape: ContentShape
         if stretch {
@@ -175,10 +186,18 @@ struct HeaderFrameModifier: ViewModifier {
     /// lag) and interpolate `o′` in a transaction-driven scroll exactly as the slot does. D76: the effect magnifies the
     /// share `g_s`, the clip and the fade take the laid-out share `g_l` out of the frame (`grownFrame`: 16+, whose
     /// stack is proposed the grown size; the 15 path's frame is the slot's `W`).
+    ///
+    /// D76 engine (cost6-E, M8b-s9 material): the inner probe below everything in the magnified stack, the per-frame tick
+    /// beside the effect (same animatable data and size), the outer boundary probe outside the header's clip; slots that
+    /// draw nothing without an engine. cost-K K5 `-ZTronCostNoFade` (scratch): a fade that draws nothing gets a constant
+    /// input, so its animatable modifier's body is not re-run per frame (same structure).
     static func chrome<V: View>(_ framed: V, live: HeaderLiveInput, fade: ZTronHeaderFade?, visible: Bool,
-                                group: Bool, grownFrame: Bool, displayScale: CGFloat = 0) -> some View {
+                                group: Bool, grownFrame: Bool, displayScale: CGFloat = 0,
+                                raster: HeaderRasterEngine? = nil) -> some View {
         framed
-            .modifier(HeaderFadeOverlay(live: live, fade: fade))
+            .modifier(HeaderFadeOverlay(live: costNoFade && !HeaderFadeMath.draws(fade) ? HeaderLiveInput() : live, fade: fade))
+            .background(HeaderRasterProbeSlot(engine: raster), alignment: .topLeading)
+            .modifier(HeaderRasterTickSlot(live: live.geometry, engine: raster))
             .modifier(HeaderStretchEffect(live: live.geometry))
             // The scaled stack (wider than W, taller by g) clipped to `W × h_L · s` in the unscaled frame: sides cut, the
             // bottom edge on the content's top; the frame itself when nothing stretches (`.clipped()` before D69).
@@ -187,6 +206,7 @@ struct HeaderFrameModifier: ViewModifier {
             // pre-intersected with the container's clip (an uncapped header taller than the landscape viewport drew its
             // bottom edge at the container's clip, 40 pt above the content's top, all through a rotation).
             .modifier(HeaderLayerGroup(useGeometryGroup: group))
+            .background(HeaderRasterBoundarySlot(engine: raster), alignment: .topLeading)
             .allowsHitTesting(visible)
             .accessibilityHidden(!visible)
     }
@@ -250,6 +270,8 @@ struct HeaderFrameChain {
     let reporter: HeaderNaturalReporter
     let displayScale: CGFloat
     var liftMemo: HeaderStretchLiftMemo? = nil
+    /// D76 engine (cost6-E): handed to the chrome (nil: no engine).
+    var raster: HeaderRasterEngine? = nil
 
     @MainActor @ViewBuilder
     func build<V: View>(_ content: V, lift: CGFloat) -> some View {
@@ -263,13 +285,13 @@ struct HeaderFrameChain {
         if state.usesLayoutProtocol, #available(iOS 16, *) {
             HeaderSlotLayout(live: shape, reporter: reporter) {
                 HeaderFrameModifier.chrome(content, live: live, fade: fade, visible: visible, group: group, grownFrame: true,
-                                           displayScale: scale)
+                                           displayScale: scale, raster: raster)
             }
         } else {
             HeaderFrameModifier.chrome(content.modifier(HeaderFallbackFrame(live: shape, state: state, slot: slot,
                                                                             reporter: reporter)),
                                        live: live, fade: fade, visible: visible, group: group, grownFrame: false,
-                                       displayScale: scale)
+                                       displayScale: scale, raster: raster)
                 .modifier(HeaderTranslation(live: shape))
                 // The slot: the header at the top of the whole overlay. Without it a header exactly as tall as the
                 // region between the safe areas was placed against the bottom safe area (34 pt low; measured).
@@ -914,6 +936,9 @@ struct HeaderHitGate: ViewModifier {
 /// (`HeaderFadeGradient.layoutHeight`): an app-animated resize during a pull or a refresh hold interpolates it with the
 /// drawn frame in the same transaction, and the unanimated commit changes nothing (the committed `R` stepped the weight
 /// to the new size's in one frame, seam lab b4). A fade that draws nothing has no reader.
+/// cost-K K5 `-ZTronCostNoFade` (scratch, read once).
+let costNoFade = ProcessInfo.processInfo.arguments.contains("-ZTronCostNoFade")
+
 nonisolated struct HeaderFadeOverlay: ViewModifier, Animatable {
     var live: HeaderLiveInput
     let fade: ZTronHeaderFade?
