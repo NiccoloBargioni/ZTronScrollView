@@ -64,7 +64,12 @@ struct PanGestureAdapter: ViewModifier {
         }
         // iOS 15-16 (D31): the window recognizer replaces the SwiftUI observer gesture, so nothing is armed or gated.
         let uikit = coordinator.state.usesUIKitTouchObserver
-        let gated = !coordinator.state.usesSpatialEvents && !uikit
+        // The gate is honoured only by `GestureAttach`'s iOS < 18 branch (the observer's `including:` mask). From iOS 18
+        // the observer attaches by name and only `yields` disables it, so arming there (spatial events forced off, the
+        // DEBUG fallback lanes) changed nothing but re-ran the gesture attachment at every motion's start and end (on the
+        // forced 27.0 lane ~1.2 ms of the first frame of an app-animated pull, cost6-H).
+        let gated: Bool
+        if #available(iOS 18, *) { gated = false } else { gated = !coordinator.state.usesSpatialEvents && !uikit }
         let obs = observer
         let tap = doubleTap.map { PinchGestureAdapter.doubleTap(coordinator: coordinator, observer: obs, config: $0) }
         return content
