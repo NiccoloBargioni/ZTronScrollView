@@ -270,8 +270,11 @@ final class ShortCollapseUITests: XCTestCase {
             XCTAssertEqual(a.p, 1, accuracy: 0.005, "T8 rows \(rows): still collapsed")
             if let s = seam(app) { XCTAssertEqual(s, 0, accuracy: 0.5, "T8 rows \(rows): seam") }
         }
+        // Each tap is a parent rebuild: only the inserted rows' bodies run, and the header's builder runs at most once per
+        // rebuild (a new builder closure is applied, R7: 17.5 runs it, 27.0 skips it), never because of the collapse.
         let a = info(app, "T8 end")
-        XCTAssertEqual(a.counters["header.builder"], 0, "T8: header.builder 0")
+        XCTAssertLessThanOrEqual(a.counters["content.body"] ?? 99, rows - 2, "T8: only the inserted rows' bodies")
+        XCTAssertLessThanOrEqual(a.counters["header.builder"] ?? 99, rows - 2, "T8: header.builder ≤ 1 per rebuild")
     }
 
     /// T9: long content scrolled to its end, rows removed until it fits: still collapsed.
@@ -543,7 +546,9 @@ final class ShortCollapseUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         let b = info(app, "T20 top")
         assertExpanded(b, "T20 top")
-        assertNoBodies(b, "T20")
+        // Each tap writes the position binding (@State): a parent rebuild, so the header's builder may run once per tap (R7).
+        XCTAssertEqual(b.counters["content.body"], 0, "T20: content.body 0")
+        XCTAssertLessThanOrEqual(b.counters["header.builder"] ?? 99, 2, "T20: header.builder ≤ 1 per rebuild")
     }
 
     // MARK: G0 (Q11, docs only)
