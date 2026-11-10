@@ -13,8 +13,9 @@ extension HeaderLiveInput {
     }
 }
 
-/// cost6-E `-ZTronE6Slots <tokens>` (scratch attribution): `notick` (no per-frame tick effect), `noinner` (no inner probe),
-/// `nobound` (no boundary probe), `innerout` (the inner probe above the stretch effect, inside the clip).
+/// cost6-E `-ZTronE6Slots <tokens>` (scratch attribution, never shipped): `notick` (no per-frame tick effect), `noinner`
+/// (no inner probe), `nobound` (no boundary probe). Measured on 27.0 p D: any probe in the header turns SwiftUI's
+/// asynchronous renderer off for the pull (+0.4-0.6 ms per frame on the main thread); the tick alone costs nothing.
 enum E6Slots {
     static let tokens: Set<String> = {
         let a = ProcessInfo.processInfo.arguments
@@ -22,10 +23,8 @@ enum E6Slots {
         return Set(a[i + 1].split(separator: ",").map(String.init))
     }()
     static let tick = !tokens.contains("notick")
-    static let innerIn = !tokens.contains("noinner") && !tokens.contains("innerout")
-    static let innerOut = tokens.contains("innerout")
-    static let bound = !tokens.contains("nobound") && !tokens.contains("boundslot")
-    static let boundSlot = tokens.contains("boundslot")
+    static let inner = !tokens.contains("noinner")
+    static let bound = !tokens.contains("nobound")
 }
 
 #if canImport(UIKit) && os(iOS)
