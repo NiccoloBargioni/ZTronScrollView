@@ -145,7 +145,8 @@ struct LayoutHostTests {
     @Test(arguments: OSPath.allCases) func withAnimationScrollSettlesAndEffectRunsPerFrame(path: OSPath) {
         let s = makeState(path)
         let counts = BodyCount()
-        let w = withOSPath(path) { host(ZTronScrollView(.vertical, state: s) { StatefulContent(counts: counts) }) }
+        // Counts drawn frames: the driven rig (AppFrameDriver), the app's update cycle (cost5-C HT6: no library clock).
+        let w = withOSPath(path) { hostDriven(ZTronScrollView(.vertical, state: s) { StatefulContent(counts: counts) }) }
         let base = counts.bodies
         ZTronRenderCounters.reset()
         withAnimation(.linear(duration: 0.5)) { s.scroll(to: CGPoint(x: 0, y: 300)) }

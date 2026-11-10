@@ -141,9 +141,11 @@ struct ProxyTests {
         return s
     }
 
-    private func hostedPair(_ path: OSPath) -> (ZTronScrollState, ZTronScrollState, ProxyBox, UIWindow) {
+    /// `driven`: the app's update cycle (AppFrameDriver), for a SwiftUI-animated scroll that must run to its end (cost5-C HT6:
+    /// no library clock un-stalls the app-less renderer).
+    private func hostedPair(_ path: OSPath, driven: Bool = false) -> (ZTronScrollState, ZTronScrollState, ProxyBox, UIWindow) {
         let a = plain(path), b = plain(path), box = ProxyBox()
-        let w = withOSPath(path) { host(TwoScrollers(a: a, b: b, box: box)) }
+        let w = withOSPath(path) { driven ? hostDriven(TwoScrollers(a: a, b: b, box: box)) : host(TwoScrollers(a: a, b: b, box: box)) }
         pump(0.3)
         return (a, b, box, w)
     }
@@ -186,7 +188,7 @@ struct ProxyTests {
     }
 
     @Test(arguments: OSPath.allCases) func theAnimationOverloadReachesTheOwner(path: OSPath) {
-        let (a, b, box, w) = hostedPair(path)
+        let (a, b, box, w) = hostedPair(path, driven: true)
         box.proxy?.scrollTo("b2", anchor: .top, animation: nil)
         pump(0.2)
         #expect(b.contentOffset == CGPoint(x: 0, y: 200) && b.phase == .idle)

@@ -152,6 +152,9 @@ final class PresentationBox: @unchecked Sendable {
     private var _frames = 0
     private var _sizes: [CGSize] = []
     private var _restSeen = false
+    /// The drawn feed of a transaction-only motion (`ZTronScrollState.drawnTick`): a main hop per drawn frame, coalesced.
+    private var _drawnSink: (() -> Void)?
+    private var _drawnHop = false
 
     var pending: (offset: CGPoint, zoom: CGFloat, size: CGSize)? {
         get { lock.lock(); defer { lock.unlock() }; return _pending }
@@ -167,9 +170,24 @@ final class PresentationBox: @unchecked Sendable {
     var restSeen: Bool { lock.lock(); defer { lock.unlock() }; return _restSeen }
     func armRest() { lock.lock(); defer { lock.unlock() }; _restSeen = false }
 
+    /// Arms (or, with `nil`, disarms) the drawn feed: every `record` while it is armed schedules one main-queue call of
+    /// `sink` unless one is already pending (several evaluations of one frame are one call).
+    func setDrawnSink(_ sink: (() -> Void)?) { lock.lock(); _drawnSink = sink; lock.unlock() }
+
     func record(_ offset: CGPoint, _ zoom: CGFloat, size: CGSize = .zero, atRest: Bool = false) {
         lock.lock(); defer { lock.unlock() }
         _pending = (offset, zoom, size)
+        if let sink = _drawnSink, !_drawnHop {
+            _drawnHop = true
+            nonisolated(unsafe) let f = sink
+            // A main run-loop block (not a main-queue hop): it also runs in a run loop nested inside a main-queue job.
+            let main = CFRunLoopGetMain()
+            CFRunLoopPerformBlock(main, CFRunLoopMode.commonModes.rawValue) { [self] in
+                lock.lock(); _drawnHop = false; lock.unlock()
+                f()
+            }
+            CFRunLoopWakeUp(main)
+        }
         if atRest { _restSeen = true }
         _frames += 1
         if _sizes.last != size {

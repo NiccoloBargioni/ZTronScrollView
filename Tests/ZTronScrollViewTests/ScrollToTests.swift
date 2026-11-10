@@ -245,7 +245,8 @@ struct ScrollToTests {
         let s = makeState(path)
         s.contentInsetAdjustmentBehavior = .never                                  // the hosting window has a top safe area
         let counts = BodyCount()
-        let w = withOSPath(path) { host(Column(state: s, counts: counts)) }
+        // Counts drawn frames: the driven rig (AppFrameDriver), the app's update cycle (cost5-C HT6: no library clock).
+        let w = withOSPath(path) { hostDriven(Column(state: s, counts: counts)) }
         pump(0.2)
         #expect(s.targets.frames.count == 10)
         let bodies = counts.bodies

@@ -43,7 +43,8 @@ struct TargetPresentationTests {
         let p = s.peek
         #expect(p.targetOffset == CGPoint(x: 0, y: 300))
         #expect(p.presentationOffset == .zero)
-        #expect(s.phase == .animating && s.isClockRunning)
+        // cost5-C HT6: a transaction-only motion runs on its drawn frames; the frame clock is not started.
+        #expect(s.phase == .animating && !s.isClockRunning)
         #expect(d.didScroll == 0)
     }
 
@@ -51,7 +52,7 @@ struct TargetPresentationTests {
         let (s, _) = make(path)
         s.scroll(to: CGPoint(x: 0, y: 300))
         s.probe.record(CGPoint(x: 0, y: 120), 1)
-        s.step(to: date(100.1))
+        pump(0.01)          // cost5-C HT6: the drawn feed delivers the frame (no clock tick)
         s.interrupt()
         let p = s.peek
         #expect(p.targetOffset == CGPoint(x: 0, y: 120) && p.presentationOffset == p.targetOffset)
@@ -80,12 +81,14 @@ struct TargetPresentationTests {
     @Test(arguments: OSPath.allCases) func settleDetectorNeedsTwoFrames(path: OSPath) {
         let (s, d) = make(path)
         s.scroll(to: CGPoint(x: 0, y: 300))
+        // cost5-C HT6: each drawn frame is delivered by a main run-loop block (the drawn feed), not by a clock tick.
         s.probe.record(CGPoint(x: 0, y: 150), 1)
-        s.step(to: date(100.1))
-        #expect(s.peek.presentationOffset.y == 150 && s.phase == .animating)
+        pump(0.01)
+        #expect(s.peek.presentationOffset.y == 150 && s.phase == .animating && !s.isClockRunning)
+        #expect(d.didScroll == 1)
         s.probe.record(CGPoint(x: 0, y: 300), 1)
-        s.step(to: date(100.2))
-        #expect(s.phase == .animating)
+        pump(0.01)
+        #expect(s.phase == .animating && s.isClockRunning, "the drawn target starts the clock for the settle ticks")
         s.step(to: date(100.3))
         #expect(s.phase == .idle && !s.isClockRunning && d.didEnd == 1)
         #expect(s.peek.presentationOffset == CGPoint(x: 0, y: 300))
