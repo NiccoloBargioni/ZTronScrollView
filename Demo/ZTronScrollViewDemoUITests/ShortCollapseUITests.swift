@@ -532,6 +532,31 @@ final class ShortCollapseUITests: XCTestCase {
         assertNoBodies(a, "T19")
     }
 
+    /// T19b (d100-ui, the seam lab's held refresh begun collapsed): `beginRefreshing()` while collapsed, then
+    /// `endRefreshing()`: the hold enters and leaves the slack away from the edge; the header stays collapsed and the
+    /// content stays at its bottom edge (`.headerFollows`: `L` shrinks and grows by `a · hold`).
+    func testT19bBeginRefreshingWhileCollapsed() {
+        let c = Config(collapse: "compress", fitting: "follows")
+        let app = launch(c)
+        drag(app, dy: -300)
+        Thread.sleep(forTimeInterval: 1.5)
+        assertCollapsed(info(app, "T19b collapsed"), "T19b")
+        for (button, tag) in [("short.refresh", "begin"), ("short.endRefresh", "end")] {
+            app.buttons[button].tap()
+            var worst: CGFloat = 0
+            for _ in 0..<5 {
+                if let s = seam(app) { worst = max(worst, abs(s)) }
+                Thread.sleep(forTimeInterval: 0.15)
+            }
+            Thread.sleep(forTimeInterval: 1.0)
+            let a = info(app, "T19b \(tag)")
+            assertCollapsed(a, "T19b \(tag)")
+            if let s = seam(app) { worst = max(worst, abs(s)) }
+            XCTAssertLessThanOrEqual(worst, 0.5, "T19b \(tag): seam")
+            assertNoBodies(a, "T19b \(tag)")
+        }
+    }
+
     // MARK: T20 scrollTo(edge: .bottom)
 
     /// T20 (skeptic 10, Q7 b): `ZTronScrollPosition.scrollTo(edge: .bottom)` on fitting content goes to the collapsed end.
