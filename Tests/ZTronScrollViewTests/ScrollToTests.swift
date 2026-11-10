@@ -241,11 +241,19 @@ struct ScrollToTests {
         }
     }
 
-    @Test(arguments: OSPath.allCases) func hostedScrollToAnimatesOnlyInsideWithAnimationAndNeverRunsContentBodies(path: OSPath) {
+    /// `driven`: beside the app's update cycle (`AppFrameDriver`), else in this app-less process alone, where 17.x's renderer
+    /// stops after the first frame of a transaction-only motion unless the library asks for main-thread passes (the drawn
+    /// feed's stall guard hands the motion to the frame clock). Both reach the target and idle. The window is 200 pt
+    /// square in both (the targets 600 and 800 lie inside 0...800).
+    @Test(arguments: OSPath.allCases, [false, true])
+    func hostedScrollToAnimatesOnlyInsideWithAnimationAndNeverRunsContentBodies(path: OSPath, driven: Bool) {
         let s = makeState(path)
         s.contentInsetAdjustmentBehavior = .never                                  // the hosting window has a top safe area
         let counts = BodyCount()
-        let w = withOSPath(path) { host(Column(state: s, counts: counts)) }
+        let w = withOSPath(path) {
+            driven ? hostDriven(Column(state: s, counts: counts), size: CGSize(width: 200, height: 200))
+                : host(Column(state: s, counts: counts))
+        }
         pump(0.2)
         #expect(s.targets.frames.count == 10)
         let bodies = counts.bodies
