@@ -419,16 +419,24 @@ final class RefreshCoordinator: ObservableObject {
             withAnimation(state.catchable(a)) { state.setRefreshHold(inset, followsOffset: true) }
         case .uikit:
             let before = state.peek.metrics
-            state.setRefreshHold(inset, followsOffset: false)
-            let s = state.peek
-            let g = state.makeZoomGeometry(s.metrics)
-            var clamped = g.clamped(s.presentationOffset, at: s.presentationZoom)
-            // D100: the hold leaving the slack moves the travel (`.headerFollows`): a collapsed header stays collapsed.
-            if let y = HeaderMath.keepTravel(offsetY: s.presentationOffset.y, old: before, new: s.metrics,
-                                             zoom: s.presentationZoom) {
-                clamped.y = g.y.bounds(at: s.presentationZoom).clamped(y)
+            var from = state.peek.presentationOffset
+            var g = state.makeZoomGeometry(before)
+            // D100: the hold leaving the slack moves the travel (`.headerFollows`, `L` grows by `a · hold`): the header
+            // keeps its place in it (collapsed stays collapsed) in the same frame and the same storage batch as the bounds
+            // (the header's chain and the content's transform read them together), unanimated, since the drawn picture
+            // does not move; the clock then animates only what the M5 rule still asks.
+            state.batch {
+                state.setRefreshHold(inset, followsOffset: false)
+                let s = state.peek
+                g = state.makeZoomGeometry(s.metrics)
+                if let y = HeaderMath.keepTravel(offsetY: from.y, old: before, new: s.metrics, zoom: s.presentationZoom) {
+                    let kept = CGPoint(x: from.x, y: g.y.bounds(at: s.presentationZoom).clamped(y))
+                    if kept != from { state.setContentOffset(kept, animated: false) }
+                    from = kept
+                }
             }
-            if clamped != s.presentationOffset { state.setContentOffset(clamped, animated: true) }
+            let clamped = g.clamped(from, at: state.peek.presentationZoom)
+            if clamped != from { state.setContentOffset(clamped, animated: true) }
         }
     }
 

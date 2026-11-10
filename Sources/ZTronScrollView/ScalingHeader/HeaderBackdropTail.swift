@@ -105,9 +105,11 @@ nonisolated struct HeaderBackdropTail: View, Animatable {
     }
 
     @MainActor var body: some View {
+        let h = model.height(at: offsetY) / model.scale
+        // Bottom-aligned in the backdrop's overlay, then moved down by its height: it hangs below the content's frame.
         color
-            .frame(height: model.height(at: offsetY) / model.scale)
-            .alignmentGuide(.bottom) { $0[.top] }   // hangs below the content's frame
+            .frame(height: h)
+            .offset(y: h)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

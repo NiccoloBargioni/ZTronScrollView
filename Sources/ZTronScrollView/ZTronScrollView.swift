@@ -142,7 +142,8 @@ struct ScrollContainer<Content: View>: View {
         state.headerSpec = sizing
         // D75: a number that changes with what decides the content's alignment, so the `.transaction` hook below sees the
         // transaction of a `fittingContent:` or anchor change (the hooks publish the alignment in its animation).
-        let alignmentTicket = state.alignmentTicket(.init(fitting: sizing?.fitting, anchor: alignmentAnchor))
+        let alignmentTicket = state.alignmentTicket(.init(fitting: sizing?.fitting, anchor: alignmentAnchor,
+                                                                    fittingScroll: sizing?.fittingScroll))
         // D80: the refresh slot behind the content, only on the path without layer groups (the state's flag, fixed for its
         // life: 17+ build the tree without it).
         let refreshBehind = !state.usesGeometryGroup

@@ -134,13 +134,17 @@ enum ResizeMath {
     /// The resize intent captured from (`offset`, `scale`) drawn in `snap`: ZTronMapKit `normalizedCenter` of the
     /// zoomed content (`0.5` on an axis without content) and the scale, flagged "at fit" when it equals the fit.
     static func intent(offset: CGPoint, scale: CGFloat, in snap: ResizeCommit.Snapshot, header: CGFloat, focus: UnitPoint,
-                       alignment: UnitPoint) -> ResizeIntent {
+                       alignment: UnitPoint, liftInsets: EdgeInsets? = nil) -> ResizeIntent {
         let s = scale > 0 && scale.isFinite ? scale : 1
         let g = geometry(viewport: snap.viewport, content: snap.contentSize, insets: snap.insets, alignment: alignment,
                          reach: nil)
         // The scaling header (M8b-3): its place is captured; a collapsed one counts at its minimum height in the centre.
-        // D100: with a reach, the travel's lift share `L` at this geometry (dead zone, band after it).
-        let anchor = snap.header.map { HeaderMath.resizeAnchor(offsetY: offset.y, $0, lift: $0.lift(free: g.y.freeLength(at: s))) }
+        // D100: with a reach, the travel's lift share `L` at this geometry (dead zone, band after it), or at `liftInsets`:
+        // the drawn insets of an inset animation, which interpolate with the drawn offset (the pair is one drawn state; the
+        // committed slack with the drawn offset read a collapsed header as inside the band while `L` grew, 75 pt off).
+        let gl = liftInsets.map { geometry(viewport: snap.viewport, content: snap.contentSize, insets: $0,
+                                            alignment: alignment, reach: nil) } ?? g
+        let anchor = snap.header.map { HeaderMath.resizeAnchor(offsetY: offset.y, $0, lift: $0.lift(free: gl.y.freeLength(at: s))) }
         let header = header + (anchor == .collapsed ? -(snap.header?.band ?? 0) : 0)
         let o = mapKitOffset(offset, insets: snap.insets, header: header, pad: g.alignmentPadding(at: s))
         let v = unobscuredViewport(snap.viewport, insets: snap.insets, header: header)
@@ -294,7 +298,8 @@ enum ResizeMath {
         let content = p.contentSize
         let insets = plus(p.insets, insetsAnimated, minus: commit.current.insets)
         let intent = commit.intent
-            ?? self.intent(offset: offset, scale: scale, in: cur, header: commit.header, focus: commit.focus, alignment: alignment)
+            ?? self.intent(offset: offset, scale: scale, in: cur, header: commit.header, focus: commit.focus, alignment: alignment,
+                           liftInsets: commit.isOpen ? nil : insets)
         let r = realize(intent, viewport: size, content: content, insets: insets, header: commit.header, focus: commit.focus,
                         limits: limits, alignment: alignment, headerGeometry: p.header)
         var o = r.offset

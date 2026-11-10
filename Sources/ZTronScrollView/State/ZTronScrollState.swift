@@ -382,6 +382,7 @@ public final class ZTronScrollState {
 
     /// The user or code is about to move the view: any resize in flight commits and the sticky intent is dropped.
     private func beginIntervention() {
+        if storage.snapshot().metrics.header?.keepsLiftConsumed == true { releaseLiftLatch() }   // D100, before the window closes
         drawnMotionOpen = false                // D79: the user or code moves the view: no SwiftUI-drawn motion to catch
         pendingDidScrollToTop = false          // a newer command or a finger supersedes a scroll to top in flight
         positionDriver.interventionBegan()
@@ -665,6 +666,8 @@ public final class ZTronScrollState {
     struct AlignmentKey: Equatable {
         var fitting: ZTronHeaderFittingContent?
         var anchor: UnitPoint?
+        /// D100: a `fittingScroll:` change is adopted in its transaction too (`fittingScrollChanged()`).
+        var fittingScroll: ZTronHeaderFittingScroll? = nil
     }
 
     /// D75: a number that changes whenever `key` does (cold, read in the container's body like

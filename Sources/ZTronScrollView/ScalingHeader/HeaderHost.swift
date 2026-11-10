@@ -84,13 +84,34 @@ extension ZTronScrollState {
         let container = HeaderMath.containerHeight(viewport: m.viewportSize, safe: m.safeAreaInsets,
                                                    adjusted: contentInsetAdjustmentBehavior.edges(for: scrollAxes),
                                                    keyboard: m.keyboardExtension)
-        let next = headerSpec.flatMap {
+        var next = headerSpec.flatMap {
             $0.resolve(width: m.viewportSize.width, natural: headerNatural, vertical: scrollAxes.contains(.vertical),
                        containerHeight: container)
+        }
+        // D100: `.collapse → .bounce` away from rest keeps the chain consuming the lift until the drawn content rests.
+        if let n = next, !n.fittingScroll.collapses, let old = m.header,
+           old.keepsLiftConsumed || old.fittingScroll.collapses, drawnHeaderOffset() > 0.5 {
+            next?.keepsLiftConsumed = true
         }
         guard next != m.header else { return }
         setHeaderMetrics(next)
         if next?.fittingScroll != m.header?.fittingScroll { fittingScrollChanged() }
+    }
+
+    /// D100: `o′` as drawn now (the open drawn-motion window's probe, else the presentation).
+    func drawnHeaderOffset() -> CGFloat {
+        let s = peek
+        let o = drawnAway()?.offset ?? s.presentationOffset
+        return HeaderMath.headerOffset(offset: o, zoom: s.presentationZoom, metrics: s.metrics)
+    }
+
+    /// D100: ends `HeaderMetrics.keepsLiftConsumed` once the drawn content is at or above rest (`o′ ≤ 0`: the chains agree
+    /// there, so the cold change draws nothing new). From `beginIntervention()` (a finger, a command) and the header's
+    /// next spec change.
+    func releaseLiftLatch() {
+        guard var h = peek.metrics.header, h.keepsLiftConsumed, drawnHeaderOffset() <= 0.5 else { return }
+        h.keepsLiftConsumed = false
+        unanimated { setHeaderMetrics(h) }
     }
 
     /// D100: a `fittingScroll:` change (the header otherwise unchanged moves nothing in the inset rule): the offset is
@@ -108,6 +129,7 @@ extension ZTronScrollState {
             withAnimation(catchable(a)) { scroll(to: o) }
         } else {
             setContentOffset(o, animated: false)
+            releaseLiftLatch()
         }
     }
 

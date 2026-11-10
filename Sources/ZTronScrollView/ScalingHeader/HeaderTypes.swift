@@ -372,7 +372,9 @@ public struct ZTronHeaderGeometry: Equatable, Sendable {
     /// ≥ 0: how far `fittingContent: .headerFollows` moved the header down from its resting place to ride on the top edge
     /// of content that fits (`slack · alignment`, the content's own alignment padding); 0 in the other cases and once the
     /// content overflows. The header's drawn top edge is its resting top edge plus `lift`. 0 under `pull: .stretch`, whose
-    /// header grows by that amount instead (its top edge stays at rest; `stretch` and `height` include it).
+    /// header grows by that amount instead (its top edge stays at rest; `stretch` and `height` include it). D100: with
+    /// `fittingScroll: .collapse` a scroll up consumes the lift first (`lift − clamp(o′, 0, lift)`: the header rises onto
+    /// its resting place before it collapses).
     public var lift: CGFloat = 0
 
     /// What a reader sees before the header resolves or without a header: all zeros.
@@ -412,6 +414,10 @@ struct HeaderMetrics: Equatable, Sendable {
     /// D100, `fittingScroll:`: whether the vertical range's end is at least the collapse travel (`HeaderMath.reach`), and
     /// where a release inside it rests. A cold change, like `pull`.
     var fittingScroll: ZTronHeaderFittingScroll = .bounce
+    /// D100: a `.preserve` header's chain keeps consuming the lift after a `.collapse → .bounce` change made away from
+    /// rest (`o′ > 0`), until the drawn content is back at rest (`ZTronScrollState.releaseLiftLatch()`): the change's
+    /// animation draws the header on the chain it started on (the `.bounce` chain at `o′ > band` sits `L` lower).
+    var keepsLiftConsumed = false
     /// The scroll view's (viewport) width the size was resolved at.
     var width: CGFloat
     /// The vertical offset drives the header (`axes` contain `.vertical`). Off: a fixed banner, except while zoomed content

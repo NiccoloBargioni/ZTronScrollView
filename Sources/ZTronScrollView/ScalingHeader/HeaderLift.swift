@@ -251,7 +251,8 @@ enum HeaderStretchLift {
     /// through `[0, L]` before it compresses, so collapsed is the same picture as over long content). Keyed by the
     /// configuration, not by the content's size.
     static func consumesLift(_ h: HeaderMetrics) -> Bool {
-        h.vertical && (h.behavior == .stretch || (h.behavior == .preserve && h.fittingScroll.collapses))
+        h.vertical && (h.behavior == .stretch
+            || (h.behavior == .preserve && (h.fittingScroll.collapses || h.keepsLiftConsumed)))
     }
 }
 
