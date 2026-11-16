@@ -45,7 +45,7 @@ final class ClaimDiagUITests: XCTestCase {
             i = pairs(app.staticTexts["stateInfo"].value as? String)
             if i["y"] != nil { break }
         }
-        print("DIAGC \(os) cfg=\(cfg.0) g=\(g) slider=\(v["slider"] ?? "?") toggle=\(v["toggle"] ?? "?") y=\(i["y"] ?? "?") oy=\(i["oy"] ?? "?")")
+        print("DIAGC \(os) cfg=\(cfg.0) g=\(g) slider=\(v["slider"] ?? "?") toggle=\(v["toggle"] ?? "?") y=\(i["y"] ?? "?") oy=\(i["oy"] ?? "?") anc=\(v["anc"] ?? "?") ancEnd=\(v["ancEnd"] ?? "?")")
         app.terminate()
     }
 
@@ -148,6 +148,22 @@ final class ClaimDiagUITests: XCTestCase {
                 cell(c, "tHfast", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.25, dy: 0.5), by: CGVector(dx: 60, dy: 0), hold: 0.05, velocity: .fast) }
             }
             cell(c, "tV", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.5, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .slow) }
+        }
+    }
+
+    func testAncestorCells() {
+        let a = ["-ZTronControlsAncestorDrag"]
+        let cfgs = [("native-nested+a", Self.walkConfigs[0].1 + a), ("page-off+a", Self.walkConfigs[2].1 + a),
+                    ("page-move2+a", Self.walkConfigs[3].1 + a), ("page-host+a", Self.walkConfigs[3].1 + ["-ZTronClaimHostStop"] + a)]
+        for c in cfgs {
+            cell(c, "tHfast", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.25, dy: 0.5), by: CGVector(dx: 60, dy: 0), hold: 0.05, velocity: .fast) }
+            cell(c, "tH", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.25, dy: 0.5), by: CGVector(dx: 60, dy: 0), hold: 0.05, velocity: .slow) }
+            cell(c, "sH", id: "ctl.slider") { s in
+                let p = s.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+                p.press(forDuration: 0.05, thenDragTo: s.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)), withVelocity: .slow,
+                        thenHoldForDuration: 0.2)
+            }
+            cell(c, "pH", id: "Outer 0") { drag($0, from: CGVector(dx: 0.3, dy: 0.5), by: CGVector(dx: 120, dy: 0), hold: 0.05, velocity: .slow) }
         }
     }
 

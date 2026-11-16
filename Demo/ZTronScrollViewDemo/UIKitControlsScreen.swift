@@ -29,11 +29,14 @@ final class UIKitControlsModel: ObservableObject {
     @Published var slider = 0.0
     /// Item 47 (option B): the switch row of the wheels content.
     @Published var flag = false
+    /// Diag (item 47 B2): an ancestor `.simultaneousGesture` drag on the page saw a change (anc) / an end (ancEnd).
+    @Published var anc = 0
+    @Published var ancEnd = 0
 
     var readout: String {
         "stepper=\(steps) segment=\(segment) compact=\(Self.dayFormat.string(from: compactDate)) "
             + "wheel=\(Self.dayFormat.string(from: wheelDate)) menu=\(choice) colorChanges=\(colorChanges) color=\(colorHex) "
-            + "pick=\(pick) slider=\(Int((slider * 100).rounded())) toggle=\(flag ? 1 : 0)"
+            + "pick=\(pick) slider=\(Int((slider * 100).rounded())) toggle=\(flag ? 1 : 0) anc=\(anc) ancEnd=\(ancEnd)"
     }
 
     private var colorHex: String {
@@ -178,6 +181,7 @@ struct UIKitControlsScreen: View {
     private static let native = args.contains("-ZTronNativeScroll")
     private static let wheels = args.contains("-ZTronControlsWheels")
     private static let uikitPanN = args.contains("-ZTronUIKitPanN")
+    private static let ancestorDrag = args.contains("-ZTronControlsAncestorDrag")
     private static let topology: String = {
         if let i = args.firstIndex(of: "-ZTronControlsTopology"), i + 1 < args.count { return args[i + 1] }
         return "plain"
@@ -218,6 +222,9 @@ struct UIKitControlsScreen: View {
                 GeometryReader { g in topologyView(page: g.size) }
                     .frame(maxHeight: .infinity)
                     .border(Color.gray)
+                    .simultaneousGesture(DragGesture(minimumDistance: 10)
+                        .onChanged { _ in if Self.ancestorDrag, model.anc == 0 { model.anc = 1 } }
+                        .onEnded { _ in if Self.ancestorDrag { model.ancEnd = 1 } }, including: Self.ancestorDrag ? .all : .subviews)
             } else if Self.native {
                 ScrollView(.vertical) {
                     content
