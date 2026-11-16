@@ -266,4 +266,17 @@ final class UIKitPanUITests: XCTestCase {
             XCTAssertEqual(i["oy"], "0", "26+: and the page does not move")
         }
     }
+
+    /// The page offset reader moves (UIKITPAN-s5: it read 0 in `nativePage` before, so the rows' "the page does not scroll"
+    /// held by construction): a drag that starts on the page's first filler, below the ZTron view, scrolls the page.
+    func testPageDragScrollsThePage() {
+        let app = launchControls()
+        let f = app.staticTexts["Outer 0"]
+        XCTAssertTrue(f.waitForExistence(timeout: 5))
+        XCTAssertTrue(f.isHittable, "the page's first filler is on screen")
+        let a = f.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: 0, dy: -150)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertGreaterThan(Int(info(app)["oy"] ?? "") ?? 0, 50, "the page scrolls")
+    }
 }

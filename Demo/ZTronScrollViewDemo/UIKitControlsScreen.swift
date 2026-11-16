@@ -120,8 +120,20 @@ private struct NativeOffsetKey: PreferenceKey {
 /// the inner one. Offsets are relative to the resting position (`contentOffset + adjustedContentInset`).
 @MainActor enum NativeScrollProbe {
     static func read() -> (inner: CGPoint, outer: CGPoint) {
+        let all = candidates()
+        func holdsPicker(_ v: UIView) -> Bool { v is UIPickerView || v is UIDatePicker || v.subviews.contains(where: holdsPicker) }
+        let inner = all.filter(holdsPicker).last
+        let outer = outermost(all)
+        return (rest(inner), outer === inner ? .zero : rest(outer))
+    }
+
+    /// The page's offset in `nativePage` (UIKITPAN-s5). The page is the window's only candidate there and it holds the picker
+    /// (inside the ZTron view), so `read()` takes it for the inner one and reports the outer as zero.
+    static func page() -> CGPoint { rest(outermost(candidates())) }
+
+    private static func candidates() -> [UIScrollView] {
         guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
-            .flatMap({ $0.windows }).first(where: { $0.isKeyWindow }) else { return (.zero, .zero) }
+            .flatMap({ $0.windows }).first(where: { $0.isKeyWindow }) else { return [] }
         var all: [UIScrollView] = []
         func walk(_ v: UIView, inPicker: Bool) {
             let picker = inPicker || v is UIPickerView || v is UIDatePicker
@@ -129,14 +141,16 @@ private struct NativeOffsetKey: PreferenceKey {
             v.subviews.forEach { walk($0, inPicker: picker) }
         }
         walk(window, inPicker: false)
-        func holdsPicker(_ v: UIView) -> Bool { v is UIPickerView || v is UIDatePicker || v.subviews.contains(where: holdsPicker) }
-        func rest(_ sv: UIScrollView?) -> CGPoint {
-            guard let sv else { return .zero }
-            return CGPoint(x: sv.contentOffset.x + sv.adjustedContentInset.left, y: sv.contentOffset.y + sv.adjustedContentInset.top)
-        }
-        let inner = all.filter(holdsPicker).last
-        let outer = all.first { sv in !all.contains { $0 !== sv && sv.isDescendant(of: $0) } }
-        return (rest(inner), outer === inner ? .zero : rest(outer))
+        return all
+    }
+
+    private static func outermost(_ all: [UIScrollView]) -> UIScrollView? {
+        all.first { sv in !all.contains { $0 !== sv && sv.isDescendant(of: $0) } }
+    }
+
+    private static func rest(_ sv: UIScrollView?) -> CGPoint {
+        guard let sv else { return .zero }
+        return CGPoint(x: sv.contentOffset.x + sv.adjustedContentInset.left, y: sv.contentOffset.y + sv.adjustedContentInset.top)
     }
 }
 #endif
@@ -184,7 +198,7 @@ struct UIKitControlsScreen: View {
                 var o = Self.native ? nativeOuter : outer.contentOffset
                 #if canImport(UIKit)
                 if Self.native { (y, o) = { let r = NativeScrollProbe.read(); return (r.inner.y, r.outer) }() }
-                if Self.topology == "nativePage" { o = NativeScrollProbe.read().outer }   // the page, read from UIKit
+                if Self.topology == "nativePage" { o = NativeScrollProbe.page() }   // the page, read from UIKit
                 #endif
                 let c = { (k: String) in ZTronRenderCounters.value(k) }
                 info = "phase=\(Self.native ? "n/a" : "\(state.phase.rawValue)") y=\(Int(y.rounded())) "
