@@ -60,8 +60,10 @@ Next:
 Tests:
 - Unit, 2026-11-17, after the drop rule: `ControlClaimCoreTests`, `ControlClaimShellTests`, `ControlClaimDeclineTests` and
   `PickerDeclineTests` pass 45 / 45 on 17.5 and on 27.0.
-- UI on 17.5, before the drop rule (`ControlClaimUITests`, 28 rows): every layout native except `sD30` (y 2–4). The A/B without
-  the axis-walk call gave the same slip. P2 tables are in design §8.
+- UI on 17.5 before the drop rule: every layout native except `sD30` (y 2–4). The A/B without the axis-walk call gave the same
+  slip.
+- UI after the drop rule (25b337c): `ControlClaimUITests` passes 13 / 13 on 17.5 and on 18.5, and `sD30` reads y 0 in 4 / 4 runs
+  on each (native 0). The P2 tables are in design §8.
 - `UIKitPanUITests` controls rows + sanity row (5) at ca8b44a: 5 / 5 on 17.5, 18.5, 26.5, 27.0 (preferred).
 - Spike rounds (`ClaimDiagUITests` on the WIP branch, 17.5 + 18.5): 121 cells / OS (rules), Toggle walk, fast flick, page wait,
   recognizer-state probe, host stop, page cells with the fixed reader, app-gesture cells; tables in design §3.

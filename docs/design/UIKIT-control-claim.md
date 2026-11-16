@@ -288,13 +288,14 @@ so the state checks run below 26), `ControlClaimDeclineTests` (the drop rule on 
 `ControlClaimUITests` (native baselines first; layouts `plain`, `nativePage`, `nativePageNested`, `nativePageCarousel`; the §3.6
 rows with and without the opt-out).
 
-**Measured on 17.5 (preferred, before the drop rule).** S = slider, T = toggle, y = the ZTron view (native: the inner `ScrollView`),
-x = the carousel, oy = the page; claimed = the claim began.
+**Measured on 17.5, preferred.** After the drop rule (25b337c, 2026-11-17) `ControlClaimUITests` passes 13 / 13 on 17.5 and 18.5,
+and 18.5 reads the same cells (S 39 / 66 where 17.5 reads 40 / 67). Key: S = slider, T = toggle, y = the ZTron view (native: the
+inner `ScrollView`), x = the carousel, oy = the page, claimed = the claim began.
 
 | row | native | claim |
 |---|---|---|
 | page sH / sHfast | S 76 / 67, y 0, oy 0 | S 76 / 67, y 0, oy 0, claimed |
-| page sD30 | S 40, y 0 | S 40, **y 2–4**, claimed (drop rule: §8 rerun) |
+| page sD30 | S 40, y 0 | S 40, y 2–4 before the drop rule, **y 0** with it (4 / 4 runs on 17.5 and on 18.5), claimed |
 | page sD60 / sV | S 0, y 121 / oy 140 | same, not claimed |
 | page tTap / tH / tHfast | T 1 | T 1 (tH, tHfast claimed) |
 | plain sH / tHfast | S 76 / T 1 | same, claimed |
