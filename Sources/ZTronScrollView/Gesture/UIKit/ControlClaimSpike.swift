@@ -22,6 +22,9 @@ enum ControlClaimSpikeMode: String {
         if let i = a.firstIndex(of: "-ZTronClaimScope"), i + 1 < a.count { return a[i + 1] == "uiscroll" }
         return false
     }()
+    /// `-ZTronClaimWait`: a vertical-only scroll view's own `panGestureRecognizer` waits for the claim to fail
+    /// (`shouldBeRequiredToFail(by:)`), so a fast first sample cannot let the page's pan begin before the decision.
+    static let waits = ProcessInfo.processInfo.arguments.contains("-ZTronClaimWait")
 }
 
 final class ControlClaimRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
@@ -89,6 +92,12 @@ final class ControlClaimRecognizer: UIGestureRecognizer, UIGestureRecognizerDele
         super.touchesCancelled(touches, with: event); state = (state == .began || state == .changed) ? .cancelled : .failed
     }
     override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
+    override func shouldBeRequiredToFail(by other: UIGestureRecognizer) -> Bool {
+        guard ControlClaimSpikeMode.waits, let sv = other.view as? UIScrollView, other === sv.panGestureRecognizer else { return false }
+        let waits = !(sv.contentSize.width > sv.bounds.width + 0.5 || sv.alwaysBounceHorizontal)
+        NSLog("ZTRONCLAIM waitFor %@ -> %d", String(describing: type(of: other)), waits ? 1 : 0)
+        return waits
+    }
     override func canPrevent(_ other: UIGestureRecognizer) -> Bool {
         var prevents = true
         if ControlClaimSpikeMode.onlyVerticalScrollViews {

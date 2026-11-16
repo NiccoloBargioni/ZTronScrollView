@@ -99,6 +99,34 @@ final class ClaimDiagUITests: XCTestCase {
         }
     }
 
+    func testWaitCells() {
+        let wait = ("page-wait", ["-ZTronControlsTopology", "nativePage", "-ZTronUIKitPanN", "-ZTronClaim", "move", "-ZTronClaimScope", "uiscroll", "-ZTronClaimWait"])
+        let move2 = Self.walkConfigs[3]
+        for c in [wait, move2] {
+            cell(c, "sH", id: "ctl.slider") { s in
+                let a = s.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+                a.press(forDuration: 0.05, thenDragTo: s.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)), withVelocity: .slow,
+                        thenHoldForDuration: 0.2)
+            }
+            cell(c, "sHfast", id: "ctl.slider") { drag($0, from: CGVector(dx: 0.1, dy: 0.5), by: CGVector(dx: 220, dy: 0), hold: 0.05, velocity: .fast) }
+            cell(c, "sHhold", id: "ctl.slider") { drag($0, from: CGVector(dx: 0.1, dy: 0.5), by: CGVector(dx: 220, dy: 0), hold: 0.5, velocity: .slow) }
+            cell(c, "sV", id: "ctl.slider") { drag($0, from: CGVector(dx: 0.1, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .slow) }
+            cell(c, "sVhold", id: "ctl.slider") { drag($0, from: CGVector(dx: 0.1, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.5, velocity: .slow) }
+            cell(c, "sVfast", id: "ctl.slider") { drag($0, from: CGVector(dx: 0.1, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .fast) }
+            cell(c, "sD30", id: "ctl.slider") { drag($0, from: CGVector(dx: 0.1, dy: 0.5), by: CGVector(dx: 130, dy: -75), hold: 0.05, velocity: .slow) }
+            cell(c, "sD60", id: "ctl.slider") { drag($0, from: CGVector(dx: 0.1, dy: 0.5), by: CGVector(dx: 75, dy: -130), hold: 0.05, velocity: .slow) }
+            cell(c, "tTap", id: "ctl.toggle") { $0.tap() }
+            cell(c, "tH", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.25, dy: 0.5), by: CGVector(dx: 60, dy: 0), hold: 0.05, velocity: .slow) }
+            cell(c, "tHfast", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.25, dy: 0.5), by: CGVector(dx: 60, dy: 0), hold: 0.05, velocity: .fast) }
+            cell(c, "tV", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.5, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .slow) }
+        }
+        // Drags that do not start on a control: the page must behave exactly as with the claim off (the wait is for controls only).
+        for c in [wait, Self.walkConfigs[2]] {
+            cell(c, "pV", id: "Outer 2") { drag($0, from: CGVector(dx: 0.5, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .slow) }
+            cell(c, "pVfast", id: "Outer 2") { drag($0, from: CGVector(dx: 0.5, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .fast) }
+        }
+    }
+
     func testToggleCells() {
         for c in Self.configs {
             cell(c, "tTap", id: "ctl.toggle") { $0.tap() }
