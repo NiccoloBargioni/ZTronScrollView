@@ -15,6 +15,9 @@ final class ClaimDiagUITests: XCTestCase {
         ("plain-off", ["-ZTronUIKitPanN", "-ZTronClaim", "off"]),
         ("plain-down", ["-ZTronUIKitPanN", "-ZTronClaim", "down"]),
         ("plain-move", ["-ZTronUIKitPanN", "-ZTronClaim", "move"]),
+        ("page-down2", ["-ZTronControlsTopology", "nativePage", "-ZTronUIKitPanN", "-ZTronClaim", "down", "-ZTronClaimScope", "uiscroll"]),
+        ("page-move2", ["-ZTronControlsTopology", "nativePage", "-ZTronUIKitPanN", "-ZTronClaim", "move", "-ZTronClaimScope", "uiscroll"]),
+        ("plain-down2", ["-ZTronUIKitPanN", "-ZTronClaim", "down", "-ZTronClaimScope", "uiscroll"]),
     ]
 
     private func pairs(_ s: String?) -> [String: String] {
@@ -58,6 +61,8 @@ final class ClaimDiagUITests: XCTestCase {
                 a.press(forDuration: 0.05, thenDragTo: s.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)), withVelocity: .slow,
                         thenHoldForDuration: 0.2)
             }
+            cell(c, "sHfast", id: "ctl.slider") { drag($0, from: CGVector(dx: 0.1, dy: 0.5), by: CGVector(dx: 220, dy: 0), hold: 0.05, velocity: .fast) }
+            cell(c, "sHhold", id: "ctl.slider") { drag($0, from: CGVector(dx: 0.1, dy: 0.5), by: CGVector(dx: 220, dy: 0), hold: 0.5, velocity: .slow) }
             cell(c, "sV", id: "ctl.slider") { drag($0, from: CGVector(dx: 0.1, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .slow) }
             cell(c, "sVhold", id: "ctl.slider") { drag($0, from: CGVector(dx: 0.1, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.5, velocity: .slow) }
             cell(c, "sVfast", id: "ctl.slider") { drag($0, from: CGVector(dx: 0.1, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .fast) }

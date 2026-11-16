@@ -15,6 +15,13 @@ enum ControlClaimSpikeMode: String {
         if let i = a.firstIndex(of: "-ZTronClaim"), i + 1 < a.count, let m = ControlClaimSpikeMode(rawValue: a[i + 1]) { return m }
         return .down
     }()
+    /// `-ZTronClaimScope uiscroll`: prevent only recognizers on a `UIScrollView` that cannot scroll horizontally (content
+    /// wider than its bounds, or bouncing horizontally); default `all` keeps UIKit's default (prevent every recognizer).
+    static let onlyVerticalScrollViews: Bool = {
+        let a = ProcessInfo.processInfo.arguments
+        if let i = a.firstIndex(of: "-ZTronClaimScope"), i + 1 < a.count { return a[i + 1] == "uiscroll" }
+        return false
+    }()
 }
 
 final class ControlClaimRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
@@ -73,9 +80,17 @@ final class ControlClaimRecognizer: UIGestureRecognizer, UIGestureRecognizerDele
     }
     override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
     override func canPrevent(_ other: UIGestureRecognizer) -> Bool {
-        NSLog("ZTRONCLAIM prevents %@ on %@", String(describing: type(of: other)),
-              other.view.map { String(describing: type(of: $0)) } ?? "nil")
-        return true
+        var prevents = true
+        if ControlClaimSpikeMode.onlyVerticalScrollViews {
+            if let sv = other.view as? UIScrollView {
+                prevents = !(sv.contentSize.width > sv.bounds.width + 0.5 || sv.alwaysBounceHorizontal)
+            } else {
+                prevents = false
+            }
+        }
+        NSLog("ZTRONCLAIM canPrevent %@ on %@ -> %d", String(describing: type(of: other)),
+              other.view.map { String(describing: type(of: $0)) } ?? "nil", prevents ? 1 : 0)
+        return prevents
     }
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { false }
 }
