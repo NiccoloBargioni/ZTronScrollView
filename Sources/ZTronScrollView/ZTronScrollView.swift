@@ -156,12 +156,13 @@ struct ScrollContainer<Content: View>: View {
             // never shows through a content without its own background). Always applied (`Color.clear`, drawing and
             // hit-testing nothing, without one): a backdrop or collapse mode change never changes the content's structure.
             // D100 Q8 (b): with `fittingScroll: .collapse` under `.slideBehind(parallax: k < 1)` a tail of the backdrop below
-            // the content's frame covers the collapsed header's part below short content (nothing at rest).
+            // the content's frame covers the collapsed header's part below short content (nothing at rest). Its leaf is in
+            // the tree for every `fittingScroll:` (an option change neither inserts nor removes it, and an animated
+            // `.collapse → .bounce` keeps the tail on the header's curve, review R6), cold while it cannot draw.
             .background {
                 ContentBackdrop(state: state, color: header?.collapse.backdrop,
                                 tails: header.map { h in
-                                    h.collapse.backdrop != nil && h.fittingScroll.collapses && axes.contains(.vertical)
-                                        && (h.collapse.kind.parallax ?? 1) < 1
+                                    h.collapse.backdrop != nil && axes.contains(.vertical) && (h.collapse.kind.parallax ?? 1) < 1
                                 } ?? false)
             }
             // Content-integral overlays (M6b): laid out from the content's own size, inside both content spaces and under

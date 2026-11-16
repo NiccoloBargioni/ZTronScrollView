@@ -449,4 +449,60 @@ struct HeaderFittingScrollHostedTests {
         pump(1.5)
         #expect(abs(backdropBottom() - contentBottom()) < 0.5, "\(path) expanded: backdrop \(backdropBottom()), content \(contentBottom())")
     }
+
+    enum TailChange: String, CaseIterable, Sendable { case bounceSwitch, rowsGrow, rowsShrink }
+
+    /// Review R6: the tail through animated changes while collapsed (`.slideBehind(parallax: 0.5, backdrop:)`, 0.6 s): on
+    /// every frame the header's drawn bottom is covered (by the content's drawn frame or the tail), and the backdrop never
+    /// reaches below both the header's bottom and the content's (a tail over the empty viewport). From the committed
+    /// metrics the tail stepped at once: it vanished in the first frame of an animated `.collapse → .bounce` while the
+    /// header was still drawn collapsed (14 frames uncovered, 60 pt), and in an animated row change it took the new
+    /// content height while the content's frame moved on the curve (1 → 2 rows: 28 frames uncovered, 60 pt; 2 → 1: the
+    /// tail drawn 60 pt below the header's bottom, sliding back over 0.4 s).
+    @Test(arguments: OSPath.allCases, TailChange.allCases)
+    func theBackdropTailFollowsAnimatedChangesWhileCollapsed(path: OSPath, change: TailChange) async {
+        for fitting in [ZTronHeaderFittingContent.topAligned, .headerFollows] {
+            var setup = collapsing()
+            setup.collapse = .slideBehind(parallax: 0.5, backdrop: F.color(Self.backdropMarker))
+            let n0 = change == .rowsShrink ? 2 : 1, n1 = change == .rowsGrow ? 2 : 1
+            let r = f.host(path, fitting, rows: n0, setup: setup)
+            defer { r.sampler.stop(); unhost(r.window) }
+            let s = r.state, w = r.window, tag = "\(path) \(fitting) \(change)"
+            func backdropBottom() -> CGFloat { F.frames(of: Self.backdropMarker, in: w).map(\.maxY).max() ?? -1 }
+            func headerBottom() -> CGFloat {
+                F.frames(of: F.headerMarker, in: w, clipped: true).filter { !$0.isNull && $0.height > 0.5 }.map(\.maxY).max() ?? -1
+            }
+            s.snapHeader(to: .collapsed, animated: false)
+            pump(0.5)
+            #expect(collapsed(s), "\(tag): collapsed (o′ \(oPrime(s)), E \(end(s)))")
+            await f.drainMainQueue()
+            withAnimation(.easeInOut(duration: 0.6)) {
+                switch change {
+                case .bounceSwitch: r.option.fittingScroll = .bounce
+                case .rowsGrow, .rowsShrink: r.rows.n = n1
+                }
+            }
+            var uncovered = 0, over = 0, frames = 0, worstU: CGFloat = 0, worstO: CGFloat = 0
+            var trace: [String] = []
+            for i in 0..<70 {
+                pump(1.0 / 60)
+                let hb = headerBottom(), bb = backdropBottom()
+                guard hb > 0, let top = F.frames(of: F.contentMarker, in: w).first?.minY else { continue }
+                frames += 1
+                let low = top + 60 * CGFloat(min(n0, n1)), high = top + 60 * CGFloat(max(n0, n1))
+                if hb > max(bb, low) + 0.5 { uncovered += 1; worstU = max(worstU, hb - max(bb, low)) }
+                if bb > max(hb, high) + 0.5 { over += 1; worstO = max(worstO, bb - max(hb, high)) }
+                if i % 6 == 0 { trace.append(String(format: "%.0f/%.0f/%.0f", hb, bb, top)) }
+            }
+            print(String(format: "D100 tail change %@: %d frames, %d uncovered (worst %.2f), %d over (worst %.2f); o' %.1f; h/b/top ",
+                         tag, frames, uncovered, worstU, over, worstO, oPrime(s)) + trace.joined(separator: " "))
+            #expect(frames > 20 && uncovered == 0, "\(tag): the header below the content and the tail on \(uncovered) frames (worst \(worstU))")
+            #expect(over == 0, "\(tag): the tail below the header's and the content's bottom on \(over) frames (worst \(worstO))")
+            if change == .bounceSwitch {
+                #expect(abs(oPrime(s)) < 0.5, "\(tag): opened (o′ \(oPrime(s)))")
+            } else {
+                #expect(collapsed(s), "\(tag): still collapsed (o′ \(oPrime(s)), E \(end(s)))")
+            }
+        }
+    }
 }

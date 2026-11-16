@@ -536,13 +536,17 @@ struct HeaderFittingScrollStateTests {
         m.adjustedContentInset = EdgeInsets(top: 302, leading: 0, bottom: 34, trailing: 0)
         m.header = HeaderMetrics(min: 0, resting: 240, behavior: .preserve, collapse: .slideBehind(parallax: 0.5),
                                  fittingScroll: .collapse, width: 402)
-        let model = HeaderBackdropTail.Model(metrics: m, zoom: 1)
+        let model = HeaderBackdropTail.Model(metrics: m)
+        func at(_ y: CGFloat) -> HeaderBackdropTail.Inputs { HeaderBackdropTail.Inputs(metrics: m, offsetY: y, zoom: 1) }
         #expect(model.active)
-        #expect(model.height(at: -302) == 0, "rest: nothing drawn (Q8 b)")
-        #expect(model.height(at: -302 + 100) == 0, "the content still covers the header's bottom (50 − 50)")
-        #expect(abs(model.height(at: -302 + 240) - 70) < 1e-9)
+        #expect(model.cover(at(-302)) == 0 && model.shown(at(-302), contentHeight: 50) == 0, "rest: nothing drawn (Q8 b)")
+        #expect(model.shown(at(-302 + 100), contentHeight: 50) == 0, "the content still covers the header's bottom (50 − 50)")
+        #expect(abs(model.cover(at(-302 + 240)) - 120) < 1e-9, "collapsed: the header's bottom 120 pt below the content's top")
+        #expect(abs(model.shown(at(-302 + 240), contentHeight: 50) - 70) < 1e-9)
         m.header?.fittingScroll = .bounce
-        #expect(!HeaderBackdropTail.Model(metrics: m, zoom: 1).active, "only with `.collapse`")
+        #expect(!HeaderBackdropTail.Model(metrics: m).active, "only with `.collapse`")
+        m.header?.keepsLiftConsumed = true
+        #expect(HeaderBackdropTail.Model(metrics: m).active, "or while a `.collapse → .bounce` change is still drawn")
     }
 
     // MARK: The pan environment (`HeaderFittingScrollArbitrationTests`)
