@@ -196,7 +196,9 @@ U2 the `pEnd` / `cancelIfActive` mapping; U3 the pager inside a `UIViewControlle
 3. **Sheets:** a drag that starts on the pager never moves or dismisses the sheet (D36). `ztronScrollYieldsToSheet(true)` makes the pager
    inert to *all* drags, paging included. Pure SwiftUI has no axis-selective yield: a `DragGesture` has no axis, and per-axis attach was
    tried in D47. Recipe: drive `yields` from the detent, as SHEET-s2 does.
+   *Note 2026-11-16 (UIKITPAN-s5):* D60's sheet scenario (S) was dropped; it moved to D87's sheet proxy (Orchestration D87), not built in UIKITPAN.
 4. **A native vertical `ScrollView` around the pager on the 26 SDK:** the page never scrolls under a drag that starts on the pager (D47).
+   *Note 2026-11-16 (UIKITPAN-s5):* D60 N (opt-in `ztronScrollUIKitPan(.inNativeScrollView)`, 26+) resolves this: the pager takes the drags in its cones, the page the rest (`docs/progress/UIKITPAN-s4.md`). Without the modifier, D47 stands.
    Use a vertical `ZTronScrollView` parent, which is three levels (P-c) if pages hold ZTron views.
 5. **A non-cooperating scroller in a page** (native `ScrollView`, vanilla `UIScrollView`) can never be frozen. On the same axis at its
    edge, both move (NESTED §6 row A).

@@ -1,5 +1,7 @@
 # SHEET · ZTronScrollView inside a bottom sheet (measurement spike, 2026-10-21)
 
+> **Note 2026-11-16 (UIKITPAN-s5):** D60's sheet scenario (S, a pager in a sheet) moved to D87's sheet proxy (Orchestration D87). It is not built in UIKITPAN.
+
 Question (user): how does a `ZTronScrollView` behave inside a SwiftUI `.sheet` with `presentationDetents([.medium, .large])`
 (iOS 16+; a plain `.sheet` on 15)? Native reference: a SwiftUI `ScrollView` cooperates with `UISheetPresentationController`
 (top of content → a down drag moves / dismisses the sheet; scrolled content scrolls; at medium an up drag expands the sheet first
