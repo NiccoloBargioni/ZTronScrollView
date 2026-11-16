@@ -99,8 +99,12 @@ final class ClaimDiagUITests: XCTestCase {
         }
     }
 
-    func testWaitCells() {
-        let wait = ("page-wait", ["-ZTronControlsTopology", "nativePage", "-ZTronUIKitPanN", "-ZTronClaim", "move", "-ZTronClaimScope", "uiscroll", "-ZTronClaimWait"])
+    func testPageCells() { waitCells(first: Self.walkConfigs[2]) }
+
+    func testWaitCells() { waitCells(first: nil) }
+
+    private func waitCells(first: (String, [String])?) {
+        let wait = first ?? ("page-wait", ["-ZTronControlsTopology", "nativePage", "-ZTronUIKitPanN", "-ZTronClaim", "move", "-ZTronClaimScope", "uiscroll", "-ZTronClaimWait"])
         let move2 = Self.walkConfigs[3]
         for c in [wait, move2] {
             cell(c, "sH", id: "ctl.slider") { s in
@@ -121,7 +125,7 @@ final class ClaimDiagUITests: XCTestCase {
             cell(c, "tV", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.5, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .slow) }
         }
         // Drags that do not start on a control: the page must behave exactly as with the claim off (the wait is for controls only).
-        for c in [wait, Self.walkConfigs[2]] {
+        for c in (first == nil ? [wait, Self.walkConfigs[2]] : [Self.walkConfigs[3], Self.walkConfigs[2]]) {
             cell(c, "pV", id: "Outer 0") { drag($0, from: CGVector(dx: 0.5, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .slow) }
             cell(c, "pVfast", id: "Outer 0") { drag($0, from: CGVector(dx: 0.5, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .fast) }
         }
