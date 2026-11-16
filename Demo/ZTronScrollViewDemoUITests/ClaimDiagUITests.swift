@@ -71,6 +71,24 @@ final class ClaimDiagUITests: XCTestCase {
         }
     }
 
+    private static let walkConfigs: [(String, [String])] = [
+        ("native-nested", ["-ZTronNativeScroll", "-ZTronControlsTopology", "nested"]),
+        ("native-plain", ["-ZTronNativeScroll"]),
+        ("page-off", ["-ZTronControlsTopology", "nativePage", "-ZTronUIKitPanN", "-ZTronClaim", "off"]),
+        ("page-move2", ["-ZTronControlsTopology", "nativePage", "-ZTronUIKitPanN", "-ZTronClaim", "move", "-ZTronClaimScope", "uiscroll"]),
+        ("plain-off", ["-ZTronUIKitPanN", "-ZTronClaim", "off"]),
+        ("plain-move2", ["-ZTronUIKitPanN", "-ZTronClaim", "move", "-ZTronClaimScope", "uiscroll"]),
+    ]
+
+    func testToggleWalkCells() {
+        for c in Self.walkConfigs {
+            cell(c, "tTap", id: "ctl.toggle") { $0.tap() }
+            cell(c, "tH", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.25, dy: 0.5), by: CGVector(dx: 60, dy: 0), hold: 0.05, velocity: .slow) }
+            cell(c, "tHfast", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.25, dy: 0.5), by: CGVector(dx: 60, dy: 0), hold: 0.05, velocity: .fast) }
+            cell(c, "tV", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.5, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .slow) }
+        }
+    }
+
     func testToggleCells() {
         for c in Self.configs {
             cell(c, "tTap", id: "ctl.toggle") { $0.tap() }

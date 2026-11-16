@@ -48,7 +48,17 @@ final class ControlClaimRecognizer: UIGestureRecognizer, UIGestureRecognizerDele
         let t = touches.first
         let hit = t?.view
         let inViewport = t.map { tt in anchor.map { $0.bounds.contains(tt.location(in: $0)) } ?? false } ?? false
-        let isControl = hit is UISlider || hit is UISwitch
+        // Spike: a UISwitch's hit view is a plain UIView inside it (measured 17.5 / 18.5), so look up to 4 superviews.
+        var depth = -1
+        var probe: UIView? = hit
+        for d in 0..<5 {
+            if probe is UISlider || probe is UISwitch { depth = d; break }
+            probe = probe?.superview
+        }
+        let isControl = depth >= 0
+        if inViewport, depth > 0 {
+            NSLog("ZTRONCLAIM walk depth=%d cls=%@", depth, probe.map { String(describing: type(of: $0)) } ?? "nil")
+        }
         if inViewport {
             NSLog("ZTRONCLAIM begin mode=%@ hit=%@ sup=%@ control=%d touches=%d", ControlClaimSpikeMode.current.rawValue,
                   hit.map { String(describing: type(of: $0)) } ?? "nil",
