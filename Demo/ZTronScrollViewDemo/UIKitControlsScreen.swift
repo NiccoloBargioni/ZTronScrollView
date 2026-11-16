@@ -222,9 +222,7 @@ struct UIKitControlsScreen: View {
                 GeometryReader { g in topologyView(page: g.size) }
                     .frame(maxHeight: .infinity)
                     .border(Color.gray)
-                    .simultaneousGesture(DragGesture(minimumDistance: 10)
-                        .onChanged { _ in if Self.ancestorDrag, model.anc == 0 { model.anc = 1 } }
-                        .onEnded { _ in if Self.ancestorDrag { model.ancEnd = 1 } }, including: Self.ancestorDrag ? .all : .subviews)
+                    .modifier(AncestorDragProbe(on: Self.ancestorDrag, model: model))
             } else if Self.native {
                 ScrollView(.vertical) {
                     content
@@ -335,6 +333,22 @@ struct UIKitControlsScreen: View {
                 ForEach(1..<3, id: \.self) { i in ScrollView(.vertical) { VStack { outerFillers(30) } }.tag(i) }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+        }
+    }
+}
+
+/// Diag (item 47 B2): an app's own drag above the page, attached only under `-ZTronControlsAncestorDrag` (constant per process,
+/// so the structure never flips); without the flag nothing is attached.
+private struct AncestorDragProbe: ViewModifier {
+    let on: Bool
+    @ObservedObject var model: UIKitControlsModel
+    @ViewBuilder func body(content: Content) -> some View {
+        if on {
+            content.simultaneousGesture(DragGesture(minimumDistance: 10)
+                .onChanged { _ in if model.anc == 0 { model.anc = 1 } }
+                .onEnded { _ in model.ancEnd = 1 })
+        } else {
+            content
         }
     }
 }
