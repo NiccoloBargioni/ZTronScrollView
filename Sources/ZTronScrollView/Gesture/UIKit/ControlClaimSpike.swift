@@ -31,6 +31,16 @@ final class ControlClaimRecognizer: UIGestureRecognizer, UIGestureRecognizerDele
     weak var anchor: UIView?
     var canScrollX = false
     private var start: CGPoint?
+    private weak var control: UIControl?
+    private var moves = 0
+    /// Diag: the states of every recognizer that receives this touch, plus the control's tracking.
+    private func dump(_ tag: String, _ t: UITouch?) {
+        let rs = (t?.gestureRecognizers ?? []).map { r -> String in
+            "\(type(of: r))@\(r.view.map { String(describing: type(of: $0)) } ?? "nil")=\(r.state.rawValue)" }
+        NSLog("ZTRONCLAIM states %@ t=%.3f self=%d ctl=%@ tracking=%d on=%d: %@", tag, t?.timestamp ?? 0, state.rawValue,
+              control.map { String(describing: type(of: $0)) } ?? "nil", control?.isTracking == true ? 1 : 0,
+              (control as? UISwitch)?.isOn == true ? 1 : 0, rs.joined(separator: " "))
+    }
     init(anchor: UIView) {
         self.anchor = anchor
         super.init(target: nil, action: nil)
@@ -44,7 +54,7 @@ final class ControlClaimRecognizer: UIGestureRecognizer, UIGestureRecognizerDele
         view?.removeGestureRecognizer(self)
         window?.addGestureRecognizer(self)
     }
-    override func reset() { super.reset(); start = nil }
+    override func reset() { super.reset(); start = nil; moves = 0 }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesBegan(touches, with: event)
         guard state == .possible, start == nil else { return }
@@ -59,6 +69,7 @@ final class ControlClaimRecognizer: UIGestureRecognizer, UIGestureRecognizerDele
             probe = probe?.superview
         }
         let isControl = depth >= 0
+        control = probe as? UIControl
         if inViewport, depth > 0 {
             NSLog("ZTRONCLAIM walk depth=%d cls=%@", depth, probe.map { String(describing: type(of: $0)) } ?? "nil")
         }
@@ -81,14 +92,17 @@ final class ControlClaimRecognizer: UIGestureRecognizer, UIGestureRecognizerDele
             let claim = abs(dx) > abs(dy) && !canScrollX
             NSLog("ZTRONCLAIM move dx=%.1f dy=%.1f claim=%d", dx, dy, claim ? 1 : 0)
             state = claim ? .began : .failed
+            dump(claim ? "claim" : "fail", t)
             return
         }
-        if state == .began || state == .changed { state = .changed }
+        if state == .began || state == .changed { state = .changed; moves += 1; if moves <= 4 { dump("move\(moves)", touches.first) } }
     }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        dump("ended", touches.first)
         super.touchesEnded(touches, with: event); state = (state == .began || state == .changed) ? .ended : .failed
     }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        dump("cancelled", touches.first)
         super.touchesCancelled(touches, with: event); state = (state == .began || state == .changed) ? .cancelled : .failed
     }
     override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }

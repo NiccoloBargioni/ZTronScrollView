@@ -127,6 +127,13 @@ final class ClaimDiagUITests: XCTestCase {
         }
     }
 
+    func testFlickStateCells() {
+        for c in [Self.walkConfigs[3], Self.walkConfigs[5]] {
+            cell(c, "tHfast", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.25, dy: 0.5), by: CGVector(dx: 60, dy: 0), hold: 0.05, velocity: .fast) }
+        }
+        cell(Self.walkConfigs[3], "tH", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.25, dy: 0.5), by: CGVector(dx: 60, dy: 0), hold: 0.05, velocity: .slow) }
+    }
+
     func testToggleCells() {
         for c in Self.configs {
             cell(c, "tTap", id: "ctl.toggle") { $0.tap() }
