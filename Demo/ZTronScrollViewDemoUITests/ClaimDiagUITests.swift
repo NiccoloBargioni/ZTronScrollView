@@ -138,6 +138,19 @@ final class ClaimDiagUITests: XCTestCase {
         cell(Self.walkConfigs[3], "tH", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.25, dy: 0.5), by: CGVector(dx: 60, dy: 0), hold: 0.05, velocity: .slow) }
     }
 
+    func testHostStopCells() {
+        let page = ("page-host", Self.walkConfigs[3].1 + ["-ZTronClaimHostStop"])
+        let plain = ("plain-host", Self.walkConfigs[5].1 + ["-ZTronClaimHostStop"])
+        for c in [page, plain] {
+            cell(c, "tTap", id: "ctl.toggle") { $0.tap() }
+            cell(c, "tH", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.25, dy: 0.5), by: CGVector(dx: 60, dy: 0), hold: 0.05, velocity: .slow) }
+            for _ in 0..<2 {
+                cell(c, "tHfast", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.25, dy: 0.5), by: CGVector(dx: 60, dy: 0), hold: 0.05, velocity: .fast) }
+            }
+            cell(c, "tV", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.5, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .slow) }
+        }
+    }
+
     func testToggleCells() {
         for c in Self.configs {
             cell(c, "tTap", id: "ctl.toggle") { $0.tap() }

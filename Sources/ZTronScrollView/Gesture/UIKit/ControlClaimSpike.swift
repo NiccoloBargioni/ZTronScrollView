@@ -25,6 +25,9 @@ enum ControlClaimSpikeMode: String {
     /// `-ZTronClaimWait`: a vertical-only scroll view's own `panGestureRecognizer` waits for the claim to fail
     /// (`shouldBeRequiredToFail(by:)`), so a fast first sample cannot let the page's pan begin before the decision.
     static let waits = ProcessInfo.processInfo.arguments.contains("-ZTronClaimWait")
+    /// `-ZTronClaimHostStop`: for a claimed switch, also prevent recognizers whose view is an ancestor of the anchor and is
+    /// neither a `UIScrollView` nor the window (SwiftUI's own recognizer on the hosting view, 17.5 fast flick).
+    static let hostStop = ProcessInfo.processInfo.arguments.contains("-ZTronClaimHostStop")
 }
 
 final class ControlClaimRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
@@ -121,6 +124,8 @@ final class ControlClaimRecognizer: UIGestureRecognizer, UIGestureRecognizerDele
                 prevents = false
             }
         }
+        if ControlClaimSpikeMode.hostStop, control is UISwitch, let v = other.view, !(v is UIScrollView), !(v is UIWindow),
+           let a = anchor, a.isDescendant(of: v) { prevents = true }
         NSLog("ZTRONCLAIM canPrevent %@ on %@ -> %d", String(describing: type(of: other)),
               other.view.map { String(describing: type(of: $0)) } ?? "nil", prevents ? 1 : 0)
         return prevents
