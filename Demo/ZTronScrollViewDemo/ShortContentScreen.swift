@@ -300,12 +300,39 @@ final class ShortG0TableController: UITableViewController {
         tableView.tableFooterView = label
     }
 
+    /// G0's trackers since the last readout: the largest content offset (the rubber band's peak) and the smallest bar
+    /// height (the large title's transient collapse) seen by KVO, and the offset and pan velocity at the last lift.
+    private var maxY = -CGFloat.greatestFiniteMagnitude
+    private var minBar = CGFloat.greatestFiniteMagnitude
+    private var lift = "none"
+    private var watch: NSKeyValueObservation?
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard watch == nil else { return }
+        watch = tableView.observe(\.contentOffset, options: [.new]) { [weak self] table, _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.maxY = max(self.maxY, table.contentOffset.y)
+                if let h = self.navigationController?.navigationBar.frame.height { self.minBar = min(self.minBar, h) }
+            }
+        }
+        tableView.panGestureRecognizer.addTarget(self, action: #selector(pan(_:)))
+    }
+
+    @objc private func pan(_ pan: UIPanGestureRecognizer) {
+        guard pan.state == .ended || pan.state == .cancelled else { return }
+        lift = String(format: "%.1f@%.0f", tableView.contentOffset.y, pan.velocity(in: tableView).y)
+    }
+
     @objc private func readout() {
         let bar = navigationController?.navigationBar.frame ?? .zero
-        let s = String(format: "bar=%.1f y=%.1f top=%.1f", bar.height, tableView.contentOffset.y,
-                       tableView.adjustedContentInset.top)
+        let s = String(format: "bar=%.1f y=%.1f top=%.1f ymax=%.1f barmin=%.1f ch=%.1f bh=%.1f lift=%@", bar.height,
+                       tableView.contentOffset.y, tableView.adjustedContentInset.top, maxY, minBar,
+                       tableView.contentSize.height, tableView.bounds.height, lift)
         label.text = s
         label.accessibilityValue = s
+        maxY = tableView.contentOffset.y; minBar = bar.height; lift = "none"
     }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { rows }

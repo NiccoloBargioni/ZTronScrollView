@@ -578,8 +578,12 @@ final class ShortCollapseUITests: XCTestCase {
 
     // MARK: G0 (Q11, docs only)
 
-    /// G0: UIKit's large title over a 3-row table: a drag up of 300 pt, held, released. Records the navigation bar's height
-    /// and the table's offset at rest, after the release; asserts nothing (for the docs).
+    /// G0: UIKit's large title over a 3-row table (its range is 0). Gestures from 0.8 of the table, 2 s apart: a drag up
+    /// of 300 pt held 0.3 s (T1 / T7's drag), a drag up of 30 pt held 0.3 s (inside the title's 52 pt), a drag up of 50 pt
+    /// lifted at once, a fling up. After each: the bar height and the offset at rest (`top` = the rest), the largest
+    /// offset during the gesture (`ymax`, the rubber band's peak), the smallest bar height (`barmin`, the large title's
+    /// transient collapse), the content and bounds heights, the offset and pan velocity at the lift (`lift`). Asserts
+    /// nothing (for the docs).
     func testG0UIKitLargeTitleReference() {
         let app = XCUIApplication()
         app.launchArguments = ["-ZTronScreen", "shortContent", "-ZTronShortHost", "uikit"]
@@ -595,13 +599,15 @@ final class ShortCollapseUITests: XCTestCase {
         read("rest")
         let table = app.tables.firstMatch
         let start = table.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
-        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -310)),
-                    withVelocity: XCUIGestureVelocity(rawValue: 400), thenHoldForDuration: 0.3)
-        Thread.sleep(forTimeInterval: 2.0)
-        read("after drag up 300")
-        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -60)),
-                    withVelocity: XCUIGestureVelocity(rawValue: 400), thenHoldForDuration: 0.3)
-        Thread.sleep(forTimeInterval: 2.0)
-        read("after drag up 50")
+        func drag(_ dy: CGFloat, _ v: XCUIGestureVelocity, hold: TimeInterval, _ tag: String) {
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -dy)), withVelocity: v,
+                        thenHoldForDuration: hold)
+            Thread.sleep(forTimeInterval: 2.0)
+            read(tag)
+        }
+        drag(310, XCUIGestureVelocity(rawValue: 400), hold: 0.3, "after drag up 300 held")
+        drag(40, XCUIGestureVelocity(rawValue: 400), hold: 0.3, "after drag up 30 held")
+        drag(60, XCUIGestureVelocity(rawValue: 400), hold: 0, "after drag up 50 lifted")
+        drag(250, .fast, hold: 0, "after fling up")
     }
 }
