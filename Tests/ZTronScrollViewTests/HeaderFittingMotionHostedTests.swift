@@ -1,0 +1,101 @@
+import SwiftUI
+import Testing
+import UIKit
+import ZTronScrollPhysics
+@testable import ZTronScrollView
+
+/// D100 (`fittingScroll: .collapse`), hosted: changes that move the vertical range or the header's travel WHILE a motion
+/// runs (d100-review R2, R5, R8). The drawn frames on `HeaderFittingContentTests`' rig (5 rows of 60 pt that fit,
+/// `.fixed(min: 64, max: 240)`, `.defaultScrollAnchor(.center, for: .alignment)`).
+///
+/// - R2: `.collapse → .bounce` during the release's deceleration or `snapHeader`'s clock animation: the motion is
+///   retargeted into the new range and rests there (it rested collapsed over content that fits, outside the range).
+/// - R5: `beginRefreshing()` during the clock's collapse under `.headerFollows` (`E` shrinks by `a · hold`), and its twin
+///   `endRefreshing()` (`E` grows): the header keeps its place in the travel and ends collapsed at the new `E`, the seam
+///   held on every frame (it rested 30 pt past the maximum with the content drawn under the header; the twin stopped in
+///   the band).
+@MainActor
+@Suite(.serialized)
+struct HeaderFittingMotionHostedTests {
+    typealias F = HeaderFittingContentTests
+    typealias H = HeaderFittingScrollHostedTests
+    let f = F()
+    let h = H()
+
+    func bounds(_ s: ZTronScrollState) -> AxisBounds {
+        s.makeZoomGeometry(s.peek.metrics).y.bounds(at: s.peek.presentationZoom)
+    }
+
+    enum How: String, CaseIterable, Sendable { case release, snap }
+    enum OptionCase: String, CaseIterable, Sendable {
+        case topRelease, topSnap, followsRelease, followsSnap
+        var fitting: ZTronHeaderFittingContent { self == .topRelease || self == .topSnap ? .topAligned : .headerFollows }
+        var how: How { self == .topRelease || self == .followsRelease ? .release : .snap }
+    }
+
+    /// R2: `.collapse → .bounce` (unanimated) while the release's deceleration or `snapHeader`'s clock animation runs
+    /// toward `E`: rests inside the new range, expanded (`.bounce` over content that fits), the seam held.
+    @Test(arguments: OSPath.allCases, OptionCase.allCases)
+    func anOptionChangeDuringAMotionEndsInTheNewRange(path: OSPath, kind: OptionCase) async {
+        let fitting = kind.fitting, how = kind.how
+        let r = f.host(path, fitting, setup: h.collapsing())
+        defer { r.sampler.stop(); unhost(r.window) }
+        let s = r.state, tag = "\(path) \(fitting) \(how)"
+        let e = h.end(s)
+        await f.drainMainQueue()
+        let t0 = CACurrentMediaTime()
+        switch how {
+        case .release: h.drag(r, path: path, to: 0.7 * e)
+        case .snap: s.snapHeader(to: .collapsed); pump(4.0 / 60)
+        }
+        let phaseAt = s.phase, oAt = h.oPrime(s)
+        r.option.fittingScroll = .bounce
+        pump(2.0)
+        let b = bounds(s), y = s.peek.presentationOffset.y
+        let xs = r.sampler.since(t0)
+        print(String(format: "D100 motion option %@: E %.1f; changed in phase %@ at o' %.1f; rest phase %@ y %.1f bounds %.1f...%.1f o' %.1f; ",
+                     tag, e, "\(phaseAt)", oAt, "\(s.phase)", y, b.min, b.max, h.oPrime(s)) + f.seamText(f.seams(xs)))
+        #expect(phaseAt != .idle && oAt > 1, "\(tag): the change came during a motion (phase \(phaseAt), o′ \(oAt))")
+        #expect(s.phase == .idle, "\(tag): at rest")
+        #expect(y <= b.max + 0.5 && y >= b.min - 0.5, "\(tag): rests in range (y \(y), bounds \(b.min)...\(b.max))")
+        #expect(abs(h.oPrime(s)) < 0.5, "\(tag): `.bounce` over content that fits rests expanded (o′ \(h.oPrime(s)))")
+        #expect(h.seamsWithin(xs), "\(tag): \(f.seamText(f.seams(xs)))")
+    }
+
+    enum HoldCase: String, CaseIterable, Sendable { case begin, end }
+
+    /// R5: a refresh hold that opens (`beginRefreshing()`, `E` shrinks by `a · hold`) or closes (`endRefreshing()` with
+    /// either reset, `E` grows) during the clock's collapse under `.headerFollows`: the header keeps its place in the
+    /// travel, the collapse ends at the new `E` inside the range, and the seam holds on every frame.
+    @Test(arguments: OSPath.allCases, HoldCase.allCases)
+    func aHoldChangeDuringTheCollapseEndsCollapsed(path: OSPath, kind: HoldCase) async {
+        for reset in [H.Reset.swiftUI, .uikit] {
+            var setup = h.collapsing()
+            setup.refresh = ZTronRefreshConfiguration(resetAnimation: reset == .uikit ? .uikit : .swiftUI(.easeOut(duration: 0.3)))
+            let r = f.host(path, .headerFollows, hold: true, setup: setup)
+            defer { r.sampler.stop(); unhost(r.window) }
+            let s = r.state, tag = "\(path) \(kind) \(reset)"
+            if kind == .end {
+                s.beginRefreshing()
+                pump(1.2)
+            }
+            let e0 = h.end(s)
+            await f.drainMainQueue()
+            let t0 = CACurrentMediaTime()
+            r.sampler.tick(nil)
+            s.snapHeader(to: .collapsed)
+            pump(6.0 / 60)
+            let phaseAt = s.phase, oAt = h.oPrime(s)
+            if kind == .begin { s.beginRefreshing() } else { s.endRefreshing() }
+            pump(2.0)
+            let b = bounds(s), y = s.peek.presentationOffset.y
+            let xs = r.sampler.since(t0)
+            print(String(format: "D100 motion hold %@: E %.1f -> %.1f; at phase %@ o' %.1f; rest y %.1f bounds %.1f...%.1f o' %.1f; ",
+                         tag, e0, h.end(s), "\(phaseAt)", oAt, y, b.min, b.max, h.oPrime(s)) + f.seamText(f.seams(xs)))
+            #expect(phaseAt != .idle && oAt > 1, "\(tag): the change came during the collapse (phase \(phaseAt), o′ \(oAt))")
+            #expect(y <= b.max + 0.5, "\(tag): rests in range (y \(y), max \(b.max))")
+            #expect(h.collapsed(s), "\(tag): collapsed (o′ \(h.oPrime(s)), E \(h.end(s)))")
+            #expect(h.seamsWithin(xs), "\(tag): \(f.seamText(f.seams(xs)))")
+        }
+    }
+}

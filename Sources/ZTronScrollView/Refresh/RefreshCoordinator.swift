@@ -376,13 +376,20 @@ final class RefreshCoordinator: ObservableObject {
         let pulled = RefreshMath.signedPull(edge: edge, offset: before.presentationOffset, zoom: before.presentationZoom,
                                             metrics: before.metrics, alignment: state.contentAlignment)
         holds[edge] = amount > 0 ? amount : nil
+        let oldBounds = state.makeZoomGeometry(before.metrics).y.bounds(at: before.presentationZoom)
         // D100: the hold entering the slack moves the travel (`.headerFollows`: `L` shrinks by `a · hold`, and the content's
         // alignment padding with it): at rest the header keeps its place in the travel (collapsed stays collapsed, the
-        // content stays at its bottom edge) in the bounds' batch, as `closeHold`'s `.uikit` path. Above rest (a pull, the
-        // release pipeline's spring) and during a motion the offset stays where it is.
+        // content stays at its bottom edge) in the bounds' batch, as `closeHold`'s `.uikit` path; a clock motion of a view
+        // with a travel (the release's snap, `snapHeader`) keeps it too and ends inside the new range (review R5: it rested
+        // 30 pt past the maximum, the content drawn under the collapsed header). Above rest (a pull, the release
+        // pipeline's spring) and during any other motion the offset stays where it is.
         state.batch {
             state.setRefreshHold(holdInset, followsOffset: false)
             let s = state.peek
+            if !s.isTracking, state.hasClockMotion, HeaderMath.reach(s.metrics) != nil {
+                state.retargetMotion(keeping: before.metrics, oldBounds: oldBounds)
+                return
+            }
             guard s.phase == .idle, !s.isTracking,
                   let y = HeaderMath.keepTravel(offsetY: before.presentationOffset.y, old: before.metrics, new: s.metrics,
                                                 zoom: s.presentationZoom) else { return }
@@ -420,6 +427,21 @@ final class RefreshCoordinator: ObservableObject {
         let inset = holdInset
         if atLift {
             state.setRefreshHold(inset, followsOffset: false)
+            return
+        }
+        // D100 (review R5's twin): a clock motion of a view with a travel away from the hold (the release's snap,
+        // `snapHeader`) runs on: the hold leaves the bounds only and the motion is retargeted into the new range, the
+        // header's place in the travel kept (`.headerFollows`: `L` grows by `a · hold`). Before, the motion settled at the
+        // old `E`, in the band short of the collapsed end.
+        let p = state.peek
+        if !p.isTracking, state.hasClockMotion, HeaderMath.reach(p.metrics) != nil,
+           HeaderMath.headerOffset(offset: p.presentationOffset, zoom: p.presentationZoom, metrics: p.metrics) > 0 {
+            let before = p.metrics
+            let oldBounds = state.makeZoomGeometry(before).y.bounds(at: p.presentationZoom)
+            state.batch {
+                state.setRefreshHold(inset, followsOffset: false)
+                state.retargetMotion(keeping: before, oldBounds: oldBounds)
+            }
             return
         }
         guard animated, let animation else {

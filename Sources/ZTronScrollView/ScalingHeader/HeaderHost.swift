@@ -1,4 +1,5 @@
 import SwiftUI
+import ZTronScrollPhysics
 
 /// The container's header hook (design M8b §2.2): drawn in an overlay of the viewport attached after its
 /// `.ignoresSafeArea` (SwiftUI places the header slot's top edge at the safe-area top in the same layout pass as the
@@ -97,8 +98,9 @@ extension ZTronScrollState {
             next?.keepsLiftConsumed = true
         }
         guard next != m.header else { return }
+        let oldBounds = makeZoomGeometry(m).y.bounds(at: peek.presentationZoom)
         setHeaderMetrics(next)
-        if next?.fittingScroll != m.header?.fittingScroll { fittingScrollChanged() }
+        if next?.fittingScroll != m.header?.fittingScroll { fittingScrollChanged(oldBounds: oldBounds) }
     }
 
     /// D100: `o′` as drawn now (the open drawn-motion window's probe, else the presentation).
@@ -119,11 +121,18 @@ extension ZTronScrollState {
 
     /// D100: a `fittingScroll:` change (the header otherwise unchanged moves nothing in the inset rule): the offset is
     /// clamped into the new range, in the change's animation (`withAnimation`: a `.collapse → .bounce` change while
-    /// collapsed opens the header on the curve; one frame without), as `alignmentChanged()` adopts its change. At rest only
-    /// (a gesture or a motion clamps itself at its end).
-    func fittingScrollChanged() {
+    /// collapsed opens the header on the curve; one frame without), as `alignmentChanged()` adopts its change. During a
+    /// clock motion (a release's deceleration, `snapHeader`'s animation) the motion is retargeted into the new range
+    /// (`retargetMotion`, review R2: it ended where it was planned, collapsed over content that fits under `.bounce`); a
+    /// finger's drag clamps itself at its release.
+    func fittingScrollChanged(oldBounds: AxisBounds? = nil) {
         let s = peek
-        guard s.metrics.viewportSize.height > 0, s.phase == .idle, !s.isTracking, !isResizeInFlight else { return }
+        guard s.metrics.viewportSize.height > 0, !s.isTracking, !isResizeInFlight else { return }
+        if hasClockMotion {
+            retargetMotion(keeping: nil, oldBounds: oldBounds)
+            return
+        }
+        guard s.phase == .idle else { return }
         let y = makeZoomGeometry(s.metrics).y.bounds(at: s.presentationZoom).clamped(s.presentationOffset.y)
         guard y != s.presentationOffset.y else { return }
         let o = CGPoint(x: s.presentationOffset.x, y: y)

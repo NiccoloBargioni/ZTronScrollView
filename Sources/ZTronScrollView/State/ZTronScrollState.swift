@@ -1469,6 +1469,55 @@ public final class ZTronScrollState {
         }
     }
 
+    /// A clock motion runs (a deceleration, a clock animation, a zoom bounce).
+    var hasClockMotion: Bool { motion != nil }
+
+    /// D100 (d100-review R2, R5): the vertical motion range or the header's travel changed under a running clock motion
+    /// (a `fittingScroll:` change, a refresh hold opening or closing). `old` (a hold: the travel moved, the drawn picture
+    /// must not): the header keeps its place in the travel, as the at-rest rule keeps it (`HeaderMath.keepTravel` maps the
+    /// drawn position, written at once in the caller's batch, and the motion's end). Then the motion ends inside the new
+    /// range: a deceleration is re-solved from where it is drawn with the new bounds (past them: the spring back to the
+    /// edge, as a release there; else a decay that lands on its clamped end), an animation keeps its spring's velocity
+    /// toward its clamped end. An animation whose end was outside the old range (an app's own `setContentOffset`, which
+    /// is not clamped) keeps its end. Before, the motion ended where it was planned, outside the new range
+    /// (`.collapse → .bounce` during a release rested collapsed over content that fits; a hold opened during the clock's
+    /// collapse rested 30 pt past the maximum with the content drawn under the collapsed header).
+    func retargetMotion(keeping old: ScrollMetrics?, oldBounds: AxisBounds? = nil) {
+        guard var m = motion, m.bounce == nil, m.zoomAnimation == nil, !storage.isTracking, !storage.isZooming else { return }
+        let s = storage.snapshot()
+        let z = s.presentationZoom
+        let bounds = makeZoomGeometry(s.metrics).y.bounds(at: z)
+        func mapped(_ y: CGFloat) -> CGFloat {
+            guard let old, let k = HeaderMath.keepTravel(offsetY: y, old: old, new: s.metrics, zoom: z) else { return y }
+            return k
+        }
+        let planned = m.y.endPosition
+        if m.kind != .deceleration, let ob = oldBounds, ob.clamped(planned) != planned { return }
+        let t = now()
+        let v = m.y.sample(at: t).velocity
+        let from = s.presentationOffset.y
+        let at = mapped(from)
+        let end = bounds.clamped(mapped(planned))
+        guard abs(at - from) > 1e-9 || abs(end - planned) > 1e-9 else { return }
+        batch {
+            if abs(at - from) > 1e-9 { unanimated { writeBoth(offset: CGPoint(x: s.presentationOffset.x, y: at), zoom: z) } }
+            switch m.kind {
+            case .deceleration:
+                var rate = DecelerationRate.normal, bounces = true
+                if case let .decay(d, _, h) = m.y { rate = d.rate; bounces = h?.bounces ?? true }
+                m.y = ReleaseSolver.resolve(ReleaseContext(origin: at, velocity: v, bounds: bounds, rate: rate, bounces: bounces,
+                                                           target: end, rubberBandVelocity: v), at: t)
+            case .animation, .zoomBounce:
+                m.y = .spring(CriticalSpring(origin: at, target: end, initialVelocity: v), start: t)
+            }
+            motion = m
+            storage.isClockRunning = true
+        }
+        #if DEBUG
+        dbg("retarget \(m.kind) y \(f(from))->\(f(at)) end \(f(planned))->\(f(end)) v \(f(v))")
+        #endif
+    }
+
     // MARK: Public commands (design §9)
 
     /// UIKit `setContentOffset(_:animated:)`. Not clamped to content bounds in M2. Animated: clock-driven critically
