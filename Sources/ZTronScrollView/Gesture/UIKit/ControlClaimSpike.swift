@@ -1,0 +1,108 @@
+#if canImport(UIKit) && os(iOS)
+import SwiftUI
+import UIKit
+import UIKit.UIGestureRecognizerSubclass
+
+// SPIKE (item 47, option B; WIP branch, not for main): below 26, a window recognizer for a touch whose hit view is a
+// UISlider / UISwitch inside the anchor's bounds (the ZTron viewport). `-ZTronClaim down` recognizes at touch-down;
+// `-ZTronClaim move` waits for 4 pt of travel and recognizes only for a horizontal-dominant move in a view that cannot
+// scroll horizontally; `-ZTronClaim off` builds nothing. While recognized it prevents the page's pan and SwiftUI's gestures;
+// the control keeps its touches (cancelsTouchesInView = false). NSLog lines "ZTRONCLAIM" are measurement only.
+enum ControlClaimSpikeMode: String {
+    case off, down, move
+    static let current: ControlClaimSpikeMode = {
+        let a = ProcessInfo.processInfo.arguments
+        if let i = a.firstIndex(of: "-ZTronClaim"), i + 1 < a.count, let m = ControlClaimSpikeMode(rawValue: a[i + 1]) { return m }
+        return .down
+    }()
+}
+
+final class ControlClaimRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
+    weak var anchor: UIView?
+    var canScrollX = false
+    private var start: CGPoint?
+    init(anchor: UIView) {
+        self.anchor = anchor
+        super.init(target: nil, action: nil)
+        cancelsTouchesInView = false
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+        delegate = self
+    }
+    func install(on window: UIWindow?) {
+        guard view !== window else { return }
+        view?.removeGestureRecognizer(self)
+        window?.addGestureRecognizer(self)
+    }
+    override func reset() { super.reset(); start = nil }
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesBegan(touches, with: event)
+        guard state == .possible, start == nil else { return }
+        let t = touches.first
+        let hit = t?.view
+        let inViewport = t.map { tt in anchor.map { $0.bounds.contains(tt.location(in: $0)) } ?? false } ?? false
+        let isControl = hit is UISlider || hit is UISwitch
+        if inViewport {
+            NSLog("ZTRONCLAIM begin mode=%@ hit=%@ sup=%@ control=%d touches=%d", ControlClaimSpikeMode.current.rawValue,
+                  hit.map { String(describing: type(of: $0)) } ?? "nil",
+                  hit?.superview.map { String(describing: type(of: $0)) } ?? "nil", isControl ? 1 : 0, event.allTouches?.count ?? 0)
+        }
+        guard touches.count == 1, (event.allTouches?.count ?? 0) == 1, let t, isControl, inViewport else { state = .failed; return }
+        if ControlClaimSpikeMode.current == .move { start = t.location(in: nil); return }
+        NSLog("ZTRONCLAIM began (down)")
+        state = .began
+    }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesMoved(touches, with: event)
+        if state == .possible, let start, let t = touches.first {
+            let p = t.location(in: nil)
+            let dx = p.x - start.x, dy = p.y - start.y
+            guard dx * dx + dy * dy >= 16 else { return }
+            let claim = abs(dx) > abs(dy) && !canScrollX
+            NSLog("ZTRONCLAIM move dx=%.1f dy=%.1f claim=%d", dx, dy, claim ? 1 : 0)
+            state = claim ? .began : .failed
+            return
+        }
+        if state == .began || state == .changed { state = .changed }
+    }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesEnded(touches, with: event); state = (state == .began || state == .changed) ? .ended : .failed
+    }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesCancelled(touches, with: event); state = (state == .began || state == .changed) ? .cancelled : .failed
+    }
+    override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
+    override func canPrevent(_ other: UIGestureRecognizer) -> Bool {
+        NSLog("ZTRONCLAIM prevents %@ on %@", String(describing: type(of: other)),
+              other.view.map { String(describing: type(of: $0)) } ?? "nil")
+        return true
+    }
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { false }
+}
+
+final class ControlClaimAnchorView: UIView {
+    lazy var recognizer = ControlClaimRecognizer(anchor: self)
+    override func didMoveToWindow() { super.didMoveToWindow(); recognizer.install(on: window) }
+}
+
+struct ControlClaimAnchor: UIViewRepresentable {
+    let canScrollX: Bool
+    func makeUIView(context: Context) -> ControlClaimAnchorView {
+        let v = ControlClaimAnchorView(); v.isUserInteractionEnabled = false; return v
+    }
+    func updateUIView(_ view: ControlClaimAnchorView, context: Context) { view.recognizer.canScrollX = canScrollX }
+    static func dismantleUIView(_ view: ControlClaimAnchorView, coordinator: ()) { view.recognizer.install(on: nil) }
+}
+
+struct ControlClaimAttach: ViewModifier {
+    let on: Bool
+    let canScrollX: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if on, ControlClaimSpikeMode.current != .off {
+            content.background(ControlClaimAnchor(canScrollX: canScrollX).allowsHitTesting(false))
+        } else {
+            content
+        }
+    }
+}
+#endif

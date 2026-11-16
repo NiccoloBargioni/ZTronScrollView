@@ -1,0 +1,76 @@
+import XCTest
+
+/// WIP measurement (item 47, option B; not for main): the native baselines and the claim modes, one line per cell.
+/// Run with `-only-testing:ZTronScrollViewDemoUITests/ClaimDiagUITests`. Prints "DIAGC <os> cfg=… g=… slider= toggle= y= oy=".
+final class ClaimDiagUITests: XCTestCase {
+    private var os: String { UIDevice.current.systemVersion }
+    override func setUp() { continueAfterFailure = true }
+
+    private static let configs: [(String, [String])] = [
+        ("native-nested", ["-ZTronNativeScroll", "-ZTronControlsTopology", "nested"]),
+        ("native-plain", ["-ZTronNativeScroll"]),
+        ("page-off", ["-ZTronControlsTopology", "nativePage", "-ZTronUIKitPanN", "-ZTronClaim", "off"]),
+        ("page-down", ["-ZTronControlsTopology", "nativePage", "-ZTronUIKitPanN", "-ZTronClaim", "down"]),
+        ("page-move", ["-ZTronControlsTopology", "nativePage", "-ZTronUIKitPanN", "-ZTronClaim", "move"]),
+        ("plain-off", ["-ZTronUIKitPanN", "-ZTronClaim", "off"]),
+        ("plain-down", ["-ZTronUIKitPanN", "-ZTronClaim", "down"]),
+        ("plain-move", ["-ZTronUIKitPanN", "-ZTronClaim", "move"]),
+    ]
+
+    private func pairs(_ s: String?) -> [String: String] {
+        var out: [String: String] = [:]
+        for pair in (s ?? "").components(separatedBy: " ") {
+            let kv = pair.components(separatedBy: "=")
+            if kv.count == 2 { out[kv[0]] = kv[1] }
+        }
+        return out
+    }
+
+    private func cell(_ cfg: (String, [String]), _ g: String, id: String, _ act: (XCUIElement) -> Void) {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ZTronScreen", "uikitControls", "-ZTronControlsWheels"] + cfg.1
+        app.launch()
+        let e = app.descendants(matching: .any).matching(identifier: id).firstMatch
+        guard e.waitForExistence(timeout: 5) else { print("DIAGC \(os) cfg=\(cfg.0) g=\(g) missing=\(id)"); return }
+        act(e)
+        Thread.sleep(forTimeInterval: 0.8)
+        let v = pairs(app.staticTexts["values"].value as? String)
+        var i: [String: String] = [:]
+        for _ in 0..<3 {
+            app.buttons["Info"].tap()
+            Thread.sleep(forTimeInterval: 0.3)
+            i = pairs(app.staticTexts["stateInfo"].value as? String)
+            if i["y"] != nil { break }
+        }
+        print("DIAGC \(os) cfg=\(cfg.0) g=\(g) slider=\(v["slider"] ?? "?") toggle=\(v["toggle"] ?? "?") y=\(i["y"] ?? "?") oy=\(i["oy"] ?? "?")")
+        app.terminate()
+    }
+
+    private func drag(_ e: XCUIElement, from: CGVector, by: CGVector, hold: TimeInterval, velocity: XCUIGestureVelocity) {
+        let a = e.coordinate(withNormalizedOffset: from)
+        a.press(forDuration: hold, thenDragTo: a.withOffset(by), withVelocity: velocity, thenHoldForDuration: 0.2)
+    }
+
+    func testSliderCells() {
+        for c in Self.configs {
+            cell(c, "sH", id: "ctl.slider") { s in
+                let a = s.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+                a.press(forDuration: 0.05, thenDragTo: s.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)), withVelocity: .slow,
+                        thenHoldForDuration: 0.2)
+            }
+            cell(c, "sV", id: "ctl.slider") { drag($0, from: CGVector(dx: 0.1, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .slow) }
+            cell(c, "sVhold", id: "ctl.slider") { drag($0, from: CGVector(dx: 0.1, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.5, velocity: .slow) }
+            cell(c, "sVfast", id: "ctl.slider") { drag($0, from: CGVector(dx: 0.1, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .fast) }
+            cell(c, "sD30", id: "ctl.slider") { drag($0, from: CGVector(dx: 0.1, dy: 0.5), by: CGVector(dx: 130, dy: -75), hold: 0.05, velocity: .slow) }
+            cell(c, "sD60", id: "ctl.slider") { drag($0, from: CGVector(dx: 0.1, dy: 0.5), by: CGVector(dx: 75, dy: -130), hold: 0.05, velocity: .slow) }
+        }
+    }
+
+    func testToggleCells() {
+        for c in Self.configs {
+            cell(c, "tTap", id: "ctl.toggle") { $0.tap() }
+            cell(c, "tH", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.25, dy: 0.5), by: CGVector(dx: 60, dy: 0), hold: 0.05, velocity: .slow) }
+            cell(c, "tV", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.5, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .slow) }
+        }
+    }
+}

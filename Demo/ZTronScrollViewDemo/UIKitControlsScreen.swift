@@ -27,11 +27,13 @@ final class UIKitControlsModel: ObservableObject {
     /// `-ZTronControlsWheels` (PICKER-s1): the `Picker(.wheel)` row and the slider of the wheels content.
     @Published var pick = 0
     @Published var slider = 0.0
+    /// Item 47 (option B): the switch row of the wheels content.
+    @Published var flag = false
 
     var readout: String {
         "stepper=\(steps) segment=\(segment) compact=\(Self.dayFormat.string(from: compactDate)) "
             + "wheel=\(Self.dayFormat.string(from: wheelDate)) menu=\(choice) colorChanges=\(colorChanges) color=\(colorHex) "
-            + "pick=\(pick) slider=\(Int((slider * 100).rounded()))"
+            + "pick=\(pick) slider=\(Int((slider * 100).rounded())) toggle=\(flag ? 1 : 0)"
     }
 
     private var colorHex: String {
@@ -101,6 +103,7 @@ struct WheelsContent: View {
             .clipped()
             .accessibilityIdentifier("ctl.picker.wheel")
             Slider(value: $model.slider).accessibilityIdentifier("ctl.slider")
+            Toggle("Switch", isOn: $model.flag).labelsHidden().accessibilityIdentifier("ctl.toggle")
             ForEach(0..<30, id: \.self) { Text("Filler \($0)").frame(maxWidth: .infinity).padding(.vertical, 10) }
         }
         .padding(.horizontal, 12)
@@ -214,6 +217,7 @@ struct UIKitControlsScreen: View {
                 .border(Color.gray)
             } else {
                 ZTronScrollView(.vertical, state: state) { content }
+                    .ztronScrollUIKitPan(Self.uikitPanN ? [.inSheet, .inNativeScrollView] : .standard)
                     .frame(maxHeight: .infinity)
                     .border(Color.gray)
             }

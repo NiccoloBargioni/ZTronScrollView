@@ -107,6 +107,8 @@ struct PanGestureAdapter: ViewModifier {
                                           reportsPickers: reportsPickers, coordinator: coordinator, catchState: observer,
                                           anchorForm: latchesNativePage, panShell: panShell(latches: latchesNativePage,
                                                                                           active: onUIKitPan)))
+            .modifier(ControlClaimAttach(on: scenarios.contains(.inNativeScrollView) && ZTronDragPathSelector.osMajor < 26,
+                                         canScrollX: axes.contains(.horizontal)))
             .onChangeCompat(of: yields) { yielding in
                 // The masked gestures are cancelled by SwiftUI without `onEnded`: forget what they left behind, then end
                 // a sequence in flight like a cancelled touch.
