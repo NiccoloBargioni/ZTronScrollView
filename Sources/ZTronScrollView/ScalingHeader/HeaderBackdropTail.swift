@@ -76,15 +76,17 @@ nonisolated struct HeaderBackdropTail: View, Animatable {
         }
 
         /// The tail's height in viewport points at content offset `y`: the part of the header below the content's
-        /// bottom edge, `max(0, o″ − k·c + (L − clamp(o′, 0, L)) − ci.top − pad − h_c)` (`o″ = o′ − clamp(o′, 0, L)`,
-        /// `c = clamp(o″, 0, band)`; under `.topAligned` `(1 − k)·c − ci.top − h_c` inside the band).
+        /// bottom edge. The header's bottom is `top0 + R + (L − clamp(o′, 0, L)) − k·c` (it rises with the content through
+        /// the lift, then slides by `k·c`, `c = clamp(o″, 0, band)`, `o″ = o′ − clamp(o′, 0, L)`), the content's bottom
+        /// `top0 + R + ci.top + pad − o′ + h_c` (`pad` = `L` under `.headerFollows`), so the tail is
+        /// `max(0, o′ − k·c + (L − clamp(o′, 0, L)) − ci.top − pad − h_c)`: under `.headerFollows` collapsed
+        /// `(1 − k)·band − ci.top − h_c`, as under `.topAligned` (`(1 − k)·c − ci.top − h_c` inside the band).
         func height(at y: CGFloat) -> CGFloat {
             guard active, y.isFinite else { return 0 }
             let o = y + base
             let consumed = Swift.min(Swift.max(o, 0), lift)
-            let o2 = o - consumed
-            let c = Swift.min(Swift.max(o2, 0), band)
-            let t = o2 - parallax * c + (lift - consumed) - contentTop - contentHeight
+            let c = Swift.min(Swift.max(o - consumed, 0), band)
+            let t = o - parallax * c + (lift - consumed) - contentTop - contentHeight
             return t.isFinite ? Swift.max(0, t) : 0
         }
     }

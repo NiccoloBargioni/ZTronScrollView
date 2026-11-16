@@ -414,14 +414,16 @@ struct HeaderFittingScrollHostedTests {
 
     /// `.slideBehind(parallax: 0.5, backdrop:)` over one row: at rest the backdrop ends at the content's bottom (no tail);
     /// on every frame of the collapse and collapsed, it reaches the header's drawn bottom (no header pixel below the
-    /// content); expanded again, no tail.
-    @Test(arguments: OSPath.allCases)
-    func theBackdropTailCoversTheHeaderBelowShortContent(path: OSPath) async {
+    /// content); expanded again, no tail. Under `.headerFollows` the header first rises with the content through the lift
+    /// `L` (the content's alignment padding): the tail is the same once collapsed (d100-review R4: the lift was subtracted
+    /// twice, the tail was `L` short and never drawn, 60 pt of header below the content).
+    @Test(arguments: OSPath.allCases, [ZTronHeaderFittingContent.topAligned, .headerFollows])
+    func theBackdropTailCoversTheHeaderBelowShortContent(path: OSPath, fitting: ZTronHeaderFittingContent) async {
         var setup = collapsing()
         setup.collapse = .slideBehind(parallax: 0.5, backdrop: F.color(Self.backdropMarker))
-        let r = f.host(path, .topAligned, rows: 1, setup: setup)
+        let r = f.host(path, fitting, rows: 1, setup: setup)
         defer { r.sampler.stop(); unhost(r.window) }
-        let s = r.state, w = r.window
+        let s = r.state, w = r.window, path = "\(path) \(fitting)"
         func backdropBottom() -> CGFloat { F.frames(of: Self.backdropMarker, in: w).map(\.maxY).max() ?? -1 }
         func contentBottom() -> CGFloat { F.frames(of: F.contentMarker, in: w).first?.maxY ?? -1 }
         func headerBottom() -> CGFloat {
