@@ -89,6 +89,16 @@ final class ClaimDiagUITests: XCTestCase {
         }
     }
 
+    func testToggleFastCells() {
+        let all = ("page-move", ["-ZTronControlsTopology", "nativePage", "-ZTronUIKitPanN", "-ZTronClaim", "move"])
+        cell(all, "tTap", id: "ctl.toggle") { $0.tap() }
+        cell(all, "tH", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.25, dy: 0.5), by: CGVector(dx: 60, dy: 0), hold: 0.05, velocity: .slow) }
+        cell(all, "tV", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.5, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .slow) }
+        for c in [all, Self.walkConfigs[3], Self.walkConfigs[3], Self.walkConfigs[2], Self.walkConfigs[0], Self.walkConfigs[4]] {
+            cell(c, "tHfast", id: "ctl.toggle") { drag($0, from: CGVector(dx: 0.25, dy: 0.5), by: CGVector(dx: 60, dy: 0), hold: 0.05, velocity: .fast) }
+        }
+    }
+
     func testToggleCells() {
         for c in Self.configs {
             cell(c, "tTap", id: "ctl.toggle") { $0.tap() }
