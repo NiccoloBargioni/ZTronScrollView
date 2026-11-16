@@ -122,8 +122,8 @@ final class ClaimDiagUITests: XCTestCase {
         }
         // Drags that do not start on a control: the page must behave exactly as with the claim off (the wait is for controls only).
         for c in [wait, Self.walkConfigs[2]] {
-            cell(c, "pV", id: "Outer 2") { drag($0, from: CGVector(dx: 0.5, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .slow) }
-            cell(c, "pVfast", id: "Outer 2") { drag($0, from: CGVector(dx: 0.5, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .fast) }
+            cell(c, "pV", id: "Outer 0") { drag($0, from: CGVector(dx: 0.5, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .slow) }
+            cell(c, "pVfast", id: "Outer 0") { drag($0, from: CGVector(dx: 0.5, dy: 0.5), by: CGVector(dx: 0, dy: -150), hold: 0.05, velocity: .fast) }
         }
     }
 
