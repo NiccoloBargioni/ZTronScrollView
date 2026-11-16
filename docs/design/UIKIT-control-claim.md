@@ -1,13 +1,14 @@
 # UIKIT-control-claim: a Slider or Switch in a ZTron view inside SwiftUI's `ScrollView`, iOS 15–25 (open item 47, option B)
 
-Status: design + measured spike, 2026-11-10 (UIKITPAN-s5). The S2 text in §5 waits for the user's approval; nothing in
-`Sources/` lands before it. The user chose option B on 2026-11-09 (verbatim "B"): a new, scoped S2 exception for the OSes
-where D60's pan does not run, covering 17.5 AND 18.x; D60 keeps its approved "iOS 26+" wording.
+Status: design + measured spike rounds (2026-11-10, 2026-11-16; UIKITPAN-s5). The S2 text in §5 and the choice in §7 wait for the
+user; nothing in `Sources/` lands before them. The user chose option B on 2026-11-09 (verbatim "B"): a new, scoped S2 exception for the OSes
+where D60's pan does not run, covering 17.5 AND 18.x; D60 keeps its approved "iOS 26+" wording. The spike lives on the local branch
+`claude/uikitpan-claim-wip` (measurement only, never pushed or merged).
 
 ## 1. The defect, measured
 
 A ZTron view sits in SwiftUI's vertical `ScrollView` (the demo's `UIKitControlsScreen`, topology `nativePage`); a horizontal
-drag starts on a `Slider` inside it. On 17.5 and 18.5 the slider never moves (value 0), nothing scrolls. Native target: a native
+drag starts on a `Slider` inside it. On 17.5 and 18.5 the slider never moves (value 0) and the view does not scroll. Native target: a native
 `ScrollView` nested in the page gives the slider the drag (value 76, full travel). On 26+ D60's UIKit pan already passes.
 
 Probes (`UIKITPAN-item47-probes.md` in the session notes; 17.5 = 18.5 in every row, short press 0.05 s):
@@ -25,62 +26,235 @@ view without a SwiftUI gesture sits on the path. No pure-SwiftUI attach fixes it
 
 ## 2. The route: a control claim
 
-One `UIGestureRecognizer` subclass per opted-in view, installed on the window by a viewport-sized, non-interactive
-anchor in the view's background, the same install pattern as D31's observer (`UIKitTouchAnchorView`):
+One `UIGestureRecognizer` subclass per opted-in view, installed on the window by a viewport-sized, non-interactive anchor in the
+view's background, the same install pattern as D31's observer (`UIKitTouchAnchorView`).
 
-- **At touch-down** (`touchesBegan`, first and only touch of the event): if the touch's hit view `is UISlider || is UISwitch`
-  (public UIKit control types, the same check D60's delegate makes) and the touch lies inside the anchor's bounds (the ZTron
-  viewport), the recognizer moves to `.began`; otherwise to `.failed`. It decides once, at touch-down, from public values.
-- `.began` → `.changed` on moves → `.ended` / `.cancelled` with the touch. `cancelsTouchesInView = false`, no delays: the control
-  keeps every touch. `canBePrevented(by:)` returns false; `canPrevent` keeps UIKit's default, so a claim prevents the page's
-  pan, its delayed-touches recognizer and SwiftUI's gesture recognizers for that one sequence (the ZTron view does not scroll,
-  as with a native nested scroll view: y = oy = 0 measured). Simultaneous with nothing.
-- **Scope:** built only in a view whose latched `ztronScrollUIKitPan(_:)` set holds `.inNativeScrollView`, only where D60's N
-  cannot run (`!ZTronDragPathSelector.nativePageSupported`: iOS 15–25, or any OS with an older SDK). Constant per view (the
-  set is latched, the gate is static), so the structure never flips (S4). No detector: a ZTron view is a scroll view, and a
-  native scroll view hands a touch-down on a slider or switch to the control in every container (page, sheet, pager, plain),
-  so the rule is the native one wherever the view sits. To verify per row in §4.
-- Pure part: the decision `ControlClaimCore.claims(hitIsControl:, inViewport:, touchCount:)` and the state mapping in a
-  UIKit-free type, unit-tested on every OS; the UIKit shell is straight forwards (100 % gate as D31 / D60).
-- Per-frame cost: none (touch-time only; nothing runs while scrolling or at rest).
+- **Touch-down.** It fails unless the touch is the event's only one, lies inside the anchor's bounds (the ZTron viewport), and its
+  hit view, or one of that view's first four superviews, `is UISlider || is UISwitch` (public UIKit control types, the ones D60's
+  delegate checks). A slider's hit view is the `UISlider` itself; a `Toggle`'s is a plain `UIView` three levels inside the
+  `UISwitch` (measured on 17.5 and 18.5), hence the short walk (§3.3), with one level of margin for the OSes not measured.
+- **Direction, at 4 pt.** It stays possible until the touch has moved 4 pt from where it went down (window coordinates), then
+  recognizes only if the move is mostly horizontal (|dx| > |dy|) and the view cannot scroll horizontally; otherwise it fails. A touch
+  that ends or is cancelled first fails it. One decision per sequence. Recognizing at touch-down instead also claimed a 60° diagonal:
+  on 17.5 that moved the slider (23) where native scrolls the nested view (y 120) and today's ZTron view does too (y 121), so the
+  claim waits for the direction (D74).
+- **What it stops.** `cancelsTouchesInView = false`, no delays: the control keeps every touch. `canBePrevented(by:)` is false.
+  `canPrevent(_:)` is true only for a recognizer whose `view` is a `UIScrollView` that cannot scroll horizontally
+  (`contentSize.width <= bounds.width + 0.5 && !alwaysBounceHorizontal`, public properties). Measured, those are the page's
+  `UIScrollViewPanGestureRecognizer` and `UIScrollViewDelayedTouchesBeganGestureRecognizer`: the page's pan stops taking the drag,
+  and its delayed touches reach the control at once. SwiftUI's recognizers (`UIKitGestureRecognizer` on 17.5,
+  `UIKitResponderGestureRecognizer` on 18.5), the window's system gates and every horizontally scrollable scroll view (a pager, a
+  carousel) are never stopped: they run as without the claim. Preventing everything (UIKit's default) gave the same slider cells
+  (§3.2), but it would also stop the switch's own recognizers (§3.3), SwiftUI's recognizers and the system gates for the sequence;
+  the narrow set is the one proposed. No simultaneity is declared; with `canPrevent` this narrow, every other recognizer proceeds
+  as today. Option B2 (§7) adds one stop for a claimed switch only: SwiftUI's recognizer on the hosting view (§3.4).
+- **Scope.** Built only in a view whose latched `ztronScrollUIKitPan(_:)` set holds `.inNativeScrollView`, only where D60's N
+  cannot run (`!ZTronDragPathSelector.nativePageSupported`: iOS 15–25, or any OS with an older SDK), and only in the outermost
+  `ZTronScrollView` of its tree (`outerProbeHub == nil`, like the picker probe: an anchor inside a nested ZTron view broke that
+  view's drags, PICKER-s2 §5.1). The opt-in is an environment value (`\.ztronUIKitPan`), so applied at or above the outermost view
+  it reaches that view; applied to a nested view only, no claim is built (the docs say where to apply it, as for the picker
+  modifier; row 3 of §4 measures it). Constant per view (the set is latched, the gates are static, the tree position is fixed per
+  identity), so the structure never flips (S4). No detector: outside a native vertical scroll view no scroll view it may stop
+  holds the touch, and every plain-topology cell measured identical to today (§3.2, §3.4).
+- **Pure part.** `Gesture/UIKit/ControlClaimCore.swift`, UIKit-free like `UIKitPanPath.swift` and `TouchObserverCore.swift`: the
+  touch-down rule (touch count, in viewport, control depth), the direction rule (dx, dy, can scroll x) and the prevention rule (is a
+  scroll view, content and bounds widths, horizontal bounce), unit-tested on every OS. The UIKit shell forwards public values to it
+  (100 % gate as D31 / D60).
+- **Per-frame cost:** none. Touch-time only: a walk of at most four steps at touch-down and one comparison per move until the
+  decision; nothing runs while scrolling or at rest.
 
-## 3. Spike (diag worktree, not committed): measured 2026-11-10
+## 3. Measured
 
-`ControlClaimRecognizer` as above, wired after `UIKitObserverAttach` in `PanGestureAdapter` (`scenarios.contains(.inNativeScrollView)
-&& osMajor < 26`), the slider row's strict expected failure removed.
+### 3.1 First spike: claim at touch-down, everything prevented (2026-11-10)
 
-| lane (preferred) | UIKitPanUITests (15) | MixedTopologyUITests (7) | UIKitControlsUITests (21) |
+Wired after `UIKitObserverAttach` in `PanGestureAdapter` (`scenarios.contains(.inNativeScrollView) && osMajor < 26`), the slider
+row's strict expected failure removed. Preferred lanes: `UIKitPanUITests` 12 pass + 3 skipped (26+ only), slider strict pass, on
+17.5 and 18.5; `MixedTopologyUITests` 7 / 7; `UIKitControlsUITests` 21 / 21 on 17.5, 18 / 21 on 18.5 (the 3 wheel `Picker` rows that
+fail on main too).
+
+### 3.2 Rules compared (2026-11-16, `ClaimDiagUITests`, preferred lane, 17.5 and 18.5)
+
+One launch per cell, 121 cells per OS. S = slider value moved (76 = full drag), T = 1 when the switch ends on, y = the inner view's
+offset. The page's offset is not in these tables: in this layout the demo's reader returned 0 by construction (it took the page,
+which holds the wheel picker, for the inner scroll view), so it is remeasured with the fixed reader in §3.5. Drags start on the slider's thumb (0.1 of its width) or on the switch, after a 0.05 s
+press unless "hold" (0.5 s), slow unless "fast". Native = a native `ScrollView` nested in the native page; today = the ZTron view in
+the page, claim off. Where the two OSes differ, the cell gives 18.5 / 17.5.
+
+| cell | native | today | claim at touch-down | claim at 4 pt (proposed) |
+|---|---|---|---|---|
+| sH: 0.1 → 0.8 of the width | S 76 | **S 0** | S 76 | S 76 |
+| sHfast: 220 pt | S 66 / 67 | **S 0** | S 66 / 67 | S 66 / 67 |
+| sHhold: 220 pt | S 66 / 67 | S 66 / 67 | same | same |
+| sD30: 130 × 75 pt | S 39 / 40 | **S 0, y 5 / 70** | S 39 / 40 | S 39 / 40 |
+| sD60: 75 × 130 pt | S 0, y 120 | S 0, y 1 / 121 | **S 22 / 23** | as today |
+| sV: 150 pt up | S 0, y 140 | S 0, y 0 | as today | as today |
+| sVfast | S 0, y 480 | S 0, y 0 | as today | as today |
+| sVhold | S 0, y 0 | S 0, y 0 | same | same |
+| tTap | T 1 | T 1 | same | same |
+| tH: 60 pt | T 1 | T 1 / **T 0** | as today (never claimed) | as today (never claimed) |
+| tV: 150 pt up | T 1, y 140 | T 0 / T 1, y 0 | as today | as today |
+
+- The claim at 4 pt moves only the bold "today" cells, each to its native value, and no other cell, on both OSes.
+- Both prevention sets, everything or vertical-only scroll views (`-ZTronClaimScope uiscroll`), gave identical cells for both rules.
+- The plain topology (no page) is identical to today under every rule and set, on both OSes.
+- The switch was never claimed: its hit view is a plain `UIView` whose superview is a plain `UIView` (claim log), so `is UISwitch`
+  failed on the hit view. §3.3 measures the walk.
+
+### 3.3 The switch walk (2026-11-16)
+
+The `UISwitch` is the hit view's third superview on 17.5 and 18.5 (claim log `walk depth=3`). The switch tracks with its own
+`UIPanGestureRecognizer` and `UILongPressGestureRecognizer`, on its private visual element: UIKit asked the claim whether it prevents
+them, and the narrow set answered no. UIKit's default (prevent everything) would have stopped the switch's own recognizers, which is
+the second reason for the narrow set. `testToggleWalkCells`, 4 pt rule, narrow set, walk; 18.5 / 17.5:
+
+| cell | native | today | claim |
 |---|---|---|---|
-| 18.5 | 12 pass, 3 skipped (26+ only), **slider strict pass** | 7 / 7 | 18 / 21: only the 3 wheel `Picker` rows failing on main |
-| 17.5 | 12 pass, 3 skipped, **slider strict pass** | 7 / 7 | 21 / 21 |
+| tTap | T 1 | T 1 | T 1 |
+| tH: 60 pt slow | T 1 | T 1 / **T 0** | T 1 |
+| tHfast: 60 pt fast | T 1 | T 1 / **T 0** | T 1 / **T 0** |
+| tV: 150 pt up | T 1, y 140 | T 0 / T 1, y 0 | as today |
 
-The rest of the demo UI suite opts in nowhere, so the claim is not built there; the whole suite on four OSes runs in the
-implementation session anyway (§4).
+The plain topology is identical to today on both OSes. The walk fixes the slow drag on 17.5 and changes nothing on 18.5; a fast
+flick on 17.5 stays off (§3.4).
+
+### 3.4 The 17.5 fast flick on a switch (2026-11-16, `testToggleFastCells`, 17.5 only)
+
+- Repeats: tHfast is T 0 twice with the claim (narrow set), T 0 today, T 1 native nested, T 1 in a plain ZTron view.
+- Preventing everything with the walk: tTap T 1, **tH T 0** (the slow drag the narrow set fixes breaks: the claim stopped the
+  switch's own pan and long press, log `canPrevent … UISwitchModernVisualElement -> 1`), tHfast T 0, tV T 1. Confirms the narrow set.
+- Making the page's own `panGestureRecognizer` wait for the claim (`shouldBeRequiredToFail(by:)`) changed no cell on 17.5 or
+  18.5 (12 control cells each, identical to the claim without it): the page's pan is not the cause. Dropped.
+- Mechanism (`testFlickStateCells`, the states of every recognizer on the touch, logged at the claim and each move): in the page,
+  SwiftUI's recognizer on the hosting view (`UIKitGestureRecognizer`) begins at the second touch sample of the fast flick, while
+  the switch's own pan is still possible (the first sample, 11.3 pt, recognized only the switch's long press), and the switch's
+  recognizers drop out: T 0. In the slow drag the switch's pan begins in the same sample as SwiftUI's recognizer and survives: T 1.
+  In a plain ZTron view SwiftUI's recognizer is not on the touch at all, and the switch's pan begins at the first sample: T 1.
+- Candidate "host stop" (`testHostStopCells`): for a claimed switch only, also prevent the recognizers whose view is an ancestor
+  of the anchor and is neither a `UIScrollView` nor the window, that is SwiftUI's recognizer for the hosting view
+  (`UIKitGestureRecognizer` on 17.5, `UIKitResponderGestureRecognizer` on 18.5), never the switch's own. Page: tTap T 1, tH T 1,
+  **tHfast T 1 twice on 17.5** and on 18.5, tV as before (T 1 / T 0, the page scrolls oy 140 with the fixed reader). Plain: every
+  cell as before. Its cost: while a claimed switch drag runs, the app's own SwiftUI gestures in that hosting view get nothing
+  (they all ride that recognizer); §3.6 compares an ancestor `.simultaneousGesture` drag with native.
+
+### 3.5 The page, with the fixed reader (2026-11-16, `testPageCells`; claim = 4 pt rule, narrow set, walk)
+
+oy = the page's offset (`NativeScrollProbe.page()`, §6 item 2). 18.5 / 17.5 where they differ; native as in §3.2 (its page stayed at
+0 in every cell: there the reader was right, the inner scroll view is a separate candidate).
+
+| cell | native | today | claim |
+|---|---|---|---|
+| sH / sHfast / sD30 | S 76 / 66–67 / 39–40, oy 0 | **S 0** (sD30: y 5, oy 65 / y 70, oy 0) | S 76 / 66–67 / 39–40, oy 0 |
+| sHhold, sVhold, tTap | as today | as native | same |
+| sV / sVfast | S 0, y 140 / 480 (the inner view) | S 0, oy 140 / 480 (the page) | same |
+| sD60 | S 0, y 120 | S 0, y 1 oy 120 / y 121 oy 0 | same |
+| tV | T 1, y 140 | T 0 / T 1, oy 140 | same |
+| page drag from a filler (pV / pVfast) | — | oy 140 / ≈ 480 | same |
+
+The claim moves the three bold cells to native and no other cell. Vertical drags that start on a control scroll the page, as parity
+row 64 says for every drag that starts on the view below 26 (native scrolls the inner view): unchanged, outside item 47.
+
+### 3.6 An app drag gesture above the page (2026-11-16, `testAncestorCells`)
+
+`-ZTronControlsAncestorDrag` puts an app gesture, `.simultaneousGesture(DragGesture(minimumDistance: 10))`, on the container of the
+page (attached only under the flag). a = its `onChanged` fired, e = its `onEnded` fired.
+
+| cell | native | today | claim | claim + host stop |
+|---|---|---|---|---|
+| sH, 17.5 | S 0, a e | S 0, a e | **S 76, a** | **S 76, a** |
+| sH, 18.5 | S 0, a e | S 0, a e | **S 76, —** | **S 76, —** |
+| tH, 17.5 | T 0, a e | T 0, a e | **T 1, a** | **T 1, —** |
+| tH, 18.5 | T 1, a e | T 1, a e | T 1, a e | T 1, a e |
+| tHfast, 17.5 | T 0, a e | T 0, a e | T 0, a e | **T 1, a** |
+| tHfast, 18.5 | T 0, a e | **T 1**, a e | T 1, a e | T 1, a e |
+| page drag from a filler | a e | a e | a e | a e |
+
+With an app drag gesture above, native gives the drag to the app's gesture and the control does not move; today's ZTron matches
+it (18.5's fast flick aside). The claim reverses that: the control moves, and the app's gesture is cancelled after its first changes
+(17.5) or never fires (18.5 slider). UIKit sees one SwiftUI recognizer per hosting view, whatever gestures ride it, so the claim
+cannot tell the app's gesture from the ZTron view's own: no rule measured keeps both setups native (§7).
 
 ## 4. Implementation plan (after approval)
 
-1. `Gesture/UIKit/ControlClaim.swift` (recognizer, anchor) + `Gesture/ControlClaimCore.swift` (pure) + attach in `PanGestureAdapter`.
-2. Unit: `ControlClaimCoreTests` (decision table, state mapping); a shell test like `UIKitPanShellTests` for the recognizer.
-3. UI rows below 26 (strict, opted-in, `nativePage`): slider (exists), a `Toggle` (UISwitch) drag, a Button tap and drag (unchanged),
-   a vertical drag from the slider's row outside the thumb track, a second finger on the slider (no claim: two touches), a
-   slider in a ZTron view in a sheet and in a `TabView(.page)` (native baselines first, D74), forced and `--uikit` lanes.
-4. Whole demo UI suite on 17.5 / 18.5 / 26.5 / 27.0 (preferred, forced, `--uikit`), `scripts/coverage-uikit.sh`,
-   `scripts/check-uikit-scope.sh` widened to the new file.
+1. `Gesture/UIKit/ControlClaimCore.swift` (pure), `Gesture/UIKit/ControlClaim.swift` (recognizer, anchor view, representable,
+   attach), wired in `PanGestureAdapter` beside `UIKitObserverAttach` for the outermost opted-in view below N.
+2. Unit: `ControlClaimCoreTests` (the three rule tables); a shell test like `UIKitPanShellTests` for the recognizer's states and
+   `canPrevent`.
+3. UI rows below 26, strict, opted in, native baselines first (D74): the §3.2 / §3.3 cells in the page (the slider row exists: its
+   strict expected failure becomes a pass), a Button tap and drag (unchanged), a second finger on the slider (never claimed), a slider
+   in a horizontal ZTron carousel in the page and in a ZTron view nested in a ZTron view in the page (outermost-only install), a slider
+   in a page in a sheet and in a `TabView(.page)`; forced and `--uikit` lanes.
+4. The §3.6 cells as UI rows (an app drag gesture above the page, native baselines first): with the opt-out (§7) they must equal
+   native; without it they are the documented divergence.
+5. The whole demo UI suite on 17.5 / 18.5 / 26.5 / 27.0 (preferred, forced, `--uikit`), `scripts/coverage-uikit.sh`,
+   `scripts/check-uikit-scope.sh` widened to the new files. Parity row 64 and SPEC S12 (and S11 for the opt-out) gain the
+   below-26 text.
 
-Risks: 15.x / 16.x cannot be run on this Mac (M1 lane pending); `UISwitch` hit views on 15/16 and SwiftUI's `Slider` being a
-`UISlider` there are assumed, not measured. The 17.5 large-only-sheet effect of a UIKit view in a pager page in a sheet
-(memory) applies to any representable: row 3's sheet + pager case checks it.
+Risks:
+
+- 15.x / 16.x cannot run on this Mac (M1 lane pending): the switch's hit depth and SwiftUI's `Slider` being a `UISlider` there are
+  assumed, not measured. On 15–16 the D31 observer is the view's own window recognizer; the claim sits beside it.
+- A horizontal ZTron view nested in the outermost one: the claim reads the outermost view's axes, so a horizontal drag on a slider in
+  an inner carousel is claimed. Only the page's pan stops; the carousel and the slider then arbitrate as in a ZTron-only nesting.
+  Row 3 measures it against native (a native carousel in a native page takes the drag: slider 0). If they differ, the nested views
+  report their axes through the hub, as the picker probe's members do.
+- The 17.5 large-only-sheet effect of a UIKit view in a pager page in a sheet (memory) applies to any representable: row 3's sheet
+  and pager cases check it.
+- D87's sheet proxy (unmerged: an invisible `UIScrollView` per view in a sheet) is a vertical-only scroll view for a vertical view,
+  so a claimed drag also stops the proxy's pan. A native vertical pan does not begin on a mostly horizontal drag anyway, so this
+  should change nothing; row 3's sheet case runs again once D87 lands.
 
 ## 5. SPEC S2 exception text (draft for the user; not applied)
 
-> - **Amendment 2026-11-1x (user, open item 47, option B): the control claim below D60.** Design `docs/design/UIKIT-control-claim.md`.
->   - **Opt-in, same set as D60.** Only a view whose latched `ztronScrollUIKitPan(_:)` set holds `.inNativeScrollView` builds it,
->     and only where D60's N cannot run (iOS 15–25, or an app built with an SDK older than iOS 26). Constant per view.
+> - **Amendment 2026-11-xx (user, open item 47, option B): the control claim below D60.** Design `docs/design/UIKIT-control-claim.md`.
+>   - **Opt-in, same set as D60.** Only a view whose latched `ztronScrollUIKitPan(_:)` set holds `.inNativeScrollView` builds it, only
+>     where D60's N cannot run (iOS 15–25, or an app built with an SDK older than iOS 26), and only when no `ZTronScrollView` encloses
+>     it. Constant per view.
 >   - **Allowed in `Sources/ZTronScrollView/Gesture/UIKit/`:** one `UIGestureRecognizer` subclass per such view, installed on the
->     window by a non-interactive anchor `UIViewRepresentable` in the view's background (D31's pattern). At a sequence's first
->     touch-down it recognizes only when the touch's hit view `is UISlider` or `is UISwitch` and lies in the view's viewport, else
->     it fails. It cancels and delays no touches, cannot be prevented, and recognizes with no other recognizer; while it holds,
->     UIKit's default prevention keeps the page's pan and SwiftUI's gestures from the sequence, so the control tracks it.
->   - **Gates.** 100 % kind-0 regions, lines and functions (`scripts/coverage-uikit.sh`); the scope gate lists the file.
->   - **Still forbidden:** everything D60's amendment forbids (`UIScrollView`, `UIHostingController`, recognizer class or private
->     name matching, other superview / class walks, private API).
+>     window by a non-interactive anchor `UIViewRepresentable` in the view's background (D31's pattern):
+>     - at a sequence's touch-down it fails unless the touch is the only one, lies in the view's viewport, and its hit view or one of
+>       that view's first four superviews `is UISlider` or `is UISwitch` (a superview walk allowed for this check only);
+>     - after 4 pt of travel it recognizes only if the travel is mostly horizontal and the view cannot scroll horizontally, else it
+>       fails;
+>     - it cancels and delays no touches and cannot be prevented. It prevents only recognizers whose `view` is a `UIScrollView` that
+>       cannot scroll horizontally (its public `contentSize`, `bounds` and `alwaysBounceHorizontal`, read for this check only): the
+>       page's pan and its delayed-touches recognizer. SwiftUI's recognizers and every other one run as without it;
+>     - [B2 only] when the claimed control is a `UISwitch`, it also prevents the recognizers whose `view` contains the anchor
+>       (`anchor.isDescendant(of:)`, allowed for this check only) and is neither a `UIScrollView` nor the window: SwiftUI's
+>       recognizer for the hosting view, never the switch's own.
+>   - **Gates.** 100 % kind-0 regions, lines and functions (`scripts/coverage-uikit.sh`); the scope gate lists the files.
+>   - **Still forbidden:** everything D60's amendment forbids (`UIHostingController`, matching recognizers by class or private name,
+>     other superview or class walks, private API), and `UIScrollView` beyond the read above.
+
+## 6. Found while measuring (not item 47; the claim changes none of them)
+
+1. **A vertical drag that starts on a control does not scroll a plain ZTron view.** On a `Slider`'s thumb (17.5, 18.5): y 0 where
+   native scrolls (y 140 slow, 480 fast), and a 60° diagonal from the thumb moves the slider (22 / 23; native scrolls, y 120). On a
+   `Toggle` (17.5 only; 18.5 scrolls, y 140): y 0 where native scrolls (y 140). Native gives its scroll view 150 ms
+   (`delaysContentTouches`) before the control tracks; after a 0.5 s press native does not scroll either, which matches. Not
+   measured on 26+. A new open item (66 is the lowest number free on every branch today).
+2. **The page offset reader of `UIKitControlsScreen` read 0 in `nativePage`** (U4's harness): the page holds the wheel picker, so
+   `NativeScrollProbe.read()` took it for the inner scroll view and reported the outer as zero. `UIKitPanUITests`' "the page does
+   not scroll" checks in that layout (slider, wheel, filler rows) held by construction. Fixed on the main branch with
+   `NativeScrollProbe.page()` and a sanity row (`testPageDragScrollsThePage`), commit ca8b44a: the five controls rows pass on
+   17.5 / 18.5 / 26.5 / 27.0, the page drag reads oy 140 on each, and the 26+ rows keep oy 0 with a reader that moves. Below 26 the
+   filler drag scrolls the page (oy 190), as row 64 says.
+3. **17.5: a horizontal drag on a `Toggle` in the page does not switch it** (native and 18.5 do). The walk fixes the slow drag
+   (§3.3); the fast flick needs the host stop (§3.4).
+4. **With an app drag gesture above it, native's nested `ScrollView` does not move a `Slider` (17.5, 18.5) or a `Toggle` (17.5)**:
+   SwiftUI's recognizer takes the drag for the app's gesture (§3.6). Native behaviour, recorded for the parity matrix.
+
+## 7. Options for the user (no rule measured keeps every setup native)
+
+- **B: the claim as drafted in §5 without the host stop.** No app drag gesture above the view (the usual case): every measured
+  cell native on 17.5 and 18.5 except the 17.5 fast flick on a `Toggle` (stays off, as today; native switches it). With an app drag
+  gesture above the view: the Slider (and the 17.5 Toggle's slow drag) takes the drag where native gives it to the app's gesture.
+- **B2: B plus the host stop (§5, marked).** Also fixes the 17.5 fast flick (2 / 2), so every measured cell of the usual case is
+  native. With an app drag gesture above the view, the switch's fast flick on 17.5 also goes to the switch (native: the app's).
+- **Either, plus an opt-out for apps with a drag gesture above the view** (a `ZTronUIKitPan` member or a parameter of
+  `ztronScrollUIKitPan(_:)`, name to be decided, SPEC S11): such an app keeps today's behaviour, which equals native there, so both
+  setups can be native. One public API member more; the docs say when to use it.
+- Not proposed: preventing every recognizer (breaks the switch, §3.4), claiming at touch-down (breaks the 60° diagonal, §3.2), the
+  page-pan wait (no effect, §3.4).
+
+Recommendation: B2 with the opt-out (the "contested behaviour → API option" rule: the default suits the usual case, the option
+restores native for the other).
