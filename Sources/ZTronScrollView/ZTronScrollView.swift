@@ -197,7 +197,7 @@ struct ScrollContainer<Content: View>: View {
             // the header in the one of its mode.
             .background(alignment: .top) {
                 if headerSlots {
-                    HeaderOverlay(spec: header, state: state, behind: true)
+                    HeaderOverlay(header: config.headerBox, state: state, behind: true)
                         .ignoresSafeArea(.all, edges: edges.subtracting([.top, .bottom]))
                         .ignoresSafeArea(.keyboard, edges: .bottom)
                         .modifier(HeaderLiftHost(state: state, axes: axes, viewportSized: false, slot: .headerBehind,
@@ -218,7 +218,7 @@ struct ScrollContainer<Content: View>: View {
             // onto fitting content's top edge, the content's padding term for term; identity on a view that never lifts.
             .overlay(alignment: .top) {
                 if headerSlots {
-                    HeaderOverlay(spec: header, state: state)
+                    HeaderOverlay(header: config.headerBox, state: state)
                         .ignoresSafeArea(.all, edges: edges.subtracting([.top, .bottom]))
                         .ignoresSafeArea(.keyboard, edges: .bottom)
                         .modifier(HeaderLiftHost(state: state, axes: axes, viewportSized: false, slot: .headerFront,

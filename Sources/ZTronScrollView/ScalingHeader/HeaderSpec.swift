@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// What `withScalingHeader` stores on the view value (`ScrollViewConfig.header`, cold). The builder is type-erased: the
-/// erased type is fixed at the call site, so the header's identity and `@State` survive every update, and the member can
-/// return `Self`. `==` compares the value fields only (a new builder closure is always applied, R7).
+/// What `withScalingHeader` stores on the view value (`ScrollViewConfig.header`, cold, held by a `HeaderSpecBox`). The
+/// builder is type-erased: the erased type is fixed at the call site, so the header's identity and `@State` survive every
+/// update, and the member can return `Self`. `==` compares the value fields only (a new builder closure is always
+/// applied, R7).
 struct HeaderSpec {
     var size: ZTronHeaderSize
     /// The `pull:` reaction (the former `scalingBehavior:`).
@@ -29,6 +30,19 @@ struct HeaderSpec {
         HeaderSizing(size: size, behavior: behavior, collapse: collapse, snap: snap, overflow: overflow, pull: pull,
                      fitting: fitting, fittingScroll: fittingScroll)
     }
+}
+
+/// The installed spec behind one immutable reference (`ScrollViewConfig.headerBox`): what the container hands its header
+/// slots (`HeaderOverlay`, `HeaderHost`). A container evaluation that is not a parent rebuild (an environment change: the
+/// size classes of a rotation re-evaluate the container) hands them the very same pointer, so they compare equal in every
+/// SwiftUI comparison, the byte compare of a type SwiftUI has only just met included (D43). The spec inline (a closure,
+/// enums with payloads, inner padding) compared unequal there: the slot's body ran again and with it the user's builder
+/// (ShortCollapseUITests T10 on 27.0 forced, a rotation while collapsed: `header.builder` 1 in 2 of 8 runs). A
+/// `withScalingHeader` call, in the parent's body, makes a new one: a parent rebuild still applies its new builder (R7).
+final class HeaderSpecBox {
+    let spec: HeaderSpec
+
+    init(_ spec: HeaderSpec) { self.spec = spec }
 }
 
 /// The cold values the state needs to resolve and snap the header (`ZTronScrollState.headerSpec`).

@@ -14,6 +14,8 @@ struct HeaderPullBehaviorTests {
     final class Box {
         var minY: CGFloat = .nan
         var height: CGFloat = .nan
+        /// The builder's own runs, where a test counts them (the global counters also count the suites beside this one).
+        var builds = 0
     }
 
     /// Fills the live frame and records it.
@@ -103,7 +105,10 @@ struct HeaderPullBehaviorTests {
 
     /// A runtime change of the twin (an ancestor's value; the scroll view's own parent does not re-run) and of the member
     /// (a parent rebuild), during a live pull: the header takes the new mode's place in the same update (layout = state),
-    /// no content body runs, the header builder runs at most once per change (the container re-evaluates: R7).
+    /// no content body runs, the header builder never runs for a twin change (the container re-evaluates, the header
+    /// slots' inputs are the same box: T10, d100-ui2) and at most once for a member change (a new builder: R7). The
+    /// content type is warmed first on throw-away windows with the same changes (D43: while SwiftUI has only just met
+    /// `StatefulContent` it re-runs it on its parent's updates; a 2-suite process at c9ae40a: one body per change).
     @Test(arguments: OSPath.allCases) func aRuntimeChangeIsColdAndDrawnAtOnce(path: OSPath) {
         @MainActor final class Model: ObservableObject {
             @Published var env = ZTronHeaderPullBehavior.openGap
@@ -116,7 +121,10 @@ struct HeaderPullBehaviorTests {
             let member: ZTronHeaderPullBehavior?
             var body: some View {
                 let base = ZTronScrollView(.vertical, state: state) { StatefulContent(counts: counts) }
-                    .withScalingHeader(size: .fixed(min: 64, max: 240)) { _ in Probe(box: box) }
+                    .withScalingHeader(size: .fixed(min: 64, max: 240)) { _ in
+                        box.builds += 1
+                        return Probe(box: box)
+                    }
                 if let member { return base.scalingHeaderPullBehavior(member) }
                 return base
             }
@@ -131,6 +139,22 @@ struct HeaderPullBehaviorTests {
                     .ztronScalingHeaderPullBehavior(model.env)
             }
         }
+        // The warm-up: the same changes on throw-away windows until a round costs the content nothing (at most 10).
+        func warmRound() -> Int {
+            let s = makeState(path), counts = BodyCount(), model = Model()
+            let w = withOSPath(path) { window(Outer(model: model, state: s, box: Box(), counts: counts)) }
+            defer { unhost(w) }
+            track(s, oPrime: -60)
+            pump(0.1)
+            let b = counts.bodies
+            let changes: [@MainActor () -> Void] = [{ model.env = .followContent }, { model.env = .openGap },
+                                         { model.member = .followContent }, { model.env = .followContent },
+                                         { model.member = .openGap }]
+            for c in changes { c(); pump(0.15) }
+            return counts.bodies - b
+        }
+        var warm = 0
+        while warm < 10, warmRound() > 0 { warm += 1 }
         let s = makeState(path), box = Box(), counts = BodyCount(), model = Model()
         let w = withOSPath(path) { window(Outer(model: model, state: s, box: box, counts: counts)) }
         defer { unhost(w) }
@@ -148,19 +172,20 @@ struct HeaderPullBehaviorTests {
         }
         check(.openGap, "start")
         let bodies = counts.bodies
-        func change(_ label: String, _ expected: ZTronHeaderPullBehavior, _ mutate: () -> Void) {
-            ZTronRenderCounters.reset()
+        func change(_ label: String, _ expected: ZTronHeaderPullBehavior, builds most: Int, _ mutate: () -> Void) {
+            let k = box.builds
             mutate()
             pump(0.15)
             check(expected, label)
-            #expect(ZTronRenderCounters.value("header.builder") <= 1, "\(path) \(label): builder runs \(ZTronRenderCounters.value("header.builder"))")
+            #expect(box.builds - k <= most, "\(path) \(label): builder runs \(box.builds - k) (at most \(most))")
         }
-        change("twin -> followContent", .followContent) { model.env = .followContent }
-        change("twin -> openGap", .openGap) { model.env = .openGap }
-        change("member -> followContent", .followContent) { model.member = .followContent }
-        change("twin -> followContent under the member", .followContent) { model.env = .followContent }
-        change("member -> openGap", .openGap) { model.member = .openGap }
-        #expect(counts.bodies == bodies, "\(path): no content body for a pull behavior change (\(counts.bodies - bodies))")
+        change("twin -> followContent", .followContent, builds: 0) { model.env = .followContent }
+        change("twin -> openGap", .openGap, builds: 0) { model.env = .openGap }
+        change("member -> followContent", .followContent, builds: 1) { model.member = .followContent }
+        change("twin -> followContent under the member", .followContent, builds: 0) { model.env = .followContent }
+        change("member -> openGap", .openGap, builds: 1) { model.member = .openGap }
+        #expect(counts.bodies == bodies,
+                "\(path): no content body for a pull behavior change (\(counts.bodies - bodies); warm-up rounds \(warm))")
         // Back to rest: identical in both modes.
         track(s, oPrime: 0)
         pump(0.1)

@@ -5,9 +5,10 @@ import SwiftUI
 /// container), above the content and below the refresh indicators and the scroll indicators; a `.slideBehind` header
 /// (D68) in the container's `.background`, laid out the same way, behind the content. Cold: its body runs on
 /// install, on a parent rebuild (a new builder closure is always applied, R7) and never because of scrolling,
-/// refreshing, collapse, stretch or a resize.
+/// refreshing, collapse, stretch, a resize or another container evaluation (an environment change, a rotation): its
+/// inputs are two pointers (`HeaderSpecBox`, the state), identical until the next `withScalingHeader` call (D43).
 struct HeaderHost: View {
-    let spec: HeaderSpec
+    let header: HeaderSpecBox
     let state: ZTronScrollState
 
     var body: some View {
@@ -16,6 +17,7 @@ struct HeaderHost: View {
         #endif
         // The ONLY place the user's builder runs. The erased type is fixed at the call site, so the header keeps its
         // identity and `@State` across every update; the modifiers below never change structure (a `size` change keeps it).
+        let spec = header.spec
         let built = spec.builder(ZTronHeaderProxy(state: state))
         let state = state, fit = spec.size.isFit
         // The header stack, built here (cold) and framed by the hot leaf: the content fills the live frame (top-aligned;
@@ -49,13 +51,14 @@ struct HeaderHost: View {
 /// of `collapse:` between the two modes moves the header to the other slot: a new header instance (its builder runs once,
 /// its `@State` starts over; the content's identity is untouched). Cold: decided from the spec, never from the state.
 struct HeaderOverlay: View {
-    let spec: HeaderSpec?
+    /// `ScrollViewConfig.headerBox`: with the state, two pointers, then the slot flag (no inner padding, D43).
+    let header: HeaderSpecBox?
     let state: ZTronScrollState
     var behind = false
 
     var body: some View {
-        if let spec, spec.collapse.kind.isSlideBehind == behind {
-            HeaderHost(spec: spec, state: state)
+        if let header, header.spec.collapse.kind.isSlideBehind == behind {
+            HeaderHost(header: header, state: state)
         }
     }
 }
