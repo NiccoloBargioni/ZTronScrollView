@@ -36,6 +36,8 @@ struct PanGestureAdapter: ViewModifier {
     @Environment(\.displayScale) private var displayScale
     /// `View.ztronScrollUIKitPan(_:)`, latched at the first body (D60 §3).
     @Environment(\.ztronUIKitPan) private var uikitPanScenarios
+    /// `ztronScrollUIKitPan(_:controlDrags:)`'s option for the control claim (item 47), latched with the set.
+    @Environment(\.ztronControlDrags) private var controlDrags
     /// The latch and the N detector's answer; publishes only when the detector flips (D95: S2's selector decides first).
     @StateObject private var dragPath = ZTronDragPathState()
     @State private var observer = CatchObserverState()
@@ -77,6 +79,10 @@ struct PanGestureAdapter: ViewModifier {
         let onUIKitPan = path.usesUIKitPan
         // Constant per view: the opt-in is latched and the OS / SDK gate is static, so this branch never flips.
         let latchesNativePage = scenarios.contains(.inNativeScrollView) && pathInput.nativePageSupported
+        // Item 47 (B2): below N, the outermost opted-in view keeps control drags for the control. Constant per view.
+        let claimsControls = ZTronDragPathSelector.claimsControls(
+            scenarios: scenarios, controlDrags: dragPath.latchControlDrags(controlDrags),
+            nativePageSupported: pathInput.nativePageSupported, outermost: outerProbeHub == nil)
         let arming = armed
         let send: @MainActor (PanEvent) -> Void = { [coordinator] event in
             coordinator.handle(event)
@@ -107,6 +113,9 @@ struct PanGestureAdapter: ViewModifier {
                                           reportsPickers: reportsPickers, coordinator: coordinator, catchState: observer,
                                           anchorForm: latchesNativePage, panShell: panShell(latches: latchesNativePage,
                                                                                           active: onUIKitPan)))
+            .modifier(ControlClaimAttach(enabled: claimsControls, scrollsX: { [weak coordinator] in
+                coordinator?.scrollsHorizontally(under: $0) == true
+            }))
             .onChangeCompat(of: yields) { yielding in
                 // The masked gestures are cancelled by SwiftUI without `onEnded`: forget what they left behind, then end
                 // a sequence in flight like a cancelled touch.
@@ -298,6 +307,28 @@ struct GatedGestureAttach<P: Gesture>: ViewModifier {
     func body(content: Content) -> some View {
         content.modifier(GestureAttach(mode: mode, pan: pan, observer: observer,
                                        observerEnabled: !gated || arming.isArmed, yields: yields, uikitPan: uikitPan))
+    }
+}
+
+/// The control claim (item 47, option B2; `Gesture/UIKit/ControlClaim.swift`): a viewport-sized, non-interactive anchor in
+/// the background installs the window recognizer. `enabled` is constant per view, so the structure never flips (S4).
+/// Anywhere else the content passes through.
+struct ControlClaimAttach: ViewModifier {
+    let enabled: Bool
+    /// The outermost coordinator's axis walk (`PanCoordinator.scrollsHorizontally(under:)`).
+    let scrollsX: @MainActor (CGPoint) -> Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if canImport(UIKit) && os(iOS)
+        if enabled {
+            content.background(ControlClaimAnchor(scrollsX: scrollsX).allowsHitTesting(false))
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
     }
 }
 

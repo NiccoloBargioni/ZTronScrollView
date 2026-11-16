@@ -1,7 +1,10 @@
 # UIKIT-control-claim: a Slider or Switch in a ZTron view inside SwiftUI's `ScrollView`, iOS 15–25 (open item 47, option B)
 
-Status: design + measured spike rounds (2026-11-10, 2026-11-16; UIKITPAN-s5). The S2 text in §5 and the choice in §7 wait for the
-user; nothing in `Sources/` lands before them. The user chose option B on 2026-11-09 (verbatim "B"): a new, scoped S2 exception for the OSes
+Status: **accepted and built (D101).** The user chose "B2 with opt out" on 2026-11-16 (verbatim "Ok B2 with opt out"), which approves
+§5 with its B2 clause; the opt-out is `ztronScrollUIKitPan(_:controlDrags:)` with `ZTronControlDrags.ancestorGestures` (S11). §5 is in
+SPEC S2 with two clarifications made while building: the controls must be enabled (`isEnabled`, so a disabled control's drag stays
+the page's, as native), and the gates line names the scope gate. Built per §4; §8 records what landed and what the lanes measured.
+Before: design + measured spike rounds (2026-11-10, 2026-11-16; UIKITPAN-s5). The user chose option B on 2026-11-09 (verbatim "B"): a new, scoped S2 exception for the OSes
 where D60's pan does not run, covering 17.5 AND 18.x; D60 keeps its approved "iOS 26+" wording. The spike lives on the local branch
 `claude/uikitpan-claim-wip` (measurement only, never pushed or merged).
 

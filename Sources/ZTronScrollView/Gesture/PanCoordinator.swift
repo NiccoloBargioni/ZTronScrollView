@@ -130,6 +130,16 @@ final class PanCoordinator: ObservableObject {
     /// past its width takes a horizontal swipe its inner cannot follow.
     var effectiveAxes: Axis.Set { peekEnvironment().axes }
 
+    /// The control claim (item 47, D101): a mostly horizontal drag at `local` (viewport space) can move this view (effective
+    /// axes, D15) or a `ZTronScrollView` nested in it under that point, as a native carousel takes the drag from a slider in
+    /// it. Cold: read once at a claimed touch-down.
+    func scrollsHorizontally(under local: CGPoint) -> Bool {
+        if canTakeSwipe, effectiveAxes.contains(.horizontal) { return true }
+        let p = nestedStart(local)
+        guard let inner = nestedArbiter.inner(at: p) else { return false }
+        return inner.coordinator.scrollsHorizontally(under: CGPoint(x: p.x - inner.frame.minX, y: p.y - inner.frame.minY))
+    }
+
     /// The viewport-local touch point in the content space the nested arbiter's frames are expressed in
     /// (`ZoomSolver.contentPoint`: offset, zoom and alignment padding of this view). Internal for the tests.
     func nestedStart(_ local: CGPoint) -> CGPoint {

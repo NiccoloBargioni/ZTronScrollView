@@ -56,6 +56,14 @@ enum ZTronDragPathSelector {
     /// `ProcessInfo`'s major OS version, for the cones and S2's input.
     static let osMajor = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
 
+    /// The control claim (item 47, B2; SPEC S2 amendment 2026-11-16) is built in a view that opted into
+    /// `.inNativeScrollView` with `controlDrags: .control`, where N cannot run, when no `ZTronScrollView` encloses it.
+    /// Constant per view: the set and the option are latched, the gate is static, the tree position fixed per identity.
+    static func claimsControls(scenarios: ZTronUIKitPan, controlDrags: ZTronControlDrags, nativePageSupported: Bool,
+                               outermost: Bool) -> Bool {
+        scenarios.contains(.inNativeScrollView) && controlDrags == .control && !nativePageSupported && outermost
+    }
+
     /// The acceptance cones (§2): keyed on whether N holds, not on which scenario picked the path. Later OSes use 27.0's
     /// values until a newer runtime is swept (R10).
     static func cones(nativePageHolds: Bool, osMajor: Int) -> UIKitPanCones {
@@ -90,6 +98,17 @@ final class ZTronDragPathState: ObservableObject, @unchecked Sendable {
         }
         #endif
         return latched
+    }
+
+    private(set) var latchedControlDrags: ZTronControlDrags?
+
+    /// `ztronScrollUIKitPan(_:controlDrags:)`'s option, latched with the set (read at the view's first body).
+    @MainActor func latchControlDrags(_ environment: ZTronControlDrags) -> ZTronControlDrags {
+        guard let latchedControlDrags else {
+            latchedControlDrags = environment
+            return environment
+        }
+        return latchedControlDrags
     }
 
     /// The detector leaf's report; publishes only on a flip.

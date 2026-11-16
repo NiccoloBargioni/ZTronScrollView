@@ -8,7 +8,7 @@ import ScrollArbitration
 final class ArbitrationParticipant: ScrollArbitrationParticipant {
     /// The registration half (token, frame, ownership question): shared with the public registration type.
     let registrar: ArbitrationRegistrar
-    private weak var coordinator: PanCoordinator?
+    private(set) weak var coordinator: PanCoordinator?
 
     init(arbiter: any ScrollArbiter, coordinator: PanCoordinator) {
         registrar = ArbitrationRegistrar(arbiter: arbiter)

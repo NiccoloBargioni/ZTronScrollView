@@ -210,10 +210,9 @@ final class UIKitPanUITests: XCTestCase {
 
     private func values(_ app: XCUIApplication) -> [String: String] { pairs(app.staticTexts["values"].value as? String) }
 
-    /// Below 26 the opt-in builds nothing and the slider does not move (17.5, 18.5; a native `ScrollView` in a native
-    /// `ScrollView` moves it): open item 47, a strict expected failure there.
+    /// A native `ScrollView` in a native `ScrollView` moves the slider and nothing scrolls: on 26+ through N, below 26 through
+    /// the control claim (open item 47, option B2; it was a strict expected failure there before; `ControlClaimUITests`).
     func testSliderDragMovesOnlyTheSlider() {
-        if !on26 { XCTExpectFailure("open item 47: a Slider in a ZTron view inside a native ScrollView does not move below 26", strict: true) }
         let app = launchControls()
         let s = app.descendants(matching: .any).matching(identifier: "ctl.slider").firstMatch
         XCTAssertTrue(s.waitForExistence(timeout: 5))

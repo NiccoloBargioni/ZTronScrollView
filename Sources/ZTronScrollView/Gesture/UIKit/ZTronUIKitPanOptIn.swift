@@ -24,8 +24,24 @@ public struct ZTronUIKitPan: OptionSet, Sendable, Hashable {
     public static let standard: ZTronUIKitPan = [.inSheet]
 }
 
+/// Who takes a mostly horizontal drag that starts on a `Slider` or a `Toggle` inside a `ZTronScrollView` in SwiftUI's
+/// vertical `ScrollView`, where `.inNativeScrollView`'s UIKit pan cannot run (iOS 15–25, or an SDK older than iOS 26). It
+/// applies only to views that opted into `.inNativeScrollView` and changes nothing anywhere else.
+public enum ZTronControlDrags: Sendable, Hashable {
+    /// The control follows the drag and the page stays put, as in a native `ScrollView` (the default).
+    case control
+    /// SwiftUI's gestures decide, as before the control claim: an app drag gesture above the page takes the drag, as it
+    /// does above a native `ScrollView`; with no such gesture the page takes it and the control does not move. For apps
+    /// that put their own drag gesture above the page.
+    case ancestorGestures
+}
+
 private struct ZTronUIKitPanKey: EnvironmentKey {
     static let defaultValue = ZTronUIKitPan.standard
+}
+
+private struct ZTronControlDragsKey: EnvironmentKey {
+    static let defaultValue = ZTronControlDrags.control
 }
 
 extension EnvironmentValues {
@@ -33,15 +49,22 @@ extension EnvironmentValues {
         get { self[ZTronUIKitPanKey.self] }
         set { self[ZTronUIKitPanKey.self] = newValue }
     }
+
+    var ztronControlDrags: ZTronControlDrags {
+        get { self[ZTronControlDragsKey.self] }
+        set { self[ZTronControlDragsKey.self] = newValue }
+    }
 }
 
 extension View {
     /// Sets the UIKit drag paths `ZTronScrollView`s below this view may take. The innermost value wins, and the set names
     /// every scenario: `[]` turns them all off. Each view reads the value once, when it first appears; a later change
-    /// applies to views created after it.
+    /// applies to views created after it. `controlDrags` is read the same way; apply the modifier at or above the outermost
+    /// `ZTronScrollView`, where the control claim is built.
     ///
     ///     .sheet(isPresented: $shown) { Carousel().ztronScrollUIKitPan([]) }   // opts out: today's SwiftUI drags
-    public func ztronScrollUIKitPan(_ scenarios: ZTronUIKitPan) -> some View {
-        environment(\.ztronUIKitPan, scenarios)
+    ///     Feed().ztronScrollUIKitPan([.inSheet, .inNativeScrollView], controlDrags: .ancestorGestures)   // an app drag above
+    public func ztronScrollUIKitPan(_ scenarios: ZTronUIKitPan, controlDrags: ZTronControlDrags = .control) -> some View {
+        environment(\.ztronUIKitPan, scenarios).environment(\.ztronControlDrags, controlDrags)
     }
 }

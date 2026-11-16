@@ -27,11 +27,16 @@ final class UIKitControlsModel: ObservableObject {
     /// `-ZTronControlsWheels` (PICKER-s1): the `Picker(.wheel)` row and the slider of the wheels content.
     @Published var pick = 0
     @Published var slider = 0.0
+    /// Item 47 (the control claim): the switch row of the wheels content.
+    @Published var flag = false
+    /// `-ZTronControlsAncestorDrag`: an app `.simultaneousGesture` drag above the page saw a change (anc) / an end (ancEnd).
+    @Published var anc = 0
+    @Published var ancEnd = 0
 
     var readout: String {
         "stepper=\(steps) segment=\(segment) compact=\(Self.dayFormat.string(from: compactDate)) "
             + "wheel=\(Self.dayFormat.string(from: wheelDate)) menu=\(choice) colorChanges=\(colorChanges) color=\(colorHex) "
-            + "pick=\(pick) slider=\(Int((slider * 100).rounded()))"
+            + "pick=\(pick) slider=\(Int((slider * 100).rounded())) toggle=\(flag ? 1 : 0) anc=\(anc) ancEnd=\(ancEnd)"
     }
 
     private var colorHex: String {
@@ -101,6 +106,7 @@ struct WheelsContent: View {
             .clipped()
             .accessibilityIdentifier("ctl.picker.wheel")
             Slider(value: $model.slider).accessibilityIdentifier("ctl.slider")
+            Toggle("Switch", isOn: $model.flag).labelsHidden().accessibilityIdentifier("ctl.toggle")
             ForEach(0..<30, id: \.self) { Text("Filler \($0)").frame(maxWidth: .infinity).padding(.vertical, 10) }
         }
         .padding(.horizontal, 12)
@@ -130,6 +136,9 @@ private struct NativeOffsetKey: PreferenceKey {
     /// The page's offset in `nativePage` (UIKITPAN-s5). The page is the window's only candidate there and it holds the picker
     /// (inside the ZTron view), so `read()` takes it for the inner one and reports the outer as zero.
     static func page() -> CGPoint { rest(outermost(candidates())) }
+
+    /// The carousel's offset in `nativePageCarousel` (item 47): the one candidate wider than its bounds.
+    static func carousel() -> CGPoint { rest(candidates().first { $0.contentSize.width > $0.bounds.width + 0.5 }) }
 
     private static func candidates() -> [UIScrollView] {
         guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
@@ -168,13 +177,23 @@ private struct NativeOuterOffsetKey: PreferenceKey {
 /// D60 N: `-ZTronControlsTopology nativePage` puts the ZTron view (520 pt tall) in SwiftUI's own vertical `ScrollView` with
 /// fillers below, and `-ZTronUIKitPanN` opts it into `.ztronScrollUIKitPan([.inSheet, .inNativeScrollView])`; the page's
 /// offset is `oy`; `-ZTronPickersAbsorb` adds `ztronScrollPickersAbsorbDrags()` to that view.
-/// `Info` adds the outer offset (`ox`, `oy`) and the probe's counters (`hit`, `miss`, `decl`); `pickerChain` is the class
-/// chain the probe saw from the hit view up to the picker (observed names, DEBUG).
+/// Item 47 (the control claim): `nativePageNested` nests the ZTron view in an outer vertical ZTron view (`zo` = its offset),
+/// `nativePageCarousel` puts the content on page 0 of a horizontal ZTron carousel inside an outer vertical ZTron view (`x` =
+/// the carousel's offset), both in the native page; with `-ZTronNativeScroll` the same nestings are native. `-ZTronUIKitPanN`
+/// also opts the plain view in, `-ZTronControlsClaimOptOut` passes `controlDrags: .ancestorGestures`, and
+/// `-ZTronControlsAncestorDrag` puts an app drag gesture above the page.
+/// `Info` adds the outer offset (`ox`, `oy`), the probe's counters (`hit`, `miss`, `decl`) and the claim's (`claims` built,
+/// `claimed` sequences); `pickerChain` is the class chain the probe saw from the hit view up to the picker (observed names,
+/// DEBUG).
 struct UIKitControlsScreen: View {
     private static let args = ProcessInfo.processInfo.arguments
     private static let native = args.contains("-ZTronNativeScroll")
     private static let wheels = args.contains("-ZTronControlsWheels")
     private static let uikitPanN = args.contains("-ZTronUIKitPanN")
+    private static let ancestorDrag = args.contains("-ZTronControlsAncestorDrag")
+    private static let optIn: ZTronUIKitPan = uikitPanN ? [.inSheet, .inNativeScrollView] : .standard
+    private static let controlDrags: ZTronControlDrags = args.contains("-ZTronControlsClaimOptOut") ? .ancestorGestures : .control
+    private static var inPage: Bool { topology.hasPrefix("nativePage") }
     private static let topology: String = {
         if let i = args.firstIndex(of: "-ZTronControlsTopology"), i + 1 < args.count { return args[i + 1] }
         return "plain"
@@ -195,15 +214,19 @@ struct UIKitControlsScreen: View {
         VStack(spacing: 6) {
             Button("Info") {
                 var y = Self.native ? nativeY : state.contentOffset.y
+                var x = Self.native ? 0 : state.contentOffset.x
                 var o = Self.native ? nativeOuter : outer.contentOffset
+                let zo = Self.native ? 0 : outer.contentOffset.y
                 #if canImport(UIKit)
-                if Self.native { (y, o) = { let r = NativeScrollProbe.read(); return (r.inner.y, r.outer) }() }
-                if Self.topology == "nativePage" { o = NativeScrollProbe.page() }   // the page, read from UIKit
+                if Self.native { (y, x, o) = { let r = NativeScrollProbe.read(); return (r.inner.y, r.inner.x, r.outer) }() }
+                if Self.inPage { o = NativeScrollProbe.page() }   // the page, read from UIKit
+                if Self.native, Self.topology == "nativePageCarousel" { x = NativeScrollProbe.carousel().x }
                 #endif
                 let c = { (k: String) in ZTronRenderCounters.value(k) }
-                info = "phase=\(Self.native ? "n/a" : "\(state.phase.rawValue)") y=\(Int(y.rounded())) "
-                    + "ox=\(Int(o.x.rounded())) oy=\(Int(o.y.rounded())) "
-                    + "hit=\(c("picker.hit")) miss=\(c("picker.miss")) decl=\(c("picker.declined"))"
+                info = "phase=\(Self.native ? "n/a" : "\(state.phase.rawValue)") y=\(Int(y.rounded())) x=\(Int(x.rounded())) "
+                    + "ox=\(Int(o.x.rounded())) oy=\(Int(o.y.rounded())) zo=\(Int(zo.rounded())) "
+                    + "hit=\(c("picker.hit")) miss=\(c("picker.miss")) decl=\(c("picker.declined")) "
+                    + "claims=\(c("claim.made")) claimed=\(c("claim.began"))"
                 chain = "chain=\(ZTronRenderCounters.notes["picker.chain"] ?? "-") missed=\(ZTronRenderCounters.notes["picker.miss"] ?? "-")"
             }
             .accessibilityIdentifier("Info")
@@ -215,6 +238,7 @@ struct UIKitControlsScreen: View {
                 GeometryReader { g in topologyView(page: g.size) }
                     .frame(maxHeight: .infinity)
                     .border(Color.gray)
+                    .modifier(AncestorDragProbe(on: Self.ancestorDrag, model: model))
             } else if Self.native {
                 ScrollView(.vertical) {
                     content
@@ -228,11 +252,24 @@ struct UIKitControlsScreen: View {
                 .border(Color.gray)
             } else {
                 ZTronScrollView(.vertical, state: state) { content }
+                    .ztronScrollUIKitPan(Self.optIn, controlDrags: Self.controlDrags)
                     .frame(maxHeight: .infinity)
                     .border(Color.gray)
             }
         }
         .padding(8)
+    }
+
+    /// Page 0 of the `nativePageCarousel` carousels: the slider and the switch at the top, short enough to fit the page.
+    private var carouselControls: some View {
+        VStack(spacing: 14) {
+            Slider(value: $model.slider).accessibilityIdentifier("ctl.slider")
+            Toggle("Switch", isOn: $model.flag).labelsHidden().accessibilityIdentifier("ctl.toggle")
+            ForEach(0..<4, id: \.self) {
+                Text("Carousel \($0)").frame(maxWidth: .infinity).padding(.vertical, 10).accessibilityIdentifier("carousel.\($0)")
+            }
+        }
+        .padding(.horizontal, 12)
     }
 
     @ViewBuilder private var content: some View {
@@ -246,7 +283,24 @@ struct UIKitControlsScreen: View {
     /// The controls' scroll view inside an outer one (`nested`) or as page 0 of a pager (`pager`), ZTron or native.
     @ViewBuilder private func topologyView(page: CGSize) -> some View {
         let innerHeight = min(520, page.height)
-        if Self.native {
+        if Self.native, Self.topology == "nativePageNested" || Self.topology == "nativePageCarousel" {
+            // Native counterparts of the claim's nestings: a vertical ScrollView in the page holding the controls' scroll
+            // view (vertical) or a horizontal carousel whose page 0 is the controls' content.
+            ScrollView(.vertical) {
+                VStack(spacing: 0) {
+                    ScrollView(.vertical) {
+                        if Self.topology == "nativePageNested" {
+                            nativeInner.frame(height: innerHeight - 60)
+                        } else {
+                            nativeCarousel(width: page.width - 16).frame(height: innerHeight - 60)
+                        }
+                        outerFillers(5)
+                    }
+                    .frame(height: innerHeight)
+                    outerFillers(30)
+                }
+            }
+        } else if Self.native {
             if Self.topology == "nested" {
                 ScrollView(.vertical) {
                     VStack(spacing: 0) {
@@ -267,8 +321,33 @@ struct UIKitControlsScreen: View {
                 VStack(spacing: 0) {
                     ZTronScrollView(.vertical, state: state) { content }
                         .frame(height: innerHeight)
-                        .ztronScrollUIKitPan(Self.uikitPanN ? [.inSheet, .inNativeScrollView] : .standard)
+                        .ztronScrollUIKitPan(Self.optIn, controlDrags: Self.controlDrags)
                         .ztronScrollPickersAbsorbDrags(Self.args.contains("-ZTronPickersAbsorb"))
+                    outerFillers(30)
+                }
+            }
+        } else if Self.topology == "nativePageNested" || Self.topology == "nativePageCarousel" {
+            // Item 47: the claim is built in the outer vertical ZTron view only; the controls sit in a nested ZTron view.
+            ScrollView(.vertical) {
+                VStack(spacing: 0) {
+                    ZTronScrollView(.vertical, state: outer) {
+                        VStack(spacing: 0) {
+                            if Self.topology == "nativePageNested" {
+                                ZTronScrollView(.vertical, state: state) { content }.frame(height: innerHeight - 60)
+                            } else {
+                                ZTronScrollView(.horizontal, state: state) {
+                                    HStack(spacing: 0) {
+                                        carouselControls.frame(width: page.width - 16)
+                                        VStack { outerFillers(8) }.frame(width: page.width - 16)
+                                    }
+                                }
+                                .frame(height: innerHeight - 60)
+                            }
+                            outerFillers(5)
+                        }
+                    }
+                    .frame(height: innerHeight)
+                    .ztronScrollUIKitPan(Self.optIn, controlDrags: Self.controlDrags)
                     outerFillers(30)
                 }
             }
@@ -301,6 +380,16 @@ struct UIKitControlsScreen: View {
         .onPreferenceChange(NativeOffsetKey.self) { nativeY = $0 }
     }
 
+    /// Native carousel (item 47's `nativePageCarousel`): the controls' content on page 0, fillers on page 1; its offset is `x`.
+    private func nativeCarousel(width: CGFloat) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                carouselControls.frame(width: width)
+                VStack { outerFillers(8) }.frame(width: width)
+            }
+        }
+    }
+
     /// Native pager: the page index is the outer offset (`ox` = index × page width).
     @ViewBuilder private func nativePager(page: CGSize) -> some View {
         if #available(iOS 17, *) {
@@ -324,6 +413,22 @@ struct UIKitControlsScreen: View {
                 ForEach(1..<3, id: \.self) { i in ScrollView(.vertical) { VStack { outerFillers(30) } }.tag(i) }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+        }
+    }
+}
+
+/// `-ZTronControlsAncestorDrag` (item 47, design §3.6): an app's own drag gesture above the page, attached only under the flag
+/// (constant per process, so the structure never flips); without the flag nothing is attached.
+private struct AncestorDragProbe: ViewModifier {
+    let on: Bool
+    @ObservedObject var model: UIKitControlsModel
+    @ViewBuilder func body(content: Content) -> some View {
+        if on {
+            content.simultaneousGesture(DragGesture(minimumDistance: 10)
+                .onChanged { _ in if model.anc == 0 { model.anc = 1 } }
+                .onEnded { _ in model.ancEnd = 1 })
+        } else {
+            content
         }
     }
 }

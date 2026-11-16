@@ -1,0 +1,317 @@
+#if canImport(UIKit) && os(iOS)
+import SwiftUI
+import Testing
+import UIKit
+import UIKit.UIGestureRecognizerSubclass
+@testable import ZTronScrollView
+
+// Item 47 (option B2): the control claim's UIKit shell on a real `UIWindow` (the D31 / D60 shell-test precedent): the
+// recognizer's settings, install, touch-down walk, 4 pt decision, finish, `canPrevent` per recognizer view, the hosted anchor
+// and its attach in a `ZTronScrollView` tree.
+
+/// A touch whose hit view and window location the test sets.
+final class ClaimTouch: UITouch {
+    var hit: UIView?
+    var at = CGPoint.zero
+    override var view: UIView? { hit }
+    override func location(in view: UIView?) -> CGPoint { view.map { $0.convert(at, from: nil) } ?? at }
+}
+
+final class ClaimHostModel: ObservableObject {
+    @Published var on = true
+    @Published var scrollsX = false
+}
+
+struct ClaimHost: View {
+    @ObservedObject var model: ClaimHostModel
+    var body: some View {
+        let scrollsX = model.scrollsX
+        return Color.clear.background(Group { if model.on { ControlClaimAnchor(scrollsX: { _ in scrollsX }) } })
+    }
+}
+
+@MainActor
+@Suite(.serialized)
+struct ControlClaimShellTests {
+    /// A window with a host view: the anchor (300 × 500 at the origin), a slider and a switch whose hit view is a plain view
+    /// three levels inside it (as measured on 17.5 / 18.5), all in the host as in SwiftUI's content.
+    @MainActor struct Rig {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        let anchor = ControlClaimAnchorView(frame: CGRect(x: 0, y: 0, width: 300, height: 500))
+        let slider = UISlider(frame: CGRect(x: 20, y: 100, width: 200, height: 30))
+        let toggle = UISwitch(frame: CGRect(x: 20, y: 200, width: 60, height: 30))
+        let switchHit = UIView(frame: CGRect(x: 0, y: 0, width: 10, height: 10))
+        var claim: ControlClaimRecognizer { anchor.recognizer }
+
+        init() {
+            window.addSubview(host)
+            host.addSubview(anchor)
+            host.addSubview(slider)
+            host.addSubview(toggle)
+            let a = UIView(), b = UIView()
+            toggle.addSubview(a)
+            a.addSubview(b)
+            b.addSubview(switchHit)
+        }
+
+        func touch(_ hit: UIView?, at p: CGPoint) -> ClaimTouch {
+            let t = ClaimTouch()
+            t.hit = hit
+            t.at = p
+            return t
+        }
+
+        func event(_ touches: UITouch...) -> ScriptedEvent {
+            let e = ScriptedEvent()
+            e.touchSet = Set(touches)
+            return e
+        }
+
+        /// Touch-down on `hit` at `p`, then a move to `p + d`.
+        func drag(_ hit: UIView?, at p: CGPoint, by d: CGVector) -> ClaimTouch {
+            let t = touch(hit, at: p)
+            claim.touchesBegan([t], with: event(t))
+            t.at = CGPoint(x: p.x + d.dx, y: p.y + d.dy)
+            claim.touchesMoved([t], with: event(t))
+            return t
+        }
+    }
+
+    @Test func theClaimTouchesNothingAndCannotBePrevented() {
+        let rig = Rig()
+        let g = rig.claim
+        #expect(!g.cancelsTouchesInView && !g.delaysTouchesBegan && !g.delaysTouchesEnded)
+        #expect(!g.canBePrevented(by: UIPanGestureRecognizer()))
+        #expect(g.anchor === rig.anchor && g.claimed == nil && !g.scrollsX(.zero))
+    }
+
+    @Test func theAnchorInstallsTheRecognizerOnItsWindow() {
+        let rig = Rig()
+        #expect(rig.claim.view === rig.window)
+        rig.claim.install(on: rig.window)                      // already there: nothing changes
+        #expect(rig.window.gestureRecognizers?.filter { $0 === rig.claim }.count == 1)
+        rig.anchor.removeFromSuperview()
+        #expect(rig.claim.view == nil)
+        let other = UIWindow(frame: rig.window.frame)
+        other.addSubview(rig.anchor)
+        #expect(rig.claim.view === other)
+    }
+
+    @Test func aMostlyHorizontalDragFromASliderIsClaimedAt4pt() {
+        ZTronRenderCounters.reset()
+        let rig = Rig()
+        let t = rig.drag(rig.slider, at: CGPoint(x: 50, y: 115), by: CGVector(dx: 3, dy: 0))
+        #expect(rig.claim.state == .possible && rig.claim.claimed == .slider)
+        t.at = CGPoint(x: 55, y: 113)
+        rig.claim.touchesMoved([t], with: rig.event(t))
+        #expect(rig.claim.state == .began && ZTronRenderCounters.value("claim.began") == 1)
+        rig.claim.touchesMoved([t], with: rig.event(t))
+        #expect(rig.claim.state == .changed)
+        rig.claim.touchesEnded([t], with: rig.event(t))
+        #expect(rig.claim.state == .ended)
+        rig.claim.reset()
+        #expect(rig.claim.claimed == nil)
+    }
+
+    @Test func aClaimedSequenceThatIsCancelledIsCancelled() {
+        let rig = Rig()
+        let t = rig.drag(rig.slider, at: CGPoint(x: 50, y: 115), by: CGVector(dx: -6, dy: 1))
+        #expect(rig.claim.state == .began)
+        rig.claim.touchesCancelled([t], with: rig.event(t))
+        #expect(rig.claim.state == .cancelled)
+    }
+
+    @Test func aSteepDragOrAViewThatScrollsXFails() {
+        let steep = Rig()
+        _ = steep.drag(steep.slider, at: CGPoint(x: 50, y: 115), by: CGVector(dx: 3, dy: -6))
+        #expect(steep.claim.state == .failed)
+        let carousel = Rig()
+        var asked: [CGPoint] = []
+        carousel.claim.scrollsX = { asked.append($0); return true }
+        _ = carousel.drag(carousel.slider, at: CGPoint(x: 50, y: 115), by: CGVector(dx: 8, dy: 0))
+        #expect(carousel.claim.state == .failed && asked == [CGPoint(x: 50, y: 115)])   // once, at touch-down, viewport space
+    }
+
+    @Test func aLiftBeforeTheDecisionFails() {
+        let lift = Rig()
+        let t = lift.drag(lift.slider, at: CGPoint(x: 50, y: 115), by: CGVector(dx: 1, dy: 0))
+        lift.claim.touchesEnded([t], with: lift.event(t))
+        #expect(lift.claim.state == .failed)
+        let cancel = Rig()
+        let u = cancel.drag(cancel.slider, at: CGPoint(x: 50, y: 115), by: .zero)
+        cancel.claim.touchesCancelled([u], with: cancel.event(u))
+        #expect(cancel.claim.state == .failed)
+    }
+
+    @Test func touchDownFailsOffTheViewportOffAControlOrWithASecondTouch() {
+        let outside = Rig()
+        _ = outside.drag(outside.slider, at: CGPoint(x: 350, y: 115), by: .zero)   // right of the 300 pt anchor
+        #expect(outside.claim.state == .failed)
+        let plain = Rig()
+        _ = plain.drag(plain.host, at: CGPoint(x: 50, y: 400), by: .zero)
+        #expect(plain.claim.state == .failed)
+        let two = Rig()
+        let a = two.touch(two.slider, at: CGPoint(x: 50, y: 115)), b = two.touch(two.slider, at: CGPoint(x: 80, y: 115))
+        two.claim.touchesBegan([a], with: two.event(a, b))
+        #expect(two.claim.state == .failed)
+        let late = Rig()
+        _ = late.drag(late.slider, at: CGPoint(x: 50, y: 115), by: .zero)
+        let c = late.touch(late.slider, at: CGPoint(x: 80, y: 115))
+        late.claim.touchesBegan([c], with: late.event(c))                          // a second finger before the decision
+        #expect(late.claim.state == .failed)
+        let gone = Rig()
+        gone.anchor.recognizer.anchor = nil                                        // no anchor: no viewport
+        _ = gone.drag(gone.slider, at: CGPoint(x: 50, y: 115), by: .zero)
+        #expect(gone.claim.state == .failed)
+    }
+
+    @Test func touchesOutsideTheSequenceChangeNothing() {
+        let rig = Rig()
+        let t = rig.touch(rig.slider, at: CGPoint(x: 50, y: 115))
+        rig.claim.touchesMoved([t], with: rig.event(t))                            // no touch-down seen: stays possible
+        #expect(rig.claim.state == .possible)
+        rig.claim.touchesBegan([t], with: rig.event(t))
+        rig.claim.touchesBegan([t], with: rig.event(t))
+        #expect(rig.claim.state == .failed)
+        rig.claim.touchesBegan([t], with: rig.event(t))                            // not possible: ignored
+        rig.claim.touchesMoved([t], with: rig.event(t))
+        #expect(rig.claim.state == .failed)
+    }
+
+    @Test func theWalkFindsASwitchThreeLevelsUpAndSkipsDisabledControls() {
+        let rig = Rig()
+        #expect(ControlClaimRecognizer.control(at: rig.slider) == .slider)
+        #expect(ControlClaimRecognizer.control(at: rig.switchHit) == .toggle)
+        #expect(ControlClaimRecognizer.control(at: rig.host) == nil)
+        #expect(ControlClaimRecognizer.control(at: nil) == nil)
+        let deep = UIView()
+        var top = deep
+        for _ in 0..<4 { let v = UIView(); v.addSubview(top); top = v }               // five plain views, then the switch
+        rig.toggle.addSubview(top)
+        #expect(ControlClaimRecognizer.control(at: deep) == nil)
+        rig.slider.isEnabled = false
+        #expect(ControlClaimRecognizer.control(at: rig.slider) == nil)
+    }
+
+    @Test func canPreventStopsVerticalScrollViewsAndAClaimedSwitchsHost() {
+        let page = UIScrollView(frame: CGRect(x: 0, y: 0, width: 300, height: 600))
+        page.contentSize = CGSize(width: 300, height: 2000)
+        let carousel = UIScrollView(frame: CGRect(x: 0, y: 0, width: 300, height: 100))
+        carousel.contentSize = CGSize(width: 900, height: 100)
+        let bouncing = UIScrollView(frame: CGRect(x: 0, y: 0, width: 300, height: 600))
+        bouncing.alwaysBounceHorizontal = true
+        let detached = UIPanGestureRecognizer()
+        /// One rig per claimed control: SwiftUI's stand-in on the host, a window recognizer, the switch's own.
+        func rig() -> (Rig, host: UIGestureRecognizer, window: UIGestureRecognizer, switchOwn: UIGestureRecognizer) {
+            let r = Rig()
+            let h = UIPanGestureRecognizer(), w = UIPanGestureRecognizer(), s = UIPanGestureRecognizer()
+            r.host.addGestureRecognizer(h)
+            r.window.addGestureRecognizer(w)
+            r.switchHit.addGestureRecognizer(s)
+            return (r, h, w, s)
+        }
+
+        let slider = rig()
+        _ = slider.0.drag(slider.0.slider, at: CGPoint(x: 50, y: 115), by: CGVector(dx: 6, dy: 0))
+        let s = slider.0.claim
+        #expect(s.claimed == .slider && s.state == .began)
+        #expect(s.canPrevent(page.panGestureRecognizer))
+        #expect(!s.canPrevent(carousel.panGestureRecognizer))
+        #expect(!s.canPrevent(bouncing.panGestureRecognizer))
+        #expect(!s.canPrevent(slider.window))
+        #expect(!s.canPrevent(slider.host))                                        // a slider leaves SwiftUI's recognizer
+        #expect(!s.canPrevent(detached))
+
+        let toggle = rig()
+        _ = toggle.0.drag(toggle.0.switchHit, at: CGPoint(x: 25, y: 205), by: CGVector(dx: 6, dy: 0))
+        let t = toggle.0.claim
+        #expect(t.claimed == .toggle && t.state == .began)
+        #expect(t.canPrevent(page.panGestureRecognizer))
+        #expect(t.canPrevent(toggle.host))                                         // B2: the hosting view's recognizer
+        #expect(!t.canPrevent(toggle.window))
+        #expect(!t.canPrevent(toggle.switchOwn))                                   // never the switch's own
+        #expect(!t.canPrevent(detached))
+        #expect(!t.canPrevent(carousel.panGestureRecognizer))
+    }
+
+    @Test func theHostedAnchorInstallsUpdatesAndUninstalls() {
+        ZTronRenderCounters.reset()
+        let model = ClaimHostModel()
+        let window = host(ClaimHost(model: model))
+        #expect(ZTronRenderCounters.value("claim.made") == 1)
+        let anchor = Self.anchors(in: window).first
+        #expect(anchor?.recognizer.view === window && anchor?.isUserInteractionEnabled == false)
+        #expect(anchor?.recognizer.scrollsX(.zero) == false)
+        model.scrollsX = true
+        pump(0.1)
+        #expect(anchor?.recognizer.scrollsX(.zero) == true)
+        model.on = false
+        pump(0.1)
+        #expect(anchor?.recognizer.view == nil && Self.anchors(in: window).isEmpty)
+    }
+
+    @Test func theAttachBuildsTheAnchorOnlyWhenEnabled() {
+        ZTronRenderCounters.reset()
+        let on = host(Color.clear.modifier(ControlClaimAttach(enabled: true, scrollsX: { _ in false })))
+        let off = host(Color.clear.modifier(ControlClaimAttach(enabled: false, scrollsX: { _ in false })))
+        #expect(ZTronRenderCounters.value("claim.made") == 1)
+        #expect(Self.anchors(in: on).count == 1 && Self.anchors(in: off).isEmpty)
+    }
+
+    /// Below N the outermost opted-in view builds the one claim of its tree; the option or the plain set builds none.
+    @Test func onlyTheOutermostOptedInViewBuildsAClaim() {
+        let below = !ZTronDragPathSelector.nativePageSupported
+        func made(_ set: ZTronUIKitPan, _ option: ZTronControlDrags) -> Int {
+            ZTronRenderCounters.reset()
+            let w = host(ZTronScrollView(.vertical) {
+                ZTronScrollView(.vertical) { Color.red.frame(height: 400) }.frame(height: 100)
+            }.ztronScrollUIKitPan(set, controlDrags: option))
+            defer { _ = w }
+            return ZTronRenderCounters.value("claim.made")
+        }
+        #expect(made([.inSheet, .inNativeScrollView], .control) == (below ? 1 : 0))
+        #expect(made([.inSheet, .inNativeScrollView], .ancestorGestures) == 0)
+        #expect(made(.standard, .control) == 0)
+    }
+
+    /// The axis walk (design §4 risk, measured on 17.5: a slider in a horizontal ZTron carousel inside the outermost vertical
+    /// view, in a native page, must stay the carousel's as natively): the outermost asks the views nested under the point.
+    @Test func theAxisWalkFindsAHorizontalViewNestedUnderThePoint() {
+        func coordinator(_ axes: Axis.Set, viewport: CGSize, content: CGSize) -> PanCoordinator {
+            let s = makeState(.preferred)
+            s.setMetrics(ScrollMetrics(viewportSize: viewport, contentSize: content, displayScale: 2))
+            return PanCoordinator(state: s, axes: axes)
+        }
+        let outer = coordinator(.vertical, viewport: CGSize(width: 300, height: 500), content: CGSize(width: 300, height: 2000))
+        let middle = coordinator(.vertical, viewport: CGSize(width: 300, height: 200), content: CGSize(width: 300, height: 600))
+        let carousel = coordinator(.horizontal, viewport: CGSize(width: 300, height: 100), content: CGSize(width: 900, height: 100))
+        let m = ArbitrationParticipant(arbiter: outer.nestedArbiter, coordinator: middle)
+        m.register(frame: CGRect(x: 0, y: 100, width: 300, height: 200))           // in the outer's content space
+        let c = ArbitrationParticipant(arbiter: middle.nestedArbiter, coordinator: carousel)
+        c.register(frame: CGRect(x: 0, y: 50, width: 300, height: 100))            // in the middle's content space
+        #expect(!outer.scrollsHorizontally(under: CGPoint(x: 50, y: 50)))           // the outer's own rows
+        #expect(!outer.scrollsHorizontally(under: CGPoint(x: 50, y: 120)))          // the middle, above its carousel
+        #expect(outer.scrollsHorizontally(under: CGPoint(x: 50, y: 170)))           // the carousel, two levels down
+        #expect(outer.nestedArbiter.inner(at: CGPoint(x: 50, y: 400)) == nil)
+        let panel = ArbitrationRegistrationTests.FakePanel()                         // a public registration: no coordinator
+        _ = outer.nestedArbiter.register(panel, frame: CGRect(x: 0, y: 350, width: 300, height: 100))
+        #expect(outer.nestedArbiter.inner(at: CGPoint(x: 50, y: 400)) == nil)
+        #expect(!outer.scrollsHorizontally(under: CGPoint(x: 50, y: 400)))
+        let twin = ArbitrationParticipant(arbiter: outer.nestedArbiter, coordinator: carousel)   // the middle's area: either wins
+        twin.register(frame: CGRect(x: 0, y: 100, width: 300, height: 200))
+        #expect(outer.nestedArbiter.inner(at: CGPoint(x: 50, y: 120))?.frame == CGRect(x: 0, y: 100, width: 300, height: 200))
+        twin.unregister()
+        c.unregister()
+        #expect(!outer.scrollsHorizontally(under: CGPoint(x: 50, y: 170)))
+        let wide = coordinator(.horizontal, viewport: CGSize(width: 300, height: 500), content: CGSize(width: 900, height: 500))
+        #expect(wide.scrollsHorizontally(under: CGPoint(x: 50, y: 50)))             // the view itself
+        wide.settings.isScrollEnabled = false
+        #expect(!wide.scrollsHorizontally(under: CGPoint(x: 50, y: 50)))            // disabled: takes no drag
+    }
+
+    private static func anchors(in view: UIView) -> [ControlClaimAnchorView] {
+        ((view as? ControlClaimAnchorView).map { [$0] } ?? []) + view.subviews.flatMap { anchors(in: $0) }
+    }
+}
+#endif

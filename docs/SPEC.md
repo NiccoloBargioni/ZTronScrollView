@@ -103,6 +103,30 @@ Requirements:
       - matching recognizers by their class or a private name, and matching any view by a private class name;
       - superview and class walks other than D88's;
       - private API.
+  - **Amendment 2026-11-16 (user, open item 47, option B2 with the opt-out; D101): the control claim below D60.** Design
+    `docs/design/UIKIT-control-claim.md`.
+    - **Opt-in, same set as D60.** Only a view whose latched `ztronScrollUIKitPan(_:controlDrags:)` set holds `.inNativeScrollView`,
+      with `controlDrags: .control` (the default; `.ancestorGestures` builds nothing, S11), builds it, only where D60's N cannot
+      run (iOS 15–25, or an app built with an SDK older than iOS 26), and only when no `ZTronScrollView` encloses it. Constant per
+      view.
+    - **Allowed in `Sources/ZTronScrollView/Gesture/UIKit/`:** one `UIGestureRecognizer` subclass per such view, installed on the
+      window by a non-interactive anchor `UIViewRepresentable` in the view's background (D31's pattern):
+      - at a sequence's touch-down it fails unless the touch is the only one, lies in the view's viewport, and its hit view or one of
+        that view's first four superviews is an enabled `UISlider` or `UISwitch` (`is` checks and the public `isEnabled`; a superview
+        walk allowed for this check only);
+      - after 4 pt of travel it recognizes only if the travel is mostly horizontal and neither the view nor a `ZTronScrollView`
+        nested in it under the touch-down point can scroll horizontally (read once at touch-down from the views' own state, as a
+        native carousel keeps a drag that starts on a slider in it), else it fails;
+      - it cancels and delays no touches and cannot be prevented. It prevents only recognizers whose `view` is a `UIScrollView` that
+        cannot scroll horizontally (its public `contentSize`, `bounds` and `alwaysBounceHorizontal`, read for this check only): the
+        page's pan and its delayed-touches recognizer. SwiftUI's recognizers and every other one run as without it;
+      - when the claimed control is a `UISwitch`, it also prevents the recognizers whose `view` contains the anchor
+        (`anchor.isDescendant(of:)`, allowed for this check only) and is neither a `UIScrollView` nor the window: SwiftUI's
+        recognizer for the hosting view, never the switch's own.
+    - **Gates.** 100 % kind-0 regions, lines and functions (`scripts/coverage-uikit.sh`); the scope gate
+      (`scripts/check-uikit-scope.sh`) covers both files (`ControlClaimCore.swift`, `ControlClaim.swift`).
+    - **Still forbidden:** everything D60's amendment forbids (`UIHostingController`, matching recognizers by class or private name,
+      other superview or class walks, private API), and `UIScrollView` beyond the read above.
 - **Minimum deployment:** iOS/iPadOS 15.0, the lowest Xcode 27 accepts.
   - Every newer API sits behind `if #available` / `@available`.
   - Each gated API has a fallback that keeps the same public API and behavior.
@@ -123,6 +147,7 @@ Requirements:
 | Raw touches — 17 to 27 (D34, D37) | — | `DragGesture(minimumDistance: 0)`, armed only while content moves or a touch is down (`CatchArming`): touch-down a few ms late, count = 1, no centroid |
 | Raw touches — 15–16 | UIKit touch observer (S2 amendment): touch-down at rest, live centroid, count, lift, cancel | `DragGesture(minimumDistance: 0)` as on 17 (`forceFallback(.uikitTouchObserver)`) |
 | A drag starts on a wheel picker — every OS, opt-in (D88) | UIKit touch observer, probe-only on 17+ (S2 amendment 2026-11-08), while `ztronScrollPickersAbsorbDrags(true)` | none: off (the default), the drag turns the wheel and also scrolls the content (S12 "Wheel and date pickers") |
+| A drag starts on a `Slider` / `Toggle` in a ZTron view inside SwiftUI's vertical `ScrollView` — below N, opt-in (D101) | the control claim (S2 amendment 2026-11-16), under `.inNativeScrollView` with `controlDrags: .control` | none: without the opt-in, or with `.ancestorGestures`, the page takes the drag and the control does not move (S12 "Inside SwiftUI's own `ScrollView`") |
 | Pinch — 28+ | `MagnifyGesture` (17) + live centroid from the observer | — |
 | Pinch — 17 to 27 (D34, D37) | `MagnifyGesture` | centroid = `startLocation` + pan-drag follow (focal estimate); one-finger lift ends the pinch |
 | Pinch — 15–16 | `MagnificationGesture` for recognition only; magnification = distance ratio of the two observed touches, centroid = their mean (Amendment 2026-10-20 (user)) | `MagnificationGesture` + drag-location focal estimate (`.dragOnly`) |
@@ -771,6 +796,11 @@ extension View { public func ztronScrollYieldsToSheet(_ yields: Bool = true) -> 
 // Wheel pickers — Amendment 2026-11-08 (user, D88; design `docs/design/PICKER-decline.md`, semantics in S12 "Wheel and date pickers", UIKit rules in S2):
 extension View { public func ztronScrollPickersAbsorbDrags(_ absorbs: Bool = true) -> some View }   // environment; propagates; default false; true = a drag that starts on a wheel within 45° of vertical is the wheel's; apply at or above the outermost ZTronScrollView
 
+// UIKit drag paths — Amendments 2026-11-09 (D60 N) and 2026-11-16 (item 47, D101; designs `docs/design/UIKIT-pan.md`, `docs/design/UIKIT-control-claim.md`; UIKit rules in S2, semantics in S12 "Inside SwiftUI's own `ScrollView`"):
+public struct ZTronUIKitPan: OptionSet, Sendable, Hashable { public static let inNativeScrollView, inSheet; public static let standard: ZTronUIKitPan }   // standard = [.inSheet]
+public enum ZTronControlDrags: Sendable, Hashable { case control, ancestorGestures }   // below N, in SwiftUI's vertical ScrollView, a mostly horizontal drag that starts on a Slider / Toggle: .control = the control's, as native (default); .ancestorGestures = SwiftUI's gestures decide (an app drag gesture above the page takes it, as native)
+extension View { public func ztronScrollUIKitPan(_ scenarios: ZTronUIKitPan, controlDrags: ZTronControlDrags = .control) -> some View }   // environment; propagates; innermost wins; latched per view at its first body; apply at or above the outermost ZTronScrollView
+
 // Content-integral overlay — Amendment 2026-10-21 (user; design `docs/design/M6b-content-overlay.md`, semantics §1, mechanism §2):
 // Revision 2026-10-21 (user): every `.relative` takes a clamped unit type; fillMaxWidth / fillMaxHeight take a length for the free axis.
 public struct ZTronUnitLength: Hashable, Sendable, ExpressibleByFloatLiteral, ExpressibleByIntegerLiteral {
@@ -950,6 +980,11 @@ Coexistence with a delegate object:
     the horizontal axis; 85° (26.x) / 65° (27+) around the vertical) is the view's, any other drag is the page's. Buttons, sliders,
     steppers and wheels keep their native behavior. `UIKitPanUITests` holds the matrix, strict on 26+. Without the modifier the
     paragraph above stands.
+    **Amendment 2026-11-16 (item 47, B2 with the opt-out; D101):** where N cannot run (iOS 15–25, or an SDK older than 26), under
+    `ztronScrollUIKitPan(.inNativeScrollView)` a mostly horizontal drag that starts on a `Slider` or a `Toggle` in the view is the
+    control's and the page does not scroll, as with a native nested `ScrollView` (S2's control claim); every other drag is as in
+    the paragraph above. With an app drag gesture above the page, native gives that gesture the drag and the control does not move:
+    `controlDrags: .ancestorGestures` keeps that (S11). `ControlClaimUITests` holds the rows, strict below 26.
   - Buttons in a scaling header work, and drags that start on the header scroll the content.
   - Lifting one finger mid-pinch continues as a pan.
   - Content scrolled outside the viewport receives no touches.

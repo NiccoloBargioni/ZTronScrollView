@@ -25,6 +25,9 @@ final class NestedScrollArbiter: ScrollArbiter {
     private var tokens: Set<ScrollArbitrationToken> = []
     /// Every registered participant's frame, also while the reference holds `.null` for it.
     private var frames: [ScrollArbitrationToken: CGRect] = [:]
+    /// Every registered participant, weakly (the control claim's axis walk reads their coordinators).
+    private struct WeakParticipant { weak var value: (any ScrollArbitrationParticipant)? }
+    private var participants: [ScrollArbitrationToken: WeakParticipant] = [:]
     /// Participants that declined the active sequence: the reference holds `.null` for them until it ends.
     private var declined: Set<ScrollArbitrationToken> = []
     /// The container took a swipe decided for a participant that declined it afterwards.
@@ -62,6 +65,7 @@ final class NestedScrollArbiter: ScrollArbiter {
         let token = reference.register(participant, frame: frame)
         tokens.insert(token)
         frames[token] = frame
+        participants[token] = WeakParticipant(value: participant)
         return token
     }
 
@@ -75,8 +79,22 @@ final class NestedScrollArbiter: ScrollArbiter {
     func unregister(_ token: ScrollArbitrationToken) {
         tokens.remove(token)
         frames[token] = nil
+        participants[token] = nil
         declined.remove(token)
         reference.unregister(token)
+    }
+
+    /// The registered inner `ZTronScrollView` with the smallest frame containing `point` (this arbiter's content space), with
+    /// that frame; declined ones included. Read by the control claim's axis walk at a touch-down (item 47, D101), never per
+    /// frame; other participants (public registrations) are skipped.
+    func inner(at point: CGPoint) -> (coordinator: PanCoordinator, frame: CGRect)? {
+        var best: (coordinator: PanCoordinator, frame: CGRect)?
+        for (token, frame) in frames where frame.contains(point) {
+            guard let coordinator = (participants[token]?.value as? ArbitrationParticipant)?.coordinator else { continue }
+            if let best, best.frame.width * best.frame.height <= frame.width * frame.height { continue }
+            best = (coordinator, frame)
+        }
+        return best
     }
 
     func owner(ofDragFrom start: CGPoint, translation: CGSize, touchCount: Int,
