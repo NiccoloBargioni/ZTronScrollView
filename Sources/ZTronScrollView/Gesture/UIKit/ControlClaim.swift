@@ -10,19 +10,33 @@ import UIKit.UIGestureRecognizerSubclass
 // `ControlClaimCore`; this file reads public UIKit values, forwards them and sets the recognizer's state. Nothing runs per
 // frame: touch time only.
 
+/// What the claim reports to: the outermost opted-in view's `PanCoordinator` (a test's stand-in in the shell tests).
+@MainActor protocol ControlClaimOwner: AnyObject {
+    /// Whether the view, or a `ZTronScrollView` nested in it, scrolls horizontally under a viewport point: then a horizontal
+    /// drag there is a scroll view's, never claimed. Read once, at a touch-down on a control.
+    func scrollsHorizontally(under local: CGPoint) -> Bool
+    /// The claim took the sequence that went down at `local` (viewport space): its drag is the control's, not the views'.
+    func controlClaimed(under local: CGPoint)
+    /// The claimed sequence is over (the recognizer reset).
+    func controlClaimEnded()
+}
+
+extension PanCoordinator: ControlClaimOwner {}
+
 /// Installed on the window by `ControlClaimAnchorView`. It cancels and delays no touches and cannot be prevented.
 final class ControlClaimRecognizer: UIGestureRecognizer {
     /// The viewport-sized anchor: its bounds are the view's viewport.
     weak var anchor: UIView?
-    /// Whether the view, or a `ZTronScrollView` nested in it, scrolls horizontally under a viewport point (the outermost
-    /// coordinator's `scrollsHorizontally(under:)`): then a horizontal drag there is a scroll view's, never claimed.
-    var scrollsX: @MainActor (CGPoint) -> Bool = { _ in false }
-    /// `scrollsX` at the sequence's touch-down.
+    /// The outermost opted-in view's coordinator, set by `ControlClaimAnchor`.
+    weak var owner: (any ControlClaimOwner)?
+    /// The owner's `scrollsHorizontally(under:)` at the sequence's touch-down.
     private var startScrollsX = false
-    /// Where the sequence's touch went down (window coordinates); nil before touch-down.
-    private var start: CGPoint?
+    /// Where the sequence's touch went down, in window and viewport coordinates; nil before touch-down.
+    private var start: (window: CGPoint, local: CGPoint)?
     /// The control under the sequence's touch.
     private(set) var claimed: ControlClaimCore.Control?
+    /// This sequence was claimed: its end is reported to the owner.
+    private var claimedSequence = false
 
     init(anchor: UIView) {
         self.anchor = anchor
@@ -40,6 +54,8 @@ final class ControlClaimRecognizer: UIGestureRecognizer {
 
     override func reset() {
         super.reset()
+        if claimedSequence { owner?.controlClaimEnded() }
+        claimedSequence = false
         start = nil
         claimed = nil
         startScrollsX = false
@@ -54,16 +70,16 @@ final class ControlClaimRecognizer: UIGestureRecognizer {
             return
         }
         let control = Self.control(at: touch.view)
-        let local = anchor.map { touch.location(in: $0) }
-        let inViewport = local.map { anchor?.bounds.contains($0) == true } ?? false
+        let local = anchor.map { touch.location(in: $0) } ?? .zero
+        let inViewport = anchor?.bounds.contains(local) == true
         guard ControlClaimCore.tracks(touches: touches.count, eventTouches: event.allTouches?.count ?? 0,
                                       inViewport: inViewport, control: control) else {
             state = .failed
             return
         }
         claimed = control
-        start = touch.location(in: nil)
-        startScrollsX = local.map(scrollsX) == true
+        start = (touch.location(in: nil), local)
+        startScrollsX = owner?.scrollsHorizontally(under: local) == true
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
@@ -72,12 +88,15 @@ final class ControlClaimRecognizer: UIGestureRecognizer {
         case .possible:
             guard let start, let touch = touches.first else { return }
             let p = touch.location(in: nil)
-            switch ControlClaimCore.decide(dx: p.x - start.x, dy: p.y - start.y, viewScrollsX: startScrollsX) {
+            switch ControlClaimCore.decide(dx: p.x - start.window.x, dy: p.y - start.window.y, viewScrollsX: startScrollsX) {
             case .undecided:
                 break
             case .claim:
                 ZTronRenderCounters.increment("claim.began")
                 state = .began
+                // At 4 pt, before the views' pans recognize (10 pt): they drop the sequence (`PanCoordinator.controlClaimed`).
+                claimedSequence = true
+                owner?.controlClaimed(under: start.local)
             case .fail:
                 state = .failed
             }
@@ -150,7 +169,8 @@ final class ControlClaimAnchorView: UIView {
 
 /// Hosts the anchor. Attached by `ControlClaimAttach` (`PanGestureAdapter.swift`) only where the claim is built.
 struct ControlClaimAnchor: UIViewRepresentable {
-    let scrollsX: @MainActor (CGPoint) -> Bool
+    /// A class reference: stable across body evaluations, so SwiftUI never updates the anchor for it.
+    let owner: any ControlClaimOwner
 
     func makeUIView(context: Context) -> ControlClaimAnchorView {
         let view = ControlClaimAnchorView()
@@ -159,7 +179,7 @@ struct ControlClaimAnchor: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ view: ControlClaimAnchorView, context: Context) { view.recognizer.scrollsX = scrollsX }
+    func updateUIView(_ view: ControlClaimAnchorView, context: Context) { view.recognizer.owner = owner }
 
     static func dismantleUIView(_ view: ControlClaimAnchorView, coordinator: ()) { view.recognizer.install(on: nil) }
 }

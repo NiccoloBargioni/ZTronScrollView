@@ -113,9 +113,7 @@ struct PanGestureAdapter: ViewModifier {
                                           reportsPickers: reportsPickers, coordinator: coordinator, catchState: observer,
                                           anchorForm: latchesNativePage, panShell: panShell(latches: latchesNativePage,
                                                                                           active: onUIKitPan)))
-            .modifier(ControlClaimAttach(enabled: claimsControls, scrollsX: { [weak coordinator] in
-                coordinator?.scrollsHorizontally(under: $0) == true
-            }))
+            .modifier(ControlClaimAttach(enabled: claimsControls, owner: coordinator))
             .onChangeCompat(of: yields) { yielding in
                 // The masked gestures are cancelled by SwiftUI without `onEnded`: forget what they left behind, then end
                 // a sequence in flight like a cancelled touch.
@@ -315,14 +313,14 @@ struct GatedGestureAttach<P: Gesture>: ViewModifier {
 /// Anywhere else the content passes through.
 struct ControlClaimAttach: ViewModifier {
     let enabled: Bool
-    /// The outermost coordinator's axis walk (`PanCoordinator.scrollsHorizontally(under:)`).
-    let scrollsX: @MainActor (CGPoint) -> Bool
+    /// The outermost opted-in view's coordinator: the claim's axis walk and its drop rule (`controlClaimed(under:)`).
+    let owner: PanCoordinator
 
     @ViewBuilder
     func body(content: Content) -> some View {
         #if canImport(UIKit) && os(iOS)
         if enabled {
-            content.background(ControlClaimAnchor(scrollsX: scrollsX).allowsHitTesting(false))
+            content.background(ControlClaimAnchor(owner: owner).allowsHitTesting(false))
         } else {
             content
         }

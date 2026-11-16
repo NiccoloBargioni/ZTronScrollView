@@ -243,7 +243,7 @@ B's blocker and D's `shouldBegin` timing (note B: the first UIKit sample can be 
 
 ### 6.1 Row B on iOS 26+ (DBG-s8, D47, 2026-10-22; `docs/progress/DBG-s8.md`, harness `-ZTronScreen mixedProbe` + `MixedProbeUITests`)
 
-> **Update 2026-11-16 (UIKITPAN-s5):** D60 N (opt-in `ztronScrollUIKitPan(.inNativeScrollView)`, 26+ in 26-SDK apps) resolves this case: the view takes the drags in its per-OS cones, the page the rest. Measured in `docs/progress/UIKITPAN-s4.md` (`UIKitPanUITests`, strict on 26.5 / 27.0). Below 26 the row is unchanged (open item 47 covers sliders). Without the modifier the text below still holds.
+> **Update 2026-11-16 (UIKITPAN-s5):** D60 N (opt-in `ztronScrollUIKitPan(.inNativeScrollView)`, 26+ in 26-SDK apps) resolves this case: the view takes the drags in its per-OS cones, the page the rest. Measured in `docs/progress/UIKITPAN-s4.md` (`UIKitPanUITests`, strict on 26.5 / 27.0). Below 26 the row is unchanged, except that with the same opt-in a mostly horizontal drag that starts on a `Slider` or `Toggle` goes to the control, as natively (D101's control claim, `docs/design/UIKIT-control-claim.md`, open item 47). Without the modifier the text below still holds.
 
 The row above assumed "the native outer scrolls whenever its pan begins". True below 26, **false from 26**: a drag that starts on a ZTron view inside a native vertical `ScrollView` never scrolls the page,
 also when the ZTron view is a horizontal carousel that cannot follow a vertical drag (26.0.1, 26.1, 26.2, 26.5, 27.0, preferred and forced, every `PanGestureMode`, a `ztronScrollDisabled(true)` view too; 18.5 and

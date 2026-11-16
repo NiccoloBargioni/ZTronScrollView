@@ -104,7 +104,10 @@ final class ControlClaimUITests: XCTestCase {
     }
 
     func testPageSlider30DegreeDrag() {                                                                              // native S 39 / 40
-        assertSliderKept(run("sD30", .page, on: "ctl.slider") { drag($0, by: CGVector(dx: 130, dy: -75)) }, atLeast: 20)
+        let n = run("sD30", .page, native: true, on: "ctl.slider") { drag($0, by: CGVector(dx: 130, dy: -75)) }
+        let z = run("sD30", .page, on: "ctl.slider") { drag($0, by: CGVector(dx: 130, dy: -75)) }
+        XCTAssertGreaterThanOrEqual(n.slider, 20, "native moves the slider")
+        assertSliderKept(z, atLeast: 20)
     }
 
     /// Native scrolls (y 120) and leaves the slider; so does the claim, which steps aside.

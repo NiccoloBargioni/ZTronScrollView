@@ -40,6 +40,11 @@ enum SheetArgs {
     static var content: String { value("-ZTronSheetContent") ?? "rows" }
     /// SHEET-s4: `-ZTronSheetInline`: the same content on the presenting screen, no sheet (the pager baseline, target 2).
     static var inline: Bool { args.contains("-ZTronSheetInline") }
+    /// UIKITPAN-s5 (item 47, D101): `-ZTronSheetUIKitPanN` opts the sheet's views into `[.inSheet, .inNativeScrollView]`, so
+    /// below 26 each outermost one builds the control claim's anchor (the 17.5 pager-sheet detents check, P2-style).
+    static var uikitPanN: Bool { args.contains("-ZTronSheetUIKitPanN") }
+    /// `-ZTronSheetPageControl slider|toggle`: one SwiftUI control above the rows (P2: SwiftUI's own UIKit-backed controls).
+    static var pageControl: String? { value("-ZTronSheetPageControl") }
     /// SHEET-s4: `-ZTronSheetOption maskTop|uikitPan|proxy` (SheetParityProbes.swift): (a) yield while the content rests at the
     /// top; (c) a UIKit pan replaying the sheet's decision; (d) a real UIScrollView as the gesture source.
     static var option: String { value("-ZTronSheetOption") ?? "none" }
@@ -596,7 +601,15 @@ private struct SheetBody: View {
                 SheetRows()
             }
         default:
-            SheetRows()
+            if let control = SheetArgs.pageControl {
+                VStack(spacing: 0) {
+                    if control == "toggle" { Toggle("Flag", isOn: .constant(false)).frame(height: 44).padding(.horizontal, 16) }
+                    else { Slider(value: .constant(0.3)).frame(height: 44).padding(.horizontal, 16) }
+                    SheetRows()
+                }
+            } else {
+                SheetRows()
+            }
         }
     }
 }
@@ -716,6 +729,7 @@ private struct SheetContent: View {
                 }
             }
             .modifier(SheetYield(off: detent == "medium" && SheetArgs.detents.contains("large")))
+            .ztronScrollUIKitPan(SheetArgs.uikitPanN ? [.inSheet, .inNativeScrollView] : .standard)
             .border(Color.gray)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("sheet.scroller")

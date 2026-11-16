@@ -17,16 +17,26 @@ final class ClaimTouch: UITouch {
     override func location(in view: UIView?) -> CGPoint { view.map { $0.convert(at, from: nil) } ?? at }
 }
 
-final class ClaimHostModel: ObservableObject {
+/// The claim's owner as the tests see it: what it was asked, claimed and told.
+@MainActor final class FakeClaimOwner: ControlClaimOwner {
+    var scrollsX = false
+    private(set) var asked: [CGPoint] = []
+    private(set) var claimedAt: [CGPoint] = []
+    private(set) var ended = 0
+    func scrollsHorizontally(under local: CGPoint) -> Bool { asked.append(local); return scrollsX }
+    func controlClaimed(under local: CGPoint) { claimedAt.append(local) }
+    func controlClaimEnded() { ended += 1 }
+}
+
+@MainActor final class ClaimHostModel: ObservableObject {
     @Published var on = true
-    @Published var scrollsX = false
+    @Published var owner = FakeClaimOwner()
 }
 
 struct ClaimHost: View {
     @ObservedObject var model: ClaimHostModel
     var body: some View {
-        let scrollsX = model.scrollsX
-        return Color.clear.background(Group { if model.on { ControlClaimAnchor(scrollsX: { _ in scrollsX }) } })
+        Color.clear.background(Group { if model.on { ControlClaimAnchor(owner: model.owner) } })
     }
 }
 
@@ -42,9 +52,11 @@ struct ControlClaimShellTests {
         let slider = UISlider(frame: CGRect(x: 20, y: 100, width: 200, height: 30))
         let toggle = UISwitch(frame: CGRect(x: 20, y: 200, width: 60, height: 30))
         let switchHit = UIView(frame: CGRect(x: 0, y: 0, width: 10, height: 10))
+        let owner = FakeClaimOwner()
         var claim: ControlClaimRecognizer { anchor.recognizer }
 
         init() {
+            anchor.recognizer.owner = owner
             window.addSubview(host)
             host.addSubview(anchor)
             host.addSubview(slider)
@@ -78,12 +90,18 @@ struct ControlClaimShellTests {
         }
     }
 
+    /// UIKit 26+ leaves a recognizer that the test feeds touches outside its gesture environment in `.possible` (measured on
+    /// 27.0). The state checks run below 26, where the claim is built (from 26 the 26 SDK runs N instead); the rest runs everywhere.
+    private static let statesMove: Bool = {
+        if #available(iOS 26, *) { return false } else { return true }
+    }()
+
     @Test func theClaimTouchesNothingAndCannotBePrevented() {
         let rig = Rig()
         let g = rig.claim
         #expect(!g.cancelsTouchesInView && !g.delaysTouchesBegan && !g.delaysTouchesEnded)
         #expect(!g.canBePrevented(by: UIPanGestureRecognizer()))
-        #expect(g.anchor === rig.anchor && g.claimed == nil && !g.scrollsX(.zero))
+        #expect(g.anchor === rig.anchor && g.owner === rig.owner && g.claimed == nil)
     }
 
     @Test func theAnchorInstallsTheRecognizerOnItsWindow() {
@@ -102,68 +120,95 @@ struct ControlClaimShellTests {
         ZTronRenderCounters.reset()
         let rig = Rig()
         let t = rig.drag(rig.slider, at: CGPoint(x: 50, y: 115), by: CGVector(dx: 3, dy: 0))
-        #expect(rig.claim.state == .possible && rig.claim.claimed == .slider)
+        #expect(rig.claim.state == .possible && rig.claim.claimed == .slider && rig.owner.claimedAt.isEmpty)
+        #expect(rig.owner.asked == [CGPoint(x: 50, y: 115)])                        // once, at touch-down, viewport space
         t.at = CGPoint(x: 55, y: 113)
         rig.claim.touchesMoved([t], with: rig.event(t))
-        #expect(rig.claim.state == .began && ZTronRenderCounters.value("claim.began") == 1)
+        #expect((!Self.statesMove || rig.claim.state == .began) && ZTronRenderCounters.value("claim.began") == 1)
+        #expect(rig.owner.claimedAt == [CGPoint(x: 50, y: 115)] && rig.owner.ended == 0)   // the touch-down point
         rig.claim.touchesMoved([t], with: rig.event(t))
-        #expect(rig.claim.state == .changed)
+        #expect(!Self.statesMove || rig.claim.state == .changed)
         rig.claim.touchesEnded([t], with: rig.event(t))
-        #expect(rig.claim.state == .ended)
+        #expect(!Self.statesMove || rig.claim.state == .ended)
         rig.claim.reset()
-        #expect(rig.claim.claimed == nil)
+        #expect(rig.claim.claimed == nil && rig.owner.ended == 1)
+        rig.claim.reset()                                                           // a sequence it never claimed
+        #expect(rig.owner.ended == 1)
+    }
+
+    /// The real owner: the claim marks the coordinator (the drop rule itself is `ControlClaimDeclineTests`') and its reset
+    /// clears the mark.
+    @Test func theClaimHandsTheSequenceToTheCoordinatorUntilItEnds() {
+        let rig = Rig()
+        let s = makeState(.preferred)
+        s.setMetrics(ScrollMetrics(viewportSize: CGSize(width: 300, height: 500), contentSize: CGSize(width: 300, height: 2000),
+                                   displayScale: 2))
+        let coordinator = PanCoordinator(state: s, axes: .vertical)
+        rig.claim.owner = coordinator
+        _ = rig.drag(rig.slider, at: CGPoint(x: 50, y: 115), by: CGVector(dx: 6, dy: -2))
+        #expect(coordinator.declinedForControl)
+        rig.claim.reset()
+        #expect(!coordinator.declinedForControl)
     }
 
     @Test func aClaimedSequenceThatIsCancelledIsCancelled() {
         let rig = Rig()
         let t = rig.drag(rig.slider, at: CGPoint(x: 50, y: 115), by: CGVector(dx: -6, dy: 1))
-        #expect(rig.claim.state == .began)
+        #expect(rig.claim.claimed == .slider && (!Self.statesMove || rig.claim.state == .began))
         rig.claim.touchesCancelled([t], with: rig.event(t))
-        #expect(rig.claim.state == .cancelled)
+        #expect(!Self.statesMove || rig.claim.state == .cancelled)
     }
 
     @Test func aSteepDragOrAViewThatScrollsXFails() {
         let steep = Rig()
         _ = steep.drag(steep.slider, at: CGPoint(x: 50, y: 115), by: CGVector(dx: 3, dy: -6))
-        #expect(steep.claim.state == .failed)
+        #expect(!Self.statesMove || steep.claim.state == .failed)
+        #expect(steep.owner.claimedAt.isEmpty)
         let carousel = Rig()
-        var asked: [CGPoint] = []
-        carousel.claim.scrollsX = { asked.append($0); return true }
+        carousel.owner.scrollsX = true
         _ = carousel.drag(carousel.slider, at: CGPoint(x: 50, y: 115), by: CGVector(dx: 8, dy: 0))
-        #expect(carousel.claim.state == .failed && asked == [CGPoint(x: 50, y: 115)])   // once, at touch-down, viewport space
+        #expect((!Self.statesMove || carousel.claim.state == .failed) && carousel.owner.asked == [CGPoint(x: 50, y: 115)])
+        carousel.claim.reset()
+        #expect(carousel.owner.claimedAt.isEmpty && carousel.owner.ended == 0)
+        let orphan = Rig()
+        orphan.claim.owner = nil                                                    // no owner: nothing scrolls x, nobody told
+        _ = orphan.drag(orphan.slider, at: CGPoint(x: 50, y: 115), by: CGVector(dx: 8, dy: 0))
+        #expect(!Self.statesMove || orphan.claim.state == .began)
+        orphan.claim.reset()
+        #expect(orphan.owner.asked.isEmpty && orphan.owner.claimedAt.isEmpty && orphan.owner.ended == 0)
     }
 
     @Test func aLiftBeforeTheDecisionFails() {
         let lift = Rig()
         let t = lift.drag(lift.slider, at: CGPoint(x: 50, y: 115), by: CGVector(dx: 1, dy: 0))
         lift.claim.touchesEnded([t], with: lift.event(t))
-        #expect(lift.claim.state == .failed)
+        #expect(!Self.statesMove || lift.claim.state == .failed)
         let cancel = Rig()
         let u = cancel.drag(cancel.slider, at: CGPoint(x: 50, y: 115), by: .zero)
         cancel.claim.touchesCancelled([u], with: cancel.event(u))
-        #expect(cancel.claim.state == .failed)
+        #expect(!Self.statesMove || cancel.claim.state == .failed)
     }
 
     @Test func touchDownFailsOffTheViewportOffAControlOrWithASecondTouch() {
         let outside = Rig()
         _ = outside.drag(outside.slider, at: CGPoint(x: 350, y: 115), by: .zero)   // right of the 300 pt anchor
-        #expect(outside.claim.state == .failed)
+        #expect(outside.claim.claimed == nil && (!Self.statesMove || outside.claim.state == .failed))
         let plain = Rig()
         _ = plain.drag(plain.host, at: CGPoint(x: 50, y: 400), by: .zero)
-        #expect(plain.claim.state == .failed)
+        #expect(plain.claim.claimed == nil && (!Self.statesMove || plain.claim.state == .failed))
         let two = Rig()
         let a = two.touch(two.slider, at: CGPoint(x: 50, y: 115)), b = two.touch(two.slider, at: CGPoint(x: 80, y: 115))
         two.claim.touchesBegan([a], with: two.event(a, b))
-        #expect(two.claim.state == .failed)
+        #expect(two.claim.claimed == nil && (!Self.statesMove || two.claim.state == .failed))
         let late = Rig()
         _ = late.drag(late.slider, at: CGPoint(x: 50, y: 115), by: .zero)
         let c = late.touch(late.slider, at: CGPoint(x: 80, y: 115))
         late.claim.touchesBegan([c], with: late.event(c))                          // a second finger before the decision
-        #expect(late.claim.state == .failed)
+        #expect(!Self.statesMove || late.claim.state == .failed)
         let gone = Rig()
         gone.anchor.recognizer.anchor = nil                                        // no anchor: no viewport
         _ = gone.drag(gone.slider, at: CGPoint(x: 50, y: 115), by: .zero)
-        #expect(gone.claim.state == .failed)
+        #expect(gone.claim.claimed == nil && (!Self.statesMove || gone.claim.state == .failed))
     }
 
     @Test func touchesOutsideTheSequenceChangeNothing() {
@@ -173,10 +218,10 @@ struct ControlClaimShellTests {
         #expect(rig.claim.state == .possible)
         rig.claim.touchesBegan([t], with: rig.event(t))
         rig.claim.touchesBegan([t], with: rig.event(t))
-        #expect(rig.claim.state == .failed)
+        #expect(!Self.statesMove || rig.claim.state == .failed)
         rig.claim.touchesBegan([t], with: rig.event(t))                            // not possible: ignored
         rig.claim.touchesMoved([t], with: rig.event(t))
-        #expect(rig.claim.state == .failed)
+        #expect(!Self.statesMove || rig.claim.state == .failed)
     }
 
     @Test func theWalkFindsASwitchThreeLevelsUpAndSkipsDisabledControls() {
@@ -215,7 +260,7 @@ struct ControlClaimShellTests {
         let slider = rig()
         _ = slider.0.drag(slider.0.slider, at: CGPoint(x: 50, y: 115), by: CGVector(dx: 6, dy: 0))
         let s = slider.0.claim
-        #expect(s.claimed == .slider && s.state == .began)
+        #expect(s.claimed == .slider && (!Self.statesMove || s.state == .began))
         #expect(s.canPrevent(page.panGestureRecognizer))
         #expect(!s.canPrevent(carousel.panGestureRecognizer))
         #expect(!s.canPrevent(bouncing.panGestureRecognizer))
@@ -226,7 +271,7 @@ struct ControlClaimShellTests {
         let toggle = rig()
         _ = toggle.0.drag(toggle.0.switchHit, at: CGPoint(x: 25, y: 205), by: CGVector(dx: 6, dy: 0))
         let t = toggle.0.claim
-        #expect(t.claimed == .toggle && t.state == .began)
+        #expect(t.claimed == .toggle && (!Self.statesMove || t.state == .began))
         #expect(t.canPrevent(page.panGestureRecognizer))
         #expect(t.canPrevent(toggle.host))                                         // B2: the hosting view's recognizer
         #expect(!t.canPrevent(toggle.window))
@@ -242,10 +287,11 @@ struct ControlClaimShellTests {
         #expect(ZTronRenderCounters.value("claim.made") == 1)
         let anchor = Self.anchors(in: window).first
         #expect(anchor?.recognizer.view === window && anchor?.isUserInteractionEnabled == false)
-        #expect(anchor?.recognizer.scrollsX(.zero) == false)
-        model.scrollsX = true
+        #expect(anchor?.recognizer.owner === model.owner)
+        let second = FakeClaimOwner()
+        model.owner = second
         pump(0.1)
-        #expect(anchor?.recognizer.scrollsX(.zero) == true)
+        #expect(anchor?.recognizer.owner === second)
         model.on = false
         pump(0.1)
         #expect(anchor?.recognizer.view == nil && Self.anchors(in: window).isEmpty)
@@ -253,10 +299,12 @@ struct ControlClaimShellTests {
 
     @Test func theAttachBuildsTheAnchorOnlyWhenEnabled() {
         ZTronRenderCounters.reset()
-        let on = host(Color.clear.modifier(ControlClaimAttach(enabled: true, scrollsX: { _ in false })))
-        let off = host(Color.clear.modifier(ControlClaimAttach(enabled: false, scrollsX: { _ in false })))
+        let owner = PanCoordinator(state: makeState(.preferred), axes: .vertical)
+        let on = host(Color.clear.modifier(ControlClaimAttach(enabled: true, owner: owner)))
+        let off = host(Color.clear.modifier(ControlClaimAttach(enabled: false, owner: owner)))
         #expect(ZTronRenderCounters.value("claim.made") == 1)
         #expect(Self.anchors(in: on).count == 1 && Self.anchors(in: off).isEmpty)
+        #expect(Self.anchors(in: on).first?.recognizer.owner === owner)
     }
 
     /// Below N the outermost opted-in view builds the one claim of its tree; the option or the plain set builds none.

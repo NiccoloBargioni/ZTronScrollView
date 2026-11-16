@@ -74,6 +74,12 @@ final class PanCoordinator: ObservableObject {
     /// The picker owns this sequence's drag: its drag samples never reach the session (cleared at its `.dragEnded` or by
     /// the next sequence).
     private(set) var declinedForPicker = false
+    /// The control claim (item 47, D101) gave this sequence to the control under the finger: its drag samples never reach
+    /// the session (cleared at its `.dragEnded`, or when the claim ends: a drag that never recognized has no `.dragEnded`).
+    private(set) var declinedForControl = false
+    /// The views the active claim marked, from this one inward (`controlClaimed(under:)`).
+    private var controlChain: [WeakCoordinator] = []
+    private struct WeakCoordinator { weak var value: PanCoordinator? }
     #if DEBUG
     var effectsLog: [PanEffect] = []
     var pinchLog: [PinchEffect] = []
@@ -138,6 +144,44 @@ final class PanCoordinator: ObservableObject {
         let p = nestedStart(local)
         guard let inner = nestedArbiter.inner(at: p) else { return false }
         return inner.coordinator.scrollsHorizontally(under: CGPoint(x: p.x - inner.frame.minX, y: p.y - inner.frame.minY))
+    }
+
+    /// The control claim took the sequence that went down at `local` (viewport space) at 4 pt, before the pans recognize
+    /// (10 pt): the drag is the control's, as natively. This view and the `ZTronScrollView`s nested in it under that point
+    /// drop the sequence's drag samples (the D88 picker rule: a caught motion settles and a nested container passes over the
+    /// inner view, `.declined`); a pan that recognized in the same move ends like a cancelled touch.
+    func controlClaimed(under local: CGPoint) {
+        controlChain = []
+        yieldToControl(under: local, chain: &controlChain)
+    }
+
+    /// The claimed sequence is over: the views it marked take drags again.
+    func controlClaimEnded() {
+        for link in controlChain { link.value?.declinedForControl = false }
+        controlChain = []
+    }
+
+    private func yieldToControl(under local: CGPoint, chain: inout [WeakCoordinator]) {
+        let p = nestedStart(local)
+        let inner = nestedArbiter.inner(at: p)
+        chain.append(WeakCoordinator(value: self))
+        declinedForControl = true
+        switch session.phase {
+        case .awaitingDecision, .ignored, .dragging: handle(.cancelled)
+        case .idle, .touching, .released: handle(.declined)
+        }
+        guard let inner else { return }
+        inner.coordinator.yieldToControl(under: CGPoint(x: p.x - inner.frame.minX, y: p.y - inner.frame.minY), chain: &chain)
+    }
+
+    /// True = `incoming` is a drag sample of a sequence the control claim gave to its control: dropped.
+    private func controlOwns(_ incoming: PanEvent) -> Bool {
+        guard declinedForControl else { return false }
+        switch incoming {
+        case .dragChanged: return true
+        case .dragEnded: declinedForControl = false; return true
+        default: return false
+        }
     }
 
     /// The viewport-local touch point in the content space the nested arbiter's frames are expressed in
@@ -237,7 +281,7 @@ final class PanCoordinator: ObservableObject {
         if yieldsToSheet {
             guard case .cancelled = incoming else { return }
         }
-        if pickerAbsorbs(incoming) { return }
+        if pickerAbsorbs(incoming) || controlOwns(incoming) { return }
         var event = incoming
         #if DEBUG
         if case .touchDown = incoming, state.headerSpec?.behavior == .stretch, !peekEnvironment().bouncesY {

@@ -261,3 +261,71 @@ Risks:
 
 Recommendation: B2 with the opt-out (the "contested behaviour → API option" rule: the default suits the usual case, the option
 restores native for the other).
+
+## 8. Built (UIKITPAN-s5, 2026-11-16 / 17)
+
+**Code.** `Gesture/UIKit/ControlClaimCore.swift` (the rules), `Gesture/UIKit/ControlClaim.swift` (the recognizer, the anchor view
+and its representable, the `ControlClaimOwner` the recognizer reports to), `ControlClaimAttach` in `PanGestureAdapter.swift` beside
+`UIKitObserverAttach`, `ZTronDragPathSelector.claimsControls` (the outermost opted-in view below N, not under
+`.ancestorGestures`), the opt-out `ztronScrollUIKitPan(_:controlDrags:)` with `ZTronControlDrags` (S11).
+
+**Three clarifications of §5, made while building (in SPEC S2).** The controls must be enabled (`isEnabled`). The gates line names
+the scope gate. "The view cannot scroll horizontally" includes a `ZTronScrollView` nested in it under the touch-down point: on 17.5
+a slider in a horizontal ZTron carousel inside the outermost vertical view was claimed (slider 76, x 0; native: the carousel takes
+the drag, slider 0, x 190). `PanCoordinator.scrollsHorizontally(under:)` now walks `NestedScrollArbiter.inner(at:)` once at
+touch-down, from the views' own state, and the carousel keeps the drag (x 190, slider 0, as native).
+
+**The drop rule (internal; S2 unchanged).** At 4 pt the claim tells its owner (`controlClaimed(under:)`). The owner and the views
+nested in it under the touch-down point then drop the sequence's drag samples: D88's picker rule, where a caught motion settles and
+a nested container passes over the inner view, and a pan that recognized in the same move ends like a cancelled touch. The flag
+clears at `.dragEnded` or at the claim's reset (`controlClaimEnded()`): a pan that never recognized has no `.dragEnded`. Without the
+rule, a claimed 30° drag moved the view 2–4 pt on 17.5 (native 0). In the page, SwiftUI's recognizer is on the touch (§3.4), and the
+view's pan got its first samples before the slider's tracking ended them. With or without the axis walk's call the slip was the
+same (A/B on 17.5: 2, 0, 0 without it; 2, 2, 2 with it).
+
+**Tests.** `ControlClaimCoreTests`, `ControlClaimShellTests` (UIKit 26+ leaves a recognizer fed scripted touches in `.possible`,
+so the state checks run below 26), `ControlClaimDeclineTests` (the drop rule on real coordinators and the nested arbiter),
+`ControlClaimUITests` (native baselines first; layouts `plain`, `nativePage`, `nativePageNested`, `nativePageCarousel`; the §3.6
+rows with and without the opt-out).
+
+**Measured on 17.5 (preferred, before the drop rule).** S = slider, T = toggle, y = the ZTron view (native: the inner `ScrollView`),
+x = the carousel, oy = the page; claimed = the claim began.
+
+| row | native | claim |
+|---|---|---|
+| page sH / sHfast | S 76 / 67, y 0, oy 0 | S 76 / 67, y 0, oy 0, claimed |
+| page sD30 | S 40, y 0 | S 40, **y 2–4**, claimed (drop rule: §8 rerun) |
+| page sD60 / sV | S 0, y 121 / oy 140 | same, not claimed |
+| page tTap / tH / tHfast | T 1 | T 1 (tH, tHfast claimed) |
+| plain sH / tHfast | S 76 / T 1 | same, claimed |
+| nested sH / tH | S 76 / T 1 | same, claimed |
+| carousel cH / sH | x 190 / S 0, x 0 | same, not claimed (the axis walk) |
+| app drag gesture above the page, sH | S 0, the app's gesture began and ended | S 76, the app's gesture began, never ended (§3.6) |
+| the same with `.ancestorGestures` | — | as native |
+
+**Open: 17.x pager sheets (needs the user, S2 text).** The anchor is a platform view in the view's background. On 17.x, SwiftUI
+makes a sheet large-only once a `TabView(.page)` page holds one (memory "SwiftUI 17.5 pager sheet large-only"; `SHEET-parity.md`
+§5 item 10). `SheetParityUITests.testP2_pagerInSheetMediumTopUp` (pager of ZTron views in a medium sheet, drag up 250):
+
+| 17.5 | top | UIKit detents |
+|---|---|---|
+| ours | 399 | large, medium |
+| ours + `-ZTronSheetUIKitPanN` (the claim's opt-in) | **69**, selection still "medium" | **large** |
+| native | 399 | medium, large |
+| native + a SwiftUI `Slider` or `Toggle` in the page | 69 | large |
+
+18.5 keeps both detents with the claim. Its P2 expansion to large happens without the opt-in too (top 72): the 18.x sheet sharing,
+`SHEET-parity.md` P2, not the claim. On 15–16, D31's anchor is in every ZTron view already. A page with a Slider or Toggle is
+large-only natively on 17.x, so the divergence is a page with the opt-in and no UIKit-backed control.
+
+- **B (narrow):** build the anchor only while the view sits in SwiftUI's vertical `ScrollView`, on 17+. This is D60's own detector,
+  `bounds(of: .scrollView(axis: .vertical))` in `onGeometryChange`, which runs only when the answer flips; it reads nothing in a
+  `TabView` page, a `List`, a `Form` or a sheet. P2 becomes native. Two things are left:
+  - the residual: a native vertical `ScrollView` inside a pager page in a sheet, holding an opted-in view, with no UIKit-backed
+    control in the page;
+  - an unmeasured case: the claim is no longer built in a `List` or a `Form`, where item 47 was never measured.
+- **A (the hit-route host, full parity):** on 17.x no platform view in SwiftUI's content. A scene walk finds the window, and the
+  anchor goes into the UIKit view under the viewport, outside SwiftUI's content (S1's route, D89). It needs a design and measurement
+  round: the frame in `.scrollView` space against the `UIScrollView`'s coordinates, and the one-hop timing. The sheet proxy's shell
+  that would host it is not on this branch.
+- **C:** document it. This loses a native behaviour (D74).
