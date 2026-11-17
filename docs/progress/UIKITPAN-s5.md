@@ -59,9 +59,11 @@ Decisions (measured in the design; the user chose B2 + the opt-out on 2026-11-16
 
 Open:
 - The 4-OS demo UI matrix and the coverage gate over it (running; results below when done).
-- Route A's known limits (design §9.3): a view that first appears while a popover or a cover presented from its sheet covers its
-  centre takes the anchor; several foreground window scenes and app extensions take the anchor (the 17.x pager-sheet limit stays
-  there). In sheets route A costs one stored frame per frame of ancestor motion (2.1 µs in §9's harness).
+- The anchor's last cases in sheets on 17.x (design §10): a view that first appears while a cover or popover above its sheet
+  covers its centre, several foreground window scenes, a key overlay window whose root hit-tests the centre (new), and app
+  extensions still take the anchor (the pager-sheet limit). Fix designed in §10 (10.1 rule; W1 `\.undoManager` or W2 bridged trait
+  token for the window; extensions E1 / E2 / E3; D88's probe on 17 has the same defect), awaiting the user; spike after the matrix.
+  In sheets route A costs one stored frame per frame of ancestor motion (2.1 µs in §9's harness).
 - One native-like reading of the app-gesture cell on a first launch during the spike: 1 of 6 on 17.5, not seen since.
 - Open item 66: a vertical drag that starts on a Slider's thumb (17.5, 18.5) or a Toggle (17.5) does not scroll a plain ZTron
   view (native scrolls; 150 ms content delay). Owner open.
@@ -73,8 +75,9 @@ Next:
 1. Done: route A in sheets (969b38d, b41b327).
 2. The 4-OS matrix (scratch `matrix.sh`: the whole demo UI suite, preferred / forced / `--uikit`, on 17.5 / 18.5 / 26.5 / 27.0),
    then `scripts/coverage-uikit.sh` over the unit and UI derived data.
-3. The session-log row, then the final report to the parent.
-4. Clean up: the scratch worktrees (`wt-route`, `wt-perf`, `wt-claim`), clones u5-175 / 185 / 265 / 27, and the local
+3. The user's choice on design §10 (10.6), then its spike (10.5) after the matrix.
+4. The session-log row, then the final report to the parent.
+5. Clean up: the scratch worktrees (`wt-route`, `wt-perf`, `wt-claim`), clones u5-175 / 185 / 265 / 27, and the local
    branches `claude/uikitpan-claim-wip`, `claude/uikitpan-claim-route-wip`, `claude/uikitpan-claim-perf-wip`.
 
 Tests:

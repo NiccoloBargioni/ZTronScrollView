@@ -501,3 +501,98 @@ opted-in tree.
 - Unit (`ControlClaimCoreTests`, `ControlClaimShellTests`, `ControlClaimRouteTests`, `SheetDetectorTests`): 62 / 62. The route's
   hop is a `RunLoop.main.perform`: a synchronous test's pump never runs `DispatchQueue.main.async` (the spike's hop).
 - Release build: green.
+
+## 10. The anchor's last cases in sheets on 17.x: fix design (UIKITPAN-s5, 2026-11-17; the user: "Let's design a fix")
+
+**Where D102 still builds the anchor for a view in a sheet.** In a `TabView(.page)` page each one makes the 17.x sheet large-only
+(P2: top 69, detents `[large]`):
+- (a) **Covered at the check.** A cover or a popover presented above the view's sheet holds the viewport's centre, so D89
+  attributes the view to that controller (`.outside`).
+- (b) **Two or more foreground window scenes**: iPad multitasking, and today also an iPhone app with an external-display scene.
+- (c) **Another window decides.** A key window above the view's own whose root view hit-tests the centre (a pass-through
+  overlay window made key) attributes the view to its root (`.outside`). Missing from §9.3's limits; found while writing this.
+- (d) **App extensions**: no `UIApplication.shared`, so no scene walk.
+
+(a) needs a better rule; (b) and (c) need the view's own window, which route A cannot read today; (d) needs a window at all.
+
+### 10.1 (a): a sheet in the deciding chain keeps route A
+
+The check also asks whether the deciding controller, or a presenter below it in its chain, is a sheet (the twin of D89's
+dismissing rule). If one is, the view takes route A on that window. A view that lives in the cover or popover itself takes route
+A too: §9's 2 µs per frame of ancestor motion, no detents lost. A view outside every sheet still takes the anchor. Pure
+(`ControlClaimCore.sheetCheck` gets one more input); `SheetDetector`'s outcome stays as it is for S3.
+
+### 10.2 (b) and (c): the view's own window
+
+A pure SwiftUI leaf knows only what SwiftUI hands it. Two public channels carry something per window:
+- **W1, read only: `@Environment(\.undoManager)`.** UIKit answers `undoManager` at the window (`UIResponder.undoManager`), so an
+  app's windows have distinct undo managers unless the app shares one. If SwiftUI's value is that object (or one a controller in
+  the window answers), the leaf reads it and the check compares it (`===`) with each candidate window's and each presented
+  controller's. Nothing is written on either side. Unmeasured, and it may fail: the value may be SwiftUI's own, nil until a later
+  update (reported for cold starts), or shared by the app across windows.
+- **W2, one write per window: a bridged custom trait** (`UITraitDefinition` with `UITraitBridgedEnvironmentKey`, iOS 17). When
+  a check finds more than one candidate window, it writes a distinct token into each candidate's `traitOverrides`. SwiftUI
+  bridges it into the environment, so the leaf reads the token of the window it is in: sound by construction. To measure: the
+  token reaching a sheet and a pager page; the one trait change per window (the leaf's body runs once, content bodies never
+  (S4), UIKit calls the app's legacy `traitCollectionDidChange` once). It writes to the app's windows, which needs S2 text.
+
+With either, the view's window is known and §9.3's attribution runs in that window only. With one candidate window (the usual
+single-window app) nothing changes: no token, no extra read. Candidates are the windows of the interactive foreground scenes
+(`session.role == .windowApplication`, so an external-display scene no longer counts).
+
+Rejected:
+- the key window or the scene touched last: a guess (timers, state restoration, two scenes showing the same screen);
+- confirming the window per touch: no touch-down mark exists on ≤ 17 (`SHEET-parity.md` §5 item 9: SwiftUI gestures claim the
+  touch);
+- geometry or trait fingerprints (the frame inside the window, size classes): equal across split scenes;
+- an accessibility identifier on the leaf: an extra VoiceOver element. Scene storage or a user activity: the app's channels;
+- Introspect-style lookups: they start from a representable, which is the defect.
+
+### 10.3 (d): app extensions
+
+No extension-safe API lists windows. D91's source (the window `UIWindow.didBecomeKeyNotification` reports) is probably missed at
+first appearance: SwiftUI evaluates the first ZTron body at the first layout, after the extension's window became key
+(unmeasured: the demo has no extension target). The library can keep a registry of the windows it learns (D91's notifications,
+its own anchors outside pager sheets), with W1 or W2 picking the view's own.
+
+The residue: the first library view of an extension process sits in a pager page in a sheet and no window is known yet. One fact
+narrows it. The claim acts only on drags that start on a `UISlider` or `UISwitch` in the content, and a page that holds one
+already makes the native sheet large-only on 17.5 (§8). So the anchor costs detents only in pages where the claim has nothing to
+claim. Options for the residue:
+- E1 (today): the anchor. The claim works; a page without such a control loses its detents.
+- E2: wait. Detents kept; until a window is known, a drag that starts on a control acts as without the claim (item 47's defect).
+- E3: E1, plus a public modifier for extensions (for example `ztronScrollWindowRoot()` on the extension's root view): its
+  representable sits at the root, outside every pager (harmless on 17.5, SHEET-s4), and registers the window. Complete when the
+  app adds it (S11 API).
+
+### 10.4 The library's other UIKit views on ≤ 17 (same defect)
+
+- D88's picker probe (17+, opt-in `ztronScrollPickersAbsorbDrags`): a representable in the outermost view's background, so in a
+  pager page in a sheet it should make the 17.x sheet large-only too (unmeasured). It is a window recognizer filtered to the
+  viewport that asks about the hit view at touch-down, so route A's leaf, `locate` and this section's window serve it as they
+  serve the claim.
+- D31's observer (15–16, every view): 16 has SwiftUI detents; whether 16 shows the large-only sheet is unmeasured (the M1
+  lane). If it does, the observer needs the same placement, with W1 only (custom traits need 17).
+- D60's pan shell (26+) and S3's proxy (the hit route) are not affected.
+
+### 10.5 Spike before building (17.5 unless noted; one demo UI lane, after the running matrix)
+
+1. W1, unit (17.5 / 18.5 / 27.0): a leaf's `\.undoManager` against its window's and its hosting controller's, two windows; then
+   the demo: a sheet, a pager page in a sheet, a pushed screen.
+2. W2, unit: the token reaches a hosted leaf; content bodies 0 (`ZTronRenderCounters`); legacy `traitCollectionDidChange` calls
+   counted in a probe controller; then the demo: a sheet, a pager page in a sheet.
+3. Rows: P2 with the window found by W1 or W2 (DEBUG switch) = native (399, medium); a key pass-through overlay window
+   (`-ZTronOverlayWindow`, new) with P2 and the claim rows; a view that appears under a cover presented from its sheet (10.1);
+   P2 with the picker opt-in (`-ZTronPickersAbsorb`, 10.4).
+4. Multi-scene: unit fakes for the role filter and the candidates. A real two-scene run needs an iPad with Stage Manager
+   (unmeasured here).
+
+### 10.6 Options for the user
+
+1. **Recommended:** 10.1 now; W1 if the spike passes, else W2; extensions E1 by default with E3 as their opt-in; D88's probe
+   through the same placement.
+2. As 1, without E3: extensions keep today's anchor (the residue stays).
+3. As 1, with E2 in extensions: detents always kept, the claim waits there.
+
+Then: SPEC S2 text for what is chosen (W1 reads `undoManager`; W2 writes `traitOverrides` with a library-private trait; E3 a
+representable at an app-marked root plus S11's modifier), the build with tests, and the 4-OS matrix.
