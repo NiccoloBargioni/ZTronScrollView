@@ -146,4 +146,39 @@ struct HeaderFittingMotionHostedTests {
         if l > 0 { #expect(ht.maxStep < 0.25 * l, "\(tag): the header's top edge steps \(ht.maxStep) pt in one frame (L \(l))") }
         #expect(h.seamsWithin(xs), "\(tag): \(f.seamText(f.seams(xs)))")
     }
+
+    enum Place: String, CaseIterable, Sendable { case deadZone, band }
+
+    /// R8 (draft §4 "Rotation … mid-travel / in the dead zone"): an app-animated viewport inset (a bottom bar; the
+    /// keyboard's report takes `applyViewport`'s same inset branch) that moves `L` under `.headerFollows` (the slack
+    /// shrinks by 150 pt, `L` by 75) while the header is in the lift's dead zone or inside the band: the lift share or the
+    /// band progress is kept, every frame on the change's curve, the seam held.
+    @Test(arguments: OSPath.allCases, Place.allCases)
+    func anInsetChangeMidTravelKeepsTheHeadersPlace(path: OSPath, place: Place) async {
+        var setup = h.collapsing()
+        let inset = F.InsetBox()
+        setup.inset = inset
+        let r = f.host(path, .headerFollows, setup: setup)
+        defer { r.sampler.stop(); unhost(r.window) }
+        let s = r.state, tag = "\(path) \(place)"
+        let l0 = h.liftShare(s), band = s.peek.metrics.header?.band ?? 0
+        let o0 = place == .deadZone ? 0.5 * l0 : l0 + 0.5 * band
+        s.setContentOffset(CGPoint(x: s.contentOffset.x, y: h.offsetY(s, oPrime: o0)), animated: false)
+        pump(0.4)
+        await f.drainMainQueue()
+        let t0 = CACurrentMediaTime()
+        r.sampler.tick(nil)
+        withAnimation(.easeInOut(duration: 0.6)) { inset.height = 150 }
+        pump(1.2)
+        let xs = r.sampler.since(t0)
+        let l1 = h.liftShare(s), o1 = h.oPrime(s)
+        let c = F.motion(f.contentTops(xs)), hb = F.motion(f.headerBottoms(xs))
+        let share = place == .deadZone ? (l1 > 0 ? o1 / l1 : -1) : (band > 0 ? (o1 - l1) / band : -1)
+        print(String(format: "D100 motion inset %@: L %.1f -> %.1f, o' %.1f -> %.1f, share %.4f; ", tag, l0, l1, o0, o1, share)
+              + "content \(c); header \(hb); \(f.seamText(f.seams(xs)))")
+        #expect(l1 < l0 - 1, "\(tag): L moved (\(l0) -> \(l1))")
+        #expect(abs(share - 0.5) < 0.01, "\(tag): the header's place kept (share \(share))")
+        #expect(c.maxStepFraction <= 0.25 && hb.maxStepFraction <= 0.25, "\(tag): content \(c); header \(hb)")
+        #expect(h.seamsWithin(xs), "\(tag): \(f.seamText(f.seams(xs)))")
+    }
 }

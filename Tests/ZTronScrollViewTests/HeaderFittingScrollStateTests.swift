@@ -1,5 +1,6 @@
 import SwiftUI
 import Testing
+import ScrollArbitration
 import ZTronScrollPhysics
 @testable import ZTronScrollView
 
@@ -595,6 +596,33 @@ struct HeaderFittingScrollStateTests {
             #expect(abs(o - expected) < 0.01, "\(fitting): o′ \(o), expected \(expected) (E \(endO(s)))")
             #expect(abs(itemCentre - unobscuredCentre) < 0.01,
                     "\(fitting): the item's centre \(itemCentre) is the unobscured centre \(unobscuredCentre) at the target")
+        }
+    }
+
+    // MARK: Nested in a vertical outer (draft §4)
+
+    /// The inner follows a swipe up until `o′ = E`, then its container takes over (it no longer follows); down, it
+    /// follows until rest. With `.bounce` over content that fits it never follows: the outer at once.
+    @Test(arguments: OSPath.allCases) func aNestedOuterTakesOverAtTheTravelsEnd(path: OSPath) {
+        for fitting in [ZTronHeaderFittingContent.topAligned, .headerFollows] {
+            for scroll in [ZTronHeaderFittingScroll.collapse, .bounce] {
+                var c = Config(fitting: fitting)
+                c.fittingScroll = scroll
+                let (s, _) = make(path, c)
+                let pan = withOSPath(path) { PanCoordinator(state: s, axes: .vertical) }
+                pan.setArbiter(ReferenceScrollArbiter(pagingAxis: .horizontal))
+                guard let inner = pan.participant else { Issue.record("no participant"); continue }
+                let tag = "\(fitting) \(scroll.kind)", e = endO(s)
+                if scroll == .bounce {
+                    #expect(!inner.canFollow(.up) && !inner.canFollow(.down), "\(tag): the outer at once")
+                    continue
+                }
+                #expect(inner.canFollow(.up) && !inner.canFollow(.down), "\(tag): at rest the inner follows up only")
+                scrollTo(oPrime: e / 2, s)
+                #expect(inner.canFollow(.up) && inner.canFollow(.down), "\(tag): inside the travel both ways")
+                scrollTo(oPrime: e, s)
+                #expect(!inner.canFollow(.up) && inner.canFollow(.down), "\(tag): at E the outer takes a swipe up")
+            }
         }
     }
 }
