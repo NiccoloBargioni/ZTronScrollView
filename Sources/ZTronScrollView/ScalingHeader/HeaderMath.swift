@@ -843,21 +843,28 @@ enum HeaderMath {
     /// The content offset (y) that puts something where `place(startInset)` says, with the unobscured top edge evaluated at
     /// the TARGET (`scrollTo` anchors, M6 §4): `place` maps a start inset to the offset that satisfies the anchor in a
     /// viewport whose unobscured area starts there. The live header depends on the target offset itself, so this solves
-    /// `o = place(aci.top + δ(o + A))`: header at rest first, then collapsed, else the crossing inside the band (bisection;
-    /// `place` is non-increasing in the inset, so the crossing is unique).
-    static func solveTarget(metrics m: ScrollMetrics, place: (CGFloat) -> CGFloat) -> CGFloat {
+    /// `o = place(aci.top + δ(o + A))` with `δ` = `obscuredDelta` (the readers' function): header at rest first, then
+    /// collapsed, else the crossing inside the travel (bisection; `place` is non-increasing in the inset and `δ`
+    /// non-increasing in `o′`, so the crossing is unique). The travel is the band, and with a lift the header consumes
+    /// first (D100 `.preserve` with `fittingScroll: .collapse`, a D75 `.stretch`: `HeaderStretchLift.consumesLift`) its
+    /// dead zone before it (`[0, L]`, review R7: the band alone placed targets against an obscured height off by up to
+    /// `L`). `zoom` is the content's (the lift follows the slack).
+    static func solveTarget(metrics m: ScrollMetrics, zoom: CGFloat = 1, place: (CGFloat) -> CGFloat) -> CGFloat {
         let top = m.adjustedContentInset.top
         guard let header = m.header, header.vertical else { return place(top) }
-        let a = base(m), band = header.band
-        let expanded = place(top)
-        if expanded + a <= 0 || band <= 0 { return expanded }
-        let collapsed = place(top - band)
-        if collapsed + a >= band { return collapsed }
-        var lo: CGFloat = 0, hi = band
+        let a = base(m)
+        let l = lift(zoom: zoom, metrics: m)
+        func delta(_ x: CGFloat) -> CGFloat { obscuredDelta(offset: CGPoint(x: 0, y: x - a), zoom: zoom, metrics: m) }
+        let span = header.band + (l > 0 && HeaderStretchLift.consumesLift(header) ? l : 0)
+        let expanded = place(top + delta(0))
+        if expanded + a <= 0 || span <= 0 { return expanded }
+        let collapsed = place(top + delta(span))
+        if collapsed + a >= span { return collapsed }
+        var lo: CGFloat = 0, hi = span
         for _ in 0..<48 {
             let mid = (lo + hi) / 2
-            if place(top - mid) + a - mid > 0 { lo = mid } else { hi = mid }
+            if place(top + delta(mid)) + a - mid > 0 { lo = mid } else { hi = mid }
         }
-        return place(top - (lo + hi) / 2)
+        return place(top + delta((lo + hi) / 2))
     }
 }

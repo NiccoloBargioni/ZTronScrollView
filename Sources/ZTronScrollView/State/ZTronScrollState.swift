@@ -1734,15 +1734,19 @@ public final class ZTronScrollState {
         var offset = TargetScrollMath.offset(for: frame, anchor: anchor, current: s.presentationOffset,
                                              scale: s.presentationZoom, geometry: geometry)
         if s.metrics.header?.vertical == true {
-            // The scaling header counts at the TARGET (M8b-3, M6 §4): the unobscured top is `aci.top + h(target) − R`,
-            // probed against the real bounds.
-            let bounds = geometry.y.bounds(at: s.presentationZoom)
-            offset.y = HeaderMath.solveTarget(metrics: s.metrics) { top in
+            // The scaling header counts at the TARGET (M8b-3, M6 §4): the unobscured top is `aci.top + δ(target)`,
+            // probed against the real bounds. D100 (review R7): the probed top moves the unobscured area only; the
+            // content's alignment padding (`slack · a`, the `.headerFollows` lift with it) is the real insets' one.
+            let z = s.presentationZoom
+            let bounds = geometry.y.bounds(at: z)
+            let pad = geometry.y.alignmentPadding(at: z)
+            offset.y = HeaderMath.solveTarget(metrics: s.metrics, zoom: z) { top in
                 var m = s.metrics
                 m.adjustedContentInset.top = top
-                return TargetScrollMath.axisOffset(lower: frame.minY, length: frame.height, anchor: anchor?.y,
-                                                   current: s.presentationOffset.y, scale: s.presentationZoom,
-                                                   axis: makeZoomGeometry(m).y, bounds: bounds)
+                let axis = makeZoomGeometry(m).y
+                let shift = (pad - axis.alignmentPadding(at: z)) / (z > 0 && z.isFinite ? z : 1)
+                return TargetScrollMath.axisOffset(lower: frame.minY + shift, length: frame.height, anchor: anchor?.y,
+                                                   current: s.presentationOffset.y, scale: z, axis: axis, bounds: bounds)
             }
         }
         if ambient {

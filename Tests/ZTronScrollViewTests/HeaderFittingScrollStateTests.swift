@@ -573,4 +573,28 @@ struct HeaderFittingScrollStateTests {
         settle(s, clock)
         #expect(s.peek.metrics == metrics, "the collapse never writes the metrics")
     }
+
+    // MARK: Targets inside the travel (review R7)
+
+    /// `scrollTo(id:anchor:)` evaluates the header at the target with the readers' obscured height (`obscuredDelta`):
+    /// under `.headerFollows` with `.collapse` the header rises with the content through the lift's dead zone before it
+    /// compresses, and the probed unobscured top never moves the content's alignment padding. 400 pt of content: `L = 69`,
+    /// `E = 245`; an item at y 300 (44 tall) centred: `o′ = 175` (the item's centre `693 − o′` meets the unobscured
+    /// centre `(302 + δ + 840) / 2`, `δ = L − o′`), inside the band. Without the lift the solver collapsed fully (`o′ = E`,
+    /// 70 pt off). `.topAligned` (no lift, `o′ = 106`) is the control.
+    @Test(arguments: OSPath.allCases) func scrollToAnItemInsideTheTravelEvaluatesTheLiftAtTheTarget(path: OSPath) {
+        for (fitting, expected) in [(ZTronHeaderFittingContent.headerFollows, CGFloat(175)), (.topAligned, 106)] {
+            let (s, _) = make(path, Config(fitting: fitting), content: 400)
+            s.targets.register("item", frame: CGRect(x: 0, y: 300, width: 402, height: 44))
+            s.scrollTo(id: AnyHashable("item"), anchor: .center, animation: nil, ambient: false)
+            let p = s.peek, o = oPrime(s)
+            let delta = HeaderMath.obscuredDelta(offset: p.presentationOffset, zoom: 1, metrics: p.metrics)
+            let pad = s.makeZoomGeometry().y.alignmentPadding(at: 1)
+            let itemCentre = 322 + pad - p.presentationOffset.y
+            let unobscuredCentre = (302 + delta + 874 - 34) / 2
+            #expect(abs(o - expected) < 0.01, "\(fitting): o′ \(o), expected \(expected) (E \(endO(s)))")
+            #expect(abs(itemCentre - unobscuredCentre) < 0.01,
+                    "\(fitting): the item's centre \(itemCentre) is the unobscured centre \(unobscuredCentre) at the target")
+        }
+    }
 }
