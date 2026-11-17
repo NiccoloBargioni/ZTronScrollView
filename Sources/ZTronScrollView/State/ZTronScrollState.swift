@@ -1167,11 +1167,13 @@ public final class ZTronScrollState {
         #endif
         let interrupted = motion != nil || transactionToken != nil
         if interrupted {
+            let drawnBySwiftUI = transactionToken != nil
             if transactionToken != nil, let p = probe.pending {
                 storage.presentationOffset = p.offset
                 storage.presentationZoom = p.zoom
             }
             interrupt()
+            if drawnBySwiftUI { pinDrawnResidual() }
         }
         batch {
             let s = storage.snapshot()
@@ -1816,6 +1818,20 @@ public final class ZTronScrollState {
             return Animation(CatchableResetAnimation(base: animation, token: token))
         }
         return animation
+    }
+
+    /// D100 (d100-review R3, 17.5): a resize stopped a SwiftUI-drawn motion where it is drawn (an animated `scroll(to:)`, the
+    /// clamp of an animated `fittingScroll:` change): the model is the drawn state, but 17.x keeps the rest of that animation
+    /// in every effect that interpolates the offset through the unanimated write (27.0 cancels it there), so once the resize
+    /// closed, the content and the header drew the model plus the residual (the content 135 pt away for a frame, then back
+    /// over 0.3 s; the header at the switch's start). The effects pin their model values until their interpolation reaches
+    /// them, as after a drawn catch (`CatchPin`, D79); where SwiftUI cancelled at the write the pin is a no-op.
+    private func pinDrawnResidual() {
+        pinSeq += 1
+        catchSeq = pinSeq
+        #if DEBUG
+        dbg("pin drawn residual seq \(catchSeq)")
+        #endif
     }
 
     /// The pin ends before a SwiftUI-animated write by the library: what it animates is drawn.
