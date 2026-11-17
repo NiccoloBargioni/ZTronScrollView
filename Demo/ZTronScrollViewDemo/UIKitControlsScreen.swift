@@ -181,7 +181,8 @@ private struct NativeOuterOffsetKey: PreferenceKey {
 /// `nativePageCarousel` puts the content on page 0 of a horizontal ZTron carousel inside an outer vertical ZTron view (`x` =
 /// the carousel's offset), both in the native page; with `-ZTronNativeScroll` the same nestings are native. `-ZTronUIKitPanN`
 /// also opts the plain view in, `-ZTronControlsClaimOptOut` passes `controlDrags: .ancestorGestures`, and
-/// `-ZTronControlsAncestorDrag` puts an app drag gesture above the page.
+/// `-ZTronControlsAncestorDrag` puts an app drag gesture above the page. `-ZTronControlsInSheet` (D102) shows the screen in a
+/// sheet (large), so the claim rows run in a sheet: on 17.x route A's leaf (`rs`, `ra`, `rw` = the sheet check's outcomes).
 /// `Info` adds the outer offset (`ox`, `oy`), the probe's counters (`hit`, `miss`, `decl`) and the claim's (`claims` built,
 /// `claimed` sequences); `pickerChain` is the class chain the probe saw from the hit view up to the picker (observed names,
 /// DEBUG).
@@ -191,6 +192,7 @@ struct UIKitControlsScreen: View {
     private static let wheels = args.contains("-ZTronControlsWheels")
     private static let uikitPanN = args.contains("-ZTronUIKitPanN")
     private static let ancestorDrag = args.contains("-ZTronControlsAncestorDrag")
+    private static let inSheet = args.contains("-ZTronControlsInSheet")
     private static let optIn: ZTronUIKitPan = uikitPanN ? [.inSheet, .inNativeScrollView] : .standard
     private static let controlDrags: ZTronControlDrags = args.contains("-ZTronControlsClaimOptOut") ? .ancestorGestures : .control
     private static var inPage: Bool { topology.hasPrefix("nativePage") }
@@ -211,6 +213,14 @@ struct UIKitControlsScreen: View {
     @State private var nativeOuter: CGPoint = .zero
 
     var body: some View {
+        if Self.inSheet {
+            Color.clear.sheet(isPresented: .constant(true)) { screen }
+        } else {
+            screen
+        }
+    }
+
+    private var screen: some View {
         VStack(spacing: 6) {
             Button("Info") {
                 var y = Self.native ? nativeY : state.contentOffset.y
@@ -226,7 +236,8 @@ struct UIKitControlsScreen: View {
                 info = "phase=\(Self.native ? "n/a" : "\(state.phase.rawValue)") y=\(Int(y.rounded())) x=\(Int(x.rounded())) "
                     + "ox=\(Int(o.x.rounded())) oy=\(Int(o.y.rounded())) zo=\(Int(zo.rounded())) "
                     + "hit=\(c("picker.hit")) miss=\(c("picker.miss")) decl=\(c("picker.declined")) "
-                    + "claims=\(c("claim.made")) claimed=\(c("claim.began"))"
+                    + "claims=\(c("claim.made")) claimed=\(c("claim.began")) "
+                    + "rs=\(c("claim.route.sheet")) ra=\(c("claim.route.anchor")) rw=\(c("claim.route.wait"))"
                 chain = "chain=\(ZTronRenderCounters.notes["picker.chain"] ?? "-") missed=\(ZTronRenderCounters.notes["picker.miss"] ?? "-")"
             }
             .accessibilityIdentifier("Info")

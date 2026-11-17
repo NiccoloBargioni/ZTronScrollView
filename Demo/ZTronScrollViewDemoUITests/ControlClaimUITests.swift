@@ -19,7 +19,12 @@ final class ControlClaimUITests: XCTestCase {
         try XCTSkipIf(on26, "D60's N runs on 26+ (UIKitPanUITests); the control claim runs below")
     }
 
-    private struct Reading { var slider = 0, toggle = 0, y = 0, x = 0, oy = 0, zo = 0, claims = 0, claimed = 0, anc = 0, ancEnd = 0 }
+    private struct Reading {
+        var slider = 0, toggle = 0, y = 0, x = 0, oy = 0, zo = 0, claims = 0, claimed = 0, anc = 0, ancEnd = 0
+        /// D102's sheet check on 17.x: placed in a sheet (route A), switched to the anchor, waited.
+        var rs = 0, ra = 0, rw = 0
+    }
+    private var on17: Bool { UIDevice.current.systemVersion.hasPrefix("17.") }
 
     /// The layouts: `-ZTronControlsTopology` values (plain = none); the native baseline uses the same value.
     private enum Layout: String { case page = "nativePage", plain, nested = "nativePageNested", carousel = "nativePageCarousel" }
@@ -36,13 +41,14 @@ final class ControlClaimUITests: XCTestCase {
     /// One launch, one gesture on `id`, then the readouts. `native` swaps in SwiftUI's own scroll views (the `page` layout's
     /// native counterpart is a native `ScrollView` nested in the page, as in the design's tables).
     private func run(_ label: String, _ layout: Layout, native: Bool = false, optOut: Bool = false, ancestor: Bool = false,
-                     on id: String, _ gesture: (XCUIElement) -> Void) -> Reading {
+                     sheet: Bool = false, on id: String, _ gesture: (XCUIElement) -> Void) -> Reading {
         let topology = native && layout == .page ? "nested" : layout.rawValue
         var args = ["-ZTronScreen", "uikitControls", "-ZTronControlsWheels"]
         if layout != .plain { args += ["-ZTronControlsTopology", topology] }
         args += native ? ["-ZTronNativeScroll"] : ["-ZTronUIKitPanN"]
         if optOut { args.append("-ZTronControlsClaimOptOut") }
         if ancestor { args.append("-ZTronControlsAncestorDrag") }
+        if sheet { args.append("-ZTronControlsInSheet") }
         if forced { args.append("-ZTronForceAllFallbacks") }
         if uikit { args.append("-ZTronForceUIKitObserver") }
         let app = XCUIApplication()
@@ -63,10 +69,10 @@ final class ControlClaimUITests: XCTestCase {
         }
         let r = Reading(slider: v["slider"] ?? -1, toggle: v["toggle"] ?? -1, y: i["y"] ?? -1, x: i["x"] ?? -1, oy: i["oy"] ?? -1,
                         zo: i["zo"] ?? -1, claims: i["claims"] ?? -1, claimed: i["claimed"] ?? -1, anc: v["anc"] ?? -1,
-                        ancEnd: v["ancEnd"] ?? -1)
-        print("CLAIM \(lane) \(native ? "native" : optOut ? "optOut" : "claim") \(layout.rawValue)\(ancestor ? "+ancestor" : "") "
-              + "\(label): slider=\(r.slider) toggle=\(r.toggle) y=\(r.y) x=\(r.x) oy=\(r.oy) zo=\(r.zo) claims=\(r.claims) "
-              + "claimed=\(r.claimed) anc=\(r.anc) ancEnd=\(r.ancEnd)")
+                        ancEnd: v["ancEnd"] ?? -1, rs: i["rs"] ?? -1, ra: i["ra"] ?? -1, rw: i["rw"] ?? -1)
+        print("CLAIM \(lane) \(native ? "native" : optOut ? "optOut" : "claim") \(layout.rawValue)\(ancestor ? "+ancestor" : "")"
+              + "\(sheet ? "+sheet" : "") \(label): slider=\(r.slider) toggle=\(r.toggle) y=\(r.y) x=\(r.x) oy=\(r.oy) zo=\(r.zo) "
+              + "claims=\(r.claims) claimed=\(r.claimed) anc=\(r.anc) ancEnd=\(r.ancEnd) rs=\(r.rs) ra=\(r.ra) rw=\(r.rw)")
         app.terminate()
         return r
     }
@@ -85,13 +91,26 @@ final class ControlClaimUITests: XCTestCase {
     private func tH(_ t: XCUIElement) { drag(t, from: CGVector(dx: 0.25, dy: 0.5), by: CGVector(dx: 60, dy: 0)) }
     private func tHfast(_ t: XCUIElement) { drag(t, from: CGVector(dx: 0.25, dy: 0.5), by: CGVector(dx: 60, dy: 0), velocity: .fast) }
 
-    /// The slider follows, nothing scrolls, the claim recognized.
-    private func assertSliderKept(_ r: Reading, atLeast: Int, file: StaticString = #filePath, line: UInt = #line) {
+    /// The slider follows, nothing scrolls, the claim recognized (through D102's route, `assertRoute`).
+    private func assertSliderKept(_ r: Reading, atLeast: Int, inSheet: Bool = false, file: StaticString = #filePath,
+                                  line: UInt = #line) {
         XCTAssertGreaterThanOrEqual(r.slider, atLeast, "the slider follows the drag", file: file, line: line)
         XCTAssertEqual(r.y, 0, "the ZTron view does not scroll", file: file, line: line)
         XCTAssertEqual(r.oy, 0, "the page does not scroll", file: file, line: line)
         XCTAssertEqual(r.claims, 1, "one claim, in the outermost view", file: file, line: line)
         XCTAssertGreaterThanOrEqual(r.claimed, 1, "the claim recognized", file: file, line: line)
+        assertRoute(r, inSheet: inSheet, file: file, line: line)
+    }
+
+    /// D102: on 17.x a view outside any sheet switches to the anchor once, and one in a sheet keeps route A; 18+ builds the
+    /// anchor from the start, with no check.
+    private func assertRoute(_ r: Reading, inSheet: Bool, file: StaticString = #filePath, line: UInt = #line) {
+        if on17 {
+            XCTAssertEqual(r.ra, inSheet ? 0 : 1, "17.x: the anchor only outside a sheet", file: file, line: line)
+            XCTAssertEqual(r.rs >= 1, inSheet, "17.x: route A placed only in a sheet", file: file, line: line)
+        } else {
+            XCTAssertEqual(r.rs + r.ra + r.rw, 0, "the anchor from the start, no sheet check", file: file, line: line)
+        }
     }
 
     // MARK: In the page (native: §3.2 / §3.5)
@@ -139,6 +158,27 @@ final class ControlClaimUITests: XCTestCase {
         let r = run("tHfast", .page, on: "ctl.toggle", tHfast)
         XCTAssertEqual(r.toggle, 1, "a flick switches it on")
         XCTAssertEqual(r.oy, 0, "the page does not scroll")
+    }
+
+    // MARK: In a sheet (D102: route A on 17.x, no UIKit view in the sheet's content)
+
+    /// The page in a sheet: the slider keeps a horizontal drag, as in a native nested page in the same sheet.
+    func testSheetSliderDragMatchesNative() {
+        let n = run("sH", .page, native: true, sheet: true, on: "ctl.slider", sH)
+        let z = run("sH", .page, sheet: true, on: "ctl.slider", sH)
+        XCTAssertGreaterThanOrEqual(n.slider, 40, "native baseline: the slider follows the drag")
+        XCTAssertEqual(n.oy, 0, "native baseline: the page stays")
+        assertSliderKept(z, atLeast: 40, inSheet: true)
+    }
+
+    /// The 17.5 flick needs B2's host stop, which route A finds through the touch's tip.
+    func testSheetToggleFlickMatchesNative() {
+        let n = run("tHfast", .page, native: true, sheet: true, on: "ctl.toggle", tHfast)
+        let z = run("tHfast", .page, sheet: true, on: "ctl.toggle", tHfast)
+        XCTAssertEqual(z.toggle, n.toggle, "the switch as native")
+        XCTAssertEqual(z.oy, n.oy, "the page as native")
+        XCTAssertEqual(z.claims, 1, "one claim")
+        assertRoute(z, inSheet: true)
     }
 
     // MARK: Plain (no page): as today (§3.2, §3.4)
