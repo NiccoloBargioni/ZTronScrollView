@@ -596,3 +596,76 @@ claim. Options for the residue:
 
 Then: SPEC S2 text for what is chosen (W1 reads `undoManager`; W2 writes `traitOverrides` with a library-private trait; E3 a
 representable at an app-marked root plus S11's modifier), the build with tests, and the 4-OS matrix.
+
+### 10.7 Built: option 1 (UIKITPAN-s5, 2026-11-17; D103; the user: "Option 1")
+
+**W1, measured (17.5, the demo launched by `simctl` with `-ZTronW1Probe`, NSLog read back; no XCUI).**
+- SwiftUI's `undoManager` is the window's own `NSUndoManager`. It differs between the main window, a pass-through overlay
+  window and UIKit's own level-10 window. It is the same object in a sheet, a pager page in it, a cover presented from it and
+  a pushed screen.
+- A sheet's root content reads nil at its appearance and at the hop; the window's value arrives in a change 5 to 12 ms later.
+  Pager pages and covers read it at appearance.
+- `EnvironmentValues.undoManager` is get-only, so an app cannot replace it from SwiftUI. W2 is not built: no trait is written.
+
+**10.4, measured.** P2 with `-ZTronPickersAbsorb` under D102: top 69, `[large]`. D88's anchor alone makes the sheet
+large-only.
+
+**The rules (pure: `ControlClaimCore.place`, `.probePlacement`, `.sheetCheck`; every OS).**
+- Candidates: every foreground window scene, each scene's windows key window first. In an app extension: the registry.
+- One window in all: it, with no identity.
+- A known identity: the windows that answer it. One scene: those windows; several scenes: the anchor; none answers: D102's
+  rule.
+- A pending identity: wait, with one 0.5 s `Timer`. After it the identity is unavailable: D102's rule (the one interactive
+  scene's windows, else the anchor).
+- An app extension with no window known: the anchor (E1).
+- §10.1: D89's `.outside` with a sheet below the deciding node counts as `.sheet`.
+- The probe: exactly one window, else the anchor. No frame, no attribution, nothing per frame.
+
+**One change from §10.2.** Candidates span every foreground scene, so an external display's window is found by its identity.
+`session.role` counts only in D102's rule, the fallback.
+
+**Shell.**
+- `ViewWindowFinder` holds the identity, the timer and the scene source, for both routes.
+- `ControlClaimRoute.check` runs the attribution in the placed windows.
+- `PickerProbeRoute` installs D88's probe-only recognizer on the one window; `PickerProbeHost` switches to D88's anchor once.
+- `ZTronWindowRegistry` is a weak list fed by `ControlClaimAnchorView`, `UIKitTouchAnchorView` and `ZTronWindowRootView`
+  (E3's `ztronScrollWindowRoot()`, S11). It is read only in app extensions.
+
+**Measured, the fix (17.5, 3d394b3).** The demo launched by `simctl` (`-ZTronScreen sheet -ZTronSheetAutoPresent
+-ZTronSheetContent pager`), the sheet read 2 s after it appears, 2 launches per row:
+
+| Row | Top | Detents | Claim | Probe |
+|---|---|---|---|---|
+| plain | 399 | medium + large | — | — |
+| `-ZTronSheetUIKitPanN` (the claim) | 399 | medium + large | route A in the sheet | — |
+| `-ZTronPickersAbsorb` (the probe) | 399 | medium + large | — | on the window |
+| both | 399 | medium + large | route A in the sheet | on the window |
+| each of the four with `-ZTronOverlayWindow` | 399 | medium + large | as above | as above |
+
+All 16 launches equal native. Under D102 the probe rows read 69 / large. "Route A in the sheet" is `claim.route.sheet` 1 with
+no anchor; "on the window" is `probe.route.window` 1 with no anchor. The demo's `SheetScene.presentedSheet()` now also
+searches the scene's other windows, because the overlay window is key.
+
+**Tests.**
+- Unit, green on 17.5, 18.5 and 27.0 (136 tests in 12 suites each; the route forced on 18.5 and 27.0):
+  - `ControlClaimCoreTests`: place, probePlacement, the sheetCheck with a sheet below;
+  - `SheetDetectorTests`: sheetBelow;
+  - `ControlClaimRouteTests`: two scenes, a key overlay window, a cover from the sheet, the extension's registry, the finder's
+    one wait;
+  - `PickerProbeRouteTests`, `PickerAbsorbModifierTests`.
+- The `.claimHooks` suite trait (`Tests/ZTronScrollViewTests/ClaimHooksTrait.swift`). Four suites set the route override
+  and the scene source in `init()`, and Swift Testing suspends between a suite's `init()` and its test body. On 18.5,
+  `ControlClaimRouteTests`' `init()` ran in that gap of `ControlClaimShellTests` and flipped `.anchor` to `.sheetCheck`
+  (a D102-era hazard). The trait runs those suites one at a time and restores the hooks after each one.
+- Demo:
+  - `ControlClaimUITests` gains two rows: a key overlay window, and a cover presented from the sheet;
+  - flags `-ZTronOverlayWindow`, `-ZTronControlsCoverOnSheet`, `-ZTronPickersAbsorb` (sheet screen) and `-ZTronW1Probe`.
+
+**Residues (queued: Orchestration item 47).**
+1. An app controller that overrides `undoManager` below the window, with two or more candidate windows. No window answers, so
+   D102's rule applies (the anchor with two scenes). If it shows: W2 (§10.2), sound by construction.
+2. A view that checks while no window scene is in the foreground waits for its next appearance, frame report or identity
+   change, as in D102. The probe has no frame reports, so it stays unplaced until the view appears again. Queued fix: a
+   wait with no candidate checks again when a scene activates (`UIScene.didActivateNotification`; one more S2 read).
+3. Multi-scene and app extensions are measured by unit fakes only. A real run needs an iPad with Stage Manager, and the demo
+   has no extension target.

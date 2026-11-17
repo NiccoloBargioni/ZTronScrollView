@@ -1,9 +1,10 @@
 # UIKITPAN-s5 handoff · 2026-11-09 → 2026-11-17 · Opus 5.5 (side session; U5 of docs/design/UIKIT-pan.md + open item 47)
 Status: partial. U5 docs done. Item 47 is built as option B2 with the opt-out (D101, user 2026-11-16, verbatim "Ok B2 with opt
 out"), and its 17.5 rows are native. The claim's anchor made a 17.x pager sheet large-only. The user chose route A ("A now",
-2026-11-17), then option 2 of design §9.2 ("Only in sheets", D102). Route A in sheets is built (design
-`docs/design/UIKIT-control-claim.md` §9.3, SPEC S2 amendment 2026-11-17). On 17.5 the claim rows and P2 are native. Running: the
-4-OS demo UI matrix and the coverage gate.
+2026-11-17), then option 2 of design §9.2 ("Only in sheets", D102), then option 1 of design §10.6 for the anchor's last cases
+("Option 1", D103). Both are built (design `docs/design/UIKIT-control-claim.md` §9.3 and §10.7, SPEC S2 amendments
+2026-11-17, S11 `ztronScrollWindowRoot()`). On 17.5, P2 is native with the claim, the picker opt-in, both, and a key overlay
+window. Running: D103's 4-OS demo UI matrix and coverage gate (`finalgate103`), queued behind another session's lane.
 Branch `claude/uikitpan-u3-u5-dcb75f`; nothing pushed or merged into main.
 
 Changed:
@@ -42,6 +43,20 @@ Changed:
   - the leaf and the host;
   - demo counters, `-ZTronSheetPageNative`, the ancestor-cells test;
   - `RouteAFrameCostTests`.
+- eb75b1f, 06d0121 (docs only): design §9.3's measurements; design §10 (the fix design for the anchor's last sheet cases,
+  with the options for the user).
+- 3d394b3 (D103):
+  - `ControlClaimCore`: `Identity`, `Placement`, `SceneWindows`, `place`, `probePlacement`, and `sheetCheck` with
+    `sheetBelow`; `SheetAttribution.sheetBelow`.
+  - `SheetSceneWalk.candidateScenes` / `answers`, `ZTronWindowRegistry`; `ViewWindowFinder` and the route's placement in
+    `ControlClaim.swift`.
+  - New `PickerProbeRoute.swift` and `ZTronWindowRoot.swift` (`ztronScrollWindowRoot()`); the probe host in
+    `PanGestureAdapter.swift`.
+  - Tests: new `PickerProbeRouteTests`; the `.claimHooks` gate (`ClaimHooksTrait.swift`).
+  - Demo: `WindowIdentityProbe.swift` (`-ZTronW1Probe`, `-ZTronOverlayWindow`, `-ZTronSheetAutoPresent`), `-ZTronPickersAbsorb`
+    on the sheet screen, `-ZTronControlsCoverOnSheet`, two `ControlClaimUITests` rows.
+  - SPEC S2 amendment and S11.
+- Then (docs only): design §10.7, Orchestration item 47 / D103 / session log, STATE, this handoff.
 
 Decisions (measured in the design; the user chose B2 + the opt-out on 2026-11-16, D101):
 - Claim after 4 pt of mostly horizontal travel, not at touch-down: touch-down also took a 60° diagonal (17.5: slider 23 where
@@ -58,12 +73,20 @@ Decisions (measured in the design; the user chose B2 + the opt-out on 2026-11-16
   so S2 is unchanged.
 
 Open:
-- The 4-OS demo UI matrix and the coverage gate over it (running; results below when done).
-- The anchor's last cases in sheets on 17.x (design §10): a view that first appears while a cover or popover above its sheet
-  covers its centre, several foreground window scenes, a key overlay window whose root hit-tests the centre (new), and app
-  extensions still take the anchor (the pager-sheet limit). Fix designed in §10 (10.1 rule; W1 `\.undoManager` or W2 bridged trait
-  token for the window; extensions E1 / E2 / E3; D88's probe on 17 has the same defect), awaiting the user; spike after the matrix.
-  In sheets route A costs one stored frame per frame of ancestor motion (2.1 µs in §9's harness).
+- D103's gate: `finalgate103`, on the snapshot `wt-d103` at 3d394b3, with fresh derived data only. In order:
+  - unit tests with coverage on 17.5, 18.5 and 27.0;
+  - D103's P2 / P1 rows under XCUI on 17.5 and 18.5, and the `--picker` lane on 17.5;
+  - the 4-OS matrix;
+  - the coverage and scope gates.
+
+  Its UI lanes wait for the machine-wide lock, which another session's chain has held since 15:29.
+- D103's residues (design §10.7, Orchestration item 47):
+  - An app controller with its own `undoManager` below the window, with two or more candidate windows. Fix: W2.
+  - A check while no scene is in the foreground waits for the next report, and the probe gets no report other than its
+    appearance. Fix: check again on `UIScene.didActivateNotification`.
+  - Multi-scene and extensions are measured by unit fakes only.
+
+  In sheets, route A costs one stored frame per frame of ancestor motion (2.1 µs in §9's harness).
 - One native-like reading of the app-gesture cell on a first launch during the spike: 1 of 6 on 17.5, not seen since.
 - Open item 66: a vertical drag that starts on a Slider's thumb (17.5, 18.5) or a Toggle (17.5) does not scroll a plain ZTron
   view (native scrolls; 150 ms content delay). Owner open.
@@ -72,15 +95,24 @@ Open:
 - 15.x / 16.x do not run on this Mac (the M1 lane is pending).
 
 Next:
-1. Done: route A in sheets (969b38d, b41b327).
-2. The 4-OS matrix (scratch `matrix.sh`: the whole demo UI suite, preferred / forced / `--uikit`, on 17.5 / 18.5 / 26.5 / 27.0),
-   then `scripts/coverage-uikit.sh` over the unit and UI derived data.
-3. The user's choice on design §10 (10.6), then its spike (10.5) after the matrix.
-4. The session-log row, then the final report to the parent.
-5. Clean up: the scratch worktrees (`wt-route`, `wt-perf`, `wt-claim`), clones u5-175 / 185 / 265 / 27, and the local
-   branches `claude/uikitpan-claim-wip`, `claude/uikitpan-claim-route-wip`, `claude/uikitpan-claim-perf-wip`.
+1. Done: route A in sheets (969b38d, b41b327) and D103 (3d394b3).
+2. Read `finalgate103.txt` (scratch). Judge failures against the known ones: the wheel `Picker` rows of `UIKitControlsUITests`
+   on 27.0, 26.5 and 18.5, and the 18.5 `SheetUITests` Y rows. Then read the coverage and scope gates.
+3. The final report to the parent.
+4. Clean up:
+   - the scratch worktrees `wt-route`, `wt-perf`, `wt-claim`, `wt-matrix`, `wt-spike` and `wt-d103`;
+   - the clones u5-175, u5-185, u5-265 and u5-27;
+   - the local branches `claude/uikitpan-claim-wip`, `claude/uikitpan-claim-route-wip` and `claude/uikitpan-claim-perf-wip`.
 
 Tests:
+- D103 (3d394b3):
+  - Unit: 136 / 136 on 17.5, 18.5 and 27.0, 12 suites (claim, route, probe route, picker, sheet detector, shells, reader).
+  - P2 on 17.5 by `simctl` (no XCUI): 399 with medium + large in 16 / 16 launches. Rows: plain, the claim, the picker opt-in,
+    both, and each of those with a key overlay window. The claim took route A in the sheet; the probe went on the window.
+  - The Release build is green. The UI test target compiles; its new rows run in `finalgate103`.
+- The D102 matrix at 06d0121, stopped for D103's:
+  - 17.5: preferred 364 tests with 0 failures; forced 0 failures; `--uikit` 86 tests with 0 failures.
+  - 18.5 preferred: 364 tests with 8 failures, all known (`SheetUITests` Y1–Y5 and the three wheel `Picker` rows).
 - D102, 17.5 (b41b327): `ControlClaimUITests` 15 / 15 (root rows `ra` 1, sheet rows `rs` 1); P2 with the opt-in top 399 medium
   = native 399 medium, with `-ZTronClaimRoute anchor` 69 large. Unit 62 / 62 (`ControlClaimCoreTests`, `ControlClaimShellTests`,
   `ControlClaimRouteTests`, `SheetDetectorTests`). Release build green.
