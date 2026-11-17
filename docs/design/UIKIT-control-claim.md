@@ -330,3 +330,121 @@ large-only natively on 17.x, so the divergence is a page with the opt-in and no 
   round: the frame in `.scrollView` space against the `UIScrollView`'s coordinates, and the one-hop timing. The sheet proxy's shell
   that would host it is not on this branch.
 - **C:** document it. This loses a native behaviour (D74).
+
+**The user chose A (2026-11-17, "A now").** Designed and measured in §9.
+
+## 9. Route A: no UIKit view in SwiftUI's content on 17.x (UIKITPAN-s5, 2026-11-17; the user chose "A now")
+
+**The problem (§8, "Open").** The anchor is a platform view in the view's background. On 17.x SwiftUI makes a sheet large-only
+once a `TabView(.page)` page holds one, so P2 with the claim's opt-in is large-only (top 69) where native keeps both detents.
+
+**The route (A2: no anchor at all).** The claim needs a view in the hierarchy for two things only: to reach the window (the
+recognizer lives there) and to give B2's host stop its ancestors. Neither needs a view inside SwiftUI's content:
+
+- **The frame.** A pure SwiftUI leaf in the viewport's background, `onGeometryChange(for: CGRect)` of `.global`, stores the
+  viewport's frame in a reference box. SwiftUI's `.global` is window space (S1 measured it in sheets, `SHEET-parity.md` §5
+  item 3). No state, so no body runs; the action stores one `CGRect`.
+- **The window.** One main-queue hop after the leaf appears, the recognizer goes on the key window of
+  `UIApplication.shared.connectedScenes` (the first window if none is key). It leaves the window when the leaf disappears.
+- **Touch-down.** The viewport test and the touch-down point come from the stored frame (window point minus the frame's origin).
+- **B2's tip.** The host stop tests the recognizers whose `view` contains the tip: the deepest superview of the touch's hit view
+  whose bounds hold the viewport's visible part. This is S1's walk, started from the touch instead of a hit test, so nothing is
+  hit-tested and no view is inserted.
+- Everything else is §8's code: the core, the 4 pt decision, the narrow prevention, the drop rule.
+
+A1 (S1's hit route with the anchor view inserted into the hit host) was the first idea. It was dropped before measuring. It needs
+a hit test one hop out of SwiftUI's update, an anchor frame kept in the host's space, and re-validation when the host leaves the
+window. A2 needs none of them.
+
+**Measured (17.5, preferred, spike `claude/uikitpan-claim-route-wip` 19eb3dd).**
+
+P2 (`testP2_pagerInSheetMediumTopUp`, with the opt-in `-ZTronSheetUIKitPanN`):
+
+| 17.5 | top | UIKit detents |
+|---|---|---|
+| the representable (§8) | 69 | large |
+| route A | **399** | medium, large |
+| route A, each page's view in a native vertical `ScrollView` (`-ZTronSheetPageNative`) | **399** | large, medium |
+| the representable, same pages | 69 | large |
+| native (§8) | 399 | medium, large |
+
+The claim rows (`ControlClaimUITests`): every §8 cell reads the same under route A (S 76 / 67, sD30 S 40 y 0, sD60 y 121,
+T 1, sV oy 140, nested 76 / 1, carousel x 190 / S 0, plain 76 / 1). §3.6's cells with an app drag above the page, three runs each
+way: route A = the representable (sH S 76 a; tH T 1 —; tHfast T 1 a), so the opt-out still matters. Once, on the first test
+after an install, route A read sH S 0 a e (the native outcome) and `testAncestorGestureWithoutTheOptOutGoesToTheControl` failed.
+It did not come back: four more full-suite runs from fresh installs, two per route, pass 13 / 13 with S 76 a first. On 17.5 that is 1 of 6
+route-A readings of that cell, against 0 of at least 7 with the representable.
+
+The tip: every claimed touch found one, and it was never a `UIScrollView` (`claim.tip.view` 1 per claim). The switch rows pass
+with it, so B2's host stop reaches SwiftUI's recognizer as before.
+
+Per frame: in the sV row the page moved in 31 frames and the leaf ran 32 actions after the first motion. So the cost is one
+transform and one stored `CGRect` per frame in which an ancestor moves (a page scroll, a pager swipe, a detent drag). The view's own
+scrolling adds none, because the leaf sits in the viewport's background (sD60, y 121: 1 action, the first frame). The
+representable runs nothing per frame.
+
+The time (spike `RouteAFrameCostTests`, 17.5 simulator). 50 rows in SwiftUI's vertical `ScrollView`, each with one observer in its
+background. 500 page steps of 1 pt, each a layout and a run-loop turn, 8 rounds in alternating order, paired medians against plain
+backgrounds:
+
+| observer per row | per row per page step | actions per step |
+|---|---|---|
+| route A's leaf (`.global` `CGRect`, stored) | 2.1 µs | 1 |
+| a `Bool` from `.global`, never changing (the shape of D60's detector on 26+) | 1.6 µs | 0 |
+| a `CGRect` in `.scrollView` space | 2.5 µs | 1 (the space moves with the scroll: no cheaper variant there) |
+| `size` only (the shape of the view's own viewport observer) | 0.36 µs | 0 |
+
+Most of the cost is SwiftUI keeping a position-dependent geometry read current, not the stored action. Route A has one leaf per
+opted-in tree (the outermost view), so it adds about 2 µs per frame in which an ancestor moves. A page step of this harness costs
+50–80 µs (3–4 %). D60's detector, accepted on 26+, is the same kind of read. The representable adds nothing. Nothing cheaper keeps
+the frame current: the view's own observer reads `size` and the safe area only, so there is no position to reuse.
+
+**18.5, route A forced (`-ZTronClaimRouteA`).** `ControlClaimUITests` 14 / 14, every cell as with the representable (S 39 / 66,
+sD60 oy 120, T 1, the §3.6 cells sH S 76 —, tH and tHfast T 1 a e). So route A does not depend on 17.x, but 18+ has no pager-sheet
+limit and the representable runs nothing per frame there.
+
+**Which window.** The representable's anchor knows its window. Route A has to pick one, and a window scene's key window is right
+only while one scene is in the foreground. With two scenes (iPad multitasking), the view may appear in the scene that is not key,
+and its claim would then sit on the other scene's window: it misses its own drags and could claim a drag on a control there.
+Rule: at the hop, exactly one foreground window scene, and in it the key window (or its only window), takes the recognizer.
+Otherwise the view falls back to the representable, decided once at its first appearance. App extensions have no
+`UIApplication.shared`, so they keep the representable too. Neither fallback is worse than today's code: both keep the claim, and
+only the 17.x pager-sheet limit remains there.
+
+**`.global` is window space.** This holds for SwiftUI-hosted roots and for sheets (S1; the rows above pass on it). A
+`UIHostingController` embedded at an offset in a UIKit window would shift `.global` against the window. Landing adds a check: the
+tip must exist (the hit view has a superview holding the viewport's visible part) and the touch must lie in that tip. When either
+fails, the claim fails at touch-down: no claim, today's behaviour for that touch.
+
+### 9.1 SPEC S2 text (draft for the user; not applied)
+
+Appended to the D101 amendment's "Allowed" list:
+
+- **Amendment 2026-11-17 (user, item 47 route A; D102): no UIKit view in SwiftUI's content on iOS 17.x.** Design
+  `docs/design/UIKIT-control-claim.md` §9. On 17.x a UIKit view in a `TabView(.page)` page in a sheet makes the sheet large-only.
+  There the claim builds no anchor:
+  - a pure SwiftUI leaf in the view's background (`onGeometryChange`) stores the viewport's frame in SwiftUI's `.global` space.
+    It holds no state, and does one transform and one stored frame per frame in which an ancestor moves;
+  - one main-queue hop after the leaf appears, the recognizer goes on the key window (or the only window) of the one foreground
+    window scene of `UIApplication.shared.connectedScenes`. It reads `connectedScenes`, `activationState`, `windows` and
+    `isKeyWindow` only, and the recognizer leaves the window when the leaf disappears;
+  - with several foreground window scenes, or in an app extension (an `.appex` main bundle), the view keeps the anchor
+    representable, decided once at its first appearance;
+  - at touch-down the viewport test and the touch-down point come from the stored frame;
+  - B2's host stop tests the recognizers whose `view` contains the tip instead of the anchor. The tip is the deepest superview of
+    the touch's hit view whose bounds hold the viewport's visible part (`convert(_:to:)`, a superview walk allowed for this check
+    only). With no tip the claim fails.
+  - The scope gate's pattern adds `UIApplication` and `UIWindowScene`. 15–16 (D31's anchor is in every view already) and 18+
+    keep the representable.
+
+### 9.2 Options for the user
+
+1. **Route A on 17.x, as in §9.1 (recommended).** No UIKit view in SwiftUI's content on 17.x, as the user asked ("A now"). P2 is
+   native, every claim cell is unchanged, and it costs about 2 µs per frame in which an ancestor moves, per opted-in tree.
+2. **Route A only in sheets.** One hop after the leaf appears, D89's attribution decides: the scene walk to the topmost presented
+   sheet, then a hit test of the viewport's centre into the sheet's root view. A view in a sheet keeps route A; any other view
+   switches once to the representable, which drops the per-frame read outside sheets. The cost is more code: the attribution, and
+   a one-time switch of the background host (the content's body does not run).
+
+After the choice: build it with tests (`ControlClaimCore` gets the pure parts: the route, `locate`, the visible part, the tip
+index, the window choice), run the full 4-OS demo UI matrix and the coverage gate, then report.

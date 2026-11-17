@@ -1,7 +1,8 @@
 # UIKITPAN-s5 handoff · 2026-11-09 → 2026-11-17 · Opus 5.5 (side session; U5 of docs/design/UIKIT-pan.md + open item 47)
 Status: partial. U5 docs done. Item 47 is built as option B2 with the opt-out (D101, user 2026-11-16, verbatim "Ok B2 with opt
-out"), and its 17.5 rows are native. **Paused for the user:** the claim's anchor makes a 17.x pager sheet large-only (design
-`docs/design/UIKIT-control-claim.md` §8 "Open", routes B / A / C). The 4-OS matrix and the coverage gate wait for that answer.
+out"), and its 17.5 rows are native. The claim's anchor made a 17.x pager sheet large-only. The user chose route A ("A now",
+2026-11-17), and it is designed and measured (design `docs/design/UIKIT-control-claim.md` §9). **Paused for the user:** the S2
+text (§9.1) and the option (§9.2). The build, the 4-OS matrix and the coverage gate follow the answer.
 Branch `claude/uikitpan-u3-u5-dcb75f`; nothing pushed or merged into main.
 
 Changed:
@@ -23,6 +24,13 @@ Changed:
     `.possible`, so the state checks run below 26.
   - The demo flags `-ZTronSheetUIKitPanN` and `-ZTronSheetPageControl slider|toggle` (P2 measurements), and the `sD30` row.
   - Design §8, Orchestration item 47 and D101, NESTED §6.1, parity row 64, STATE.
+- ad45462: the claim's two render counters only in DEBUG. A Release build failed: `ZTronRenderCounters` is DEBUG-only.
+- Route A (this pause's commit, docs only): design §9 with the S2 draft and the options, Orchestration item 47, STATE. The code
+  is on the local spike branches `claude/uikitpan-claim-route-wip` (19eb3dd) and `claude/uikitpan-claim-perf-wip`, never landed:
+  - `ControlClaimRoute`: the frame store, the window install, `ControlClaimPlace`;
+  - the leaf and the host;
+  - demo counters, `-ZTronSheetPageNative`, the ancestor-cells test;
+  - `RouteAFrameCostTests`.
 
 Decisions (measured in the design; the user chose B2 + the opt-out on 2026-11-16, D101):
 - Claim after 4 pt of mostly horizontal travel, not at touch-down: touch-down also took a 60° diagonal (17.5: slider 23 where
@@ -39,9 +47,12 @@ Decisions (measured in the design; the user chose B2 + the opt-out on 2026-11-16
   so S2 is unchanged.
 
 Open:
-- Item 47, 17.x pager sheets: the user's route (design §8). B builds the anchor only inside SwiftUI's vertical `ScrollView` (D60's
-  detector); A is S1's hit-route host on 17.x; C documents it (against D74). Recommended: B now, with A queued for B's residual
-  (a native page inside a pager page in a sheet, with no UIKit-backed control).
+- Item 47, route A (design §9): the user's approval of the S2 text (§9.1) and the option (§9.2). Option 1 is route A everywhere
+  on 17.x (recommended); option 2 keeps it only in sheets, through D89's attribution. Measured on 17.5:
+  - P2 native: top 399, both detents, also with a native page inside the pager page. The representable gives 69, large only.
+  - Every claim cell unchanged on 17.5 and 18.5; 18.5 with route A forced passes 14 / 14.
+  - About 2 µs per frame in which an ancestor moves, per opted-in tree (D60's detector shape: 1.6 µs).
+  - One native-like reading of the app-gesture cell on a first launch: 1 of 6 on 17.5, not reproduced in 4 fresh-install runs.
 - Design §4 step 3's sheet rows are not built yet: a control in a sheet, and a pager in a sheet (= P2, measured with
   `SheetParityUITests` plus the flag).
 - Open item 66: a vertical drag that starts on a Slider's thumb (17.5, 18.5) or a Toggle (17.5) does not scroll a plain ZTron
@@ -51,11 +62,14 @@ Open:
 - 15.x / 16.x do not run on this Mac (the M1 lane is pending).
 
 Next:
-1. The user's answer. B: the detector beside `ControlClaimAttach`, the S2 text, P2 on 17.5 again. A: a design round first.
+1. The user's answer on §9. Then build route A from the spike with the pure parts in `ControlClaimCore` (route, locate, visible
+   part, tip index, window choice) and tests. Also add `UIApplication` / `UIWindowScene` to the scope gate's pattern, and apply
+   the S2 text.
 2. The 4-OS matrix (scratch `matrix.sh`: the whole demo UI suite, preferred / forced / `--uikit`, on 17.5 / 18.5 / 26.5 / 27.0),
    then `scripts/coverage-uikit.sh` over the unit and UI derived data.
 3. The session-log row, then the final report to the parent.
-4. Clean up: the scratch A/B worktree, clones u5-175 / 185 / 265 / 27, and the local `claude/uikitpan-claim-wip`.
+4. Clean up: the scratch worktrees (`wt-route`, `wt-perf`, `wt-claim`), clones u5-175 / 185 / 265 / 27, and the local
+   branches `claude/uikitpan-claim-wip`, `claude/uikitpan-claim-route-wip`, `claude/uikitpan-claim-perf-wip`.
 
 Tests:
 - Unit, 2026-11-17, after the drop rule: `ControlClaimCoreTests`, `ControlClaimShellTests`, `ControlClaimDeclineTests` and
@@ -67,6 +81,12 @@ Tests:
 - `UIKitPanUITests` controls rows + sanity row (5) at ca8b44a: 5 / 5 on 17.5, 18.5, 26.5, 27.0 (preferred).
 - Spike rounds (`ClaimDiagUITests` on the WIP branch, 17.5 + 18.5): 121 cells / OS (rules), Toggle walk, fast flick, page wait,
   recognizer-state probe, host stop, page cells with the fixed reader, app-gesture cells; tables in design §3.
+- Route A spike, 17.5 (2026-11-17):
+  - `ControlClaimUITests` 12 / 13 at first; the miss was the app-gesture cell on a first launch, S 0 a e.
+  - Then 13 / 13 in 4 fresh-install runs (2 per route), and the ancestor cells 3 / 3 equal per route.
+  - P2 with and without a native page; `RouteAFrameCostTests` (50-row amplified probe).
+- Route A spike, 18.5 (2026-11-17): route A forced 14 / 14.
+- Release build: green after ad45462.
 - Private clones u5-175, u5-185, u5-265, u5-27; one demo UI lane machine-wide under the lock.
 
 Usage: not tracked this session.
