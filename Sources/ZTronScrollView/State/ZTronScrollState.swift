@@ -151,6 +151,24 @@ public final class ZTronScrollState {
     private var motion: ClockMotion?
     private var transactionToken: UInt64?
     private var generation: UInt64 = 0
+    /// Item 64 (header-first-use): an app's offset command made before the first layout (`onAppear` runs before the
+    /// viewport's first report: the appear-time `withAnimation { scroll(to:) }` idiom), which the first layout carries out
+    /// with its metrics. Nothing is drawn before it, so `TransformHost` draws a transaction motion in its spare scalar
+    /// only (`preLayoutTicket`); the first layout keeps the app's offset (`firstLayoutTarget`, not clamped: the content's
+    /// size may not be known yet) and starts an animated command from where the content first appears
+    /// (`resumeFirstLayoutMotion`). A newer command or a finger drops it (`beginIntervention`).
+    private struct FirstLayoutMotion {
+        /// The command's offset, as the app passed it.
+        let target: CGPoint
+        /// `scroll(to:)`: its transaction motion's token; nil for `setContentOffset`.
+        var token: UInt64?
+        /// `scroll(to:)`: the animation of the transaction it was made in, as the container's `.transaction` hook first
+        /// sees it after the call (`noteAnimatedTransaction(_:)`); nil: none (drawn at its target from the first frame).
+        var animation: Animation?
+        /// `setContentOffset(_:animated: true)`: its clock spring (re-planned by the first layout).
+        var clock = false
+    }
+    private var firstLayoutMotion: FirstLayoutMotion?
     private var settleTicks = 0
     private var batchDepth = 0
     private var batchStart: (CGPoint, CGFloat)?
@@ -396,6 +414,7 @@ public final class ZTronScrollState {
         closeReason = "intervention"
         #endif
         if isResizeOpen { closeResize() }
+        firstLayoutMotion = nil                // item 64: a newer command or a finger supersedes one held for the first layout
     }
 
     // MARK: Turn origin (D16/D17: the resize intent is captured from the drawn geometry)
@@ -1151,10 +1170,14 @@ public final class ZTronScrollState {
                     // slack) keeps the header's place in it: collapsed stays collapsed.
                     o.y = gNew.y.bounds(at: s.presentationZoom).clamped(y)
                 }
+                if !hadViewport, let end = firstLayoutOffset(old: gOld, new: gNew, zoom: s.presentationZoom) {
+                    o = end   // item 64: an unanimated appear-time command is drawn at its offset from the first frame
+                }
                 if o != s.presentationOffset {
                     if hadViewport { writeBoth(offset: o, zoom: s.presentationZoom) } else { unanimated { writeBoth(offset: o, zoom: s.presentationZoom) } }
                 }
             } }
+            if !hadViewport { resumeFirstLayoutMotion(old: old) }   // item 64: after the layout's own batch
             resolveZoomLimits()
             return
         }
@@ -1638,6 +1661,12 @@ public final class ZTronScrollState {
                 unanimated { writeBoth(offset: offset, zoom: s.presentationZoom) }
             }
         }
+        // Item 64: before the first layout the offset waits for it (`firstLayoutOffset`, `resumeFirstLayoutMotion`): the
+        // layout re-based it to the start edge (unanimated: dropped; animated: the spring's first tick jumped from the
+        // start edge to its pre-layout origin, 302 pt under a scaling header).
+        let m = storage.snapshot().metrics
+        firstLayoutMotion = m.viewportSize.width > 0 && m.viewportSize.height > 0 ? nil
+            : FirstLayoutMotion(target: offset, clock: motion != nil)
     }
 
     /// UIKit's scroll-to-top (status-bar tap, `scrollToTop(animated:)`): asks `scrollViewShouldScrollToTop` (the delegate and
@@ -1711,20 +1740,101 @@ public final class ZTronScrollState {
         guard offset.x.isFinite, offset.y.isFinite, offset != storage.snapshot().targetOffset else { return }
         beginIntervention()
         clearPin()          // D79: a transaction scroll is drawn by its own animation
-        batch {
-            cancelMotion()
-            generation += 1
-            transactionToken = generation
-            settleTicks = 0
-            probe.pending = nil
-            storage.targetOffset = offset
-            // cost5-C: a transaction-only motion is fed by its drawn frames (`drawnTick`), not by the frame clock: the
-            // clock (a schedule change and two ticks with nothing drawn yet on the first frame) starts only when the
-            // drawn value reaches the target, for the settle ticks, unless SwiftUI's completion ends the motion first.
-            let feed = !storage.isTracking && !storage.isZooming && !isResizeOpen && !storage.snapshot().isClockRunning
-            startAnimating(scroll: true, zoom: false, clock: !feed)
-            if feed { armDrawnFeed() }
+        batch { beginTransactionMotion(to: offset) }
+        // Item 64: before the first layout the motion waits for it (`resumeFirstLayoutMotion`); its animation is the first
+        // one the container's hook sees from now on (a transaction flushed at this call's own writes is an earlier one).
+        let m = storage.snapshot().metrics
+        firstLayoutMotion = m.viewportSize.width > 0 && m.viewportSize.height > 0 ? nil
+            : transactionToken.map { FirstLayoutMotion(target: offset, token: $0) }
+    }
+
+    /// `scroll(to:)`'s motion: a new transaction token, the target, and the drawn feed (or the clock). In a batch.
+    private func beginTransactionMotion(to offset: CGPoint) {
+        cancelMotion()
+        generation += 1
+        transactionToken = generation
+        settleTicks = 0
+        probe.pending = nil
+        storage.targetOffset = offset
+        // cost5-C: a transaction-only motion is fed by its drawn frames (`drawnTick`), not by the frame clock: the
+        // clock (a schedule change and two ticks with nothing drawn yet on the first frame) starts only when the
+        // drawn value reaches the target, for the settle ticks, unless SwiftUI's completion ends the motion first.
+        let feed = !storage.isTracking && !storage.isZooming && !isResizeOpen && !storage.snapshot().isClockRunning
+        startAnimating(scroll: true, zoom: false, clock: !feed)
+        if feed { armDrawnFeed() }
+    }
+
+    /// Item 64: where an offset command made before the first layout goes. Per axis, the start edge before the layout
+    /// (`old`'s) is the start edge after it (`new`'s), as `ResizeMath.insetChange` keeps the presentation; any other value
+    /// is the app's own, not clamped (`scroll(to:)` and `setContentOffset` never clamp, a `UIScrollView` keeps an offset
+    /// set before its first layout, and the content's size may not be known yet).
+    static func firstLayoutTarget(_ t: CGPoint, zoom: CGFloat, old: ZoomGeometry, new: ZoomGeometry) -> CGPoint {
+        let z = zoom > 0 && zoom.isFinite ? zoom : 1
+        let a = old.bounds(at: z), b = new.bounds(at: z)
+        return CGPoint(x: t.x <= a.x.min + 0.5 ? b.x.min : t.x, y: t.y <= a.y.min + 0.5 ? b.y.min : t.y)
+    }
+
+    /// Item 64: the offset the first layout writes for a command made before it that is drawn at once: an unanimated
+    /// `scroll(to:)` (the container's hook saw no animation for it) or `setContentOffset`, at its offset from the first
+    /// frame, as a native `ScrollView` draws an appear-time `scrollTo` (written after the layout, it was drawn one frame at
+    /// the start edge; before item 64 the layout's re-base dropped it). Nil when there is none or it animates
+    /// (`resumeFirstLayoutMotion` starts that one from the start edge).
+    private func firstLayoutOffset(old: ZoomGeometry, new: ZoomGeometry, zoom: CGFloat) -> CGPoint? {
+        guard let held = firstLayoutMotion, held.animation == nil, !held.clock, held.token == transactionToken else { return nil }
+        return Self.firstLayoutTarget(held.target, zoom: zoom, old: old, new: new)
+    }
+
+    /// Item 64: `TransformHost`'s spare scalar before the first layout: the token of a transaction motion waiting for it
+    /// (0 when none), so the app's transaction animates that scalar, which nothing draws, and reaches the hooks.
+    var preLayoutTicket: CGFloat { firstLayoutMotion?.token.map { CGFloat($0) } ?? 0 }
+
+    /// Item 64: the animation of a transaction the container's `.transaction` hook saw (`PositionDriver.noteTransaction`):
+    /// the first one after a `scroll(to:)` made before the first layout is that call's own (its writes reach
+    /// `TransformHost`'s spare scalar in it), except the container's own first-use warm-up (`FirstUseWarm.animation`, zero
+    /// duration: an inner appear action's, run after an app's `onAppear` on the content; taken for the app's, an unanimated
+    /// `scroll(to:)` was drawn one frame at the start edge, then at its target).
+    func noteAnimatedTransaction(_ animation: Animation) {
+        guard var held = firstLayoutMotion, held.token != nil, held.animation == nil, held.token == transactionToken,
+              animation != FirstUseWarm.animation else { return }
+        held.animation = animation
+        firstLayoutMotion = held
+    }
+
+    /// Item 64: the first layout ran (`applyViewport`). An animated command made before it is drawn from where the content
+    /// first appears (the presentation as the layout re-based it: the start edge stays the start edge) to its offset
+    /// (`firstLayoutTarget`): a `scroll(to:)` in the animation of the transaction it was made in, as one made now would
+    /// draw it; a `setContentOffset(_:animated: true)` on its spring, re-planned from there and from now. An unanimated
+    /// one is drawn at its offset from the first frame (`firstLayoutOffset`, in the layout's batch). Before, the layout
+    /// wrote the re-based start edge into the target, unanimated: a `scroll(to:)` was dropped (27.0 cancels the animation
+    /// in flight; 17.5 kept its residual), an unanimated `setContentOffset` too, and an animated one jumped at its first
+    /// tick from the start edge to its pre-layout origin.
+    private func resumeFirstLayoutMotion(old: ScrollMetrics) {
+        guard let held = firstLayoutMotion else { return }
+        firstLayoutMotion = nil
+        guard held.token == transactionToken else { return }
+        let s = storage.snapshot()
+        let start = s.presentationOffset
+        let z = s.presentationZoom
+        let end = Self.firstLayoutTarget(held.target, zoom: z, old: makeZoomGeometry(old), new: makeZoomGeometry(s.metrics))
+        #if DEBUG
+        dbg("first layout motion \(f(held.target)) -> \(f(start))...\(f(end)) animated:\(held.animation != nil) clock:\(held.clock)")
+        #endif
+        if held.clock {
+            // The clock writes each sample (target and presentation) from its next tick: the re-based start is drawn first.
+            guard var m = motion, m.kind == .animation, m.zoomAnimation == nil, m.bounce == nil else { return }
+            let t = now()
+            m.x = .spring(CriticalSpring(origin: start.x, target: end.x), start: t)
+            m.y = .spring(CriticalSpring(origin: start.y, target: end.y), start: t)
+            motion = m
+            return
         }
+        guard held.token != nil else { return }   // an unanimated `setContentOffset`: the layout's batch wrote it
+        guard let animation = held.animation, end != start else {
+            batch { unanimated { writeBoth(offset: end, zoom: z) } }
+            return
+        }
+        batch { unanimated { writeBoth(offset: start, zoom: z) } }
+        withAnimation(animation) { batch { beginTransactionMotion(to: end) } }
     }
 
     /// Arms the probe's drawn feed for the current transaction token, and its stall guard (`drawnStalled`).

@@ -109,6 +109,15 @@ final class SeamLabUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 2.0)
     }
 
+    /// Item 64 (header-first-use): the launch alone; `-ZTronSeamAppearScroll <y>` scrolls from the lab's `onAppear`.
+    func testAppear() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["seam.scroll"].waitForExistence(timeout: 10))
+        print("SEAMLAB mark appear \(Date().timeIntervalSince1970)")
+        Thread.sleep(forTimeInterval: 3.0)
+        info(app, "appear")
+    }
+
     /// A transaction-driven scroll (`withAnimation { state.scroll(to:) }`, easeInOut 1.2 s) from rest to y = 400 (through
     /// the collapse band and past it), then back to rest.
     func testScroll() {

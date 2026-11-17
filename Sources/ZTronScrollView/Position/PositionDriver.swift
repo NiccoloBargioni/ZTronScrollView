@@ -90,6 +90,7 @@ final class PositionDriver {
         guard let animation = transaction.animation, !transaction.disablesAnimations else { return }
         transactionAnimation = animation
         DispatchQueue.main.async { [weak self] in self?.transactionAnimation = nil }
+        state?.noteAnimatedTransaction(animation)   // item 64: a `scroll(to:)` made before the first layout
     }
 
     // MARK: Client → scroll view
