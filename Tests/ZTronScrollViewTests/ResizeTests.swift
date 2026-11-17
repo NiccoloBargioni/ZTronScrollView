@@ -61,7 +61,7 @@ struct ResizeMathTests {
         let insL = EdgeInsets(top: 0, leading: 59, bottom: 21, trailing: 59)
         let a = CGSize(width: 393, height: 852), b = CGSize(width: 852, height: 393)
         for content in [CGSize(width: 393, height: 3000), CGSize(width: 1200, height: 900), CGSize(width: 200, height: 100)] {
-            let gA = ResizeMath.geometry(viewport: a, content: content, insets: ins, alignment: al)
+            let gA = ResizeMath.geometry(viewport: a, content: content, insets: ins, alignment: al, reach: nil)
             let fit = ResizeMath.fitScale(content: content, viewport: a, insets: ins)!
             for scale in [fit, 1, 2.5, 4] {
                 let range = lim.resolve(unscaledContentSize: content, viewportSize: a, insets: ResizeMath.axisInsets(ins))
@@ -73,7 +73,7 @@ struct ResizeMathTests {
                 for o0 in offsets {
                     let sA = snap(a, content, ins), sB = snap(b, content, insL)
                     let (_, o1, s1, n) = commit(from: sA, to: sB, offset: o0, scale: scale, limits: lim)
-                    let gB = ResizeMath.geometry(viewport: b, content: content, insets: insL, alignment: al)
+                    let gB = ResizeMath.geometry(viewport: b, content: content, insets: insL, alignment: al, reach: nil)
                     let bb = gB.bounds(at: s1)
                     #expect(o1.x >= bb.x.min - 1e-9 && o1.x <= bb.x.max + 1e-9 && o1.y >= bb.y.min - 1e-9 && o1.y <= bb.y.max + 1e-9)
                     // back with the SAME intent (sticky), not one re-derived from the clamped landscape state
@@ -152,7 +152,7 @@ struct ResizeMathTests {
             for t in stride(from: 0.0, through: 1.0, by: 0.1) {
                 let size = CGSize(width: ResizeMath.lerp(a.viewport.width, b.viewport.width, t), height: ResizeMath.lerp(a.viewport.height, b.viewport.height, t))
                 let d = drawnNormalized(c, size: size, offset: o, scale: s, limits: lim)
-                let g = ResizeMath.geometry(viewport: size, content: d.content, insets: ResizeMath.presented(c, size: size).insets, alignment: al)
+                let g = ResizeMath.geometry(viewport: size, content: d.content, insets: ResizeMath.presented(c, size: size).insets, alignment: al, reach: nil)
                 let bnds = g.bounds(at: d.r.scale)
                 #expect(d.r.offset.y >= bnds.y.min - 1e-9 && d.r.offset.y <= bnds.y.max + 1e-9)
                 let ey = abs(d.n.y - n.normalizedCenter.y) * d.content.height * d.r.scale
@@ -188,8 +188,8 @@ struct ResizeMathTests {
     @Test func insetChangeRules() {
         let content = CGSize(width: 100, height: 3000)
         let v = CGSize(width: 100, height: 600)
-        let old = ResizeMath.geometry(viewport: v, content: content, insets: EdgeInsets(top: 50, leading: 0, bottom: 0, trailing: 0), alignment: .topLeading)
-        let new = ResizeMath.geometry(viewport: v, content: content, insets: EdgeInsets(top: 50, leading: 0, bottom: 300, trailing: 0), alignment: .topLeading)
+        let old = ResizeMath.geometry(viewport: v, content: content, insets: EdgeInsets(top: 50, leading: 0, bottom: 0, trailing: 0), alignment: .topLeading, reach: nil)
+        let new = ResizeMath.geometry(viewport: v, content: content, insets: EdgeInsets(top: 50, leading: 0, bottom: 300, trailing: 0), alignment: .topLeading, reach: nil)
         // at the start edge stays at the start edge; elsewhere unchanged
         #expect(ResizeMath.insetChange(offset: CGPoint(x: 0, y: -50), scale: 1, old: old, new: new, anchor: nil).y == -50)
         #expect(ResizeMath.insetChange(offset: CGPoint(x: 0, y: 700), scale: 1, old: old, new: new, anchor: nil).y == 700)

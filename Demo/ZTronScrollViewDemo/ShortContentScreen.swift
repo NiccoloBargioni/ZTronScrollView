@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import ZTronScrollView
 
 // D75 (M8b-s8 s10, design M8b-s8-d75 §8 step 7): `-ZTronScreen shortContent`, the "Short content" page. Content shorter
@@ -12,9 +13,83 @@ import ZTronScrollView
 // `-ZTronShortPull preserve|stretch` (default preserve), `-ZTronShortZoomable 1`, `-ZTronStretchContent magnified|size`.
 // The chrome's counters show `content.body` (only the inserted rows' own bodies run) and `header.builder` (a cold
 // option change runs it once).
+//
+// D100 (`fittingScroll:`, design docs/design/M8b-s8-d100-collapse-fitting.md §5.8 / §6): `short.scroll` ("Bounce" /
+// "Collapse" / "Anywhere": `.bounce`, `.collapse`, `.collapse(rest: .anywhere)`; an animated change, 0.5 s) and
+// `short.collapse` ("Compress" / "Slide 1" / "Slide 0.5": `.compress`, `.slideBehind(parallax: 1)`,
+// `.slideBehind(parallax: 0.5)`). Launch arguments: `-ZTronShortScroll bounce|collapse|anywhere` (default bounce),
+// `-ZTronShortRest nearest|anywhere` (with collapse: the `rest:`), `-ZTronShortCollapse compress|slide1|slide<k>`
+// (default compress; slide<k> = parallax k, e.g. slide0.5), `-ZTronShortSnap none|immediately|after|mid` (`snap:`, default
+// none = `.disabled`; mid = `.immediately(at: [0, 0.5, 1])`), `-ZTronShortBounce automatic|basedOnSize|never`
+// (`ztronScrollBounceBehavior(.basedOnSize, axes: .vertical)`; never = `state.bounces = false`), `-ZTronShortRefresher 0|1`
+// (the `.system` refresher, default 1), `-ZTronShortBackdrop 0|1` (a slide's `backdrop:`, pure orange, default 0),
+// `-ZTronShortMin <pt>` (the size's `min`, default 64), `-ZTronShortPosition 1` (a `ZTronScrollPosition` binding:
+// `short.bottom` calls `scrollTo(edge: .bottom)` on it, `short.top` `scrollTo(edge: .top)`), `-ZTronShortRowHeight <pt>`
+// (default 50). `short.refresh` calls `beginRefreshing()`, `short.endRefresh` `endRefreshing()`.
+// The chrome's `stateInfo` (Info) also shows `lift`, `st` (stretch) and `omin` / `omax` (the geometry's minimum / maximum
+// content offset, y).
+// Native references (`-ZTronShortHost`): `native` = the same rows in a large-title `List` in a `NavigationStack`
+// (`NavigationView` before 16; its transient collapse, T16 baseline a), `nativeScroll` = a SwiftUI `ScrollView` with a
+// 240 pt header view above the same rows (T16 baseline b), `uikit` = G0 (Q11): a `UITableViewController` with
+// `-ZTronShortRows` rows (3 by default there) and `prefersLargeTitles` in a `UINavigationController`; its `Info` button
+// (`g0.info`) shows the navigation bar's height and the table's content offset in `g0.state`.
+
+enum ShortDemo {
+    static var host: String { HeaderDemo.argument("-ZTronShortHost", "ztron") }
+
+    static var fittingScroll: ZTronHeaderFittingScroll {
+        let arg = HeaderDemo.argument("-ZTronShortScroll", "bounce")
+        guard arg == "collapse" || arg == "anywhere" else { return .bounce }
+        let anywhere = arg == "anywhere" || HeaderDemo.argument("-ZTronShortRest", "nearest") == "anywhere"
+        return anywhere ? .collapse(rest: .anywhere) : .collapse
+    }
+
+    static let orange = Color(red: 1, green: 0.5, blue: 0)
+
+    static var backdrop: Bool { HeaderDemo.argument("-ZTronShortBackdrop", "0") == "1" }
+
+    /// `compress`, `slide1`, `slide<k>`.
+    static var collapseName: String { HeaderDemo.argument("-ZTronShortCollapse", "compress") }
+
+    static func collapse(_ name: String) -> ZTronHeaderCollapseBehavior {
+        guard name.hasPrefix("slide") else { return .compress }
+        let k = Double(name.dropFirst(5)).map { CGFloat($0) } ?? 0.5
+        return .slideBehind(parallax: k, backdrop: backdrop ? orange : nil)
+    }
+
+    static var snap: ZTronHeaderSnap {
+        switch HeaderDemo.argument("-ZTronShortSnap", "none") {
+        case "immediately": return .immediately()
+        case "after": return .afterFinishAccelerating()
+        case "mid": return .immediately(at: [0, 0.5, 1])
+        default: return .disabled
+        }
+    }
+
+    static var bounce: String { HeaderDemo.argument("-ZTronShortBounce", "automatic") }
+    static var refresher: Bool { HeaderDemo.argument("-ZTronShortRefresher", "1") == "1" }
+    static var minHeight: CGFloat { CGFloat(Double(HeaderDemo.argument("-ZTronShortMin", "64")) ?? 64) }
+    static var usesPosition: Bool { HeaderDemo.argument("-ZTronShortPosition", "0") == "1" }
+    static var rowHeight: CGFloat { CGFloat(Double(HeaderDemo.argument("-ZTronShortRowHeight", "50")) ?? 50) }
+}
 
 struct ShortContentScreen: View {
-    @State private var state = ZTronScrollState()
+    var body: some View {
+        switch ShortDemo.host {
+        case "native": ShortNativeListScreen()
+        case "nativeScroll": ShortNativeScrollScreen()
+        case "uikit": ShortUIKitLargeTitleScreen().ignoresSafeArea()
+        default: ShortZTronScreen()
+        }
+    }
+}
+
+struct ShortZTronScreen: View {
+    @State private var state: ZTronScrollState = {
+        let s = ZTronScrollState()
+        if ShortDemo.bounce == "never" { s.bounces = false }
+        return s
+    }()
     @State private var info = ""
     @State private var snapshot: [String: Int] = [:]
     @State private var fitting: ZTronHeaderFittingContent = {
@@ -28,10 +103,13 @@ struct ShortContentScreen: View {
     @State private var stretchContent = HeaderDemo.stretchContent
     @State private var rows = Int(HeaderDemo.argument("-ZTronShortRows", "5")) ?? 5
     @State private var zoomable = HeaderDemo.argument("-ZTronShortZoomable", "0") == "1"
+    @State private var scroll = ShortDemo.fittingScroll
+    @State private var collapse = ShortDemo.collapseName
+    @State private var position = ZTronScrollPosition()
 
     var body: some View {
         VStack(spacing: 4) {
-            HeaderDemoChrome(state: state, info: $info, snapshot: $snapshot, below: AnyView(controls))
+            HeaderDemoChrome(state: state, info: $info, snapshot: $snapshot, below: AnyView(controls), infoHeight: 56)
             scroller
                 .border(Color.gray)
                 .accessibilityElement(children: .contain)
@@ -59,6 +137,22 @@ struct ShortContentScreen: View {
                 .accessibilityIdentifier("short.pull")
                 if stretch { StretchContentPicker(value: $stretchContent) }
             }
+            HStack(spacing: 6) {
+                Picker("Scroll", selection: $scroll.animation(.easeInOut(duration: 0.5))) {
+                    Text("Bounce").tag(ZTronHeaderFittingScroll.bounce)
+                    Text("Collapse").tag(ZTronHeaderFittingScroll.collapse)
+                    Text("Anywhere").tag(ZTronHeaderFittingScroll.collapse(rest: .anywhere))
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("short.scroll")
+                Picker("Collapse", selection: $collapse) {
+                    Text("Compress").tag("compress")
+                    Text("Slide 1").tag("slide1")
+                    Text("Slide 0.5").tag("slide0.5")
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("short.collapse")
+            }
             HStack(spacing: 10) {
                 Button("Add") { withAnimation(.easeInOut(duration: 0.5)) { rows += 1 } }.accessibilityIdentifier("short.add")
                 Button("Remove") { withAnimation(.easeInOut(duration: 0.5)) { rows = max(0, rows - 1) } }
@@ -67,23 +161,38 @@ struct ShortContentScreen: View {
                 Button("Remove plain") { rows = max(0, rows - 1) }.accessibilityIdentifier("short.removePlain")
                 Toggle("Zoom", isOn: $zoomable).labelsHidden().accessibilityIdentifier("short.zoomable")
             }
+            HStack(spacing: 10) {
+                Button("Bottom") { position.scrollTo(edge: .bottom) }.accessibilityIdentifier("short.bottom")
+                Button("Top") { position.scrollTo(edge: .top) }.accessibilityIdentifier("short.top")
+                Button("Refresh") { state.beginRefreshing() }.accessibilityIdentifier("short.refresh")
+                Button("End") { state.endRefreshing() }.accessibilityIdentifier("short.endRefresh")
+            }
         }
     }
 
     private var scroller: some View {
-        let rows = rows
+        let rows = rows, height = ShortDemo.rowHeight
         var view = ZTronScrollView(.vertical, state: state) {
-            VStack(spacing: 0) { ForEach(0..<rows, id: \.self) { HeaderRow(index: $0) } }
+            VStack(spacing: 0) { ForEach(0..<rows, id: \.self) { HeaderRow(index: $0, height: height) } }
         }
         if zoomable { view = view.zoomRange(min: .absolute(1), max: .absolute(4)) }
-        return view
+        if ShortDemo.usesPosition { view = view.scrollPosition($position) }
+        view = view
             .defaultScrollAnchor(.center, for: .alignment)
-            .withScalingHeader(size: .fixed(min: 64, max: 240), pull: stretch ? .stretch : .preserve,
-                               fade: .linear(to: .black, from: 0.4), fittingContent: fitting,
+            .withScalingHeader(size: .fixed(min: ShortDemo.minHeight, max: 240), collapse: ShortDemo.collapse(collapse),
+                               pull: stretch ? .stretch : .preserve, snap: ShortDemo.snap,
+                               fade: .linear(to: .black, from: 0.4), fittingContent: fitting, fittingScroll: scroll,
                                stretchContent: stretchContent) { header in
                 ShortContentHeader(header: header)
             }
-            .refresher(style: .system) { await HeaderDemo.load() }
+        if ShortDemo.refresher { view = view.refresher(style: .system) { await HeaderDemo.load() } }
+        return Group {
+            if ShortDemo.bounce == "basedOnSize" {
+                view.ztronScrollBounceBehavior(.basedOnSize, axes: .vertical)
+            } else {
+                view
+            }
+        }
     }
 }
 
@@ -103,6 +212,135 @@ struct ShortContentHeader: View {
             HeaderBox()
             HeaderProbe(header: header)
         }
+        // `.contain`: an identifier on a plain container would replace its children's (`header.box` would read `short.header`).
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("short.header")
+    }
+}
+
+// MARK: Native references (D100 §6: T16 baselines a / b, G0)
+
+/// `-ZTronShortHost native`: the same rows in a large-title `List` (a native header that collapses transiently).
+struct ShortNativeListScreen: View {
+    private let rows = Int(HeaderDemo.argument("-ZTronShortRows", "5")) ?? 5
+
+    var body: some View {
+        if #available(iOS 16, *) {
+            NavigationStack { list }
+        } else {
+            NavigationView { list }.navigationViewStyle(.stack)
+        }
+    }
+
+    private var list: some View {
+        List {
+            ForEach(0..<rows, id: \.self) { HeaderRow(index: $0) }
+        }
+        .listStyle(.plain)
+        .navigationTitle("Short content")
+        .accessibilityIdentifier("short.scroller")
+    }
+}
+
+/// `-ZTronShortHost nativeScroll`: a SwiftUI `ScrollView` with a 240 pt header view above the same rows (it rubber-bands).
+struct ShortNativeScrollScreen: View {
+    private let rows = Int(HeaderDemo.argument("-ZTronShortRows", "5")) ?? 5
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.indigo, .teal], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    .frame(height: 240)
+                ForEach(0..<rows, id: \.self) { HeaderRow(index: $0) }
+            }
+        }
+        .border(Color.gray)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("short.scroller")
+        .padding(.horizontal, 6)
+    }
+}
+
+/// G0 (Q11, for the docs only): UIKit's own large title over a table that fits (`-ZTronShortRows`, default 3).
+struct ShortUIKitLargeTitleScreen: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> UINavigationController {
+        let table = ShortG0TableController(rows: Int(HeaderDemo.argument("-ZTronShortRows", "3")) ?? 3)
+        let nav = UINavigationController(rootViewController: table)
+        nav.navigationBar.prefersLargeTitles = true
+        return nav
+    }
+
+    func updateUIViewController(_ controller: UINavigationController, context: Context) {}
+}
+
+final class ShortG0TableController: UITableViewController {
+    private let rows: Int
+    private let label = UILabel()
+
+    init(rows: Int) {
+        self.rows = rows
+        super.init(style: .plain)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = "Short content"
+        navigationItem.largeTitleDisplayMode = .always
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "row")
+        tableView.accessibilityIdentifier = "short.scroller"
+        let info = UIBarButtonItem(title: "Info", style: .plain, target: self, action: #selector(readout))
+        info.accessibilityIdentifier = "g0.info"
+        navigationItem.rightBarButtonItem = info
+        label.accessibilityIdentifier = "g0.state"
+        label.font = .preferredFont(forTextStyle: .caption2)
+        label.numberOfLines = 0
+        label.frame = CGRect(x: 0, y: 0, width: 300, height: 30)
+        tableView.tableFooterView = label
+    }
+
+    /// G0's trackers since the last readout: the largest content offset (the rubber band's peak) and the smallest bar
+    /// height (the large title's transient collapse) seen by KVO, and the offset and pan velocity at the last lift.
+    private var maxY = -CGFloat.greatestFiniteMagnitude
+    private var minBar = CGFloat.greatestFiniteMagnitude
+    private var lift = "none"
+    private var watch: NSKeyValueObservation?
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard watch == nil else { return }
+        watch = tableView.observe(\.contentOffset, options: [.new]) { [weak self] table, _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.maxY = max(self.maxY, table.contentOffset.y)
+                if let h = self.navigationController?.navigationBar.frame.height { self.minBar = min(self.minBar, h) }
+            }
+        }
+        tableView.panGestureRecognizer.addTarget(self, action: #selector(pan(_:)))
+    }
+
+    @objc private func pan(_ pan: UIPanGestureRecognizer) {
+        guard pan.state == .ended || pan.state == .cancelled else { return }
+        lift = String(format: "%.1f@%.0f", tableView.contentOffset.y, pan.velocity(in: tableView).y)
+    }
+
+    @objc private func readout() {
+        let bar = navigationController?.navigationBar.frame ?? .zero
+        let s = String(format: "bar=%.1f y=%.1f top=%.1f ymax=%.1f barmin=%.1f ch=%.1f bh=%.1f lift=%@", bar.height,
+                       tableView.contentOffset.y, tableView.adjustedContentInset.top, maxY, minBar,
+                       tableView.contentSize.height, tableView.bounds.height, lift)
+        label.text = s
+        label.accessibilityValue = s
+        maxY = tableView.contentOffset.y; minBar = bar.height; lift = "none"
+    }
+
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { rows }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "row", for: indexPath)
+        cell.textLabel?.text = "Row \(indexPath.row)"
+        cell.accessibilityIdentifier = "header.row.\(indexPath.row)"
+        return cell
     }
 }

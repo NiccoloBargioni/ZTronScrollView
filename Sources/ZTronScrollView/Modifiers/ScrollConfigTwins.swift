@@ -20,7 +20,14 @@ struct ScrollViewConfig {
     /// outermost first). The container draws `environment + member` (twins below members).
     var contentOverlays: [ContentOverlayDecl] = []
     /// The scaling header (M8b-3): member only (`withScalingHeader`; a header is per view, no twin). A later call replaces it.
-    var header: HeaderSpec?
+    /// Stored as `headerBox`: every set makes a new box, a copy of the config keeps it.
+    var header: HeaderSpec? {
+        get { headerBox?.spec }
+        set { headerBox = newValue.map(HeaderSpecBox.init) }
+    }
+    /// The header slots' input (`HeaderOverlay`): one pointer, the same across container evaluations until the next
+    /// `withScalingHeader` call (D43).
+    private(set) var headerBox: HeaderSpecBox?
     /// D65: where a `.preserve` header's pull gap opens: the member `scalingHeaderPullBehavior(_:)`, or on the environment
     /// the twin `ztronScalingHeaderPullBehavior(_:)` (the innermost twin wins); `nil`: not set (`.openGap`).
     var headerPull: ZTronHeaderPullBehavior?

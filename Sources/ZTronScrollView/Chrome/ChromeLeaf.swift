@@ -44,7 +44,7 @@ struct ChromeSample: Equatable {
         let x = AxisGeometry(viewportLength: m.viewportSize.width, unscaledContentLength: m.contentSize.width,
                              insets: AxisInsets(start: i.leading, end: i.trailing))
         let y = AxisGeometry(viewportLength: m.viewportSize.height, unscaledContentLength: m.contentSize.height,
-                             insets: AxisInsets(start: i.top, end: i.bottom))
+                             insets: AxisInsets(start: i.top, end: i.bottom), reach: HeaderMath.reach(m))   // D100
         return CGPoint(x: x.bounds(at: zoom).overscroll(of: offset.x), y: y.bounds(at: zoom).overscroll(of: offset.y))
     }
 }

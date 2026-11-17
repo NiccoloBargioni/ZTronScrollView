@@ -29,6 +29,8 @@ struct HeaderFittingContentTests {
 
     final class Option: ObservableObject {
         @Published var fitting: ZTronHeaderFittingContent
+        /// D100: overrides `Setup.fittingScroll` when set (a run-time option change).
+        @Published var fittingScroll: ZTronHeaderFittingScroll? = nil
         init(_ f: ZTronHeaderFittingContent) { fitting = f }
     }
 
@@ -103,7 +105,8 @@ struct HeaderFittingContentTests {
             let view = scroll
             .defaultScrollAnchor(.center, for: .alignment)
             .withScalingHeader(size: .fixed(min: 64, max: 240), collapse: setup.collapse, pull: setup.behavior,
-                               fittingContent: option.fitting, stretchContent: setup.stretchContent) { _ in
+                               fittingContent: option.fitting, fittingScroll: option.fittingScroll ?? setup.fittingScroll,
+                               stretchContent: setup.stretchContent) { _ in
                 HeaderFittingContentTests.color(HeaderFittingContentTests.headerMarker)
             }
             .scalingHeaderPullBehavior(setup.pull)
@@ -111,7 +114,7 @@ struct HeaderFittingContentTests {
                 if hold {
                     view.refresher(refreshView: { _ in
                         HeaderFittingContentTests.color(HeaderFittingContentTests.indicatorMarker).frame(width: 20, height: 20)
-                    }, overlay: setup.overlay) {
+                    }, overlay: setup.overlay, configuration: setup.refresh) {
                         try? await Task.sleep(nanoseconds: 1_000_000_000_000)
                     }
                 } else {
@@ -134,6 +137,9 @@ struct HeaderFittingContentTests {
         var stretchContent: ZTronHeaderStretchContent = .keepTextMagnified
         /// Hosts the view in `WidthWrap` with this box (S-REV-S8-1).
         var width: WidthBox? = nil
+        /// D100 (`HeaderFittingScrollHostedTests`).
+        var fittingScroll: ZTronHeaderFittingScroll = .bounce
+        var refresh: ZTronRefreshConfiguration = .default
     }
 
     /// The drawn header bottom and content top every display frame.

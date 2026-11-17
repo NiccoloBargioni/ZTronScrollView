@@ -184,6 +184,8 @@ The transform is driven by *target* values. The public `contentOffset`/`zoomScal
 - `contentSize` = unscaled size × `zoomScale`.
 - `adjustedContentInset` = `contentInset` + safe area, per `contentInsetAdjustmentBehavior`.
 - Per axis: min = −inset(start); max = max(min, contentSize + inset(end) − viewport).
+  - Exception (D100): a scaling header with `fittingScroll: .collapse` raises the vertical `max` to at least its travel
+    (S10 "Collapsing over content that fits"); the rubber band, deceleration and edge springs then use that `max`.
 - Content smaller than the viewport is placed per `defaultScrollAnchor(_:for: .alignment)`. Default: native behavior, or `.center` when zooming is enabled (Photos-like). With a scaling header, `withScalingHeader(…, fittingContent:)` decides the vertical alignment, top by default (S10 Placement, "Content that fits", D75).
 
 ### Pan
@@ -266,7 +268,8 @@ The transform is driven by *target* values. The public `contentOffset`/`zoomScal
 - **Bounds:** clamp only as much as the content edges require. Never leave the offset out of bounds.
 - **Reflowing content** (content that reflows on the non-scrolling axis): keep the item at the center (the nearest registered target), and the relative position within it.
 - **Paging / view-aligned:** the centered page or target stays current and is re-snapped.
-- **Scaling header:** keeps its collapse progress.
+- **Scaling header:** keeps its collapse progress. Over content that fits with `fittingScroll: .collapse` (D100) it keeps the lift share, the progress or the collapsed state in
+  the new travel.
 - **Motion in progress** stops at its presentation value first.
 - **Animate in lockstep with the system transition:** no jump frame, no lag.
   - Suggested approach: make the GeometryEffect a pure function of its own `size` (the animated viewport size), the committed target values, and the viewport size they were committed for.
@@ -417,10 +420,13 @@ Calibrate the defaults side by side with UIRefreshControl.
 - Horizontal scroll views get leading/trailing equivalents.
 - Add `onZoomScrollReachEdge(_:threshold:perform:)`. It covers "did reach bottom" and fires once per arrival. Amendment 2026-10-19 (user):
   it is the only reach-edge API; the scaling header's former `scrollViewDidReachBottom` is gone.
+  It reads the content's own bounds: a scaling header's collapse travel (S10, D100 `fittingScroll: .collapse`) never delays it.
 
 ### Behavior
 
 - **Bounce:** attaching a refresher makes its edge bounce even when the content is shorter than the viewport, as UIKit does when a refresh control is set.
+- With a scaling header and `fittingScroll: .collapse` (D100), a bottom pull starts past the collapsed end; a top pull from a
+  collapsed header first expands it (S10 "Collapsing over content that fits").
 - **Pull:** uses the normal rubber band. `dragPosition` = pull ÷ trigger distance, clamped to 0…1.
 - **While refreshing:**
   - The offset holds so the indicator stays visible below the top adjusted inset.
@@ -524,12 +530,13 @@ extension ZTronScrollView {
         background: ZTronHeaderBackground? = nil,         // D61 (user, 2026-10-26): .ambientBlur(radius:) / .frostedGlass(radius:) / .color / .view { }
         overflow: ZTronHeaderOverflow = .uncapped,        // D59 (user): .uncapped / .capped(fraction:) / .refit
         fittingContent: ZTronHeaderFittingContent = .topAligned,         // D75 (user, 2026-11-02; built 2026-11-08, M8b-s8 s8 / s9 / s10): .topAligned / .headerFollows / .headerPinned
+        fittingScroll: ZTronHeaderFittingScroll = .bounce,               // D100 (user, 2026-11-09): .bounce / .collapse / .collapse(rest:)
         stretchContent: ZTronHeaderStretchContent = .keepTextMagnified,   // D76 (user, 2026-11-02; amended 2026-11-07; 16+ s6, 15–16 s7)
         @ViewBuilder header: @escaping (ZTronHeaderProxy) -> Header) -> Self
     /// The former spelling (amended 2026-11-02): `scalingBehavior:` forwards to `pull:` with `collapse: .compress` (and,
-    /// amended 2026-11-07, D76, `stretchContent: .keepTextMagnified`; amended 2026-11-08, D75, `fittingContent: .topAligned`). It has no
+    /// amended 2026-11-07, D76, `stretchContent: .keepTextMagnified`; amended 2026-11-08, D75, `fittingContent: .topAligned`; amended 2026-11-10, D100, `fittingScroll: .bounce`). It has no
     /// default, so `withScalingHeader(size:) { }` is never ambiguous; the fix-it maps `scalingBehavior:` onto `pull:` (its `renamed:` lists
-    /// the new member without `collapse:`, `fittingContent:` and `stretchContent:`, label for label).
+    /// the new member without `collapse:`, `fittingContent:`, `fittingScroll:` and `stretchContent:`, label for label).
     @available(*, deprecated, renamed: "withScalingHeader(size:pull:snap:fade:background:overflow:header:)",
                message: "scalingBehavior: is now pull:")
     public func withScalingHeader<Header: View>(size: ZTronHeaderSize, scalingBehavior: ZTronHeaderScalingBehavior,
@@ -557,6 +564,22 @@ public enum ZTronHeaderScalingBehavior: Sendable { case preserve, stretch }   //
 /// unanimated one lands in one frame; at rest both draw the same. Both OS paths: 16+ (the slot `Layout` proposes the grown
 /// size, M8b-s8 s6) and 15–16 (the fallback frame lays the stack out at the grown slot, M8b-s8 s7).
 public enum ZTronHeaderStretchContent: Hashable, Sendable { case keepTextMagnified, keepTextSize }
+/// D100 (user, 2026-11-09): what scrolling does when the content is too short to scroll the header away (its own range
+/// `N = c·s + aci.top + aci.bottom − V` is shorter than the header's travel `E`; S10 "Collapsing over content that fits").
+/// A struct, like `ZTronHeaderCollapseBehavior`, so both `.collapse` and `.collapse(rest:)` can be written.
+public struct ZTronHeaderFittingScroll: Hashable, Sendable {
+    public enum Rest: Hashable, Sendable {
+        case nearestEnd   // the default: a release inside the travel goes to the nearer end (velocity-aware), while N < E
+        case anywhere     // rests where it lands (a UIScrollView whose range grew by the travel)
+    }
+    public static let bounce: Self                     // the default: nothing added (today's and the native transient collapse)
+    public static let collapse: Self                   // = .collapse(rest: .nearestEnd)
+    public static func collapse(rest: Rest) -> Self    // the range's end is at least the travel; past it the rubber band
+}
+extension ZTronScrollGeometry {
+    public var minimumContentOffset: CGPoint { get }   // D100: the offset range the gestures and commands use (with the travel)
+    public var maximumContentOffset: CGPoint { get }
+}
 public struct ZTronHeaderCollapseBehavior: Equatable, Sendable {   // D68: a struct, so `.slideBehind` and `.slideBehind(…)` both spell
     public static let compress: Self                  // the default: shrinks from the bottom to `min`, drawn above the content
     public static let slideBehind: Self               // parallax 0.5, no backdrop
@@ -719,6 +742,92 @@ positions and progress share one convention (0 = expanded, 1 = collapsed); the r
     animated transaction (`withAnimation`, internal and external changes alike) moves fitting content on that curve, the clamped offset
     included (a shrink while scrolled to the bottom); unanimated, it lands in one frame (as native). A touch during such an animation
     catches the clamped offset where it is drawn (D79); the shape runs through it (it is not pinned).
+- **Collapsing over content that fits (D100, user 2026-11-09: an option; design `docs/design/M8b-s8-d100-collapse-fitting.md`):**
+  what a drag up does when the content is too short to scroll the header away is `withScalingHeader(…, fittingScroll:)`
+  (`ZTronHeaderFittingScroll`). Too short: the content's own range `N = c·s + aci.top + aci.bottom − V` (holds excluded) is
+  shorter than the header's travel `E = band + L` (`band` as in Geometry: `.compress` `R − min`, `.slideBehind(parallax:)` `R`,
+  `min` ignored; `L` the D75 lift, `slack·a` under `.headerFollows`, 0 under `.topAligned` and `.headerPinned`, evaluated at the
+  bounds' zoom, so a pinch moves `L` and `E` together).
+  - `.bounce` (the default, and today's behaviour): nothing is added to the range. Not native (G0, measured on 27.0 and 17.5,
+    `docs/progress/M8b-d100.md`): a `UITableViewController` large title over short content tracks its 52 pt collapse range
+    1:1, rubber-bands only past it (a 300 pt held drag travels 170 pt: 52 at 1:1 + `f(248)`, `d` = the bounds' height) and
+    always rests expanded (bar 106 → 54 at the peak on 27.0, 96 → 44 on 17.5), where `.bounce` compresses the header by
+    the rubber-banded distance (240 → 112.9, T7) and `.collapse` rests at the nearer end; a third option that matches it
+    is open (Orchestration item 68). On content that fits a drag up is overscroll (S6 rubber band), the
+    header compresses (or is covered) by the rubber-banded distance and comes back with the bounce; with
+    `scrollBounceBehavior(.basedOnSize)` and no refresher there is no drag at all.
+  - `.collapse` (= `.collapse(rest: .nearestEnd)`) and `.collapse(rest: .anywhere)`: the end of the vertical offset range is at
+    least the travel, `max = max(c·s + aci.bottom − V, E − (aci.top − hold.top) + hold.bottom)` (`aci` with the holds), i.e.
+    `o′ ∈ [−hold.top, max(N, E) + hold.bottom]`; `min` and everything else are unchanged. A drag up collapses the header 1:1 through `E`; past `E` it
+    rubber-bands like any edge (S6 `f(x)`, `d = V`); a fling whose rest lies past `E` decays, crosses the end and hands over to
+    the edge spring; with `bounces = false` it stops hard at both ends. The range is continuous in the content's size: `L`
+    reaches 0 where the slack does, and once `N ≥ E` the bounds are exactly the content's (the option is inert on long
+    content). Inert on a banner (no vertical axis), without a band (`min ≥ R` under `.compress`), at a zero viewport (D90)
+    and while the header is unresolved (a DEBUG note, once).
+  - The header through the travel. `.topAligned` / `.headerPinned`: as over long content, `c = clamp(o′, 0, band)`
+    (`.headerPinned` keeps the gap `slack·a` between header and content). `.headerFollows` `.preserve`: the lift is consumed
+    first: for `0 ≤ o′ ≤ L` header (height `R`) and content rise together (drawn lift `L − clamp(o′, 0, L)`), then the header
+    compresses or is covered at `top0` with `o″ = o′ − clamp(o′, 0, L)` (under `.collapse` only: with `.bounce` the rubber-banded
+    header keeps compressing in place, the established look). `.headerFollows` `.stretch` (both `stretchContent:` cases): the
+    built geometry at `o′ − L` (the header shrinks from `R + L` to `R` over the first `L` points, then compresses); only the range
+    is new. Collapsed is the same picture in every case and as over long content: the header at `min` (`.compress`) or covered
+    (`.slideBehind`) at `top0`, the content's top on its bottom edge (`.headerPinned`: below the gap). `progress` counts the band
+    only; `ZTronHeaderGeometry.lift` reports the drawn lift.
+  - `.slideBehind(parallax: k < 1)`: collapsed, the header spans `[top0 − kR, top0 + (1 − k)R]`; content shorter than `(1 − k)R`
+    leaves its lower part uncovered. Q8 (b) (user, 2026-11-10): when `backdrop:` is set, a tail of the
+    backdrop below the content's frame, in the content's space, revealed with the collapse. Its visible height is
+    `max(0, (1 − k)·c − ci.top − h_c)` under `.topAligned` (`ci.top` the developer inset, `h_c` the content's drawn height;
+    minus the gap under `.headerPinned`), the part of the header below the content's bottom edge, so at rest it draws nothing
+    and the look at rest is unchanged. It is drawn by one render-time effect in the backdrop's `.background` leaf, only
+    under `.slideBehind(k < 1)` with `.collapse` and a backdrop, and is the identity otherwise, so the structure never
+    changes. A cold tail of height `E` (option a) would paint a backdrop-coloured band of height `E` below short content at
+    REST, a look change wherever the backdrop differs from what is behind the scroll view. Without a backdrop the header
+    shows there ("The content must paint its background").
+  - Release. With `snap: .disabled` and `rest: .nearestEnd`, while `N < E`, a landing projected inside the open travel `(0, E)`
+    goes to the nearer end (`o′ = 0` or `o′ = E`), velocity-aware, through the `.immediately` pipeline (after the target
+    behavior, before `willEndDragging`), and stays there: the rest is in range. Any other `snap:` decides with its own positions
+    and mode (position 0 at `o′ = 0`, `p > 0` at `o′ = L + p·band`). `rest: .anywhere` rests where it lands. App commands
+    (`scroll(to:)`, `scrollTo(_:anchor:)`, `setContentOffset`, `scrollRectToVisible`) clamp into the range and are never
+    snapped; `snapHeader(to:)` reaches every target (`.collapsed` → `o′ = E`; `.height(h)` → `L + R − clamp(h, collapsedHeight,
+    R)` when `h < R`, and the expanded rule when `h ≥ R`, as `.expanded` / `.progress(0)`). `scrollToTop()` goes to rest.
+    `ZTronScrollPosition.scrollTo(edge: .bottom)` goes to the grown end (collapsed), because it is a motion command clamped
+    into the motion range like `scroll(to:)`, which is Q7(b). A pinch that ends inside the open travel rests where it ends:
+    the nearest-end rule is a release rule, as `.immediately` is today.
+  - Pull and refresh: from rest as before (S9, "Refresh with the header"). From collapsed, a drag down travels back 1:1 (under
+    `.headerFollows` the header rides back down by `L`) and then pulls, in one drag; a fling down expands, bounces at the top and
+    never triggers a refresh. During a hold a drag up scrolls out of it and collapses the header. `endRefreshing()` while
+    collapsed: nothing visibly moves. Under `.topAligned` / `.headerPinned` the offset is kept, because `y_max` does not
+    depend on `hold.top`. Under `.headerFollows`, while holds narrow the slack (until D71), the hold's end grows `L`, and so
+    `E`, by `a·H`. The hold's inset change therefore maps through the header anchor (`.collapsed` → `E_new`), or the kept
+    `o′` would re-open the header by `a·H`. A bottom (load-more) pull starts past `E`, and its hold adds `hold.bottom` to
+    the end. `onZTronScrollReachEdge` and `defaultScrollAnchor(_:for: .initialOffset / .sizeChanges)` use the
+    content's own range: a short first page still reaches its bottom edge at rest, and a `.bottom` start is expanded.
+  - Bounce and nesting: while `N < E` the axis counts as scrollable, so `.basedOnSize` bounces (`.bounce` on fitting content
+    still does not); `canFollow` (S12) is true until the end in the finger's direction, so a vertical outer (a ZTronPages pager)
+    takes over upward only once the header is collapsed and downward only once it is expanded.
+  - Changes keep the header's state, then clamp into the new range, in the change's animation (D75 adoption, D79 catch): content
+    size, `fittingContent:`, `collapse:` (`keepProgress`), insets, refresh holds and the keyboard (D64: `R` and `min` never
+    change), zoom, and
+    rotation (S7: the resize anchor is `.top`, the lift share, the band progress or `.collapsed`). A header collapsed over content
+    that grows past the travel or shrinks from long to fitting stays collapsed. `.collapse → .bounce` while collapsed opens the
+    header on the change's curve (in one frame unanimated); `.bounce → .collapse` moves nothing.
+  - Reporting: `ZTronScrollGeometry.contentSize` stays the measured content and `contentInsets` the adjusted insets;
+    `minimumContentOffset` / `maximumContentOffset` give the range with the travel. They read the metrics and the zoom; a
+    value geometry (`ZTronScrollGeometry(contentOffset:contentSize:…)`, no header) returns the content's bounds. The native
+    formula `contentSize.height + contentInsets.bottom − containerSize.height` underestimates the end by up to `E − N` while
+    collapsed. The vertical indicator draws over the grown range (extent `V + max − min`, that is `V + max(N, E)` plus the
+    holds), and its rubber-band shrink starts past `E`.
+  - Cost (S4): `E` is derived from the committed metrics and the zoom, read by gesture handlers, solvers and leaves, never by a
+    body. A collapse over fitting content costs per frame what a collapse over long content costs. `.preserve`
+    `.headerFollows` with `.collapse` adds what `.stretch` `.headerFollows` already runs: the two lift carriers, and the
+    header frame modifier's body per frame, because it reads the target offset while it lifts. That cost is keyed by the
+    configuration, not by `N`, so it is also paid over long content where the option is otherwise inert. Gating it on
+    `N < E` would have to keep the carriers on through an animated way out, which is why `fittingContent == .headerFollows`
+    keeps them on today; T16 measures the long-content case. `.slideBehind(k < 1)` with a backdrop adds the tail's
+    per-frame leaf (Q8 b). No content body and no
+    header builder runs because of the drag, the collapse, the snap or the rubber band; an option change is one cold
+    `HeaderSizing` change (the header builder at most once). 15–16 share the range, the physics, the snap and the header's
+    live-input mapping: no look difference.
 - **Horizontal scroll views:** the header is stacked above the horizontally scrolling content, full viewport width, the same way (a top
   inset of `R`); the content's height proposal is the viewport height minus the header. The header is driven by the **vertical** offset
   only, so on a view whose `axes` exclude `.vertical` it is a fixed banner: no collapse, no stretch, `progress` 0, `stretch` 0 (`.stretch`
@@ -854,7 +963,8 @@ height; `min`; `band = max(0, R − min)`;
 - `h ≤ 0.5` ⇒ hidden from hit-testing and accessibility *(kept)*. Zoom: the header lives in viewport space and ignores the zoom scale *(kept)*.
 - Nothing here forces bounce: `.stretch` shows only when the vertical axis can bounce (scrollable content with `.automatic`, or
   `scrollBounceBehavior(.always)`); DEBUG prints a note when `.stretch` is set on a view whose vertical axis cannot bounce. A refresher still
-  forces bounce on its edge (S9).
+  forces bounce on its edge (S9). With `fittingScroll: .collapse` (D100) fitting content counts as scrollable while the travel binds, so `.stretch` can pull
+  under `.basedOnSize` too.
 
 **Natural height (`.fit`) (kept, adapted).** Measure the ideal height directly, never from the height on screen (which would feed back): on
 16+ the header's slot `Layout` asks the single header instance for its ideal size at the proposed width while placing it at the live height;
@@ -897,7 +1007,8 @@ the indicator goes there and comes back with it: its box (the clip's size) is it
 `compositingGroup()`) laid out at the clip's place, so it keeps its layer off-screen and Core Animation interpolates it with the header
 and the content, and an overlay clip is never shorter than the indicator. (Amended 2026-10-27, open item 18: before, SwiftUI drew no
 layer for an indicator whose place was outside the viewport, so it vanished on the way out and, on the way back, was drawn at once at
-its final place over the header still shrinking; the box is laid out, not translated, so a `withAnimation` resize still animates it.) Load-more at the bottom is unaffected by the header.
+its final place over the header still shrinking; the box is laid out, not translated, so a `withAnimation` resize still animates it.) Load-more at the bottom is unaffected by the header, except under `fittingScroll: .collapse` (D100), where a bottom pull on
+content shorter than the travel starts past the collapsed end.
 **(Amended 2026-11-02, header behaviors fixer round 1, S-RS-1.)** Under `.stretch` (a refresher with a hold; an `overlay:` refresher
 keeps floating over the content by choice) the indicator is drawn only over the stretched band `[top0 + R, top0 + R + g]`: at
 `[top0 + R, … + L]` while the band is at least `L` long, below that on the band's far end, the header's drawn bottom (the content's top),
@@ -1149,6 +1260,9 @@ once deceleration ends inside the band. `state.snapHeader(to:animated:)` clamps 
 first layout it applies at the first layout (replaces `initialSnapPosition`). An expanded target (`.expanded`, `.progress(0)`, `.height(R)`)
 leaves a resting view at or above rest where it is (a refresh hold rests at `o′ = −hold`: the target `o′ = 0` scrolled the content up by
 the hold and closed the indicator's gap, review d16); from the band it goes to the content's top rest, the hold's gap included.
+With `fittingScroll: .collapse` (D100) the band is the travel `E = L + band` over content shorter than it: `.disabled` snaps a
+release to the nearer end (`rest: .nearestEnd`), positions map `p > 0` to `o′ = L + p·band`, and `snapHeader(to:)` is no
+longer limited by the content's bounds there.
 
 **Interaction (kept).** The header stays interactive (its buttons work); drags that start on it scroll the content; the content scrolls
 under it.
@@ -1216,6 +1330,8 @@ extension ZTronScrollView {
 }
 // ZTronHeaderSize (.fixed(min:max:) / .aspectRatio(_:min:) / .fit(min:)), ZTronHeaderScalingBehavior (.preserve / .stretch),
 // ZTronHeaderSnap, ZTronHeaderFade, ZTronHeaderGeometry, ZTronHeaderProxy (exposes no geometry), ZTronHeaderGeometryReader,
+// ZTronHeaderFittingScroll (D100: .bounce / .collapse / .collapse(rest:)) and ZTronScrollGeometry.minimum/maximumContentOffset:
+// see S10.
 // ZTronHeaderSnapTarget: see S10. No `height(min:max:)` and no `ZTronScalingHeaderScrollView`; the rules of the former doc
 // comment (natural height, zero height, min ≥ max → fixed height, no 150/350 defaults) now live in S10 "Size variants" and
 // "Zero height, degenerate range".
@@ -1319,6 +1435,7 @@ extension View {              // environment twin: every ZTronScrollView below (
     // Refresh: beginRefreshing(), endRefreshing()
     // Scaling header (Amendment 2026-10-19 (user)): headerGeometry (hot, nil without a header), snapHeader(to:animated:);
     // ZoomScrollGeometry gains `header: ZTronHeaderGeometry?` for reader / geometry-change transforms.
+    // D100: … and `minimumContentOffset` / `maximumContentOffset` (the range with a fitting header's collapse travel).
 }
 
 public struct ZoomScrollViewReader<Content: View>: View {

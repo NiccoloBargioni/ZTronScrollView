@@ -206,13 +206,14 @@ struct HeaderFrameModifier: ViewModifier {
             return HeaderLiveInput(size: size, overflow: overflow, metrics: nil, tracksPull: tracksPull)
         }
         var p: CGFloat = 0, stretch: CGFloat = 0, translation: CGFloat = 0, pull: CGFloat = 0
-        var offset = held, follows = false
+        var offset = held, follows = false, lead: CGFloat = 0
         if header.vertical, m.resize.isOpen, let anchor = m.resize.intent?.header {
             switch anchor {
             case let .top(x):
                 if header.behavior == .stretch { stretch = max(0, -x) }
                 translation = HeaderMath.translation(o: x, m: header)     // 0 with `.openGap` (D65)
                 pull = HeaderMath.pullDistance(o: x)
+            case let .lead(f): lead = f   // D100: in the lift's dead zone (`lifted(_:)` consumes this share of `L`)
             case let .progress(q): p = q
             case .collapsed: p = header.band > 0 ? 1 : 0
             }
@@ -227,11 +228,15 @@ struct HeaderFrameModifier: ViewModifier {
             follows = true
         }
         let h = HeaderLiveInput.layoutHeight(header, progress: p)
-        return HeaderLiveInput(size: size, overflow: overflow, metrics: header, progress: p, stretch: stretch,
-                               translation: translation, stateHeight: h,
-                               committedContainer: HeaderMath.containerHeight(viewport: m.viewportSize, safe: m.safeAreaInsets,
-                                                                              adjusted: edges, keyboard: m.keyboardExtension),
-                               offset: offset, followsOffset: follows, pull: tracksPull ? pull : 0, tracksPull: tracksPull)
+        var input = HeaderLiveInput(size: size, overflow: overflow, metrics: header, progress: p, stretch: stretch,
+                                    translation: translation, stateHeight: h,
+                                    committedContainer: HeaderMath.containerHeight(viewport: m.viewportSize,
+                                                                                   safe: m.safeAreaInsets, adjusted: edges,
+                                                                                   keyboard: m.keyboardExtension),
+                                    offset: offset, followsOffset: follows, pull: tracksPull ? pull : 0,
+                                    tracksPull: tracksPull)
+        if lead != 0 { input.lead = lead }
+        return input
     }
 }
 

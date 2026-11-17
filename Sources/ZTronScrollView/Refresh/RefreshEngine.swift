@@ -414,7 +414,10 @@ enum RefreshMath {
         let aci = m.adjustedContentInset, hold = m.refreshHold
         let base = EdgeInsets(top: aci.top - hold.top, leading: aci.leading - hold.leading,
                               bottom: aci.bottom - hold.bottom, trailing: aci.trailing - hold.trailing)
-        let b = ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: base, alignment: alignment)
+        // D100: a scaling header's collapse travel, hold-free (`origin = −base`): a bottom pull starts past the travel.
+        let reach = HeaderMath.reach(m).map { AxisReach(origin: -HeaderMath.base(m), length: $0.length, freeShare: $0.freeShare) }
+        let b = ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: base, alignment: alignment,
+                                    reach: reach)
             .bounds(at: zoom)
         switch edge {
         case .top: return b.y.min - offset.y

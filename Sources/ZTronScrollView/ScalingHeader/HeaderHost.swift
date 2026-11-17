@@ -1,13 +1,15 @@
 import SwiftUI
+import ZTronScrollPhysics
 
 /// The container's header hook (design M8b §2.2): drawn in an overlay of the viewport attached after its
 /// `.ignoresSafeArea` (SwiftUI places the header slot's top edge at the safe-area top in the same layout pass as the
 /// container), above the content and below the refresh indicators and the scroll indicators; a `.slideBehind` header
 /// (D68) in the container's `.background`, laid out the same way, behind the content. Cold: its body runs on
 /// install, on a parent rebuild (a new builder closure is always applied, R7) and never because of scrolling,
-/// refreshing, collapse, stretch or a resize.
+/// refreshing, collapse, stretch, a resize or another container evaluation (an environment change, a rotation): its
+/// inputs are two pointers (`HeaderSpecBox`, the state), identical until the next `withScalingHeader` call (D43).
 struct HeaderHost: View {
-    let spec: HeaderSpec
+    let header: HeaderSpecBox
     let state: ZTronScrollState
 
     var body: some View {
@@ -16,6 +18,7 @@ struct HeaderHost: View {
         #endif
         // The ONLY place the user's builder runs. The erased type is fixed at the call site, so the header keeps its
         // identity and `@State` across every update; the modifiers below never change structure (a `size` change keeps it).
+        let spec = header.spec
         let built = spec.builder(ZTronHeaderProxy(state: state))
         let state = state, fit = spec.size.isFit
         // The header stack, built here (cold) and framed by the hot leaf: the content fills the live frame (top-aligned;
@@ -49,13 +52,14 @@ struct HeaderHost: View {
 /// of `collapse:` between the two modes moves the header to the other slot: a new header instance (its builder runs once,
 /// its `@State` starts over; the content's identity is untouched). Cold: decided from the spec, never from the state.
 struct HeaderOverlay: View {
-    let spec: HeaderSpec?
+    /// `ScrollViewConfig.headerBox`: with the state, two pointers, then the slot flag (no inner padding, D43).
+    let header: HeaderSpecBox?
     let state: ZTronScrollState
     var behind = false
 
     var body: some View {
-        if let spec, spec.collapse.kind.isSlideBehind == behind {
-            HeaderHost(spec: spec, state: state)
+        if let header, header.spec.collapse.kind.isSlideBehind == behind {
+            HeaderHost(header: header, state: state)
         }
     }
 }
@@ -84,12 +88,61 @@ extension ZTronScrollState {
         let container = HeaderMath.containerHeight(viewport: m.viewportSize, safe: m.safeAreaInsets,
                                                    adjusted: contentInsetAdjustmentBehavior.edges(for: scrollAxes),
                                                    keyboard: m.keyboardExtension)
-        let next = headerSpec.flatMap {
+        var next = headerSpec.flatMap {
             $0.resolve(width: m.viewportSize.width, natural: headerNatural, vertical: scrollAxes.contains(.vertical),
                        containerHeight: container)
         }
+        // D100: `.collapse → .bounce` away from rest keeps the chain consuming the lift until the drawn content rests.
+        if let n = next, !n.fittingScroll.collapses, let old = m.header,
+           old.keepsLiftConsumed || old.fittingScroll.collapses, drawnHeaderOffset() > 0.5 {
+            next?.keepsLiftConsumed = true
+        }
         guard next != m.header else { return }
+        let oldBounds = makeZoomGeometry(m).y.bounds(at: peek.presentationZoom)
         setHeaderMetrics(next)
+        if next?.fittingScroll != m.header?.fittingScroll { fittingScrollChanged(oldBounds: oldBounds) }
+    }
+
+    /// D100: `o′` as drawn now (the open drawn-motion window's probe, else the presentation).
+    func drawnHeaderOffset() -> CGFloat {
+        let s = peek
+        let o = drawnAway()?.offset ?? s.presentationOffset
+        return HeaderMath.headerOffset(offset: o, zoom: s.presentationZoom, metrics: s.metrics)
+    }
+
+    /// D100: ends `HeaderMetrics.keepsLiftConsumed` once the drawn content is at or above rest (`o′ ≤ 0`: the chains agree
+    /// there, so the cold change draws nothing new). From `beginIntervention()` (a finger, a command) and the header's
+    /// next spec change.
+    func releaseLiftLatch() {
+        guard var h = peek.metrics.header, h.keepsLiftConsumed, drawnHeaderOffset() <= 0.5 else { return }
+        h.keepsLiftConsumed = false
+        unanimated { setHeaderMetrics(h) }
+    }
+
+    /// D100: a `fittingScroll:` change (the header otherwise unchanged moves nothing in the inset rule): the offset is
+    /// clamped into the new range, in the change's animation (`withAnimation`: a `.collapse → .bounce` change while
+    /// collapsed opens the header on the curve; one frame without), as `alignmentChanged()` adopts its change. During a
+    /// clock motion (a release's deceleration, `snapHeader`'s animation) the motion is retargeted into the new range
+    /// (`retargetMotion`, review R2: it ended where it was planned, collapsed over content that fits under `.bounce`); a
+    /// finger's drag clamps itself at its release.
+    func fittingScrollChanged(oldBounds: AxisBounds? = nil) {
+        let s = peek
+        guard s.metrics.viewportSize.height > 0, !s.isTracking, !isResizeInFlight else { return }
+        if hasClockMotion {
+            retargetMotion(oldBounds: oldBounds)
+            return
+        }
+        guard s.phase == .idle else { return }
+        let y = makeZoomGeometry(s.metrics).y.bounds(at: s.presentationZoom).clamped(s.presentationOffset.y)
+        guard y != s.presentationOffset.y else { return }
+        let o = CGPoint(x: s.presentationOffset.x, y: y)
+        if let a = positionDriver.animationInTurn {
+            noteSwiftUIDrawnMotion()
+            withAnimation(catchable(a)) { scroll(to: o) }
+        } else {
+            setContentOffset(o, animated: false)
+            releaseLiftLatch()
+        }
     }
 
     /// `.fit`: the header's measured ideal height at the viewport width (`HeaderMeasure`); a change is a discrete inset
