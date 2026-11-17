@@ -105,4 +105,45 @@ struct HeaderFittingMotionHostedTests {
             #expect(h.seamsWithin(xs), "\(tag): \(f.seamText(f.seams(xs)))")
         }
     }
+
+    func headerTops(_ xs: [F.Sampler.S]) -> [(t: CFTimeInterval, v: CGFloat)] {
+        xs.compactMap { x in x.headerTop.map { (x.t, $0) } }
+    }
+
+    /// R3: a viewport change (an app's width change; a keyboard and a rotation take the same `applyViewport` path) during
+    /// an animated `.collapse → .bounce` switch: the header's chain keeps consuming the lift (the latch survives the
+    /// header's re-resolution; its top edge stepped by `L`), the content is not clamped into the new range in one frame
+    /// (the resize stops the switch where it is drawn, as it stops an animated `scroll(to:)`, and its close resumes the
+    /// switch on the clock), and the view rests expanded with the seam held on every frame (it opened by up to 176 pt).
+    @Test(arguments: OSPath.allCases, [ZTronHeaderFittingContent.topAligned, .headerFollows])
+    func aViewportChangeDuringTheBounceSwitchKeepsTheSeam(path: OSPath, fitting: ZTronHeaderFittingContent) async {
+        var setup = h.collapsing()
+        let width = F.WidthBox()
+        setup.width = width
+        let r = f.host(path, fitting, setup: setup)
+        defer { r.sampler.stop(); unhost(r.window) }
+        let s = r.state, tag = "\(path) \(fitting)"
+        s.snapHeader(to: .collapsed, animated: false)
+        pump(0.4)
+        let l = h.liftShare(s), e = h.end(s)
+        await f.drainMainQueue()
+        let t0 = CACurrentMediaTime()
+        r.sampler.tick(nil)
+        withAnimation(.easeInOut(duration: 0.6)) { r.option.fittingScroll = .bounce }
+        pump(0.2)
+        width.narrow = true
+        pump(0.05)
+        let latch = s.peek.metrics.header?.keepsLiftConsumed
+        pump(1.6)
+        let xs = r.sampler.since(t0)
+        let c = F.motion(f.contentTops(xs)), ht = F.motion(headerTops(xs)), hb = F.motion(f.headerBottoms(xs))
+        print(String(format: "D100 motion resize-switch %@: E %.1f L %.1f latch %@; rest o' %.1f; ", tag, e, l,
+                     "\(String(describing: latch))", h.oPrime(s))
+              + "content \(c); header top \(ht); header bottom \(hb); \(f.seamText(f.seams(xs)))")
+        #expect(latch == true, "\(tag): the latch survives the re-resolution")
+        #expect(abs(h.oPrime(s)) < 0.5, "\(tag): opened (o′ \(h.oPrime(s)))")
+        #expect(c.maxStepFraction <= 0.25, "\(tag): content \(c)")
+        if l > 0 { #expect(ht.maxStep < 0.25 * l, "\(tag): the header's top edge steps \(ht.maxStep) pt in one frame (L \(l))") }
+        #expect(h.seamsWithin(xs), "\(tag): \(f.seamText(f.seams(xs)))")
+    }
 }

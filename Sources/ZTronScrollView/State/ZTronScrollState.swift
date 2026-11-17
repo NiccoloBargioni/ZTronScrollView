@@ -461,7 +461,7 @@ public final class ZTronScrollState {
                                    header: m.headerObscured, focus: sizeChangesAnchor ?? .center, limits: zoomLimits,
                                    alignment: contentAlignment, headerGeometry: HeaderMath.resizeGeometry(m))
         let g = ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
-                                    alignment: contentAlignment, reach: HeaderMath.reach(m))   // D100: the settle clamp
+                                    alignment: contentAlignment, reach: HeaderMath.resizeReach(m))   // D100: the settle clamp
         return (g.clamped(r.offset, at: r.scale), r.scale)
     }
 
@@ -901,8 +901,13 @@ public final class ZTronScrollState {
         let container = HeaderMath.containerHeight(viewport: viewport, safe: safe,
                                                    adjusted: contentInsetAdjustmentBehavior.edges(for: scrollAxes),
                                                    keyboard: keyboard)
-        return spec.resolve(width: viewport.width, natural: headerNatural, vertical: scrollAxes.contains(.vertical),
-                            containerHeight: container) ?? current
+        guard var h = spec.resolve(width: viewport.width, natural: headerNatural, vertical: scrollAxes.contains(.vertical),
+                                   containerHeight: container) else { return current }
+        // D100 (review R3): the `.collapse → .bounce` latch is the drawn picture's, not the spec's (`releaseLiftLatch`
+        // ends it): a re-resolution (a viewport, safe-area or keyboard change during the change's animation) keeps it, or
+        // the header's chain stopped consuming the lift mid-animation (its top edge stepped by `L`).
+        if let c = current, c.keepsLiftConsumed, h.fittingScroll == c.fittingScroll { h.keepsLiftConsumed = true }
+        return h
     }
 
     /// Registry callback (M6). Since D17 the resize preserves the normalized centre of the whole content (ZTronMapKit
@@ -1379,6 +1384,23 @@ public final class ZTronScrollState {
         scheduleTurnHop()
         resolveZoomLimits()
         realignAlignedItems()
+        resumeLatchedSwitch()
+    }
+
+    /// D100 (review R3): a viewport change during a `.collapse → .bounce` change still drawn (`keepsLiftConsumed`) stops
+    /// the change where it is drawn (the resize keeps the change's travel, `HeaderMath.resizeReach`, as it stops an
+    /// animated `scroll(to:)` part way) instead of clamping the content into the new range in one frame while the header
+    /// went on on its curve (the seam opened by up to 176 pt): the change resumes here, on the clock, the header with it.
+    private func resumeLatchedSwitch() {
+        let s = storage.snapshot()
+        guard s.metrics.header?.keepsLiftConsumed == true, motion == nil, transactionToken == nil, !storage.isTracking,
+              !storage.isZooming, s.metrics.viewportSize.height > 0 else { return }
+        let y = makeZoomGeometry(s.metrics).y.bounds(at: s.presentationZoom).clamped(s.presentationOffset.y)
+        guard abs(y - s.presentationOffset.y) > 0.5 else { return }
+        #if DEBUG
+        dbg("resume latched switch y \(f(s.presentationOffset.y))->\(f(y))")
+        #endif
+        setContentOffset(CGPoint(x: s.presentationOffset.x, y: y), animated: true)
     }
     func setPhase(_ phase: ZTronScrollPhase) {
         batch { writePhase(phase) }
@@ -1415,9 +1437,18 @@ public final class ZTronScrollState {
         guard storage.snapshot().isClockRunning else { return }
         batch(deferScroll: true) {
             unanimated {
-                if let m = motion { stepClockMotion(m, at: date.timeIntervalSinceReferenceDate) }
+                let t = date.timeIntervalSinceReferenceDate
+                if let m = motion { stepClockMotion(m, at: t) }
                 if transactionToken != nil { probeTick() }
-                if isResizeOpen { resizeTick() }
+                if isResizeOpen {
+                    let moving = motion != nil
+                    resizeTick()
+                    // D100 (d100-review R3): a motion the resize's close started (the latched `.collapse → .bounce` switch
+                    // resumed, `resumeLatchedSwitch`) is drawn from its first sample in this frame. The clock runs through
+                    // the close, so no tick of its own comes in this frame, and `setContentOffset(_:animated:)` wrote its
+                    // end as the target: that end was drawn for one frame (content 154 → 302 → 154, then the spring).
+                    if !moving, let m = motion { stepClockMotion(m, at: t) }
+                }
                 if motion == nil && transactionToken == nil && !isResizeOpen && !storage.isTracking && !storage.isZooming { storage.isClockRunning = false }
             }
         }

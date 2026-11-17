@@ -725,7 +725,7 @@ enum HeaderMath {
     /// The header's resize geometry for `m` (`nil` without a header driven by the vertical offset).
     static func resizeGeometry(_ m: ScrollMetrics) -> HeaderResize? {
         guard let header = m.header, header.vertical else { return nil }
-        return HeaderResize(base: base(m), band: header.band, reach: reach(m))
+        return HeaderResize(base: base(m), band: header.band, reach: resizeReach(m))
     }
 
     /// Where the header is at a content offset (captured by the resize intent). D100: `lift` is the travel's `L` (0
@@ -766,6 +766,17 @@ enum HeaderMath {
     /// resolved, drives the vertical offset, has `fittingScroll: .collapse` and a band, and the viewport is known (D90).
     static func reach(_ m: ScrollMetrics) -> AxisReach? {
         guard let header = m.header, header.vertical, header.fittingScroll.collapses, header.band > 0,
+              m.viewportSize.height > 0 else { return nil }
+        return AxisReach(origin: m.refreshHold.bottom - base(m), length: header.band, freeShare: m.alignment.liftY)
+    }
+
+    /// The reach a viewport resize maps and clamps with (`resizeGeometry`, the settle clamp): `reach(m)`, and while a
+    /// `.collapse → .bounce` change is still drawn (`HeaderMetrics.keepsLiftConsumed`, review R3) the travel that change
+    /// leaves, so a resize during its animation keeps the drawn position instead of clamping it into the new range in one
+    /// frame; `ZTronScrollState.closeResize` then resumes the change on the clock. Never the motion range itself.
+    static func resizeReach(_ m: ScrollMetrics) -> AxisReach? {
+        if let r = reach(m) { return r }
+        guard let header = m.header, header.vertical, header.keepsLiftConsumed, header.band > 0,
               m.viewportSize.height > 0 else { return nil }
         return AxisReach(origin: m.refreshHold.bottom - base(m), length: header.band, freeShare: m.alignment.liftY)
     }
