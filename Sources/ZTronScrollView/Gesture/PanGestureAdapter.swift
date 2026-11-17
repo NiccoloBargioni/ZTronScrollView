@@ -320,7 +320,7 @@ struct ControlClaimAttach: ViewModifier {
     func body(content: Content) -> some View {
         #if canImport(UIKit) && os(iOS)
         if enabled {
-            content.background(ControlClaimAnchor(owner: owner).allowsHitTesting(false))
+            content.background(ControlClaimHost(owner: owner))
         } else {
             content
         }

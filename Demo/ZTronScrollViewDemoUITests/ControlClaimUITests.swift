@@ -45,6 +45,11 @@ final class ControlClaimUITests: XCTestCase {
         if ancestor { args.append("-ZTronControlsAncestorDrag") }
         if forced { args.append("-ZTronForceAllFallbacks") }
         if uikit { args.append("-ZTronForceUIKitObserver") }
+        switch ProcessInfo.processInfo.environment["ZS_CLAIM_ROUTE"] {   // SPIKE: route A / the representable, forced
+        case "A": args.append("-ZTronClaimRouteA")
+        case "R": args.append("-ZTronClaimRouteRepresentable")
+        default: break
+        }
         let app = XCUIApplication()
         app.launchArguments = args
         app.launch()
@@ -67,6 +72,7 @@ final class ControlClaimUITests: XCTestCase {
         print("CLAIM \(lane) \(native ? "native" : optOut ? "optOut" : "claim") \(layout.rawValue)\(ancestor ? "+ancestor" : "") "
               + "\(label): slider=\(r.slider) toggle=\(r.toggle) y=\(r.y) x=\(r.x) oy=\(r.oy) zo=\(r.zo) claims=\(r.claims) "
               + "claimed=\(r.claimed) anc=\(r.anc) ancEnd=\(r.ancEnd)")
+        print("CLAIMINFO \(lane) \(label) \(app.staticTexts["stateInfo"].value as? String ?? "-")")
         app.terminate()
         return r
     }
@@ -195,6 +201,13 @@ final class ControlClaimUITests: XCTestCase {
         XCTAssertEqual(zt.toggle, nt.toggle, "the switch as native")
         XCTAssertEqual(zt.anc, nt.anc, "the app's gesture changes as native")
         XCTAssertEqual(zt.ancEnd, nt.ancEnd, "the app's gesture ends as native")
+    }
+
+    /// SPIKE (route A): §3.6's claim cells with an app drag above the page, printed only (route from `ZS_CLAIM_ROUTE`).
+    func testSpikeAncestorCells() {
+        _ = run("sH", .page, ancestor: true, on: "ctl.slider", sH)
+        _ = run("tH", .page, ancestor: true, on: "ctl.toggle", tH)
+        _ = run("tHfast", .page, ancestor: true, on: "ctl.toggle", tHfast)
     }
 
     /// Without the opt-out the claim gives the drag to the control: the documented divergence (§3.6, §7).

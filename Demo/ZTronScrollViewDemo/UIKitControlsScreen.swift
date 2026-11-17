@@ -119,6 +119,30 @@ private struct NativeOffsetKey: PreferenceKey {
 }
 
 #if canImport(UIKit)
+/// SPIKE (route A): counts display frames in which the page's offset changed (`mv`) and the route leaf's actions from the
+/// first such frame on (`ram`), so `ram / mv` is the leaf's actions per frame of page motion.
+@MainActor final class RouteMotionTicker: NSObject {
+    static let shared = RouteMotionTicker()
+    private var link: CADisplayLink?
+    private var last: CGPoint?
+    private(set) var moved = 0
+    private var startActions: Int?
+    var actionsWhileMoving: Int { startActions.map { ZTronRenderCounters.value("claim.route.action") - $0 } ?? 0 }
+    func start() {
+        guard link == nil else { return }
+        let l = CADisplayLink(target: self, selector: #selector(tick))
+        l.add(to: .main, forMode: .common)
+        link = l
+    }
+    @objc private func tick() {
+        let p = NativeScrollProbe.page()
+        defer { last = p }
+        guard let last, p != last else { return }
+        if startActions == nil { startActions = ZTronRenderCounters.value("claim.route.action") }
+        moved += 1
+    }
+}
+
 /// Native lanes' offsets, read from UIKit (demo only, PICKER-s1): the preference readers above stayed at 0 while a native
 /// `ScrollView` scrolled (27.0, a filler drag), so they cannot prove "the native view stayed put". Candidates are the window's
 /// `UIScrollView`s that are neither tables nor collection views (a picker's table, a calendar) nor inside a picker. Inner =
@@ -227,6 +251,12 @@ struct UIKitControlsScreen: View {
                     + "ox=\(Int(o.x.rounded())) oy=\(Int(o.y.rounded())) zo=\(Int(zo.rounded())) "
                     + "hit=\(c("picker.hit")) miss=\(c("picker.miss")) decl=\(c("picker.declined")) "
                     + "claims=\(c("claim.made")) claimed=\(c("claim.began"))"
+                    + " ra=\(c("claim.route.action")) rt=\(c("claim.route.transform")) ri=\(c("claim.route.installed")) "
+                    + "rn=\(c("claim.route.nowindow")) tipS=\(c("claim.tip.scroll")) tipV=\(c("claim.tip.view")) "
+                    + "tipN=\(c("claim.tip.none"))"
+                #if canImport(UIKit)
+                info += " mv=\(RouteMotionTicker.shared.moved) ram=\(RouteMotionTicker.shared.actionsWhileMoving)"
+                #endif
                 chain = "chain=\(ZTronRenderCounters.notes["picker.chain"] ?? "-") missed=\(ZTronRenderCounters.notes["picker.miss"] ?? "-")"
             }
             .accessibilityIdentifier("Info")
@@ -236,6 +266,11 @@ struct UIKitControlsScreen: View {
                 .accessibilityIdentifier("values").accessibilityValue(model.readout)
             if Self.topology != "plain" {
                 GeometryReader { g in topologyView(page: g.size) }
+                    .onAppear {
+                        #if canImport(UIKit)
+                        if Self.inPage { RouteMotionTicker.shared.start() }
+                        #endif
+                    }
                     .frame(maxHeight: .infinity)
                     .border(Color.gray)
                     .modifier(AncestorDragProbe(on: Self.ancestorDrag, model: model))

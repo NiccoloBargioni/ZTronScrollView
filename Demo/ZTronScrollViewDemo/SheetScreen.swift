@@ -45,6 +45,9 @@ enum SheetArgs {
     static var uikitPanN: Bool { args.contains("-ZTronSheetUIKitPanN") }
     /// `-ZTronSheetPageControl slider|toggle`: one SwiftUI control above the rows (P2: SwiftUI's own UIKit-backed controls).
     static var pageControl: String? { value("-ZTronSheetPageControl") }
+    /// SPIKE (route A): `-ZTronSheetPageNative` nests each pager page's ZTron view in SwiftUI's own vertical `ScrollView`
+    /// under a 120 pt band (the claim's own scenario inside a 17.x pager sheet).
+    static var pageNative: Bool { args.contains("-ZTronSheetPageNative") }
     /// SHEET-s4: `-ZTronSheetOption maskTop|uikitPan|proxy` (SheetParityProbes.swift): (a) yield while the content rests at the
     /// top; (c) a UIKit pan replaying the sheet's decision; (d) a real UIScrollView as the gesture source.
     static var option: String { value("-ZTronSheetOption") ?? "none" }
@@ -658,6 +661,16 @@ private struct SheetPager: View {
     @ViewBuilder private func page(_ i: Int) -> some View {
         if SheetArgs.native {
             SheetNativeList(reports: i == 0)
+        } else if SheetArgs.pageNative {
+            GeometryReader { g in
+                ScrollView(.vertical) {
+                    VStack(spacing: 0) {
+                        Color.teal.frame(height: 120)
+                        SheetOurList(state: i == 0 ? state : others[i - 1], probed: i == 0, yieldAtTop: yieldAtTop)
+                            .frame(height: max(g.size.height - 60, 200))
+                    }
+                }
+            }
         } else {
             SheetOurList(state: i == 0 ? state : others[i - 1], probed: i == 0, yieldAtTop: yieldAtTop)
         }

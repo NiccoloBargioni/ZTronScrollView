@@ -23,10 +23,21 @@ import UIKit.UIGestureRecognizerSubclass
 
 extension PanCoordinator: ControlClaimOwner {}
 
+/// Where the claim finds the view's viewport at a touch-down: the anchor's bounds (the representable) or the frame route A's
+/// leaf stored (17.x, SPIKE).
+@MainActor protocol ControlClaimPlace: AnyObject {
+    /// The touch's point in viewport space, and whether it lies in the viewport.
+    func locate(_ touch: UITouch) -> (local: CGPoint, inViewport: Bool)
+    /// The deepest view known to hold the viewport, from the touch's hit view: B2's host stop tests its ancestors.
+    func tip(above hit: UIView?) -> UIView?
+}
+
 /// Installed on the window by `ControlClaimAnchorView`. It cancels and delays no touches and cannot be prevented.
 final class ControlClaimRecognizer: UIGestureRecognizer {
-    /// The viewport-sized anchor: its bounds are the view's viewport.
-    weak var anchor: UIView?
+    /// Where the viewport is: the anchor, or route A's frame store.
+    weak var place: (any ControlClaimPlace)?
+    /// The sequence's `place.tip(above:)`, read at touch-down.
+    private weak var tip: UIView?
     /// The outermost opted-in view's coordinator, set by `ControlClaimAnchor`.
     weak var owner: (any ControlClaimOwner)?
     /// The owner's `scrollsHorizontally(under:)` at the sequence's touch-down.
@@ -38,8 +49,8 @@ final class ControlClaimRecognizer: UIGestureRecognizer {
     /// This sequence was claimed: its end is reported to the owner.
     private var claimedSequence = false
 
-    init(anchor: UIView) {
-        self.anchor = anchor
+    init(place: any ControlClaimPlace) {
+        self.place = place
         super.init(target: nil, action: nil)
         cancelsTouchesInView = false
         delaysTouchesBegan = false
@@ -58,6 +69,7 @@ final class ControlClaimRecognizer: UIGestureRecognizer {
         claimedSequence = false
         start = nil
         claimed = nil
+        tip = nil
         startScrollsX = false
     }
 
@@ -70,14 +82,17 @@ final class ControlClaimRecognizer: UIGestureRecognizer {
             return
         }
         let control = Self.control(at: touch.view)
-        let local = anchor.map { touch.location(in: $0) } ?? .zero
-        let inViewport = anchor?.bounds.contains(local) == true
+        let (local, inViewport) = place?.locate(touch) ?? (.zero, false)
         guard ControlClaimCore.tracks(touches: touches.count, eventTouches: event.allTouches?.count ?? 0,
                                       inViewport: inViewport, control: control) else {
             state = .failed
             return
         }
         claimed = control
+        tip = place?.tip(above: touch.view)
+        #if DEBUG
+        ZTronRenderCounters.increment(tip == nil ? "claim.tip.none" : tip is UIScrollView ? "claim.tip.scroll" : "claim.tip.view")
+        #endif
         start = (touch.location(in: nil), local)
         startScrollsX = owner?.scrollsHorizontally(under: local) == true
     }
@@ -92,7 +107,9 @@ final class ControlClaimRecognizer: UIGestureRecognizer {
             case .undecided:
                 break
             case .claim:
+                #if DEBUG
                 ZTronRenderCounters.increment("claim.began")
+                #endif
                 state = .began
                 // At 4 pt, before the views' pans recognize (10 pt): they drop the sequence (`PanCoordinator.controlClaimed`).
                 claimedSequence = true
@@ -140,7 +157,7 @@ final class ControlClaimRecognizer: UIGestureRecognizer {
         }
         if view is UIWindow { return .window }
         // B2's host stop: `isDescendant(of:)` only for a claimed switch (SPEC S2 allows it for this check only).
-        if claimed == .toggle, let view, let anchor, anchor.isDescendant(of: view) { return .anchorAncestor }
+        if claimed == .toggle, let view, let tip, tip.isDescendant(of: view) { return .anchorAncestor }
         return .unrelated
     }
 
@@ -158,12 +175,140 @@ final class ControlClaimRecognizer: UIGestureRecognizer {
 }
 
 /// The claim's anchor: viewport-sized and non-interactive in the view's background; it installs the recognizer on its window.
-final class ControlClaimAnchorView: UIView {
-    private(set) lazy var recognizer = ControlClaimRecognizer(anchor: self)
+final class ControlClaimAnchorView: UIView, ControlClaimPlace {
+    private(set) lazy var recognizer = ControlClaimRecognizer(place: self)
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
         recognizer.install(on: window)
+    }
+
+    func locate(_ touch: UITouch) -> (local: CGPoint, inViewport: Bool) {
+        let p = touch.location(in: self)
+        return (p, bounds.contains(p))
+    }
+
+    func tip(above hit: UIView?) -> UIView? { self }
+}
+
+// MARK: - SPIKE: route A (17.x): no UIKit view in SwiftUI's content (design §9)
+
+/// Route A: a pure SwiftUI leaf stores the viewport's `.global` frame (window space, S1); one main-queue hop after it
+/// appears the recognizer goes on the key window. No view is inserted anywhere: the touch's own hit view gives B2's tip.
+@MainActor final class ControlClaimRoute: ObservableObject, ControlClaimPlace {
+    private(set) lazy var recognizer = ControlClaimRecognizer(place: self)
+    private(set) var global: CGRect = .zero
+    private var wanted = false
+    private var pending = false
+
+    init() {
+        #if DEBUG
+        ZTronRenderCounters.increment("claim.made")
+        #endif
+    }
+
+    func note(_ frame: CGRect) {
+        global = frame
+        #if DEBUG
+        ZTronRenderCounters.increment("claim.route.action")
+        #endif
+    }
+
+    func appear(owner: any ControlClaimOwner) {
+        recognizer.owner = owner
+        wanted = true
+        guard !pending else { return }
+        pending = true
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                self.pending = false
+                guard self.wanted else { return }
+                let window = Self.keyWindow()
+                self.recognizer.install(on: window)
+                #if DEBUG
+                ZTronRenderCounters.increment(window == nil ? "claim.route.nowindow" : "claim.route.installed")
+                #endif
+            }
+        }
+    }
+
+    func disappear() {
+        wanted = false
+        recognizer.install(on: nil)
+        #if DEBUG
+        ZTronRenderCounters.increment("claim.route.removed")
+        #endif
+    }
+
+    static func keyWindow() -> UIWindow? {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        return windows.first(where: \.isKeyWindow) ?? windows.first
+    }
+
+    func locate(_ touch: UITouch) -> (local: CGPoint, inViewport: Bool) {
+        let p = touch.location(in: nil)
+        return (CGPoint(x: p.x - global.minX, y: p.y - global.minY), global.contains(p))
+    }
+
+    /// The deepest superview of the hit view whose bounds hold the viewport's visible part (S1's walk, from the touch).
+    func tip(above hit: UIView?) -> UIView? {
+        guard let window = hit?.window else { return nil }
+        let visible = global.intersection(window.bounds).insetBy(dx: 1, dy: 1)
+        guard !visible.isNull, !visible.isEmpty else { return nil }
+        var v = hit
+        while let x = v, x !== window {
+            if x.convert(x.bounds, to: nil).contains(visible) { return x }
+            v = x.superview
+        }
+        return nil
+    }
+}
+
+/// Route A's leaf: pure SwiftUI, so the page holds no UIKit view.
+@available(iOS 16.0, *)
+struct ControlClaimRouteLeaf: View {
+    let owner: any ControlClaimOwner
+    @StateObject private var route = ControlClaimRoute()
+
+    var body: some View {
+        Color.clear
+            .onGeometryChange(for: CGRect.self) { proxy in
+                #if DEBUG
+                MainActor.assumeIsolated { ZTronRenderCounters.increment("claim.route.transform") }
+                #endif
+                return proxy.frame(in: .global)
+            } action: { route.note($0) }
+            .onAppear { route.appear(owner: owner) }
+            .onDisappear { route.disappear() }
+            .allowsHitTesting(false)
+    }
+}
+
+/// SPIKE: route A on 17.x, or anywhere with `-ZTronClaimRouteA`; the representable elsewhere.
+enum ControlClaimRoutePolicy {
+    static let usesRouteA: Bool = {
+        if ProcessInfo.processInfo.arguments.contains("-ZTronClaimRouteA") { return true }
+        if ProcessInfo.processInfo.arguments.contains("-ZTronClaimRouteRepresentable") { return false }
+        if #available(iOS 18.0, *) { return false }
+        if #available(iOS 17.0, *) { return true }
+        return false
+    }()
+}
+
+/// The claim in the view's background (`ControlClaimAttach`): route A's leaf or the representable.
+struct ControlClaimHost: View {
+    let owner: any ControlClaimOwner
+
+    var body: some View {
+        if ControlClaimRoutePolicy.usesRouteA {
+            if #available(iOS 16.0, *) {
+                ControlClaimRouteLeaf(owner: owner)
+            } else {
+                ControlClaimAnchor(owner: owner).allowsHitTesting(false)
+            }
+        } else {
+            ControlClaimAnchor(owner: owner).allowsHitTesting(false)
+        }
     }
 }
 
@@ -175,7 +320,9 @@ struct ControlClaimAnchor: UIViewRepresentable {
     func makeUIView(context: Context) -> ControlClaimAnchorView {
         let view = ControlClaimAnchorView()
         view.isUserInteractionEnabled = false
+        #if DEBUG
         ZTronRenderCounters.increment("claim.made")
+        #endif
         return view
     }
 
