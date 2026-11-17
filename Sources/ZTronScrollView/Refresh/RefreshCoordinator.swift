@@ -379,23 +379,26 @@ final class RefreshCoordinator: ObservableObject {
         let oldBounds = state.makeZoomGeometry(before.metrics).y.bounds(at: before.presentationZoom)
         // D100: the hold entering the slack moves the travel (`.headerFollows`: `L` shrinks by `a · hold`, and the content's
         // alignment padding with it): at rest the header keeps its place in the travel (collapsed stays collapsed, the
-        // content stays at its bottom edge) in the bounds' batch, as `closeHold`'s `.uikit` path; a clock motion of a view
-        // with a travel (the release's snap, `snapHeader`) keeps it too and ends inside the new range (review R5: it rested
-        // 30 pt past the maximum, the content drawn under the collapsed header). Above rest (a pull, the release
-        // pipeline's spring) and during any other motion the offset stays where it is.
+        // content stays at its bottom edge), as `closeHold`'s `.uikit` path; a clock motion of a view with a travel (the
+        // release's snap, `snapHeader`) keeps it too and ends inside the new range (review R5: it rested 30 pt past the
+        // maximum, the content drawn under the collapsed header). Above rest (a pull, the release pipeline's spring) and
+        // during any other motion the offset stays where it is. At rest without a travel the offset takes the padding's
+        // change (review R12: the content and a `.followContent` header stepped by it in one frame before `scrollToHold`
+        // animated them). The bounds and the kept offset are one unanimated write (review R1).
+        let moving = !before.isTracking && state.hasClockMotion
+        var plan: ZTronScrollState.MotionRetarget?
         state.batch {
-            state.setRefreshHold(holdInset, followsOffset: false)
-            let s = state.peek
-            if !s.isTracking, state.hasClockMotion, HeaderMath.reach(s.metrics) != nil {
-                state.retargetMotion(keeping: before.metrics, oldBounds: oldBounds)
-                return
-            }
-            guard s.phase == .idle, !s.isTracking,
-                  let y = HeaderMath.keepTravel(offsetY: before.presentationOffset.y, old: before.metrics, new: s.metrics,
-                                                zoom: s.presentationZoom) else { return }
-            let kept = CGPoint(x: s.presentationOffset.x,
-                               y: state.makeZoomGeometry(s.metrics).y.bounds(at: s.presentationZoom).clamped(y))
-            if kept != s.presentationOffset { state.setContentOffset(kept, animated: false) }
+            state.setRefreshHold(holdInset, keepingOffset: { m in
+                let p = before.presentationOffset, z = before.presentationZoom
+                if moving {
+                    guard HeaderMath.reach(m) != nil else { return nil }
+                    plan = state.planRetarget(keeping: before.metrics, oldBounds: oldBounds, new: m)
+                    return plan.map { CGPoint(x: p.x, y: $0.at) }
+                }
+                guard before.phase == .idle, !before.isTracking else { return nil }
+                return Self.kept(p, zoom: z, old: before.metrics, new: m, state: state)
+            }, intervene: !moving)
+            if let plan { state.retargetMotion(plan) }
         }
         guard amount > 0 else { return }
         if reveal {
@@ -430,17 +433,20 @@ final class RefreshCoordinator: ObservableObject {
             return
         }
         // D100 (review R5's twin): a clock motion of a view with a travel away from the hold (the release's snap,
-        // `snapHeader`) runs on: the hold leaves the bounds only and the motion is retargeted into the new range, the
-        // header's place in the travel kept (`.headerFollows`: `L` grows by `a · hold`). Before, the motion settled at the
-        // old `E`, in the band short of the collapsed end.
+        // `snapHeader`) runs on: the motion is retargeted into the new range, the header's place in the travel kept
+        // (`.headerFollows`: `L` grows by `a · hold`), the drawn position written with the bounds (review R1). Before, the
+        // motion settled at the old `E`, in the band short of the collapsed end.
         let p = state.peek
         if !p.isTracking, state.hasClockMotion, HeaderMath.reach(p.metrics) != nil,
            HeaderMath.headerOffset(offset: p.presentationOffset, zoom: p.presentationZoom, metrics: p.metrics) > 0 {
-            let before = p.metrics
-            let oldBounds = state.makeZoomGeometry(before).y.bounds(at: p.presentationZoom)
+            let oldBounds = state.makeZoomGeometry(p.metrics).y.bounds(at: p.presentationZoom)
+            var plan: ZTronScrollState.MotionRetarget?
             state.batch {
-                state.setRefreshHold(inset, followsOffset: false)
-                state.retargetMotion(keeping: before, oldBounds: oldBounds)
+                state.setRefreshHold(inset, keepingOffset: { m in
+                    plan = state.planRetarget(keeping: p.metrics, oldBounds: oldBounds, new: m)
+                    return plan.map { CGPoint(x: p.presentationOffset.x, y: $0.at) }
+                }, intervene: false)
+                if let plan { state.retargetMotion(plan) }
             }
             return
         }
@@ -453,26 +459,37 @@ final class RefreshCoordinator: ObservableObject {
             state.noteSwiftUIDrawnMotion()      // D79, as in `apply`
             withAnimation(state.catchable(a)) { state.setRefreshHold(inset, followsOffset: true) }
         case .uikit:
-            let before = state.peek.metrics
-            var from = state.peek.presentationOffset
-            var g = state.makeZoomGeometry(before)
             // D100: the hold leaving the slack moves the travel (`.headerFollows`, `L` grows by `a · hold`): the header
-            // keeps its place in it (collapsed stays collapsed) in the same frame and the same storage batch as the bounds
-            // (the header's chain and the content's transform read them together), unanimated, since the drawn picture
-            // does not move; the clock then animates only what the M5 rule still asks.
-            state.batch {
-                state.setRefreshHold(inset, followsOffset: false)
-                let s = state.peek
-                g = state.makeZoomGeometry(s.metrics)
-                if let y = HeaderMath.keepTravel(offsetY: from.y, old: before, new: s.metrics, zoom: s.presentationZoom) {
-                    let kept = CGPoint(x: from.x, y: g.y.bounds(at: s.presentationZoom).clamped(y))
-                    if kept != from { state.setContentOffset(kept, animated: false) }
-                    from = kept
-                }
-            }
-            let clamped = g.clamped(from, at: state.peek.presentationZoom)
-            if clamped != from { state.setContentOffset(clamped, animated: true) }
+            // keeps its place in it (collapsed stays collapsed); without a travel the offset takes the alignment padding's
+            // change (review R12: the content and a `.followContent` header stepped `a · hold` in one frame, then the clock
+            // took them back twice as far). The bounds and that offset are ONE unanimated write (review R1: written in two
+            // transactions, the content was drawn with the new insets and the old offset, 30 pt low under the collapsed
+            // header, until the next change); the drawn picture does not move, then the clock animates only what the M5
+            // rule still asks (an offset left in the hold returns to rest).
+            let z = p.presentationZoom
+            var target = p.presentationOffset
+            state.setRefreshHold(inset, keepingOffset: { m in
+                let kept = Self.kept(p.presentationOffset, zoom: z, old: p.metrics, new: m, state: state)
+                target = state.makeZoomGeometry(m).clamped(kept, at: z)
+                return kept
+            }, intervene: true)
+            if target != state.peek.presentationOffset { state.setContentOffset(target, animated: true) }
         }
+    }
+
+    /// Where an offset at rest goes when the hold changes the metrics `old` → `new` without moving the drawn picture: a
+    /// view with a travel keeps the header's place in it (`HeaderMath.keepTravel`, clamped into the new range); otherwise
+    /// the offset takes the content alignment padding's change (`.headerFollows` / `.center` content that fits: the
+    /// padding moves by a share of the hold), so the content is drawn where it was.
+    private static func kept(_ o: CGPoint, zoom z: CGFloat, old: ScrollMetrics, new: ScrollMetrics,
+                             state: ZTronScrollState) -> CGPoint {
+        let g = state.makeZoomGeometry(new)
+        if let y = HeaderMath.keepTravel(offsetY: o.y, old: old, new: new, zoom: z) {
+            return CGPoint(x: o.x, y: g.y.bounds(at: z).clamped(y))
+        }
+        let g0 = state.makeZoomGeometry(old)
+        return CGPoint(x: o.x + g.x.alignmentPadding(at: z) - g0.x.alignmentPadding(at: z),
+                       y: o.y + g.y.alignmentPadding(at: z) - g0.y.alignmentPadding(at: z))
     }
 
     // MARK: The minimum visible time

@@ -129,7 +129,7 @@ extension ZTronScrollState {
         let s = peek
         guard s.metrics.viewportSize.height > 0, !s.isTracking, !isResizeInFlight else { return }
         if hasClockMotion {
-            retargetMotion(keeping: nil, oldBounds: oldBounds)
+            retargetMotion(oldBounds: oldBounds)
             return
         }
         guard s.phase == .idle else { return }

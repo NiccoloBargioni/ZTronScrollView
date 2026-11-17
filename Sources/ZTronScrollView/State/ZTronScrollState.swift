@@ -778,6 +778,44 @@ public final class ZTronScrollState {
         resolveZoomLimits()
     }
 
+    /// The refresh hold's bounds change with an offset derived from the new metrics (`keep`: the new metrics → the offset,
+    /// `nil` = it stays), the bounds and the offset in ONE unanimated write. Review R1: written in two transactions (the
+    /// bounds in the caller's, the offset in `setContentOffset`'s own `unanimated`), SwiftUI flushed the first one in the
+    /// second's `willSet` (`ObservationCenter.invalidate` → `GraphHost.flushTransactions`, 27.0 preferred path): the
+    /// transform host's body ran with the new insets and the OLD offset, and the offset's own mutation, already past its
+    /// `willSet`, never ran it again, so the content stayed drawn `a · hold` (30 pt) off until the next change (as
+    /// `setContentSize` and the resize commit write their pairs). `intervene` (at rest): the write is a command, as
+    /// `setContentOffset(_:animated: false)` (`beginIntervention`); without it (a running clock motion's own position,
+    /// which `retargetMotion` then continues) nothing is cancelled. Returns the offset written.
+    @discardableResult
+    func setRefreshHold(_ hold: EdgeInsets, keepingOffset keep: (ScrollMetrics) -> CGPoint?, intervene: Bool) -> CGPoint? {
+        guard hold != storage.snapshot().metrics.refreshHold else { return nil }
+        func next() -> ScrollMetrics {
+            var m = storage.snapshot().metrics
+            m.refreshHold = hold
+            m.adjustedContentInset = Self.adjusted(contentInset: m.contentInset, safe: m.safeAreaInsets,
+                                                   behavior: contentInsetAdjustmentBehavior, axes: scrollAxes, hold: hold,
+                                                   header: m.header)
+            syncCommit(&m, open: isResizeOpen)
+            return m
+        }
+        let p = storage.snapshot().presentationOffset
+        let kept = keep(next()).flatMap { $0.x.isFinite && $0.y.isFinite && $0 != p ? $0 : nil }
+        if kept != nil, intervene { beginIntervention() }
+        batch {
+            if kept != nil, intervene { cancelMotion() }
+            let m = next()
+            let z = storage.snapshot().presentationZoom
+            unanimated {
+                storage.metrics = m
+                if let kept { writeBoth(offset: kept, zoom: z) }
+            }
+            notifyAdjustedInsetChange()
+        }
+        resolveZoomLimits()
+        return kept
+    }
+
     // MARK: Reach edges (SPEC S9 "Edges", design M8b)
 
     func addReachEdgeWatcher(_ watcher: ReachEdgeWatcher) {
@@ -1472,50 +1510,76 @@ public final class ZTronScrollState {
     /// A clock motion runs (a deceleration, a clock animation, a zoom bounce).
     var hasClockMotion: Bool { motion != nil }
 
-    /// D100 (d100-review R2, R5): the vertical motion range or the header's travel changed under a running clock motion
-    /// (a `fittingScroll:` change, a refresh hold opening or closing). `old` (a hold: the travel moved, the drawn picture
-    /// must not): the header keeps its place in the travel, as the at-rest rule keeps it (`HeaderMath.keepTravel` maps the
-    /// drawn position, written at once in the caller's batch, and the motion's end). Then the motion ends inside the new
-    /// range: a deceleration is re-solved from where it is drawn with the new bounds (past them: the spring back to the
-    /// edge, as a release there; else a decay that lands on its clamped end), an animation keeps its spring's velocity
-    /// toward its clamped end. An animation whose end was outside the old range (an app's own `setContentOffset`, which
-    /// is not clamped) keeps its end. Before, the motion ended where it was planned, outside the new range
-    /// (`.collapse → .bounce` during a release rested collapsed over content that fits; a hold opened during the clock's
-    /// collapse rested 30 pt past the maximum with the content drawn under the collapsed header).
-    func retargetMotion(keeping old: ScrollMetrics?, oldBounds: AxisBounds? = nil) {
-        guard var m = motion, m.bounce == nil, m.zoomAnimation == nil, !storage.isTracking, !storage.isZooming else { return }
+    /// D100 (d100-review R2, R5): where a running clock motion goes when the vertical range or the header's travel
+    /// changes under it (`planRetarget`, applied by `retargetMotion(_:)`).
+    struct MotionRetarget {
+        /// The drawn position before the change.
+        var from: CGFloat
+        /// Where it is drawn with the new metrics: the header keeps its place in the travel (`old` given), else `from`.
+        var at: CGFloat
+        /// The motion's new end, inside the new range.
+        var end: CGFloat
+    }
+
+    /// D100 (d100-review R2, R5): the vertical motion range or the header's travel changes under a running clock motion
+    /// (a `fittingScroll:` change, a refresh hold opening or closing) to `new`. `old` (a hold: the travel moved, the drawn
+    /// picture must not): the header keeps its place in the travel, as the at-rest rule keeps it (`HeaderMath.keepTravel`
+    /// maps the drawn position and the motion's end). Then the motion ends inside the new range: a deceleration is
+    /// re-solved from where it is drawn with the new bounds (past them: the spring back to the edge, as a release there;
+    /// else a decay that lands on its clamped end), an animation keeps its spring's velocity toward its clamped end. An
+    /// animation whose end was outside the old range (an app's own `setContentOffset`, which is not clamped) keeps its end
+    /// (`nil`), and so does a motion that cannot be retargeted (a zoom animation, a bounce, a finger). Before, the motion
+    /// ended where it was planned, outside the new range (`.collapse → .bounce` during a release rested collapsed over
+    /// content that fits; a hold opened during the clock's collapse rested 30 pt past the maximum with the content drawn
+    /// under the collapsed header). Reads the state only: the caller writes `at` with the new metrics in one transaction
+    /// (`setRefreshHold(_:keepingOffset:intervene:)`, review R1), then calls `retargetMotion(_:)`.
+    func planRetarget(keeping old: ScrollMetrics?, oldBounds: AxisBounds?, new: ScrollMetrics) -> MotionRetarget? {
+        guard let m = motion, m.bounce == nil, m.zoomAnimation == nil, !storage.isTracking, !storage.isZooming else { return nil }
         let s = storage.snapshot()
         let z = s.presentationZoom
-        let bounds = makeZoomGeometry(s.metrics).y.bounds(at: z)
         func mapped(_ y: CGFloat) -> CGFloat {
-            guard let old, let k = HeaderMath.keepTravel(offsetY: y, old: old, new: s.metrics, zoom: z) else { return y }
+            guard let old, let k = HeaderMath.keepTravel(offsetY: y, old: old, new: new, zoom: z) else { return y }
             return k
         }
         let planned = m.y.endPosition
-        if m.kind != .deceleration, let ob = oldBounds, ob.clamped(planned) != planned { return }
+        if m.kind != .deceleration, let ob = oldBounds, ob.clamped(planned) != planned { return nil }
+        let from = s.presentationOffset.y
+        let r = MotionRetarget(from: from, at: mapped(from),
+                               end: makeZoomGeometry(new).y.bounds(at: z).clamped(mapped(planned)))
+        guard abs(r.at - r.from) > 1e-9 || abs(r.end - planned) > 1e-9 else { return nil }
+        return r
+    }
+
+    /// Re-solves the running clock motion from `r.at`, where it is drawn (the caller wrote it), to `r.end`.
+    func retargetMotion(_ r: MotionRetarget) {
+        guard var m = motion else { return }
+        let s = storage.snapshot()
+        let bounds = makeZoomGeometry(s.metrics).y.bounds(at: s.presentationZoom)
         let t = now()
         let v = m.y.sample(at: t).velocity
-        let from = s.presentationOffset.y
-        let at = mapped(from)
-        let end = bounds.clamped(mapped(planned))
-        guard abs(at - from) > 1e-9 || abs(end - planned) > 1e-9 else { return }
         batch {
-            if abs(at - from) > 1e-9 { unanimated { writeBoth(offset: CGPoint(x: s.presentationOffset.x, y: at), zoom: z) } }
             switch m.kind {
             case .deceleration:
                 var rate = DecelerationRate.normal, bounces = true
                 if case let .decay(d, _, h) = m.y { rate = d.rate; bounces = h?.bounces ?? true }
-                m.y = ReleaseSolver.resolve(ReleaseContext(origin: at, velocity: v, bounds: bounds, rate: rate, bounces: bounces,
-                                                           target: end, rubberBandVelocity: v), at: t)
+                m.y = ReleaseSolver.resolve(ReleaseContext(origin: r.at, velocity: v, bounds: bounds, rate: rate,
+                                                           bounces: bounces, target: r.end, rubberBandVelocity: v), at: t)
             case .animation, .zoomBounce:
-                m.y = .spring(CriticalSpring(origin: at, target: end, initialVelocity: v), start: t)
+                m.y = .spring(CriticalSpring(origin: r.at, target: r.end, initialVelocity: v), start: t)
             }
             motion = m
             storage.isClockRunning = true
         }
         #if DEBUG
-        dbg("retarget \(m.kind) y \(f(from))->\(f(at)) end \(f(planned))->\(f(end)) v \(f(v))")
+        dbg("retarget \(m.kind) y \(f(r.from))->\(f(r.at)) end \(f(r.end)) v \(f(v))")
         #endif
+    }
+
+    /// The range changed under a running clock motion with the metrics already committed and the drawn picture where it
+    /// was (a `fittingScroll:` change): the motion ends inside the new range.
+    func retargetMotion(oldBounds: AxisBounds?) {
+        guard let r = planRetarget(keeping: nil, oldBounds: oldBounds, new: storage.snapshot().metrics) else { return }
+        retargetMotion(r)
     }
 
     // MARK: Public commands (design §9)

@@ -322,26 +322,39 @@ struct HeaderFittingScrollHostedTests {
         #expect(r.bodies.content == bodies, "\(tag): the content body re-ran")
     }
 
-    /// Control (no D100): `.uikit` hold reset at rest under `.headerFollows` with `.bounce`: the header rides on the
-    /// content while the hold retracts (`L` grows by `a · hold`).
-    @Test(arguments: OSPath.allCases)
-    func controlAUIKitHoldResetAtRestKeepsTheFollowingSeam(path: OSPath) async {
+    /// Control (no D100 travel): a `.uikit` hold begun and reset at rest under `.headerFollows` with `.bounce` moves the
+    /// content alignment padding by `a · hold` (`L`). Review R12: the offset kept its value through the bounds' write, so
+    /// the content and a `.followContent` header (riding on it) stepped 30 pt in one frame, then the clock took them back
+    /// 60 pt. The offset now takes the padding's change in that write (the drawn picture does not move) and only the
+    /// clock's curve moves them, both ways. `.openGap`: the content alone (the header rests at `L`, which the clock does
+    /// not animate: open item, printed).
+    @Test(arguments: OSPath.allCases, [ZTronHeaderPullBehavior.followContent, .openGap])
+    func controlAUIKitHoldResetAtRestKeepsTheFollowingSeam(path: OSPath, pull: ZTronHeaderPullBehavior) async {
         var setup = F.Setup()
-        setup.pull = .followContent
+        setup.pull = pull
         setup.refresh = ZTronRefreshConfiguration(resetAnimation: .uikit)
         let r = f.host(path, .headerFollows, hold: true, setup: setup)
         defer { r.sampler.stop(); unhost(r.window) }
-        let s = r.state
-        s.beginRefreshing()
-        pump(1.2)
+        let s = r.state, tag = "\(path) \(pull)"
         await f.drainMainQueue()
         let t0 = CACurrentMediaTime()
         r.sampler.tick(nil)
+        s.beginRefreshing()
+        pump(1.2)
+        await f.drainMainQueue()
+        let t1 = CACurrentMediaTime()
+        r.sampler.tick(nil)
         s.endRefreshing()
         pump(1.2)
-        let xs = r.sampler.since(t0)
-        print("D100 control uikit hold \(path): content \(F.motion(f.contentTops(xs))); header \(F.motion(f.headerBottoms(xs))); \(f.seamText(f.seams(xs)))")
-        #expect(seamsWithin(xs), "\(path): \(f.seamText(f.seams(xs)))")
+        let phases = [("begin", r.sampler.since(t0).filter { $0.t < t1 }), ("end", r.sampler.since(t1))]
+        for (name, xs) in phases {
+            let c = F.motion(f.contentTops(xs)), h = F.motion(f.headerBottoms(xs))
+            print("D100 control uikit hold \(tag) \(name): content \(c); header \(h); \(f.seamText(f.seams(xs)))")
+            #expect(c.total > 20 && c.maxStepFraction <= 0.25 && c.range < c.total + 0.5, "\(tag) \(name): content \(c)")
+            guard pull == .followContent else { continue }
+            #expect(h.total > 20 && h.maxStepFraction <= 0.25 && h.range < h.total + 0.5, "\(tag) \(name): header \(h)")
+            #expect(seamsWithin(xs), "\(tag) \(name): \(f.seamText(f.seams(xs)))")
+        }
     }
 
     // MARK: Changes while collapsed
