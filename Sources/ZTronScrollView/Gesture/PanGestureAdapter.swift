@@ -308,9 +308,9 @@ struct GatedGestureAttach<P: Gesture>: ViewModifier {
     }
 }
 
-/// The control claim (item 47, option B2; `Gesture/UIKit/ControlClaim.swift`): a viewport-sized, non-interactive anchor in
-/// the background installs the window recognizer. `enabled` is constant per view, so the structure never flips (S4).
-/// Anywhere else the content passes through.
+/// The control claim (item 47, option B2; `Gesture/UIKit/ControlClaim.swift`): `ControlClaimBackground` installs the window
+/// recognizer, through the anchor or, on 17.x in a sheet, route A (D102). `enabled` is constant per view, so the structure never
+/// flips (S4). Anywhere else the content passes through.
 struct ControlClaimAttach: ViewModifier {
     let enabled: Bool
     /// The outermost opted-in view's coordinator: the claim's axis walk and its drop rule (`controlClaimed(under:)`).
@@ -320,7 +320,7 @@ struct ControlClaimAttach: ViewModifier {
     func body(content: Content) -> some View {
         #if canImport(UIKit) && os(iOS)
         if enabled {
-            content.background(ControlClaimAnchor(owner: owner).allowsHitTesting(false))
+            content.background(ControlClaimBackground(owner: owner))
         } else {
             content
         }
@@ -329,6 +329,22 @@ struct ControlClaimAttach: ViewModifier {
         #endif
     }
 }
+
+#if canImport(UIKit) && os(iOS)
+/// The claim's background: from iOS 16 the host, which runs route A's sheet check on 17.x (D102); the anchor on iOS 15. The
+/// availability fallback lives here, outside `Gesture/UIKit/`, whose coverage gate cannot run iOS 15.
+struct ControlClaimBackground: View {
+    let owner: PanCoordinator
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            ControlClaimHost(owner: owner).allowsHitTesting(false)
+        } else {
+            ControlClaimAnchor(owner: owner).allowsHitTesting(false)
+        }
+    }
+}
+#endif
 
 /// iOS 15-16 observer path (D31): a zero-size anchor at the viewport's top-leading corner installs the window recognizer
 /// (`Gesture/UIKit/UIKitTouchObserver.swift`). `feedsCore: false` = the probe-only recognizer of

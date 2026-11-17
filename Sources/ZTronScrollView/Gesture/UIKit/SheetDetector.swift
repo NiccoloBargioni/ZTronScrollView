@@ -24,6 +24,20 @@ enum SheetPresentationKind: Equatable, Sendable {
         case .notPresented, .other: return false
         }
     }
+
+    /// A presented controller, from its public `presentationController` (the shell's adapter, `SheetSceneWalk.swift`): a
+    /// `UISheetPresentationController` → sheet; a `UIPopoverPresentationController` → popover, adapted to a sheet while its
+    /// window is horizontally compact (UIKit's default adaptation; a popover an app keeps in a compact width reads as adapted,
+    /// which only routes it as a sheet); anything else → other.
+    init(sheet: Bool, popover: Bool, compactWidth: Bool) {
+        if sheet {
+            self = .sheet
+        } else if popover {
+            self = .popover(adaptsToSheet: compactWidth)
+        } else {
+            self = .other
+        }
+    }
 }
 
 /// What the shell's adapter exposes of one view controller. The names avoid UIKit's own (`parent`,

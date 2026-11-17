@@ -43,6 +43,13 @@ struct ClaimHost: View {
 @MainActor
 @Suite(.serialized)
 struct ControlClaimShellTests {
+    /// The anchor in every test here (route A's own tests: `ControlClaimRouteTests`), and a scene source that never reaches
+    /// `UIApplication.shared`, which the unit tests do not have.
+    init() {
+        ControlClaimRoutePolicy.override = .anchor
+        ControlClaimRoute.sceneSource = { [] }
+    }
+
     /// A window with a host view: the anchor (300 × 500 at the origin), a slider and a switch whose hit view is a plain view
     /// three levels inside it (as measured on 17.5 / 18.5), all in the host as in SwiftUI's content.
     @MainActor struct Rig {
@@ -101,7 +108,7 @@ struct ControlClaimShellTests {
         let g = rig.claim
         #expect(!g.cancelsTouchesInView && !g.delaysTouchesBegan && !g.delaysTouchesEnded)
         #expect(!g.canBePrevented(by: UIPanGestureRecognizer()))
-        #expect(g.anchor === rig.anchor && g.owner === rig.owner && g.claimed == nil)
+        #expect(g.place === rig.anchor && g.owner === rig.owner && g.claimed == nil)
     }
 
     @Test func theAnchorInstallsTheRecognizerOnItsWindow() {
@@ -206,7 +213,7 @@ struct ControlClaimShellTests {
         late.claim.touchesBegan([c], with: late.event(c))                          // a second finger before the decision
         #expect(!Self.statesMove || late.claim.state == .failed)
         let gone = Rig()
-        gone.anchor.recognizer.anchor = nil                                        // no anchor: no viewport
+        gone.anchor.recognizer.place = nil                                         // no place: no viewport
         _ = gone.drag(gone.slider, at: CGPoint(x: 50, y: 115), by: .zero)
         #expect(gone.claim.claimed == nil && (!Self.statesMove || gone.claim.state == .failed))
     }

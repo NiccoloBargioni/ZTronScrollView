@@ -62,6 +62,14 @@ final class FakeSheetNode: SheetPresentationNode {
 
     // MARK: The hit route's scene walk
 
+    /// The adapter's mapping (`SheetSceneWalk.swift`, D102): a presented controller's `presentationController`.
+    @Test func aPresentedControllerReadsItsPresentationController() {
+        #expect(SheetPresentationKind(sheet: true, popover: false, compactWidth: false) == .sheet)
+        #expect(SheetPresentationKind(sheet: false, popover: true, compactWidth: true) == .popover(adaptsToSheet: true))
+        #expect(SheetPresentationKind(sheet: false, popover: true, compactWidth: false) == .popover(adaptsToSheet: false))
+        #expect(SheetPresentationKind(sheet: false, popover: false, compactWidth: true) == .other)
+    }
+
     @Test func inlineContentIsOutside() {
         let root = Node("root")
         let a = Self.attribute([root], Self.inside(root))

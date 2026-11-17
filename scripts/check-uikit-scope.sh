@@ -1,7 +1,8 @@
 #!/bin/bash
 # UIKit scope gate (SPEC S2 amendment 2026-10-20, S16; D31; design docs/design/UIKIT-touch-observer.md §5, R5).
 # usage: scripts/check-uikit-scope.sh      exit 0 = clean, exit 1 = any violation (every hit is printed as file:line).
-#  1. `import UIKit` / `UIKit.` / `UIViewRepresentable`, and the sheet drag source's `UIScrollView`,
+#  1. `import UIKit` / `UIKit.` / `UIViewRepresentable`, D102's `UIApplication` / `UIScene` / `UIWindowScene` /
+#     `UIPopoverPresentationController`, and the sheet drag source's `UIScrollView`,
 #     `UIScrollViewDelegate`, `UISheetPresentationController`, `UIPresentationController`, `UIViewController` (D87; design
 #     docs/design/SHEET-parity.md §7 C1) appear in code only under Sources/ZTronScrollView/Gesture/UIKit/, and every file
 #     there that has such a hit starts (first non-comment line) with `#if canImport(UIKit) && os(iOS)`.
@@ -18,7 +19,9 @@ GUARD = "#if canImport(UIKit) && os(iOS)"
 SCOPED = re.compile(r"import\s+UIKit|UIKit\.|UIViewRepresentable|UIScrollView|UISheetPresentationController"
                     r"|UIPresentationController|UIViewController"
                     # D60 (UIKIT-pan §6): SwiftUI re-exports UIKit, so UIKit's type names count without the import.
-                    r"|\bUI(?:View|Window|Touch|GestureRecognizer\w*|PanGestureRecognizer|Control|Slider|Switch|Responder)\b")
+                    r"|\bUI(?:View|Window|Touch|GestureRecognizer\w*|PanGestureRecognizer|Control|Slider|Switch|Responder)\b"
+                    # D102 (item 47 route A): the scene walk and the popover adaptation.
+                    r"|\bUI(?:Application|Scene|WindowScene|PopoverPresentationController)\b")
 FORBIDDEN = re.compile(r"UIHostingController|NSClassFromString|value\(forKey|Mirror\(")
 
 # The gate's own check: (fixture code line, expected class). "none" = neither pattern.
@@ -44,6 +47,10 @@ FIXTURES = [
     ("let w: UIWindow? = nil", "scoped"),
     ("func f(_ t: UITouch) {}", "scoped"),
     ("var r: UIResponder?", "scoped"),
+    ("UIApplication.shared.connectedScenes", "scoped"),
+    ("let s = scene as? UIWindowScene", "scoped"),
+    ("let a: UIScene.ActivationState = .foregroundActive", "scoped"),
+    ("controller is UIPopoverPresentationController", "scoped"),
     ("var shell: UIKitPanShell?", "none"),
     ("UIKitTouchObserverAnchor(coordinator: c)", "none"),
     ("let presentedViewController = node", "none"),

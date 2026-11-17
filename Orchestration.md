@@ -580,6 +580,14 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   `PanCoordinator.scrollsHorizontally(under:)`: a native carousel keeps such a drag). Opt-out
   `ztronScrollUIKitPan(_:controlDrags: .ancestorGestures)` (S11) for an app whose drag gesture above the page must keep the drag,
   as natively; by default the control keeps it (design §3.6).
+- D102 (user, 2026-11-17, UIKITPAN-s5, item 47 route A) "Only in sheets" (asked "Route A everywhere on 17.x, or only in
+  sheets?"): on 17.x in an app the claim starts as route A, a pure SwiftUI leaf that stores the viewport's `.global` frame,
+  so a sheet's content holds no UIKit view (a UIKit view in a `TabView(.page)` page makes a 17.x sheet large-only). One hop
+  after it appears, D89's attribution (`Gesture/UIKit/SheetSceneWalk.swift`: one foreground window scene, each window's
+  presentation chain top down, the viewport's centre hit-tested into each root view) places it: in a sheet the recognizer goes
+  on the sheet's window; outside any sheet the host switches once to the D101 anchor (no per-frame cost there); several
+  foreground scenes take the anchor; in doubt it waits. App extensions, 15–16 and 18+ keep the anchor. SPEC S2 amendment
+  2026-11-17; design `docs/design/UIKIT-control-claim.md` §9 / §9.3.
 - D16 (user, 2026-10-18) Physics and the post-rotation re-centering are generated and tested by **Fable 5.1**
   (builder agents with model fable). Re-centering ports ZTronMapKit's normalized-centre discipline
   (ContentGeometry: capture before resize, restore = centre × newContentSize − newViewport/2, clamp, centre smaller

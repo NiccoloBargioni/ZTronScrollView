@@ -9,11 +9,11 @@ final class Counter { var runs = 0; var values: [String] = [] }
 @MainActor
 final class LabelModel: ObservableObject { @Published var label = "a" }
 
+/// `window`: a window the test made first (D102's route tests hand it to an injected scene source before the first hop).
 @MainActor
-func host<V: View>(_ view: V) -> UIWindow {
+func host<V: View>(_ view: V, in window: UIWindow = UIWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 200))) -> UIWindow {
     HostingViews.retireReleased()
     ScrollViewWindows.retireFinished()
-    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
     window.rootViewController = UIHostingController(rootView: AnyView(view))
     HostingViews.track(window)
     window.makeKeyAndVisible()

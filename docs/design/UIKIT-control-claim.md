@@ -448,3 +448,44 @@ Appended to the D101 amendment's "Allowed" list:
 
 After the choice: build it with tests (`ControlClaimCore` gets the pure parts: the route, `locate`, the visible part, the tip
 index, the window choice), run the full 4-OS demo UI matrix and the coverage gate, then report.
+
+**The user chose option 2 (2026-11-17, "Only in sheets"; D102).** Built in §9.3. The SPEC S2 text is §9.1 with the attribution
+and the anchor outside sheets (SPEC S2, amendment 2026-11-17).
+
+### 9.3 Built: route A in sheets only (UIKITPAN-s5, 2026-11-17; D102)
+
+**Where.** 17.x in an app (`ControlClaimCore.route(osMajor:isAppExtension:)`, decided per process; DEBUG `-ZTronClaimRoute
+anchor|sheetCheck` forces one). Everywhere else the anchor of §8, as before. `ControlClaimBackground` (`PanGestureAdapter.swift`)
+holds the iOS 15 fallback outside `Gesture/UIKit/`, whose coverage gate cannot run iOS 15.
+
+**The check** (`ControlClaimRoute.check()`, one run-loop hop (`RunLoop.main.perform` in the common modes) after the leaf appears, and after each frame report while the view
+is not placed; never inside SwiftUI's update):
+- the scene source: each foreground window scene's windows (`SheetSceneWalk.foregroundSceneWindows()`, D91's app source). Two or
+  more scenes make the window ambiguous: the anchor. None: wait;
+- the stored frame must be resolvable (`isResolvable`): not empty, its centre in the key window. An off-screen pager page and
+  17.5's first 72 × 0 sheet frame wait for a later report;
+- D89's attribution (`SheetDetector.attribute`, through `SheetSceneWalk.attribute`): each window's presentation chain top down,
+  the first controller whose root view hit-tests the viewport's centre decides. `.sheet`: the recognizer goes on the sheet's
+  window. `.outside`: `usesAnchor` switches the host to the anchor once (only the host's body runs again, never the content's:
+  `theSwitchToTheAnchorNeverRunsTheContentsBody`). `.dismissing`, `.unresolved`: wait;
+- each appearance checks again (a pager page that comes back). The anchor, once chosen, stays.
+
+**Asymmetry.** A view in doubt keeps route A, which puts no UIKit view in the content. A wrong `.sheet` costs one stored frame
+per frame of ancestor motion (§9's 2.1 µs); a wrong `.anchor` in a 17.x pager sheet would cost its detents. The one known wrong
+`.anchor`: a view that first appears while a popover or a cover presented from its sheet covers the viewport's centre.
+
+**The adapter** (`SheetSceneWalk.swift`; public UIKit only, meant for D87's S3 too). `UIViewController: SheetPresentationNode`:
+`presentedViewController`, `parent`, `isBeingDismissed`; a controller with a `presentingViewController` is presented, and only
+then is its `presentationController` read (UIKit creates one on a first read before a presentation):
+`UISheetPresentationController` → sheet, `UIPopoverPresentationController` → popover, adapted while its window is horizontally
+compact (UIKit's default adaptation; a popover an app keeps in a compact width reads as adapted, which only routes it as a sheet),
+anything else → other (`SheetPresentationKind(sheet:popover:compactWidth:)`, pure). `hitTests` converts the point into the
+controller's root view and asks `hitTest(_:with:)`.
+
+**Cost.** Outside sheets: one hop and one attribution per appearance, then the anchor, which runs nothing per frame. In sheets:
+route A, one transform and one stored frame per frame in which an ancestor moves (2.1 µs per frame in §9's harness), per
+opted-in tree.
+
+**Counters (DEBUG).** `claim.route.sheet`, `claim.route.anchor`, `claim.route.wait` (the check's outcomes), `claim.route.action`
+(frame reports); `claim.made` stays one per view (a switched anchor does not count again). The demo shows them as `rs`, `ra`,
+`rw` (`-ZTronControlsInSheet` puts the controls screen in a sheet).

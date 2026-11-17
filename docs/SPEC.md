@@ -127,6 +127,27 @@ Requirements:
       (`scripts/check-uikit-scope.sh`) covers both files (`ControlClaimCore.swift`, `ControlClaim.swift`).
     - **Still forbidden:** everything D60's amendment forbids (`UIHostingController`, matching recognizers by class or private name,
       other superview or class walks, private API), and `UIScrollView` beyond the read above.
+    - **Amendment 2026-11-17 (user, item 47 route A, "Only in sheets"; D102): no UIKit view in a sheet's content on iOS 17.x.**
+      Design `docs/design/UIKIT-control-claim.md` §9 and §9.3. On 17.x a UIKit view in a `TabView(.page)` page in a sheet makes
+      the sheet large-only. There, in an app, the claim starts without the anchor:
+      - a pure SwiftUI leaf in the view's background (`onGeometryChange`) stores the viewport's frame in SwiftUI's `.global`
+        space. It holds no state, and costs one transform and one stored frame per frame in which an ancestor moves;
+      - one run-loop hop (`RunLoop.main.perform`) after the leaf appears, and after a frame report while the view is not placed, D89's attribution
+        places it (`SheetSceneWalk.swift`, public UIKit only). It reads the windows of the one foreground window scene of
+        `UIApplication.shared.connectedScenes` (`activationState`, `windows`, `isKeyWindow`, `rootViewController`), walks each
+        window's presentation chain top down (`presentedViewController`, `presentingViewController`, `parent`,
+        `isBeingDismissed`; for a presented controller its `presentationController` checked with `is` against
+        `UISheetPresentationController` and `UIPopoverPresentationController`, and its window's `horizontalSizeClass`), and
+        hit-tests the viewport's centre into each controller's root view (`hitTest(_:with:)`);
+      - in a sheet the recognizer goes on the sheet's window. Outside any sheet the leaf is replaced once by the anchor, which then
+        works as above; the switch runs the claim's own host body, never the content's. With several foreground window scenes the
+        view takes the anchor. In doubt (no foreground scene, an empty or off-screen frame, a dismissing presentation) it waits;
+      - at touch-down the viewport test and the point come from the stored frame. B2's host stop tests the recognizers whose
+        `view` contains the tip instead of the anchor: the deepest superview of the touch's hit view whose bounds hold the
+        viewport's visible part (`convert(_:to:)`, a superview walk allowed for this check only). With no tip the claim fails;
+      - app extensions, 15–16 (D31's anchor is in every view already) and 18+ keep the anchor from the start. The scope gate adds
+        `UIApplication`, `UIScene`, `UIWindowScene` and `UIPopoverPresentationController`; the coverage gate adds
+        `SheetSceneWalk.swift`.
 - **Minimum deployment:** iOS/iPadOS 15.0, the lowest Xcode 27 accepts.
   - Every newer API sits behind `if #available` / `@available`.
   - Each gated API has a fallback that keeps the same public API and behavior.
