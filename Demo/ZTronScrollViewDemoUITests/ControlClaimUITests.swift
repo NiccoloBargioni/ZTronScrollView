@@ -41,7 +41,8 @@ final class ControlClaimUITests: XCTestCase {
     /// One launch, one gesture on `id`, then the readouts. `native` swaps in SwiftUI's own scroll views (the `page` layout's
     /// native counterpart is a native `ScrollView` nested in the page, as in the design's tables).
     private func run(_ label: String, _ layout: Layout, native: Bool = false, optOut: Bool = false, ancestor: Bool = false,
-                     sheet: Bool = false, on id: String, _ gesture: (XCUIElement) -> Void) -> Reading {
+                     sheet: Bool = false, cover: Bool = false, overlay: Bool = false, on id: String,
+                     _ gesture: (XCUIElement) -> Void) -> Reading {
         let topology = native && layout == .page ? "nested" : layout.rawValue
         var args = ["-ZTronScreen", "uikitControls", "-ZTronControlsWheels"]
         if layout != .plain { args += ["-ZTronControlsTopology", topology] }
@@ -49,6 +50,8 @@ final class ControlClaimUITests: XCTestCase {
         if optOut { args.append("-ZTronControlsClaimOptOut") }
         if ancestor { args.append("-ZTronControlsAncestorDrag") }
         if sheet { args.append("-ZTronControlsInSheet") }
+        if cover { args.append("-ZTronControlsCoverOnSheet") }
+        if overlay { args.append("-ZTronOverlayWindow") }
         if forced { args.append("-ZTronForceAllFallbacks") }
         if uikit { args.append("-ZTronForceUIKitObserver") }
         let app = XCUIApplication()
@@ -71,7 +74,7 @@ final class ControlClaimUITests: XCTestCase {
                         zo: i["zo"] ?? -1, claims: i["claims"] ?? -1, claimed: i["claimed"] ?? -1, anc: v["anc"] ?? -1,
                         ancEnd: v["ancEnd"] ?? -1, rs: i["rs"] ?? -1, ra: i["ra"] ?? -1, rw: i["rw"] ?? -1)
         print("CLAIM \(lane) \(native ? "native" : optOut ? "optOut" : "claim") \(layout.rawValue)\(ancestor ? "+ancestor" : "")"
-              + "\(sheet ? "+sheet" : "") \(label): slider=\(r.slider) toggle=\(r.toggle) y=\(r.y) x=\(r.x) oy=\(r.oy) zo=\(r.zo) "
+              + "\(sheet ? "+sheet" : "")\(cover ? "+cover" : "")\(overlay ? "+overlay" : "") \(label): slider=\(r.slider) toggle=\(r.toggle) y=\(r.y) x=\(r.x) oy=\(r.oy) zo=\(r.zo) "
               + "claims=\(r.claims) claimed=\(r.claimed) anc=\(r.anc) ancEnd=\(r.ancEnd) rs=\(r.rs) ra=\(r.ra) rw=\(r.rw)")
         app.terminate()
         return r
@@ -179,6 +182,17 @@ final class ControlClaimUITests: XCTestCase {
         XCTAssertEqual(z.oy, n.oy, "the page as native")
         XCTAssertEqual(z.claims, 1, "one claim")
         assertRoute(z, inSheet: true)
+    }
+
+    /// D103 (design §10 (c)): a key pass-through overlay window above the app's. Route A finds the view's own window by its
+    /// undo manager, so the overlay's root view, which hit-tests the centre, no longer sends the view to the anchor (17.x).
+    func testSheetSliderDragWithAKeyOverlayWindow() {
+        assertSliderKept(run("sH", .page, sheet: true, overlay: true, on: "ctl.slider", sH), atLeast: 40, inSheet: true)
+    }
+
+    /// D103 (design §10.1): the screen in a cover presented from the sheet keeps route A (17.x): a sheet below the cover.
+    func testCoverOnASheetSliderDragKeepsRouteA() {
+        assertSliderKept(run("sH", .page, sheet: true, cover: true, on: "ctl.slider", sH), atLeast: 40, inSheet: true)
     }
 
     // MARK: Plain (no page): as today (§3.2, §3.4)

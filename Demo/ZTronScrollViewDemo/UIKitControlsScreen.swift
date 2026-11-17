@@ -183,6 +183,8 @@ private struct NativeOuterOffsetKey: PreferenceKey {
 /// also opts the plain view in, `-ZTronControlsClaimOptOut` passes `controlDrags: .ancestorGestures`, and
 /// `-ZTronControlsAncestorDrag` puts an app drag gesture above the page. `-ZTronControlsInSheet` (D102) shows the screen in a
 /// sheet (large), so the claim rows run in a sheet: on 17.x route A's leaf (`rs`, `ra`, `rw` = the sheet check's outcomes).
+/// D103: `-ZTronControlsCoverOnSheet` puts the screen in a cover presented from that sheet, `-ZTronOverlayWindow` adds a key
+/// pass-through window above the app's (`WindowIdentityProbe.swift`).
 /// `Info` adds the outer offset (`ox`, `oy`), the probe's counters (`hit`, `miss`, `decl`) and the claim's (`claims` built,
 /// `claimed` sequences); `pickerChain` is the class chain the probe saw from the hit view up to the picker (observed names,
 /// DEBUG).
@@ -193,6 +195,8 @@ struct UIKitControlsScreen: View {
     private static let uikitPanN = args.contains("-ZTronUIKitPanN")
     private static let ancestorDrag = args.contains("-ZTronControlsAncestorDrag")
     private static let inSheet = args.contains("-ZTronControlsInSheet")
+    /// D103 (design UIKIT-control-claim.md §10.1): with `-ZTronControlsInSheet`, the screen in a cover presented from the sheet.
+    private static let coverOnSheet = args.contains("-ZTronControlsCoverOnSheet")
     private static let optIn: ZTronUIKitPan = uikitPanN ? [.inSheet, .inNativeScrollView] : .standard
     private static let controlDrags: ZTronControlDrags = args.contains("-ZTronControlsClaimOptOut") ? .ancestorGestures : .control
     private static var inPage: Bool { topology.hasPrefix("nativePage") }
@@ -213,11 +217,18 @@ struct UIKitControlsScreen: View {
     @State private var nativeOuter: CGPoint = .zero
 
     var body: some View {
-        if Self.inSheet {
-            Color.clear.sheet(isPresented: .constant(true)) { screen }
-        } else {
-            screen
+        Group {
+            if Self.inSheet {
+                Color.clear.sheet(isPresented: .constant(true)) {
+                    if Self.coverOnSheet { Color.clear.fullScreenCover(isPresented: .constant(true)) { screen } } else { screen }
+                }
+            } else {
+                screen
+            }
         }
+        #if canImport(UIKit)
+        .onAppear { OverlayWindowProbe.installIfAsked() }
+        #endif
     }
 
     private var screen: some View {
@@ -237,7 +248,8 @@ struct UIKitControlsScreen: View {
                     + "ox=\(Int(o.x.rounded())) oy=\(Int(o.y.rounded())) zo=\(Int(zo.rounded())) "
                     + "hit=\(c("picker.hit")) miss=\(c("picker.miss")) decl=\(c("picker.declined")) "
                     + "claims=\(c("claim.made")) claimed=\(c("claim.began")) "
-                    + "rs=\(c("claim.route.sheet")) ra=\(c("claim.route.anchor")) rw=\(c("claim.route.wait"))"
+                    + "rs=\(c("claim.route.sheet")) ra=\(c("claim.route.anchor")) rw=\(c("claim.route.wait")) "
+                    + "pwin=\(c("probe.route.window")) pa=\(c("probe.route.anchor")) pw=\(c("probe.route.wait"))"
                 chain = "chain=\(ZTronRenderCounters.notes["picker.chain"] ?? "-") missed=\(ZTronRenderCounters.notes["picker.miss"] ?? "-")"
             }
             .accessibilityIdentifier("Info")

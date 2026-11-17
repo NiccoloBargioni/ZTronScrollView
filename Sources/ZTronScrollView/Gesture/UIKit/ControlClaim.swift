@@ -9,7 +9,7 @@ import UIKit.UIGestureRecognizerSubclass
 // the control, so SwiftUI's vertical `ScrollView` around the view no longer takes it from the control. The rules live in
 // `ControlClaimCore`; this file reads public UIKit values, forwards them and sets the recognizer's state. The anchor runs
 // nothing per frame. On 17.x a sheet keeps route A instead (D102, design §9.3): no UIKit view in SwiftUI's content, a SwiftUI
-// leaf's stored frame per frame of ancestor motion.
+// leaf's stored frame per frame of ancestor motion; the leaf finds its own window by SwiftUI's `undoManager` (D103, §10).
 
 /// What the claim reports to: the outermost opted-in view's `PanCoordinator` (a test's stand-in in the shell tests).
 @MainActor protocol ControlClaimOwner: AnyObject {
@@ -179,6 +179,7 @@ final class ControlClaimAnchorView: UIView, ControlClaimPlace {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         recognizer.install(on: window)
+        ZTronWindowRegistry.note(window)
     }
 
     func locate(_ touch: UITouch) -> (local: CGPoint, inViewport: Bool) {
@@ -211,20 +212,67 @@ struct ControlClaimAnchor: UIViewRepresentable {
     static func dismantleUIView(_ view: ControlClaimAnchorView, coordinator: ()) { view.recognizer.install(on: nil) }
 }
 
-// MARK: - Route A in sheets (17.x; D102, design §9 / §9.3)
+// MARK: - Route A in sheets (17.x; D102, design §9 / §9.3; the view's own window, D103, design §10)
 
-/// Route A: a pure SwiftUI leaf stores the viewport's `.global` frame (window space, S1), so the content holds no UIKit view.
-/// One run-loop hop after the leaf appears, never inside SwiftUI's update, D89's attribution places the view: in a sheet
-/// the recognizer goes on the sheet's window; anywhere else `usesAnchor` switches the host to the anchor, once. The tip comes
-/// from the touch's own hit view, so nothing is inserted anywhere.
+/// The leaf's SwiftUI `undoManager` as an `onChange` value: compared by identity, the object held weakly.
+struct ViewWindowIdentity: Equatable {
+    weak var manager: UndoManager?
+    let id: ObjectIdentifier?
+
+    init(_ manager: UndoManager?) {
+        self.manager = manager
+        id = manager.map(ObjectIdentifier.init)
+    }
+
+    static func == (l: ViewWindowIdentity, r: ViewWindowIdentity) -> Bool { l.id == r.id }
+}
+
+/// What a route A leaf knows of its window, and where that places it (design §10.2, W1): SwiftUI's `undoManager` is the
+/// window's own, so among several candidate windows the ones that answer it are the view's. Shared by the claim's route and
+/// D88's probe route.
+@MainActor final class ViewWindowFinder {
+    /// The candidate windows (`SheetSceneWalk.candidateScenes`). The unit tests, which run without an app, replace it.
+    static var sceneSource: @MainActor () -> [ControlClaimCore.SceneWindows<UIWindow>]? = { SheetSceneWalk.candidateScenes() }
+
+    /// The leaf's last report.
+    weak var identity: UndoManager?
+    /// Called once `identityWait` runs out with no identity: the owner checks again, under D102's rule.
+    var onTimeout: (@MainActor () -> Void)?
+    private var timedOut = false
+    private var waiting = false
+
+    var identityState: ControlClaimCore.Identity { identity != nil ? .known : timedOut ? .unavailable : .pending }
+
+    /// One placement. A wait on a pending identity starts the one `identityWait` timer.
+    func placement() -> ControlClaimCore.Placement<UIWindow> {
+        let state = identityState
+        let placement = ControlClaimCore.place(scenes: Self.sceneSource(), identity: state) { [identity] window in
+            identity.map { SheetSceneWalk.answers(window, identity: $0) } == true
+        }
+        if case .wait = placement, state == .pending, !waiting {
+            waiting = true
+            let timer = Timer(timeInterval: ControlClaimCore.identityWait, repeats: false) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.timedOut = true
+                    self?.onTimeout?()
+                }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+        }
+        return placement
+    }
+}
+
+/// Route A: a pure SwiftUI leaf stores the viewport's `.global` frame (window space, S1) and its window's identity, so the
+/// content holds no UIKit view. One run-loop hop after the leaf appears, never inside SwiftUI's update, the view's window is
+/// found (§10.2) and D89's attribution places the view there: in a sheet, or in a cover or popover presented from one (§10.1),
+/// the recognizer goes on that window; anywhere else `usesAnchor` switches the host to the anchor, once. The tip comes from the
+/// touch's own hit view, so nothing is inserted anywhere.
 @MainActor final class ControlClaimRoute: ObservableObject, ControlClaimPlace {
-    /// Each foreground window scene's windows: `UIApplication.shared.connectedScenes` (D91's app source). The unit tests,
-    /// which run without an app, replace it.
-    static var sceneSource: @MainActor () -> [[UIWindow]] = SheetSceneWalk.foregroundSceneWindows
-
     /// Set once, when the view turns out to be outside any sheet: the host then shows the anchor.
     @Published private(set) var usesAnchor = false
     private(set) lazy var recognizer = ControlClaimRecognizer(place: self)
+    let finder = ViewWindowFinder()
     /// The viewport's frame in SwiftUI's `.global` space: the leaf's last report.
     private(set) var global: CGRect = .zero
     private var appeared = false
@@ -234,6 +282,7 @@ struct ControlClaimAnchor: UIViewRepresentable {
         #if DEBUG
         ZTronRenderCounters.increment("claim.made")
         #endif
+        finder.onTimeout = { [weak self] in self?.scheduleCheck() }
     }
 
     /// The leaf's report, in each frame in which an ancestor moves: one stored frame, and a check while the view is unplaced.
@@ -245,8 +294,15 @@ struct ControlClaimAnchor: UIViewRepresentable {
         if appeared, recognizer.view == nil { scheduleCheck() }
     }
 
-    func appear(owner: any ControlClaimOwner) {
+    /// The leaf's `undoManager`, at its appearance and at each change (a sheet's root content gets it one update late).
+    func noteIdentity(_ identity: UndoManager?) {
+        finder.identity = identity
+        if appeared, recognizer.view == nil { scheduleCheck() }
+    }
+
+    func appear(owner: any ControlClaimOwner, identity: UndoManager?) {
         recognizer.owner = owner
+        finder.identity = identity
         appeared = true
         scheduleCheck()
     }
@@ -264,23 +320,32 @@ struct ControlClaimAnchor: UIViewRepresentable {
         RunLoop.main.perform(inModes: [.common]) { [weak self] in MainActor.assumeIsolated { self?.check() } }
     }
 
-    /// The hop: the one foreground window scene's windows, and the frame's centre hit-tested into their presentation chains.
+    /// The hop: the view's windows (§10.2), then the frame's centre hit-tested into their presentation chains (D89, §10.1).
     func check() {
         checkPending = false
         guard appeared, !usesAnchor, recognizer.view == nil else { return }
-        let scenes = Self.sceneSource()
-        let windows = scenes.count == 1 ? ControlClaimCore.keyFirst(scenes[0], isKey: \.isKeyWindow) : []
-        let resolvable = ControlClaimCore.isResolvable(frame: global, windowBounds: windows.first?.bounds ?? .zero)
-        let centre = CGPoint(x: global.midX, y: global.midY)
-        let attribution = resolvable ? SheetSceneWalk.attribute(windowPoint: centre, windows: windows) : nil
-        switch ControlClaimCore.sheetCheck(foregroundScenes: scenes.count, resolvable: resolvable,
-                                           outcome: attribution?.outcome) {
+        var decision = ControlClaimCore.SheetCheck.wait
+        var window: UIWindow?
+        switch finder.placement() {
+        case .wait:
+            break
+        case .anchor:
+            decision = .anchor
+        case let .windows(windows):
+            let resolvable = ControlClaimCore.isResolvable(frame: global, windowBounds: windows[0].bounds)
+            let centre = CGPoint(x: global.midX, y: global.midY)
+            let attribution = resolvable ? SheetSceneWalk.attribute(windowPoint: centre, windows: windows) : nil
+            decision = ControlClaimCore.sheetCheck(resolvable: resolvable, outcome: attribution?.outcome,
+                                                   sheetBelow: attribution?.sheetBelow == true)
+            window = (attribution?.node as? UIViewController)?.viewIfLoaded?.window
+        }
+        switch decision {
         case .wait:
             #if DEBUG
             ZTronRenderCounters.increment("claim.route.wait")
             #endif
         case .sheet:
-            recognizer.install(on: (attribution?.node as? UIViewController)?.viewIfLoaded?.window)
+            recognizer.install(on: window)
             #if DEBUG
             ZTronRenderCounters.increment("claim.route.sheet")
             #endif
@@ -310,18 +375,20 @@ struct ControlClaimAnchor: UIViewRepresentable {
     }
 }
 
-/// Route A's leaf: pure SwiftUI, so the content holds no UIKit view.
+/// Route A's leaf: pure SwiftUI, so the content holds no UIKit view. It reads the frame and SwiftUI's `undoManager` only.
 @available(iOS 16.0, *)
 struct ControlClaimRouteLeaf: View {
     let owner: any ControlClaimOwner
     /// Owned by `ControlClaimSheetHost`; the leaf never observes it.
     let route: ControlClaimRoute
+    @Environment(\.undoManager) private var undoManager
 
     var body: some View {
         Color.clear
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { route.note($0) }
-            .onAppear { route.appear(owner: owner) }
+            .onAppear { route.appear(owner: owner, identity: undoManager) }
             .onDisappear { route.disappear() }
+            .onChangeCompat(of: ViewWindowIdentity(undoManager)) { route.noteIdentity($0.manager) }
     }
 }
 
@@ -356,8 +423,8 @@ struct ControlClaimHost: View {
     }
 }
 
-/// Per process: the OS and the bundle are constant. DEBUG `-ZTronClaimRoute anchor|sheetCheck` forces one (the demo's A/B
-/// rows); the unit tests set `override`.
+/// Per process: the OS is constant. DEBUG `-ZTronClaimRoute anchor|sheetCheck` forces one (the demo's A/B rows); the unit
+/// tests set `override`. D88's probe route (`PickerProbeRoute.swift`) follows the same policy.
 enum ControlClaimRoutePolicy {
     @MainActor static var override: ControlClaimCore.Route?
     @MainActor static var route: ControlClaimCore.Route { override ?? launch }
@@ -367,8 +434,7 @@ enum ControlClaimRoutePolicy {
         if let i = args.firstIndex(of: "-ZTronClaimRoute"), i + 1 < args.count,
            let forced = ControlClaimCore.Route(rawValue: args[i + 1]) { return forced }
         #endif
-        return ControlClaimCore.route(osMajor: ZTronDragPathSelector.osMajor,
-                                      isAppExtension: SheetSceneSource.isAppExtension(bundleURL: Bundle.main.bundleURL))
+        return ControlClaimCore.route(osMajor: ZTronDragPathSelector.osMajor)
     }()
 }
 #endif

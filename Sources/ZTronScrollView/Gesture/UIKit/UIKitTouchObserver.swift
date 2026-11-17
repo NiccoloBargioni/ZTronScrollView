@@ -24,7 +24,8 @@ final class UIKitTouchObserverRecognizer: UIGestureRecognizer, UIGestureRecogniz
     /// D60's UIKit pan of this view: it sees every output before the coordinator (U2's shell contract).
     weak var panShell: UIKitPanShell?
 
-    init(anchor: UIView, coordinator: PanCoordinator, catchState: CatchObserverState, feedsCore: Bool = true,
+    /// `anchor`: the view whose space the core's samples use; nil for D88's probe route on 17.x (probe only, no samples).
+    init(anchor: UIView?, coordinator: PanCoordinator, catchState: CatchObserverState, feedsCore: Bool = true,
          reportsPickers: Bool = false) {
         self.anchor = anchor
         self.coordinator = coordinator
@@ -135,6 +136,7 @@ final class UIKitTouchAnchorView: UIView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         recognizer?.install(on: window)
+        ZTronWindowRegistry.note(window)
     }
 }
 

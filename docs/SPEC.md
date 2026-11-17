@@ -65,7 +65,7 @@ Requirements:
     **only while `ztronScrollPickersAbsorbDrags(true)`** (S11; semantics in S12 "Wheel and date pickers") is in a view's environment. Off, the
     default, the rules above are unchanged and 17+ installs no UIKit object. Rules (design `docs/design/PICKER-decline.md`):
     - On 17+ the recognizer runs **probe-only**: it feeds nothing to the touch-observer core, so the catch, the centroid and the count keep the S3
-      "17 to 27" and "28+" rows. The outermost `ZTronScrollView` of a tree installs the one probe; the views nested in it hear its report (a probe anchor
+      "17 to 27" and "28+" rows. The outermost `ZTronScrollView` of a tree installs the one probe (on 17.x without an anchor: D103); the views nested in it hear its report (a probe anchor
       inside a nested view broke that view's drags on 17.5 and 27.0, design §5.1). On 15–16 the D31 observer itself carries the report.
     - The probe asks one question, at the first finger of a touch sequence: is `touch.view` (UIKit's own hit-test result; the probe performs no
       hit-test) or one of its superviews a wheel, that is a `UIPickerView` or a `UIDatePicker` whose `datePickerStyle == .wheels`? Only `is` / `as?`
@@ -148,6 +148,27 @@ Requirements:
       - app extensions, 15–16 (D31's anchor is in every view already) and 18+ keep the anchor from the start. The scope gate adds
         `UIApplication`, `UIScene`, `UIWindowScene` and `UIPopoverPresentationController`; the coverage gate adds
         `SheetSceneWalk.swift`.
+    - **Amendment 2026-11-17 (user, item 47, design §10 option 1; D103): the view's own window, a sheet below a cover, app
+      extensions and D88's probe on iOS 17.x.** Design `docs/design/UIKIT-control-claim.md` §10. Replaces D102's "With several
+      foreground window scenes the view takes the anchor" and "app extensions … keep the anchor from the start":
+      - **The view's window (W1).** Route A's leaf also reads SwiftUI's `undoManager` (`@Environment(\.undoManager)`): the undo
+        manager UIKit gives the window the view is in (measured on 17.5: distinct per window, the same through sheets, pager
+        pages and covers). The check keeps the candidate windows whose `undoManager`, or that of a controller in their
+        presentation chain, is that object (`===`); nothing is written. Candidates: the windows of every foreground window scene;
+        `session.role` tells an external display's scene, which counts for this match only. One window in all needs no
+        identity. A leaf whose value is still nil waits for it (a sheet's root content gets it one update later) for at most
+        0.5 s, one `Timer` on the main run loop, then takes D102's rule (the one interactive scene's windows, else the anchor).
+        So does an identity no window answers. Windows of two scenes that answer the same undo manager: the anchor.
+      - **A sheet below (§10.1).** A view attributed to a cover or a popover presented, directly or through other presentations,
+        from a sheet keeps route A on that window: D89's `.outside` with a sheet below the deciding controller in its chain.
+      - **App extensions (E1, E3).** They start with the leaf too and read no `UIApplication`: their candidates are the windows
+        the library has seen, a weak list that the claim's, D31's and D88's anchors and `ztronScrollWindowRoot()`'s anchor (S11)
+        feed when they move to a window. That last anchor is a zero-size, non-interactive `UIViewRepresentable` in the root
+        view's background, built only in an app extension on 17.x. With no window known yet the view takes the anchor (E1).
+      - **D88's probe (§10.4).** On 17.x the probe-only recognizer of `ztronScrollPickersAbsorbDrags` takes the same window,
+        with no frame and no attribution: a pure SwiftUI leaf (`undoManager`, appearance), one run-loop hop, then the recognizer
+        on the one window found. When several remain, the anchor, once. It runs nothing per frame.
+      - The scope gate's pattern is unchanged; the coverage gate covers `PickerProbeRoute.swift` and `ZTronWindowRoot.swift`.
 - **Minimum deployment:** iOS/iPadOS 15.0, the lowest Xcode 27 accepts.
   - Every newer API sits behind `if #available` / `@available`.
   - Each gated API has a fallback that keeps the same public API and behavior.
@@ -821,6 +842,8 @@ extension View { public func ztronScrollPickersAbsorbDrags(_ absorbs: Bool = tru
 public struct ZTronUIKitPan: OptionSet, Sendable, Hashable { public static let inNativeScrollView, inSheet; public static let standard: ZTronUIKitPan }   // standard = [.inSheet]
 public enum ZTronControlDrags: Sendable, Hashable { case control, ancestorGestures }   // below N, in SwiftUI's vertical ScrollView, a mostly horizontal drag that starts on a Slider / Toggle: .control = the control's, as native (default); .ancestorGestures = SwiftUI's gestures decide (an app drag gesture above the page takes it, as native)
 extension View { public func ztronScrollUIKitPan(_ scenarios: ZTronUIKitPan, controlDrags: ZTronControlDrags = .control) -> some View }   // environment; propagates; innermost wins; latched per view at its first body; apply at or above the outermost ZTronScrollView
+// App extensions — Amendment 2026-11-17 (user, item 47 design §10 option 1; D103; design `docs/design/UIKIT-control-claim.md` §10.3, UIKit rules in S2):
+extension View { public func ztronScrollWindowRoot() -> some View }   // once, on an app extension's root view, outside any TabView and sheet; on iOS 17 in an extension it gives the views that opt into .inNativeScrollView or ztronScrollPickersAbsorbDrags their window, so a TabView(.page) page in a sheet keeps its detents; a no-op in apps and on other iOS versions
 
 // Content-integral overlay — Amendment 2026-10-21 (user; design `docs/design/M6b-content-overlay.md`, semantics §1, mechanism §2):
 // Revision 2026-10-21 (user): every `.relative` takes a clamped unit type; fillMaxWidth / fillMaxHeight take a length for the free axis.

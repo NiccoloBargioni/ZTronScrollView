@@ -118,10 +118,25 @@ final class FakeSheetNode: SheetPresentationNode {
         let inCover = Self.attribute([root], Self.inside(sheet, cover))
         #expect(inCover.outcome == .outside)
         #expect(inCover.node === cover)
+        #expect(inCover.sheetBelow)                          // D103 (§10.1): the claim keeps route A there
         // A view of the sheet under the cover is still the sheet's.
         let inSheet = Self.attribute([root], Self.inside(sheet))
         #expect(inSheet.outcome == .sheet)
         #expect(inSheet.node === sheet)
+        #expect(!inSheet.sheetBelow)
+    }
+
+    @Test func aCoverOutsideAnySheetHasNoSheetBelow() {
+        let root = Node("root")
+        let cover = root.present(Node("cover", .other))
+        let inCover = Self.attribute([root], Self.inside(cover))
+        #expect(inCover.outcome == .outside && inCover.node === cover && !inCover.sheetBelow)
+        #expect(!Self.attribute([root], Self.inside(root)).sheetBelow)
+        // A popover in a regular width, presented from a popover that adapts to a sheet.
+        let adapted = root.present(Node("adapted", .popover(adaptsToSheet: true)))
+        let popover = adapted.present(Node("popover", .popover(adaptsToSheet: false)))
+        #expect(Self.attribute([root], Self.inside(popover)).sheetBelow)
+        #expect(!SheetAttribution.unresolved.sheetBelow)
     }
 
     @Test func aSheetPresentedFromASheet() {

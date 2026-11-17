@@ -348,7 +348,8 @@ struct ControlClaimBackground: View {
 
 /// iOS 15-16 observer path (D31): a zero-size anchor at the viewport's top-leading corner installs the window recognizer
 /// (`Gesture/UIKit/UIKitTouchObserver.swift`). `feedsCore: false` = the probe-only recognizer of
-/// `ztronScrollPickersAbsorbDrags` (17+); `reportsPickers` = that modifier's value.
+/// `ztronScrollPickersAbsorbDrags` (17+); `reportsPickers` = that modifier's value. On 17.x the probe takes its route instead
+/// (`Gesture/UIKit/PickerProbeRoute.swift`, D103): no UIKit view in the content.
 /// Anywhere else the content passes through.
 struct UIKitObserverAttach: ViewModifier {
     let enabled: Bool
@@ -380,9 +381,14 @@ struct UIKitObserverAttach: ViewModifier {
             }
         } else if enabled {
             content.background(alignment: .topLeading) {
-                UIKitTouchObserverAnchor(coordinator: coordinator, catchState: catchState, feedsCore: feedsCore,
-                                         reportsPickers: reportsPickers)
-                    .frame(width: 0, height: 0).allowsHitTesting(false)
+                if !feedsCore, ControlClaimRoutePolicy.route == .sheetCheck {
+                    // D88's probe on 17.x (D103): a pure SwiftUI leaf finds the window, no UIKit view in the content.
+                    PickerProbeHost(coordinator: coordinator, catchState: catchState).allowsHitTesting(false)
+                } else {
+                    UIKitTouchObserverAnchor(coordinator: coordinator, catchState: catchState, feedsCore: feedsCore,
+                                             reportsPickers: reportsPickers)
+                        .frame(width: 0, height: 0).allowsHitTesting(false)
+                }
             }
         } else {
             content

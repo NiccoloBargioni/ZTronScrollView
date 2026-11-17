@@ -7,17 +7,24 @@ import UIKit.UIGestureRecognizerSubclass
 
 // D102 (item 47, route A in sheets on 17.x; design docs/design/UIKIT-control-claim.md §9.3): the scene walk's adapter and hit
 // test (`SheetSceneWalk.swift`), route A's sheet check with an injected scene source, its touch-down place and tip, the
-// one-time switch to the anchor (the content's body does not run again) and the per-process policy. The unit tests run
-// without an app, so presentations are faked through UIKit's public, overridable properties.
+// one-time switch to the anchor (the content's body does not run again) and the per-process policy. D103 (§10): the cover on a
+// sheet, the view's own window by its undo manager (an overlay window, two scenes, the identity wait), an app extension's
+// registry and E3's root. The unit tests run without an app, so presentations are faked through UIKit's public, overridable
+// properties.
 
-/// A controller UIKit would report as presented, without a presentation.
+/// A controller UIKit would report as presented, without a presentation. It may present one in turn, and answer an undo
+/// manager of its own (W1's controller case).
 final class FakePresentedController: UIViewController {
     weak var presenter: UIViewController?
     var controller: UIPresentationController?
     var dismissing = false
+    var presented: UIViewController?
+    var manager: UndoManager?
     override var presentingViewController: UIViewController? { presenter }
     override var presentationController: UIPresentationController? { controller }
     override var isBeingDismissed: Bool { dismissing }
+    override var presentedViewController: UIViewController? { presented }
+    override var undoManager: UndoManager? { manager ?? super.undoManager }
 }
 
 /// A window's root controller that reports `presented` as what it presents.
@@ -26,9 +33,15 @@ final class FakePresenterController: UIViewController {
     override var presentedViewController: UIViewController? { presented }
 }
 
+/// A window with an undo manager of its own, as UIKit gives every app window (W1). The unit tests run without an app.
+final class IdentityWindow: UIWindow {
+    let manager = UndoManager()
+    override var undoManager: UndoManager? { manager }
+}
+
 /// A 400 × 800 window whose root presents a 400 × 400 "sheet" in its lower half (the sheet's view above the root's).
 @MainActor struct SceneRig {
-    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+    let window = IdentityWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
     let root = FakePresenterController()
     let sheet = FakePresentedController()
 
@@ -46,14 +59,40 @@ final class FakePresenterController: UIViewController {
     static func sheet() -> SceneRig {
         SceneRig { UISheetPresentationController(presentedViewController: $0, presenting: $1) }
     }
+
+    /// §10.1: the sheet presents a full-window cover (its view above the sheet's).
+    func presentCover() -> FakePresentedController {
+        let cover = FakePresentedController()
+        cover.presenter = sheet
+        cover.controller = UIPresentationController(presentedViewController: cover, presenting: sheet)
+        cover.view.frame = window.bounds
+        window.addSubview(cover.view)
+        sheet.presented = cover
+        return cover
+    }
+
+    /// The scene source of one scene with these windows (the rig's when none).
+    func scene(_ windows: [UIWindow]? = nil) -> @MainActor () -> [ControlClaimCore.SceneWindows<UIWindow>]? {
+        let all = windows ?? [window]
+        return { [ControlClaimCore.SceneWindows(windows: all)] }
+    }
+}
+
+/// §10 (c): a key window above the app's whose root view hit-tests every point (a pass-through overlay window).
+@MainActor func overlayWindow() -> IdentityWindow {
+    let overlay = IdentityWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+    overlay.rootViewController = UIViewController()
+    overlay.rootViewController?.view.frame = overlay.bounds
+    overlay.makeKeyAndVisible()
+    return overlay
 }
 
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .claimHooks)
 struct ControlClaimRouteTests {
     init() {
         ControlClaimRoutePolicy.override = .sheetCheck
-        ControlClaimRoute.sceneSource = { [] }
+        ViewWindowFinder.sceneSource = { [] }
     }
 
     // MARK: The scene walk (D89's attribution in UIKit)
@@ -98,11 +137,12 @@ struct ControlClaimRouteTests {
 
     // MARK: Route A's sheet check
 
-    /// A route that appeared with `frame` stored, then had one hop.
-    private func placed(_ frame: CGRect, owner: FakeClaimOwner = FakeClaimOwner()) -> ControlClaimRoute {
+    /// A route that appeared with `frame` stored and `identity` read, then had one hop.
+    private func placed(_ frame: CGRect, owner: FakeClaimOwner = FakeClaimOwner(),
+                        identity: UndoManager? = nil) -> ControlClaimRoute {
         let route = ControlClaimRoute()
         route.note(frame)                       // before the appearance: stored, no check
-        route.appear(owner: owner)
+        route.appear(owner: owner, identity: identity)
         pump(0.05)
         return route
     }
@@ -110,7 +150,7 @@ struct ControlClaimRouteTests {
     @Test func aViewInASheetKeepsRouteAOnTheSheetsWindow() {
         ZTronRenderCounters.reset()
         let rig = SceneRig.sheet()
-        ControlClaimRoute.sceneSource = { [[rig.window]] }
+        ViewWindowFinder.sceneSource = rig.scene()
         let owner = FakeClaimOwner()
         let route = placed(CGRect(x: 0, y: 500, width: 400, height: 200), owner: owner)
         #expect(route.recognizer.view === rig.window && !route.usesAnchor && route.recognizer.owner === owner)
@@ -121,7 +161,7 @@ struct ControlClaimRouteTests {
         #expect(route.global == CGRect(x: 0, y: 520, width: 400, height: 200))
         route.disappear()
         #expect(route.recognizer.view == nil)
-        route.appear(owner: owner)                                  // each appearance checks again
+        route.appear(owner: owner, identity: nil)                   // each appearance checks again
         pump(0.05)
         #expect(route.recognizer.view === rig.window && ZTronRenderCounters.value("claim.route.sheet") == 2)
     }
@@ -129,7 +169,7 @@ struct ControlClaimRouteTests {
     @Test func aViewOutsideAnySheetSwitchesToTheAnchorOnce() {
         ZTronRenderCounters.reset()
         let rig = SceneRig.sheet()
-        ControlClaimRoute.sceneSource = { [[rig.window]] }
+        ViewWindowFinder.sceneSource = rig.scene()
         let route = placed(CGRect(x: 0, y: 100, width: 400, height: 200))   // the presenter's part, above the sheet
         #expect(route.usesAnchor && route.recognizer.view == nil && ZTronRenderCounters.value("claim.route.anchor") == 1)
         route.note(CGRect(x: 0, y: 110, width: 400, height: 200))
@@ -141,7 +181,7 @@ struct ControlClaimRouteTests {
     @Test func anUnresolvableFrameWaitsForTheNextReport() {
         ZTronRenderCounters.reset()
         let rig = SceneRig.sheet()
-        ControlClaimRoute.sceneSource = { [[rig.window]] }
+        ViewWindowFinder.sceneSource = rig.scene()
         let route = placed(CGRect(x: 0, y: 700, width: 72, height: 0))       // 17.5's first sheet frame
         #expect(route.recognizer.view == nil && !route.usesAnchor && ZTronRenderCounters.value("claim.route.wait") == 1)
         route.note(CGRect(x: 400, y: 500, width: 400, height: 200))          // a pager page off screen
@@ -152,23 +192,163 @@ struct ControlClaimRouteTests {
         #expect(route.recognizer.view === rig.window && ZTronRenderCounters.value("claim.route.sheet") == 1)
     }
 
-    @Test func noForegroundSceneWaitsAndSeveralTakeTheAnchor() {
+    @Test func noForegroundSceneWaitsAndAnExtensionWithNoWindowTakesTheAnchor() {
         ZTronRenderCounters.reset()
-        let rig = SceneRig.sheet()
         let frame = CGRect(x: 0, y: 500, width: 400, height: 200)
         let none = placed(frame)                                             // the suite's source: no scene
         #expect(none.recognizer.view == nil && !none.usesAnchor && ZTronRenderCounters.value("claim.route.wait") == 1)
-        ControlClaimRoute.sceneSource = { [[rig.window], [UIWindow(frame: rig.window.frame)]] }
-        let two = placed(frame)
-        #expect(two.usesAnchor && two.recognizer.view == nil)
+        ViewWindowFinder.sceneSource = { nil }                               // E1 (§10.3)
+        let unknown = placed(frame)
+        #expect(unknown.usesAnchor && unknown.recognizer.view == nil)
+    }
+
+    // MARK: The view's own window (D103, design §10)
+
+    /// §10.1: a view under a cover presented from its sheet, or in that cover, keeps route A on the window.
+    @Test func aCoverPresentedFromTheSheetKeepsRouteA() {
+        ZTronRenderCounters.reset()
+        let rig = SceneRig.sheet()
+        _ = rig.presentCover()
+        ViewWindowFinder.sceneSource = rig.scene()
+        let route = placed(CGRect(x: 0, y: 500, width: 400, height: 200))
+        #expect(route.recognizer.view === rig.window && !route.usesAnchor && ZTronRenderCounters.value("claim.route.sheet") == 1)
+        let root = SceneRig.sheet()                                          // a cover presented from the root: outside
+        let cover = FakePresentedController()
+        cover.presenter = root.root
+        cover.controller = UIPresentationController(presentedViewController: cover, presenting: root.root)
+        cover.view.frame = root.window.bounds
+        root.window.addSubview(cover.view)
+        root.root.presented = cover
+        ViewWindowFinder.sceneSource = root.scene()
+        #expect(placed(CGRect(x: 0, y: 500, width: 400, height: 200)).usesAnchor)
+    }
+
+    /// §10 (c): a key overlay window whose root view hit-tests the centre no longer decides: the identity finds the view's
+    /// window. With no identity the view waits `identityWait`, then D102's rule lets the overlay decide (the anchor).
+    @Test func theKeyOverlayWindowNoLongerDecides() {
+        ZTronRenderCounters.reset()
+        let rig = SceneRig.sheet()
+        let overlay = overlayWindow()
+        ViewWindowFinder.sceneSource = rig.scene([overlay, rig.window])
+        let frame = CGRect(x: 0, y: 500, width: 400, height: 200)
+        let known = placed(frame, identity: rig.window.manager)
+        #expect(known.recognizer.view === rig.window && !known.usesAnchor)
+
+        let late = placed(frame)                                             // a sheet root's first appearance
+        #expect(late.recognizer.view == nil && !late.usesAnchor && late.finder.identityState == .pending)
+        late.noteIdentity(rig.window.manager)                                // one update later
+        pump(0.05)
+        #expect(late.recognizer.view === rig.window)
+        late.noteIdentity(overlay.manager)                                   // placed: nothing runs again
+        pump(0.05)
+        #expect(late.recognizer.view === rig.window)
+
+        let never = placed(frame)
+        #expect(never.recognizer.view == nil && !never.usesAnchor)
+        pump(ControlClaimCore.identityWait + 0.15)
+        #expect(never.finder.identityState == .unavailable && never.usesAnchor)  // D102's rule: the overlay's root decides
+        never.noteIdentity(nil)                                              // decided: no check
+        #expect(never.usesAnchor)
+        _ = overlay
+    }
+
+    /// §10 (b): two foreground scenes. The identity finds the view's; one that no window answers takes D102's rule (here the
+    /// anchor: two interactive scenes).
+    @Test func twoScenesFindTheViewsWindowByItsIdentity() {
+        let rig = SceneRig.sheet()
+        let other = IdentityWindow(frame: rig.window.frame)
+        ViewWindowFinder.sceneSource = {
+            [ControlClaimCore.SceneWindows(windows: [other]), ControlClaimCore.SceneWindows(windows: [rig.window])]
+        }
+        let frame = CGRect(x: 0, y: 500, width: 400, height: 200)
+        #expect(placed(frame, identity: rig.window.manager).recognizer.view === rig.window)
+        #expect(placed(frame, identity: UndoManager()).usesAnchor)
+    }
+
+    @Test func aWindowOrAControllerOfItsChainAnswersTheIdentity() {
+        let rig = SceneRig.sheet()
+        let own = UndoManager()
+        #expect(SheetSceneWalk.answers(rig.window, identity: rig.window.manager))
+        #expect(!SheetSceneWalk.answers(rig.window, identity: own))
+        rig.sheet.manager = own                                              // the presented controller's own
+        #expect(SheetSceneWalk.answers(rig.window, identity: own))
+        let bare = IdentityWindow(frame: rig.window.frame)
+        #expect(!SheetSceneWalk.answers(bare, identity: own))                // no root controller
+    }
+
+    @Test func anExtensionsWindowsAreTheOnesTheLibrarySaw() {
+        ZTronWindowRegistry.reset()
+        defer { ZTronWindowRegistry.reset() }
+        #expect(SheetSceneWalk.candidateScenes(inExtension: true) == nil && !SheetSceneWalk.isAppExtension)
+        let a = UIWindow(frame: CGRect(x: 0, y: 0, width: 10, height: 10))
+        let b = UIWindow(frame: CGRect(x: 0, y: 0, width: 10, height: 10))
+        // Other suites' anchors note their windows too: only `a` and `b` are read below.
+        func mine(_ windows: [UIWindow]) -> [UIWindow] { windows.filter { $0 === a || $0 === b } }
+        a.isHidden = false
+        b.makeKeyAndVisible()
+        ZTronWindowRegistry.note(a)
+        ZTronWindowRegistry.note(b)
+        ZTronWindowRegistry.note(a)                                          // once
+        ZTronWindowRegistry.note(nil)
+        #expect(SheetSceneWalk.candidateScenes(inExtension: true).map { mine($0[0].windows) } == [b, a])   // key first
+        a.isHidden = true
+        #expect(mine(ZTronWindowRegistry.windows) == [b])
+        autoreleasepool {
+            var gone: UIWindow? = UIWindow(frame: .zero)
+            gone?.isHidden = false
+            ZTronWindowRegistry.note(gone)
+            gone?.isHidden = true
+            gone = nil
+        }
+        ZTronWindowRegistry.note(b)                                          // drops the released window
+        #expect(mine(ZTronWindowRegistry.windows) == [b])
+    }
+
+    @Test func theFinderWaitsForTheIdentityOnce() {
+        let finder = ViewWindowFinder()
+        var timeouts = 0
+        finder.onTimeout = { timeouts += 1 }
+        let a = IdentityWindow(frame: .zero), b = IdentityWindow(frame: .zero)
+        ViewWindowFinder.sceneSource = { [ControlClaimCore.SceneWindows(windows: [a, b])] }
+        #expect(finder.identityState == .pending && finder.placement() == .wait)
+        #expect(finder.placement() == .wait)                                 // one timer
+        pump(ControlClaimCore.identityWait + 0.15)
+        #expect(timeouts == 1 && finder.identityState == .unavailable && finder.placement() == .windows([a, b]))
+        finder.identity = b.manager
+        #expect(finder.identityState == .known && finder.placement() == .windows([b]))
+    }
+
+    @Test func theIdentityComparesTheUndoManager() {
+        let a = UndoManager(), b = UndoManager()
+        #expect(ViewWindowIdentity(a) == ViewWindowIdentity(a) && ViewWindowIdentity(a) != ViewWindowIdentity(b))
+        #expect(ViewWindowIdentity(nil) == ViewWindowIdentity(nil) && ViewWindowIdentity(a) != ViewWindowIdentity(nil))
+        #expect(ViewWindowIdentity(a).manager === a)
+    }
+
+    /// E3 (§10.3): the root anchor notes its window, only where the registry is read (an app extension on 17.x).
+    @Test func theWindowRootNotesItsWindowWhereTheRegistryIsRead() {
+        ZTronWindowRegistry.reset()
+        defer { ZTronWindowRegistry.reset(); ZTronWindowRootPolicy.override = nil }
+        #expect(!ZTronWindowRootPolicy.launch && ZTronWindowRootPolicy.builds == ZTronWindowRootPolicy.launch)
+        ZTronWindowRootPolicy.override = false
+        let off = host(Color.clear.ztronScrollWindowRoot())
+        #expect(Self.roots(in: off).isEmpty && !ZTronWindowRegistry.windows.contains(off))
+        ZTronWindowRootPolicy.override = true
+        let on = host(Color.clear.ztronScrollWindowRoot())
+        #expect(Self.roots(in: on).count == 1 && ZTronWindowRegistry.windows.contains(on))
+        #expect(Self.roots(in: on).first?.isUserInteractionEnabled == false)
+    }
+
+    private static func roots(in view: UIView) -> [ZTronWindowRootView] {
+        ((view as? ZTronWindowRootView).map { [$0] } ?? []) + view.subviews.flatMap { roots(in: $0) }
     }
 
     @Test func aHopAfterTheViewDisappearedDoesNothing() {
         ZTronRenderCounters.reset()
         let rig = SceneRig.sheet()
-        ControlClaimRoute.sceneSource = { [[rig.window]] }
+        ViewWindowFinder.sceneSource = rig.scene()
         let route = ControlClaimRoute()
-        route.appear(owner: FakeClaimOwner())
+        route.appear(owner: FakeClaimOwner(), identity: nil)
         route.note(CGRect(x: 0, y: 500, width: 400, height: 200))           // the hop is pending: one check only
         route.disappear()
         pump(0.05)
@@ -258,11 +438,11 @@ struct ControlClaimRouteTests {
             ZTronRenderCounters.reset()
             ControlClaimRoutePolicy.override = route
             let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
-            ControlClaimRoute.sceneSource = { [[window]] }
+            ViewWindowFinder.sceneSource = { [ControlClaimCore.SceneWindows(windows: [window])] }
             _ = host(ZTronScrollView(.vertical) { ClaimCountedContent() }
                 .ztronScrollUIKitPan([.inSheet, .inNativeScrollView], controlDrags: .control), in: window)
             pump(0.2)
-            defer { ControlClaimRoute.sceneSource = { [] } }
+            defer { ViewWindowFinder.sceneSource = { [] } }
             return (ZTronRenderCounters.value("test.claim.content"), Self.anchors(in: window).count,
                     ZTronRenderCounters.value("claim.made"), ZTronRenderCounters.value("claim.route.anchor"))
         }
@@ -284,8 +464,7 @@ struct ControlClaimRouteTests {
         #expect(Self.anchors(in: anchored).count == 1)
         ControlClaimRoutePolicy.override = nil
         #expect(ControlClaimRoutePolicy.route == ControlClaimRoutePolicy.launch)
-        #expect(ControlClaimRoutePolicy.launch == ControlClaimCore.route(osMajor: ZTronDragPathSelector.osMajor,
-                                                                          isAppExtension: false))
+        #expect(ControlClaimRoutePolicy.launch == ControlClaimCore.route(osMajor: ZTronDragPathSelector.osMajor))
     }
 
     private static func anchors(in view: UIView) -> [ControlClaimAnchorView] {

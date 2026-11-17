@@ -41,13 +41,13 @@ struct ClaimHost: View {
 }
 
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .claimHooks)
 struct ControlClaimShellTests {
     /// The anchor in every test here (route A's own tests: `ControlClaimRouteTests`), and a scene source that never reaches
     /// `UIApplication.shared`, which the unit tests do not have.
     init() {
         ControlClaimRoutePolicy.override = .anchor
-        ControlClaimRoute.sceneSource = { [] }
+        ViewWindowFinder.sceneSource = { [] }
     }
 
     /// A window with a host view: the anchor (300 × 500 at the origin), a slider and a switch whose hit view is a plain view

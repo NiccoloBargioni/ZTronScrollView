@@ -71,6 +71,9 @@ struct SheetAttribution {
     var outcome: Outcome
     /// The containing presented controller (`.sheet`, `.outside`, `.dismissing`), or the root for root content.
     var node: (any SheetPresentationNode)?
+    /// `.outside` only: a presenter below `node` in its chain is a sheet (a cover or a popover presented from a sheet). The
+    /// control claim keeps route A there (design docs/design/UIKIT-control-claim.md §10.1); S3's proxy reads `outcome` alone.
+    var sheetBelow = false
 
     static let unresolved = SheetAttribution(outcome: .unresolved, node: nil)
 }
@@ -107,7 +110,8 @@ enum SheetDetector {
     /// decides:
     /// - it, or a presenter below it, is being dismissed → `.dismissing`;
     /// - it is a sheet → `.sheet`;
-    /// - otherwise → `.outside` (a cover or a popover above a sheet claims the viewport before the sheet does).
+    /// - otherwise → `.outside` (a cover or a popover above a sheet claims the viewport before the sheet does), with
+    ///   `sheetBelow` when a presenter below it is a sheet.
     /// No node contains it → `.unresolved`. A wrong `.sheet` (a root view under a sheet that overlaps it) is harmless:
     /// the proxy's pan begins only after a touch-down mark from its own viewport (§5 item 9).
     static func attribute(roots: [any SheetPresentationNode],
@@ -118,7 +122,9 @@ enum SheetDetector {
                 if chain[...index].contains(where: { $0.sheetNodeIsBeingDismissed }) {
                     return SheetAttribution(outcome: .dismissing, node: node)
                 }
-                return SheetAttribution(outcome: node.sheetNodePresentation.isSheet ? .sheet : .outside, node: node)
+                if node.sheetNodePresentation.isSheet { return SheetAttribution(outcome: .sheet, node: node) }
+                return SheetAttribution(outcome: .outside, node: node,
+                                        sheetBelow: chain[..<index].contains { $0.sheetNodePresentation.isSheet })
             }
         }
         return .unresolved

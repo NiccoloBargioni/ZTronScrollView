@@ -88,15 +88,14 @@ struct ControlClaimCoreTests {
         #expect(state.latchedControlDrags == .ancestorGestures)
     }
 
-    // D102 (route A in sheets, design §9.3)
+    // D102 (route A in sheets, design §9.3) and D103 (the view's own window, §10)
 
-    @Test func onlyAnAppOn17ChecksForASheet() {
-        #expect(Core.route(osMajor: 17, isAppExtension: false) == .sheetCheck)
-        #expect(Core.route(osMajor: 17, isAppExtension: true) == .anchor)          // no UIApplication.shared for the walk
-        #expect(Core.route(osMajor: 15, isAppExtension: false) == .anchor)         // D31's anchor is there anyway
-        #expect(Core.route(osMajor: 16, isAppExtension: false) == .anchor)
-        #expect(Core.route(osMajor: 18, isAppExtension: false) == .anchor)         // no large-only pager sheet
-        #expect(Core.route(osMajor: 26, isAppExtension: false) == .anchor)
+    @Test func only17ChecksForASheet() {
+        #expect(Core.route(osMajor: 17) == .sheetCheck)          // apps and app extensions (the registry, §10.3)
+        #expect(Core.route(osMajor: 15) == .anchor)              // D31's anchor is there anyway
+        #expect(Core.route(osMajor: 16) == .anchor)
+        #expect(Core.route(osMajor: 18) == .anchor)              // no large-only pager sheet
+        #expect(Core.route(osMajor: 26) == .anchor)
         #expect(Core.Route(rawValue: "sheetCheck") == .sheetCheck && Core.Route(rawValue: "anchor") == .anchor)
         #expect(Core.Route(rawValue: "route") == nil)
     }
@@ -112,15 +111,60 @@ struct ControlClaimCoreTests {
     }
 
     @Test func theSheetCheckKeepsRouteAWhenInDoubt() {
-        #expect(Core.sheetCheck(foregroundScenes: 2, resolvable: true, outcome: .sheet) == .anchor)   // which window?
-        #expect(Core.sheetCheck(foregroundScenes: 3, resolvable: false, outcome: nil) == .anchor)
-        #expect(Core.sheetCheck(foregroundScenes: 0, resolvable: false, outcome: nil) == .wait)
-        #expect(Core.sheetCheck(foregroundScenes: 1, resolvable: false, outcome: nil) == .wait)
-        #expect(Core.sheetCheck(foregroundScenes: 1, resolvable: true, outcome: nil) == .wait)
-        #expect(Core.sheetCheck(foregroundScenes: 1, resolvable: true, outcome: .sheet) == .sheet)
-        #expect(Core.sheetCheck(foregroundScenes: 1, resolvable: true, outcome: .outside) == .anchor)
-        #expect(Core.sheetCheck(foregroundScenes: 1, resolvable: true, outcome: .dismissing) == .wait)
-        #expect(Core.sheetCheck(foregroundScenes: 1, resolvable: true, outcome: .unresolved) == .wait)
+        #expect(Core.sheetCheck(resolvable: false, outcome: nil, sheetBelow: false) == .wait)
+        #expect(Core.sheetCheck(resolvable: false, outcome: .sheet, sheetBelow: false) == .wait)
+        #expect(Core.sheetCheck(resolvable: true, outcome: nil, sheetBelow: false) == .wait)
+        #expect(Core.sheetCheck(resolvable: true, outcome: .sheet, sheetBelow: false) == .sheet)
+        #expect(Core.sheetCheck(resolvable: true, outcome: .outside, sheetBelow: false) == .anchor)
+        #expect(Core.sheetCheck(resolvable: true, outcome: .outside, sheetBelow: true) == .sheet)   // §10.1: a cover on a sheet
+        #expect(Core.sheetCheck(resolvable: true, outcome: .dismissing, sheetBelow: false) == .wait)
+        #expect(Core.sheetCheck(resolvable: true, outcome: .unresolved, sheetBelow: false) == .wait)
+    }
+
+    private typealias Scene = Core.SceneWindows<String>
+
+    @Test func oneWindowInAllNeedsNoIdentity() {
+        let one = [Scene(windows: ["main"])]
+        #expect(Core.place(scenes: one, identity: .pending, answers: { _ in false }) == .windows(["main"]))
+        #expect(Core.place(scenes: one + [Scene(windows: [])], identity: .known, answers: { _ in false }) == .windows(["main"]))
+        #expect(Core.place(scenes: [Scene]?.none, identity: .known, answers: { _ in true }) == .anchor)  // an extension, no window
+        #expect(Core.place(scenes: [Scene](), identity: .known, answers: { _ in true }) == .wait)        // no foreground scene yet
+        #expect(Core.place(scenes: [Scene(windows: [])], identity: .unavailable, answers: { _ in true }) == .wait)
+    }
+
+    @Test func aKnownIdentityPicksTheViewsOwnWindow() {
+        let overlay = [Scene(windows: ["overlay", "main", "text"])]                 // §10 (c): a key overlay window
+        #expect(Core.place(scenes: overlay, identity: .known, answers: { $0 == "main" }) == .windows(["main"]))
+        let split = [Scene(windows: ["left"]), Scene(windows: ["right", "rightOverlay"])]   // §10 (b): two scenes
+        #expect(Core.place(scenes: split, identity: .known, answers: { $0 == "right" }) == .windows(["right"]))
+        let external = [Scene(windows: ["phone"]), Scene(windows: ["tv"], interactive: false)]
+        #expect(Core.place(scenes: external, identity: .known, answers: { $0 == "tv" }) == .windows(["tv"]))
+        // One undo manager shared by the app across scenes: the windows cannot be told apart.
+        #expect(Core.place(scenes: split, identity: .known, answers: { $0 != "rightOverlay" }) == .anchor)
+        // Shared by two windows of one scene: both, key first, for the attribution.
+        #expect(Core.place(scenes: overlay, identity: .known, answers: { $0 != "text" }) == .windows(["overlay", "main"]))
+    }
+
+    @Test func withoutAnIdentityTheViewWaitsThenTakesD102sRule() {
+        let overlay = [Scene(windows: ["overlay", "main"])]
+        let split = [Scene(windows: ["left"]), Scene(windows: ["right"])]
+        let external = [Scene(windows: ["phone", "phoneOverlay"]), Scene(windows: ["tv"], interactive: false)]
+        #expect(Core.place(scenes: overlay, identity: .pending, answers: { _ in true }) == .wait)
+        #expect(Core.place(scenes: overlay, identity: .unavailable, answers: { _ in true }) == .windows(["overlay", "main"]))
+        #expect(Core.place(scenes: split, identity: .unavailable, answers: { _ in true }) == .anchor)
+        #expect(Core.place(scenes: external, identity: .unavailable, answers: { _ in true })
+                == .windows(["phone", "phoneOverlay"]))                          // the external display does not count
+        // A known identity that no window answers (an undo manager of the app's own, below the window): D102's rule.
+        #expect(Core.place(scenes: overlay, identity: .known, answers: { _ in false }) == .windows(["overlay", "main"]))
+        #expect(Core.place(scenes: split, identity: .known, answers: { _ in false }) == .anchor)
+        #expect(Core.identityWait == 0.5)
+    }
+
+    @Test func theProbeNeedsExactlyOneWindow() {
+        #expect(Core.probePlacement(Core.Placement.windows(["main"])) == .windows(["main"]))
+        #expect(Core.probePlacement(Core.Placement.windows(["overlay", "main"])) == .anchor)
+        #expect(Core.probePlacement(Core.Placement<String>.wait) == .wait)
+        #expect(Core.probePlacement(Core.Placement<String>.anchor) == .anchor)
     }
 
     @Test func routeALocatesTheTouchInTheStoredFrame() {

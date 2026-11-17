@@ -43,6 +43,9 @@ enum SheetArgs {
     /// UIKITPAN-s5 (item 47, D101): `-ZTronSheetUIKitPanN` opts the sheet's views into `[.inSheet, .inNativeScrollView]`, so
     /// below 26 each outermost one builds the control claim's anchor (the 17.5 pager-sheet detents check, P2-style).
     static var uikitPanN: Bool { args.contains("-ZTronSheetUIKitPanN") }
+    /// UIKITPAN-s5 (design UIKIT-control-claim.md §10.4): `-ZTronPickersAbsorb` adds `ztronScrollPickersAbsorbDrags()` to the
+    /// sheet's views (D88's probe in each page's outermost view).
+    static var pickersAbsorb: Bool { args.contains("-ZTronPickersAbsorb") }
     /// `-ZTronSheetPageControl slider|toggle`: one SwiftUI control above the rows (P2: SwiftUI's own UIKit-backed controls).
     static var pageControl: String? { value("-ZTronSheetPageControl") }
     /// SHEET-s4: `-ZTronSheetOption maskTop|uikitPan|proxy` (SheetParityProbes.swift): (a) yield while the content rests at the
@@ -656,11 +659,16 @@ private struct SheetPager: View {
     }
 
     @ViewBuilder private func page(_ i: Int) -> some View {
-        if SheetArgs.native {
-            SheetNativeList(reports: i == 0)
-        } else {
-            SheetOurList(state: i == 0 ? state : others[i - 1], probed: i == 0, yieldAtTop: yieldAtTop)
+        Group {
+            if SheetArgs.native {
+                SheetNativeList(reports: i == 0)
+            } else {
+                SheetOurList(state: i == 0 ? state : others[i - 1], probed: i == 0, yieldAtTop: yieldAtTop)
+            }
         }
+        #if canImport(UIKit)
+        .background { if WindowIdentityProbeArgs.w1 { UndoManagerProbe(tag: "page\(i)") } }
+        #endif
     }
 }
 
@@ -711,6 +719,9 @@ private struct SheetContent: View {
     var body: some View {
         VStack(spacing: 4) {
             SheetReadout(state: state)
+                #if canImport(UIKit)
+                .background { if WindowIdentityProbeArgs.w1 { UndoManagerProbe(tag: "sheet") } }
+                #endif
             Group {
                 if SheetArgs.plain == "uikitpan" {
                     ProbeSheetPager()
@@ -730,6 +741,7 @@ private struct SheetContent: View {
             }
             .modifier(SheetYield(off: detent == "medium" && SheetArgs.detents.contains("large")))
             .ztronScrollUIKitPan(SheetArgs.uikitPanN ? [.inSheet, .inNativeScrollView] : .standard)
+            .ztronScrollPickersAbsorbDrags(SheetArgs.pickersAbsorb)
             .border(Color.gray)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("sheet.scroller")
@@ -862,31 +874,40 @@ struct SheetScreen: View {
 
     private var presenting: some View {
         VStack(spacing: 12) {
-            Button("Present") {
-                SheetProbe.shared.detent = SheetArgs.start
-                detent = SheetArgs.start
-                SheetProbe.shared.onPullRelease = {
-                    if detent == "large", SheetArgs.detents.contains("medium") {
-                        detent = "medium"
-                        SheetProbe.shared.detent = "medium"
-                    } else if !SheetArgs.noDismiss {
-                        presented = false
-                    }
-                }
-                presented = true
-            }
+            Button("Present") { present() }
             .accessibilityIdentifier("sheet.present")
             Text("dismissed \(dismissCount)").accessibilityIdentifier("sheet.dismissCount").accessibilityValue("\(dismissCount)")
             Text(SheetArgs.native ? "native ScrollView" : "ZTronScrollView").font(.caption)
             Button("Base snapshot") { baseInfo = SheetProbe.shared.summary }.accessibilityIdentifier("sheet.baseSnapshot")
             Text(baseInfo).font(.system(size: 9)).accessibilityIdentifier("sheet.baseInfo").accessibilityValue(baseInfo)
         }
+        #if canImport(UIKit)
+        .background { if WindowIdentityProbeArgs.w1 { UndoManagerProbe(tag: "root") } }
+        .onAppear {
+            OverlayWindowProbe.installIfAsked()
+            if WindowIdentityProbeArgs.autoPresent { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { present() } }
+        }
+        #endif
         .modifier(SheetPresentation(presented: $presented, onDismiss: {
             dismissCount += 1
             SheetProbe.shared.dismissCount += 1
         }) {
             SheetContent(detent: detent).modifier(SheetChrome(detent: $detent))
         })
+    }
+
+    private func present() {
+        SheetProbe.shared.detent = SheetArgs.start
+        detent = SheetArgs.start
+        SheetProbe.shared.onPullRelease = {
+            if detent == "large", SheetArgs.detents.contains("medium") {
+                detent = "medium"
+                SheetProbe.shared.detent = "medium"
+            } else if !SheetArgs.noDismiss {
+                presented = false
+            }
+        }
+        presented = true
     }
 }
 

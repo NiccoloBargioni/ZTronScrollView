@@ -88,23 +88,23 @@ enum ControlClaimCore {
     }
 }
 
-// MARK: - Route A in sheets (17.x; D102, design §9.3)
+// MARK: - Route A in sheets (17.x; D102, design §9.3; D103, design §10)
 
 extension ControlClaimCore {
     /// Where the claim's recognizer finds its window and the viewport.
     enum Route: String, Equatable, Sendable {
         /// The anchor representable in the view's background (§8): it knows its window, and its bounds are the viewport.
         case anchor
-        /// Route A's pure SwiftUI leaf first (§9). One main-queue hop after it appears, D89's attribution places the view: in a
-        /// sheet it keeps route A, anywhere else it switches to the anchor once.
+        /// Route A's pure SwiftUI leaf first (§9). One run-loop hop after it appears, the view's window is found (§10.2) and
+        /// D89's attribution places the view: in a sheet it keeps route A, anywhere else it switches to the anchor once.
         case sheetCheck
     }
 
-    /// 17.x in an app checks for a sheet, because there a UIKit view in a `TabView(.page)` page makes the sheet large-only
-    /// (§9). The anchor everywhere else: 15–16 have D31's anchor in every view already, 18+ has no large-only sheet, and an
-    /// app extension has no `UIApplication.shared` for the scene walk.
-    static func route(osMajor: Int, isAppExtension: Bool) -> Route {
-        osMajor == 17 && !isAppExtension ? .sheetCheck : .anchor
+    /// 17.x checks for a sheet, because there a UIKit view in a `TabView(.page)` page makes the sheet large-only (§9). App
+    /// extensions too: their windows come from the library's registry (§10.3). The anchor everywhere else: 15–16 have D31's
+    /// anchor in every view already, and 18+ has no large-only sheet.
+    static func route(osMajor: Int) -> Route {
+        osMajor == 17 ? .sheetCheck : .anchor
     }
 
     /// The attribution can run: the stored frame is not empty and its centre lies in the window. An off-screen pager page and
@@ -113,26 +113,89 @@ extension ControlClaimCore {
         frame.width > 0 && frame.height > 0 && windowBounds.contains(CGPoint(x: frame.midX, y: frame.midY))
     }
 
+    /// What the view's leaf knows of its window (W1, §10.2). SwiftUI's `undoManager` is the window's own: distinct per window
+    /// and the same through sheets, pager pages and covers (17.5). A sheet's root content reads nil at its first appearance
+    /// and the window's one update later (5 to 12 ms).
+    enum Identity: Equatable, Sendable {
+        /// The leaf holds an undo manager: the candidate windows that answer it are the view's.
+        case known
+        /// None yet: wait for it, at most `identityWait`.
+        case pending
+        /// Still none after `identityWait` (a context without undo): D102's rule, the one scene's windows.
+        case unavailable
+    }
+
+    /// How long a view waits for its identity before D102's rule applies.
+    static let identityWait: TimeInterval = 0.5
+
+    /// Where the view's window is, before the attribution.
+    enum Placement<W> {
+        /// Checked again at the next appearance, frame report or identity change; meanwhile route A, with no recognizer.
+        case wait
+        /// The anchor, once: the view's window cannot be told (§10.2), or an app extension knows no window yet (E1, §10.3).
+        case anchor
+        /// The windows the view may be in, key window first: one when the identity found it.
+        case windows([W])
+    }
+
+    /// One foreground window scene's windows, key window first (D91). `interactive`: its session's role is
+    /// `.windowApplication` (an external display's is not).
+    struct SceneWindows<W> {
+        var windows: [W]
+        var interactive = true
+    }
+
+    /// §10.2. `scenes`: the foreground window scenes, or nil in an app extension that knows no window (E1). `answers`: the
+    /// window, or a controller in its presentation chain, answers the view's identity.
+    /// - One window in all: it (nothing to tell apart).
+    /// - A known identity: the windows that answer it, which must lie in one scene (one undo manager shared across scenes:
+    ///   the anchor). None answers (an undo manager of the app's own below the window): D102's rule.
+    /// - A pending identity waits.
+    /// - D102's rule, for an unavailable identity too: the windows of the one interactive scene, else the anchor.
+    static func place<W>(scenes: [SceneWindows<W>]?, identity: Identity, answers: (W) -> Bool) -> Placement<W> {
+        guard let scenes else { return .anchor }
+        let present = scenes.filter { !$0.windows.isEmpty }
+        guard !present.isEmpty else { return .wait }
+        if present.count == 1, present[0].windows.count == 1 { return .windows(present[0].windows) }
+        switch identity {
+        case .known:
+            let owned = present.map { $0.windows.filter(answers) }.filter { !$0.isEmpty }
+            if owned.count == 1 { return .windows(owned[0]) }
+            if owned.count > 1 { return .anchor }
+        case .pending:
+            return .wait
+        case .unavailable:
+            break
+        }
+        let interactive = present.filter(\.interactive)
+        return interactive.count == 1 ? .windows(interactive[0].windows) : .anchor
+    }
+
+    /// D88's probe (§10.4) needs its window only, never the attribution: exactly one window, or the anchor.
+    static func probePlacement<W>(_ placement: Placement<W>) -> Placement<W> {
+        guard case let .windows(windows) = placement, windows.count != 1 else { return placement }
+        return .anchor
+    }
+
     enum SheetCheck: Equatable, Sendable {
         /// Checked again one hop after the next appearance or frame report; meanwhile route A, with no recognizer.
         case wait
-        /// In a sheet: route A's recognizer goes on the sheet's window.
+        /// In a sheet, or in a cover or popover presented from one: route A's recognizer goes on that window.
         case sheet
         /// Anywhere else: the anchor, once. It runs nothing per frame.
         case anchor
     }
 
-    /// One check. Several foreground window scenes make the window ambiguous: the anchor. No foreground window scene, or a
-    /// frame that is not resolvable: wait. Then D89's attribution decides: a sheet → `.sheet`; outside any sheet → `.anchor`;
-    /// a dismissing presentation, or no root claiming the viewport → wait. A view in doubt keeps route A, which puts no UIKit
-    /// view in the content: a wrong `.sheet` costs one stored frame per frame of ancestor motion, a wrong `.anchor` in a 17.x
-    /// pager sheet would cost its detents.
-    static func sheetCheck(foregroundScenes: Int, resolvable: Bool, outcome: SheetAttribution.Outcome?) -> SheetCheck {
-        guard foregroundScenes < 2 else { return .anchor }
-        guard foregroundScenes == 1, resolvable, let outcome else { return .wait }
+    /// The attribution in the view's windows (D89): a sheet → `.sheet`; a cover or a popover with a sheet below it in its
+    /// chain → `.sheet` too (§10.1: the view is in that cover, or under it in the sheet); outside any sheet → `.anchor`; a
+    /// dismissing presentation, no root claiming the viewport, or a frame that is not resolvable → wait. A view in doubt
+    /// keeps route A, which puts no UIKit view in the content: a wrong `.sheet` costs one stored frame per frame of ancestor
+    /// motion, a wrong `.anchor` in a 17.x pager sheet would cost its detents.
+    static func sheetCheck(resolvable: Bool, outcome: SheetAttribution.Outcome?, sheetBelow: Bool) -> SheetCheck {
+        guard resolvable, let outcome else { return .wait }
         switch outcome {
         case .sheet: return .sheet
-        case .outside: return .anchor
+        case .outside: return sheetBelow ? .sheet : .anchor
         case .dismissing, .unresolved: return .wait
         }
     }
@@ -154,3 +217,5 @@ extension ControlClaimCore {
         windows.filter(isKey) + windows.filter { !isKey($0) }
     }
 }
+
+extension ControlClaimCore.Placement: Equatable where W: Equatable {}

@@ -70,15 +70,20 @@ enum SheetScene {
         return nil
     }
 
-    /// The topmost presented controller that is a sheet (or a popover adapted to one), not being dismissed.
+    /// The topmost presented controller that is a sheet (or a popover adapted to one), not being dismissed: in the key window,
+    /// else in the scene's other windows (D103's `-ZTronOverlayWindow` is key above the window that presents the sheet).
     static func presentedSheet() -> UIViewController? {
-        var vc = keyWindow?.rootViewController
-        var sheet: UIViewController?
-        while let p = vc?.presentedViewController {
-            if !p.isBeingDismissed, sheetController(p) != nil { sheet = p }
-            vc = p
+        let others = keyWindow?.windowScene?.windows.filter { $0 !== keyWindow } ?? []
+        for window in [keyWindow].compactMap({ $0 }) + others {
+            var vc = window.rootViewController
+            var sheet: UIViewController?
+            while let p = vc?.presentedViewController {
+                if !p.isBeingDismissed, sheetController(p) != nil { sheet = p }
+                vc = p
+            }
+            if let sheet { return sheet }
         }
-        return sheet
+        return nil
     }
 
     static func sheetController(_ vc: UIViewController) -> UISheetPresentationController? {

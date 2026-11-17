@@ -331,7 +331,20 @@ struct PickerDeclineTests {
 /// `ztronScrollPickersAbsorbDrags(_:)`: an environment value the pan adapter mirrors into the coordinator and into the
 /// window recognizer (hosted, real window).
 @MainActor
-@Suite(.serialized) struct PickerAbsorbModifierTests {
+@Suite(.serialized, .claimHooks) struct PickerAbsorbModifierTests {
+    /// The probe's launch route per OS (17.x: the leaf, D103; elsewhere the anchor), with the hosted window as the only
+    /// candidate (the unit tests have no `UIApplication.shared`).
+    init() {
+        ControlClaimRoutePolicy.override = nil
+        ViewWindowFinder.sceneSource = { [] }
+    }
+
+    private func hosted<V: View>(_ view: V) -> UIWindow {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
+        ViewWindowFinder.sceneSource = { [ControlClaimCore.SceneWindows(windows: [window])] }
+        return host(view, in: window)
+    }
+
     @MainActor final class Seen { var values: [String: Bool] = [:] }
     struct EnvProbe: View {
         let seen: Seen
@@ -379,7 +392,7 @@ struct PickerDeclineTests {
         guard !s.usesUIKitTouchObserver else { return }   // a real 15-16 runtime: the next test's shape
         let c = PanCoordinator(state: s, axes: .vertical)
         let model = Model()
-        let w = host(AdapterHost(model: model, coordinator: c))
+        let w = hosted(AdapterHost(model: model, coordinator: c))
         #expect(recognizers(w).isEmpty && !c.pickersAbsorbDrags)
         model.absorbs = true
         pump(0.15)
@@ -397,7 +410,7 @@ struct PickerDeclineTests {
         guard !s.usesUIKitTouchObserver else { return }   // a real 15-16 runtime: every view has its own D31 recognizer
         let outer = PanCoordinator(state: s, axes: .vertical)
         let inner = PanCoordinator(state: makeState(.preferred), axes: .horizontal)
-        let w = host(Color.clear.frame(width: 200, height: 200)
+        let w = hosted(Color.clear.frame(width: 200, height: 200)
             .overlay(Color.clear.frame(width: 100, height: 100)
                 .modifier(PanGestureAdapter(coordinator: inner, axes: .horizontal))
                 .environment(\.ztronPickerProbeHub, outer.pickerProbe))
@@ -417,7 +430,7 @@ struct PickerDeclineTests {
             let outer = ZTronScrollState(), inner = ZTronScrollState()
             let uikit = outer.usesUIKitTouchObserver
             guard uikit == uikitShape else { return }   // release builds cannot force; a real 15-16 runtime is always D31
-            let w = host(ZTronScrollView(.vertical, state: outer) {
+            let w = hosted(ZTronScrollView(.vertical, state: outer) {
                 VStack(spacing: 0) {
                     ZTronScrollView(.horizontal, state: inner) { Color.red.frame(width: 600, height: 50) }.frame(height: 50)
                     Color.blue.frame(height: 1000)
