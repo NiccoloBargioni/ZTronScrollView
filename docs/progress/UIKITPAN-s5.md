@@ -98,8 +98,14 @@ Next:
 1. Done: route A in sheets (969b38d, b41b327) and D103 (3d394b3).
 2. Read `finalgate103.txt` (scratch). Judge failures against the known ones: the wheel `Picker` rows of `UIKitControlsUITests`
    on 27.0, 26.5 and 18.5, and the 18.5 `SheetUITests` Y rows. Then read the coverage and scope gates.
-3. The final report to the parent.
-4. Clean up:
+3. Residue 2's fix, approved by the user to follow the matrix (2026-11-17, "Yes, after matrix"):
+   - A view whose check finds no foreground window scene observes `UIScene.didActivateNotification` once, then checks again
+     (in `ViewWindowFinder`, with a pure `ControlClaimCore.waitsForScene`).
+   - One sentence in D103's SPEC S2 amendment.
+   - Unit tests (core and probe route) on 3 OSes; the claim and probe UI rows on 17.5 and 18.5 with coverage, to cover the
+     changed files.
+4. The final report to the parent.
+5. Clean up:
    - the scratch worktrees `wt-route`, `wt-perf`, `wt-claim`, `wt-matrix`, `wt-spike` and `wt-d103`;
    - the clones u5-175, u5-185, u5-265 and u5-27;
    - the local branches `claude/uikitpan-claim-wip`, `claude/uikitpan-claim-route-wip` and `claude/uikitpan-claim-perf-wip`.
