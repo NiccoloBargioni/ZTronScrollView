@@ -1,8 +1,9 @@
 # UIKITPAN-s5 handoff · 2026-11-09 → 2026-11-17 · Opus 5.5 (side session; U5 of docs/design/UIKIT-pan.md + open item 47)
 Status: partial. U5 docs done. Item 47 is built as option B2 with the opt-out (D101, user 2026-11-16, verbatim "Ok B2 with opt
 out"), and its 17.5 rows are native. The claim's anchor made a 17.x pager sheet large-only. The user chose route A ("A now",
-2026-11-17), and it is designed and measured (design `docs/design/UIKIT-control-claim.md` §9). **Paused for the user:** the S2
-text (§9.1) and the option (§9.2). The build, the 4-OS matrix and the coverage gate follow the answer.
+2026-11-17), then option 2 of design §9.2 ("Only in sheets", D102). Route A in sheets is built (design
+`docs/design/UIKIT-control-claim.md` §9.3, SPEC S2 amendment 2026-11-17). On 17.5 the claim rows and P2 are native. Running: the
+4-OS demo UI matrix and the coverage gate.
 Branch `claude/uikitpan-u3-u5-dcb75f`; nothing pushed or merged into main.
 
 Changed:
@@ -25,7 +26,17 @@ Changed:
   - The demo flags `-ZTronSheetUIKitPanN` and `-ZTronSheetPageControl slider|toggle` (P2 measurements), and the `sD30` row.
   - Design §8, Orchestration item 47 and D101, NESTED §6.1, parity row 64, STATE.
 - ad45462: the claim's two render counters only in DEBUG. A Release build failed: `ZTronRenderCounters` is DEBUG-only.
-- Route A (this pause's commit, docs only): design §9 with the S2 draft and the options, Orchestration item 47, STATE. The code
+- 969b38d (D102, route A in sheets): `ControlClaimCore` (route, `isResolvable`, `sheetCheck`, `locate`, `visiblePart`,
+  `keyFirst`; `tracks` takes `hasTip`), `ControlClaim.swift` (`ControlClaimPlace`, `ControlClaimRoute` with the run-loop hop
+  and the sheet check, the leaf, `ControlClaimSheetHost`, `ControlClaimHost`, `ControlClaimRoutePolicy`), new
+  `Gesture/UIKit/SheetSceneWalk.swift` (`UIViewController: SheetPresentationNode`, the scene source, D89's hit-test
+  attribution), `SheetPresentationKind(sheet:popover:compactWidth:)`, `ControlClaimBackground` in `PanGestureAdapter.swift` (the
+  iOS 15 fallback outside the coverage-gated folder). New suite `ControlClaimRouteTests`; `host(_:in:)` takes a window. The
+  scope gate adds `UIApplication`, `UIScene`, `UIWindowScene`, `UIPopoverPresentationController`; the coverage gate lists the
+  new suite. SPEC S2 amendment 2026-11-17, design §9.3, Orchestration D102.
+- b41b327: demo `-ZTronControlsInSheet` and the `rs` / `ra` / `rw` counters; `ControlClaimUITests` asserts the route per OS and
+  adds two sheet rows.
+- 65872c3 (docs only): design §9 with the S2 draft and the options, Orchestration item 47, STATE. The spike code
   is on the local spike branches `claude/uikitpan-claim-route-wip` (19eb3dd) and `claude/uikitpan-claim-perf-wip`, never landed:
   - `ControlClaimRoute`: the frame store, the window install, `ControlClaimPlace`;
   - the leaf and the host;
@@ -47,14 +58,11 @@ Decisions (measured in the design; the user chose B2 + the opt-out on 2026-11-16
   so S2 is unchanged.
 
 Open:
-- Item 47, route A (design §9): the user's approval of the S2 text (§9.1) and the option (§9.2). Option 1 is route A everywhere
-  on 17.x (recommended); option 2 keeps it only in sheets, through D89's attribution. Measured on 17.5:
-  - P2 native: top 399, both detents, also with a native page inside the pager page. The representable gives 69, large only.
-  - Every claim cell unchanged on 17.5 and 18.5; 18.5 with route A forced passes 14 / 14.
-  - About 2 µs per frame in which an ancestor moves, per opted-in tree (D60's detector shape: 1.6 µs).
-  - One native-like reading of the app-gesture cell on a first launch: 1 of 6 on 17.5, not reproduced in 4 fresh-install runs.
-- Design §4 step 3's sheet rows are not built yet: a control in a sheet, and a pager in a sheet (= P2, measured with
-  `SheetParityUITests` plus the flag).
+- The 4-OS demo UI matrix and the coverage gate over it (running; results below when done).
+- Route A's known limits (design §9.3): a view that first appears while a popover or a cover presented from its sheet covers its
+  centre takes the anchor; several foreground window scenes and app extensions take the anchor (the 17.x pager-sheet limit stays
+  there). In sheets route A costs one stored frame per frame of ancestor motion (2.1 µs in §9's harness).
+- One native-like reading of the app-gesture cell on a first launch during the spike: 1 of 6 on 17.5, not seen since.
 - Open item 66: a vertical drag that starts on a Slider's thumb (17.5, 18.5) or a Toggle (17.5) does not scroll a plain ZTron
   view (native scrolls; 150 ms content delay). Owner open.
 - Pre-existing on main, not this branch's: the wheel `Picker` rows of `UIKitControlsUITests` on 27.0 / 26.5 / 18.5; the 18.5
@@ -62,9 +70,7 @@ Open:
 - 15.x / 16.x do not run on this Mac (the M1 lane is pending).
 
 Next:
-1. The user's answer on §9. Then build route A from the spike with the pure parts in `ControlClaimCore` (route, locate, visible
-   part, tip index, window choice) and tests. Also add `UIApplication` / `UIWindowScene` to the scope gate's pattern, and apply
-   the S2 text.
+1. Done: route A in sheets (969b38d, b41b327).
 2. The 4-OS matrix (scratch `matrix.sh`: the whole demo UI suite, preferred / forced / `--uikit`, on 17.5 / 18.5 / 26.5 / 27.0),
    then `scripts/coverage-uikit.sh` over the unit and UI derived data.
 3. The session-log row, then the final report to the parent.
@@ -72,6 +78,9 @@ Next:
    branches `claude/uikitpan-claim-wip`, `claude/uikitpan-claim-route-wip`, `claude/uikitpan-claim-perf-wip`.
 
 Tests:
+- D102, 17.5 (b41b327): `ControlClaimUITests` 15 / 15 (root rows `ra` 1, sheet rows `rs` 1); P2 with the opt-in top 399 medium
+  = native 399 medium, with `-ZTronClaimRoute anchor` 69 large. Unit 62 / 62 (`ControlClaimCoreTests`, `ControlClaimShellTests`,
+  `ControlClaimRouteTests`, `SheetDetectorTests`). Release build green.
 - Unit, 2026-11-17, after the drop rule: `ControlClaimCoreTests`, `ControlClaimShellTests`, `ControlClaimDeclineTests` and
   `PickerDeclineTests` pass 45 / 45 on 17.5 and on 27.0.
 - UI on 17.5 before the drop rule: every layout native except `sD30` (y 2–4). The A/B without the axis-walk call gave the same

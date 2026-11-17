@@ -489,3 +489,15 @@ opted-in tree.
 **Counters (DEBUG).** `claim.route.sheet`, `claim.route.anchor`, `claim.route.wait` (the check's outcomes), `claim.route.action`
 (frame reports); `claim.made` stays one per view (a switched anchor does not count again). The demo shows them as `rs`, `ra`,
 `rw` (`-ZTronControlsInSheet` puts the controls screen in a sheet).
+
+**Measured (17.5, preferred, b41b327).**
+- `ControlClaimUITests` 15 / 15. Every root-content row switched to the anchor once (`ra` 1, `rs` 0, `rw` 0) and reads §8's cells:
+  S 76 / 67, sD30 S 40 y 0, sD60 y 121, T 1, sV oy 140, nested 76 / 1, carousel x 190 / S 0, plain 76 / 1; the app-gesture
+  cell S 76 a.
+- The two new sheet rows (`-ZTronControlsInSheet`): native S 76 and T 1; the claim S 76 and T 1, placed in the sheet (`rs` 1,
+  `ra` 0) after one wait (`rw` 1, 17.5's first zero-height sheet frame). B2's host stop finds the tip in a sheet (the flick, T 1).
+- P2 with the opt-in (`-ZTronSheetUIKitPanN`): top 399 with the medium detent kept, as native (399, medium). With
+  `-ZTronClaimRoute anchor` (§8's anchor): 69, large. P1 69 in all three (the swipe case is large natively too).
+- Unit (`ControlClaimCoreTests`, `ControlClaimShellTests`, `ControlClaimRouteTests`, `SheetDetectorTests`): 62 / 62. The route's
+  hop is a `RunLoop.main.perform`: a synchronous test's pump never runs `DispatchQueue.main.async` (the spike's hop).
+- Release build: green.
