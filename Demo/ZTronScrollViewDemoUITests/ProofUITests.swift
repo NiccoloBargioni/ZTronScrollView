@@ -68,7 +68,10 @@ final class ProofUITests: XCTestCase {
         XCTAssertEqual(c["content.body"], 0)
         XCTAssertGreaterThanOrEqual(c["transform.effect"]!, 20)
         XCTAssertLessThanOrEqual(c["transformHost.body"]!, 4)
-        XCTAssertGreaterThanOrEqual(c["clock.tick"]!, 20)
+        // HT6 (round 6): a transaction-only motion is fed by its drawn frames, not by the frame clock (which runs only for
+        // the settle ticks, or when the stall guard hands it a stalled feed), so the per-frame callbacks are what is
+        // counted: one didScroll per drawn frame, whichever feeds it.
+        XCTAssertGreaterThanOrEqual(c["didScroll"]!, 20, "didScroll every drawn frame")
         XCTAssertEqual(c["clock.dupTick"], 0, "one step per frame")
     }
 
