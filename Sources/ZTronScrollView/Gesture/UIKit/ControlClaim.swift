@@ -92,7 +92,9 @@ final class ControlClaimRecognizer: UIGestureRecognizer {
             case .undecided:
                 break
             case .claim:
+                #if DEBUG
                 ZTronRenderCounters.increment("claim.began")
+                #endif
                 state = .began
                 // At 4 pt, before the views' pans recognize (10 pt): they drop the sequence (`PanCoordinator.controlClaimed`).
                 claimedSequence = true
@@ -175,7 +177,9 @@ struct ControlClaimAnchor: UIViewRepresentable {
     func makeUIView(context: Context) -> ControlClaimAnchorView {
         let view = ControlClaimAnchorView()
         view.isUserInteractionEnabled = false
+        #if DEBUG
         ZTronRenderCounters.increment("claim.made")
+        #endif
         return view
     }
 
