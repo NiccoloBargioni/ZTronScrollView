@@ -4,7 +4,8 @@ out"), and its 17.5 rows are native. The claim's anchor made a 17.x pager sheet 
 2026-11-17), then option 2 of design §9.2 ("Only in sheets", D102), then option 1 of design §10.6 for the anchor's last cases
 ("Option 1", D103). Both are built (design `docs/design/UIKIT-control-claim.md` §9.3 and §10.7, SPEC S2 amendments
 2026-11-17, S11 `ztronScrollWindowRoot()`). On 17.5, P2 is native with the claim, the picker opt-in, both, and a key overlay
-window. Running: D103's 4-OS demo UI matrix and coverage gate (`finalgate103`), queued behind another session's lane.
+window. Paused by the user on 2026-11-17 ("pause and persist what's needed for reuse"). D103's gate (`finalgate103`) was
+stopped after its unit coverage lanes, before any UI lane; nothing of it is left running. To resume, read Resume below.
 Branch `claude/uikitpan-u3-u5-dcb75f`; nothing pushed or merged into main.
 
 Changed:
@@ -56,7 +57,9 @@ Changed:
   - Demo: `WindowIdentityProbe.swift` (`-ZTronW1Probe`, `-ZTronOverlayWindow`, `-ZTronSheetAutoPresent`), `-ZTronPickersAbsorb`
     on the sheet screen, `-ZTronControlsCoverOnSheet`, two `ControlClaimUITests` rows.
   - SPEC S2 amendment and S11.
-- Then (docs only): design §10.7, Orchestration item 47 / D103 / session log, STATE, this handoff.
+- 67764d7 (docs only): design §10.7, Orchestration item 47 / D103 / session log, STATE, this handoff.
+- 4431bc5 (docs only): residue 2's fix, approved by the user to follow the matrix (Next 3).
+- Then (this pause's commit, docs only): Resume below, Orchestration item 47 and the status line.
 
 Decisions (measured in the design; the user chose B2 + the opt-out on 2026-11-16, D101):
 - Claim after 4 pt of mostly horizontal travel, not at touch-down: touch-down also took a 60° diagonal (17.5: slider 23 where
@@ -73,13 +76,14 @@ Decisions (measured in the design; the user chose B2 + the opt-out on 2026-11-16
   so S2 is unchanged.
 
 Open:
-- D103's gate: `finalgate103`, on the snapshot `wt-d103` at 3d394b3, with fresh derived data only. In order:
-  - unit tests with coverage on 17.5, 18.5 and 27.0;
-  - D103's P2 / P1 rows under XCUI on 17.5 and 18.5, and the `--picker` lane on 17.5;
-  - the 4-OS matrix;
-  - the coverage and scope gates.
+- D103's gate: `finalgate103`, on a snapshot of 3d394b3, with fresh derived data only. Paused; Resume says how to restart it.
+  - Passed: unit tests with coverage on 17.5, 18.5 and 27.0, 252 / 252 in 20 suites.
+  - Not run:
+    - D103's P2 / P1 rows under XCUI on 17.5 and 18.5, and the `--picker` lane on 17.5;
+    - the 4-OS matrix;
+    - the coverage and scope gates.
 
-  Its UI lanes wait for the machine-wide lock, which another session's chain has held since 15:29.
+  Its UI lanes never started: another session's demo UI chain held the machine-wide lock from 15:29 for about 3 h.
 - D103's residues (design §10.7, Orchestration item 47):
   - An app controller with its own `undoManager` below the window, with two or more candidate windows. Fix: W2.
   - A check while no scene is in the foreground waits for the next report, and the probe gets no report other than its
@@ -94,10 +98,25 @@ Open:
   `SheetUITests` Y rows (open item 10).
 - 15.x / 16.x do not run on this Mac (the M1 lane is pending).
 
+Resume (paused 2026-11-17):
+- The kit is in the shared notes folder, outside the repo: `side-session-notes/local_f8af3d20-…/UIKITPAN-s5-gate/`. Its
+  `README.md` holds the steps, the script and result indexes, the clone UDIDs and the traps. It also holds every gate script
+  (`finalgate103.sh`, `matrix103.sh`, `route103.sh`, `unit103.sh`, `unit3.sh`, `uilane.sh`, `w103.sh`) and the small results
+  (`results/`).
+- In short:
+  1. Copy the scripts into the new session's scratchpad and run them there, never from the notes folder.
+  2. `git worktree add --detach <scratch>/wt-d103 3d394b3`.
+  3. Check the private clones u5-175, u5-185, u5-265 and u5-27.
+  4. Run `finalgate103.sh <scratch>/wt-d103` in the background. Its UI lanes take the machine-wide lock one at a time,
+     about 11 h of lanes.
+  5. Then Next 2 and 3.
+- The scratch worktrees, derived data and logs of this session are in a scratchpad that a reboot can clear. Nothing there is
+  needed to resume.
+
 Next:
 1. Done: route A in sheets (969b38d, b41b327) and D103 (3d394b3).
-2. Read `finalgate103.txt` (scratch). Judge failures against the known ones: the wheel `Picker` rows of `UIKitControlsUITests`
-   on 27.0, 26.5 and 18.5, and the 18.5 `SheetUITests` Y rows. Then read the coverage and scope gates.
+2. Read `finalgate103.txt` (in the scratchpad it ran from). Judge failures against the known ones: the wheel `Picker` rows of
+   `UIKitControlsUITests` on 27.0, 26.5 and 18.5, and the 18.5 `SheetUITests` Y rows. Then read the coverage and scope gates.
 3. Residue 2's fix, approved by the user to follow the matrix (2026-11-17, "Yes, after matrix"):
    - A view whose check finds no foreground window scene observes `UIScene.didActivateNotification` once, then checks again
      (in `ViewWindowFinder`, with a pure `ControlClaimCore.waitsForScene`).
