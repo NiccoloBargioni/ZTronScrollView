@@ -723,7 +723,14 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    §12.11, §15, §16, d76-cost5 `cost5-C.md`. 2026-11-10 (M8b-cost-fold): cost4-T, the D11 narrowing and cost5-A are folded;
    C2 passes on 27.0 p D/R and 17.5 D/R only WITH cost5-C's HT6, which is NOT folded (its ScrollTo row is red), and fails
    27.0 f at n (HT6V r0 4.9 ms vs NT 4.78). The warm-up now runs in leaves of its own (F1 fix, 7a89524), not re-measured.
-   Next: round 6 (`docs/progress/M8b-cost-fold.md`).
+   Next: round 6 (`docs/progress/M8b-cost-fold.md`). 2026-11-17 (fold-ht6): HT6 folded alone (454fe34, 90f87bf; ProofUITests'
+   withAnimation row counts the drawn feed, 080916a = 2bb3b91), without D100. Round-6 verify (d76-magnified §18, A9 (b′),
+   F = d41c843 = HT6 + D100, engine off, vs NT, two batches per lane): 27.0 p D PASSES both batches. 27.0 f D still FAILS at
+   n (both batches; L, M in B1, f, M in B2): F's r0 is 3.8–5.3 ms against the tip's 5.7–6.4 in the same batch, so the fail
+   is narrowed and pre-existing. The single-run p95 FAILS on 17.5 D (M), 17.5 R (f, L) and 27.0 p R (n, M), one run each,
+   medians below NT. Pulled frames PASS on every lane. Pooled p95 (proposed, §18.7 item 4, not adopted): every lane but
+   27.0 f D would pass. The criteria proposals (§18.7) and the rule-text deltas (§18.6) wait for the user
+   (`docs/progress/M8b-cost6-ht6.md`).
 61. **V7: the engine-off path costs 1.0–1.5 ms per pulled frame, unchanged in Release (2026-11-08, d76-cost2, OPEN, FIX)**:
    17.5 P25 off 1.09–1.43 ms, 27.0 p 1.08–1.45 (SwiftUI graph of the header chrome); V7-S / V7-G cut 0.03–0.10. The user's
    bar: total per-frame cost ≤ native. Evidence: §13, `d76-cost2/cost2-F.md`, `d76-cost3/cost3-O.md`.
@@ -748,6 +755,48 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    both full runs at 1f11bfb; `HeaderStretchContentTests.aSwitchDuringAFingerPullKeepsTheSeam` p (4 unsynced vs 3) and
    `HeaderFittingContentTests.aStretchingHeaderFollowsRowChangesAcrossTheKink` p `.keepTextSize` (19 moving frames vs 20) red
    in the 17.5 full run, 41/41 alone on 1f11bfb and on 0d796b1. Next: find the shared state, as item 54.
+(Item 66 is on `claude/uikitpan-u3-u5-dcb75f`, not on this branch: a vertical drag that starts on a control, UIKITPAN-s5.)
+(D100 (`fittingScroll:`) and its open items 67–75 live on `claude/m8b-integ-6` until item 69 is cut. Items 70 and 73–75 are
+pre-existing on 9cf8553 and are copied from there verbatim; 67–69, 71 and 72 stay there. In the copies, the hosted control
+`HeaderFittingScrollHostedTests` (item 70), R3 (135ca1b) and its 17.5 pin (bd6d30b, `pinDrawnResidual()`; items 73, 74) are
+that branch's: here a resize that stops a SwiftUI-drawn motion is not pinned either, so item 74's class includes that stop.)
+70. **The first drag after hosting draws the header one frame ahead of the content on the preferred path (2026-11-17,
+   integ-close, pre-existing, OPEN, FIX)**: 4–7 pt for one frame, the first drag's first moving frame only, 27.0 preferred
+   (d100-build's control). Hosted `HeaderFittingScrollHostedTests.controlTheFirstDragOnOverflowingBounceContentKeepsTheSeam`
+   (`withKnownIssue`, intermittent). Next: trace the first-use frame of the header's frame chain against `TransformHost`
+   (a first-use type or warm-up gap, D43 / F1).
+73. **Unverified: `setContentOffset(_:animated:)` from a callback delivered inside a clock tick may draw its end for one frame
+   (2026-11-17, integ-close, OPEN)**: the R3 mechanism (135ca1b): a clock motion started inside `step(to:)` writes its end as
+   the target and gets its first sample only at the next tick, so the end is drawn for one frame. R3's fix samples motions
+   started in the resize's close; one an app starts in a delegate callback the tick delivers (`scrollViewDidEndDecelerating`,
+   `scrollViewDidEndScrollingAnimation`, `scrollViewDidScroll`) is not sampled. Next: a hosted test (snap in
+   `didEndDecelerating`, drawn frames) and, if red, sample any motion started while a tick runs at the tick's date.
+74. **Unverified: 17.x keeps a SwiftUI animation's residual through the other unanimated stops (2026-11-17, integ-close,
+   OPEN)**: the R3 17.5 mechanism (the pin fix of the resize path): 17.x keeps the rest of a running SwiftUI animation in
+   the effects that interpolate the offset through an unanimated write of the model (27.0 cancels it), so a stop that
+   makes the model the drawn state draws model + residual afterwards. The catch (D79) and, since the R3 follow-up, a
+   resize pin the effects; `stopScrollingAndZooming()` and `scrollTo(id:)` / `scroll(to:)` interrupting an animated
+   `scroll(to:)` do not. Next: a hosted 17.5 row per call (an animated `scroll(to:)`, stopped half way: no drawn frame away
+   from the stop) and, if red, take `pinDrawnResidual()` in `interrupt()` for every stopped transaction motion.
+75. **`HeaderUITests.testHeaderButtonCatchDuringBounceDoesNotFire` races XCUITest's own delays under host load (2026-11-17,
+   integ-close, pre-existing, OPEN, FIX the test)**: the row taps the header's button right after a fast pull's release and
+   expects the tap to catch the bounce-back; when XCUITest synthesizes slowly (≥ 0.17 s from idle to the tap's
+   synthesis in all 11 red iterations, ≤ 0.15 s in every green one) the touch lands after the bounce and the button
+   fires, as it should at rest. Red on 9cf8553 and on the integrated tree alike: ABAB, 5 iterations each on 27.0, 9cf8553 5/5 (load
+   44–155) and 2/5 (load 300–400), 2bb3b91 3/5 (load 218–327) and 1/5 (load 409–420); the full 27.0 lane on 87e528e hit it
+   at a 1-min load of 125–600. Next: have the demo record the phase at the touch-down and assert the catch only for a
+   touch that landed during the motion (else `XCTSkip`), or lengthen the bounce (a longer pull), so the row tests the gate
+   and not the host's speed.
+76. **The stall guard's catch-up step is not classified (2026-11-17, fold-ht6, HT6 454fe34, d76-magnified §18.4 item 2 /
+   §18.10 item 5, OPEN)**: when a transaction-only motion gets no drawn frame for 0.1 s before its target, the guard
+   (`drawnStalled`) hands it to the frame clock at the curve's time, so the next drawn frame takes one catch-up step. In
+   17.5's app-less host (hosted, preferred) the published offset holds its first drawn value for about 0.1 s, then steps
+   160 pt in one 50 ms sample (20, 20, 180, 240 … 600, `.idle` at 0.56 s); native in that host runs UIKit's own ~0.25 s
+   curve. No app draws it: an app draws every frame, so the guard fires only after a ≥ 0.1 s render stall, where the tip's
+   clock also resumed at the curve's time (integ-close, 87e528e: ProofUITests clock.tick 1, didScroll 59–60 per motion).
+   27.0's app-less renderer can stall too (guard off: one trace 0, 40, 600). Next: classify it against native after the
+   same stall in an app (a `withAnimation` `ScrollViewReader.scrollTo` and `setContentOffset(_:animated:)` behind a ≥ 0.1 s
+   main-thread block: does native resume at the curve's time?); if native does not step, resume from the drawn value.
 
 ## Decisions (keep)
 - D1 Naming map in CLAUDE.md (ZoomScroll → ZTronScroll, `ztronScroll…` modifiers; matches ZTronPages' `ztronPage()`).
@@ -1405,3 +1454,4 @@ Xcode 27.0 (27A266a), Swift 6.4, macOS 27, 8 cores / 24 GB (≤ 2 simulators at 
 | 2026-11-09 | Opus 5.5 workflow subagent (M8b-s8 fixer r2) | R1-RC1-1 / -2 / -3 fixed (5a10e38): a resize's reflow moves the content shape's plain base (`ScrollMetrics.shapeBase`), never the shape effects' animatable data (27.0 cancelled the rows animation in flight: 0.72 / 1.0 of the change in one frame); `TurnOrigin.shapeAnimated` ends the C-F2 double count (+145 pt hosted). R1-RC1-4 = open item 47 fixed (a3f190c): the stretch lift memo strips the layout animation with `.animation(nil, value: jumps)` instead of a retained `.transaction` closure, never while a resize is open. Seam lab `rtw<s>` extra (b1a4a13). Lab at HEAD: rtw / width / ksize / ksize-text lateral ≤ 0.67, steps ≤ 0.27 of the change on 27.0, forced, 17.5 (were 155–159 pt, 0.72 / 1.0). Unit touched set 113 / 12 suites green on 27.0 + 17.5; demo UI Header + Resize 32/32 × 3 lanes. Item 46 rotation unchanged. Handoff `docs/progress/M8b-s8.md` | — |
 | 2026-11-09 | Opus 5.5 workflow subagent (M8b-s8 closer) | batch M8b-s8 closed at fc44000 + docs: D75 / D76 built (API + grow case; `.keepTextMagnified` crisp path → M8b-s9), D78–D80 built, D77 ruled (M8b-s9); items 15 (b), 27 (instant / delay), 28 (grow), 31, 32, 33, 41, 47 FIXED, 34 closed; new open items 35 (trigger stall) and 49–54 (recheck 2's RC2-1–5, order-dependent refresh test); handoff `docs/progress/M8b-s8.md` (closer section: designs, plan, steps, findings, suites, per-item numbers, real 15/16 checklist, merge notes), SPEC S10 note, STATE row, parity rows 35 / 40 / 43. No suite re-run (last full runs at ee0eaed). | not measured |
 | 2026-11-10 | Opus 5.5 workflow subagent (M8b-cost-fold fixer and closer) | D76 cost rounds' tip line folded: cost4-T (0ce0213), D11 narrowed to `.disabled` only while dragging (6dfc6f4, ruling 16.11.1), cost5-A (0d796b1); fold review F1 FIXED (7a89524: the first-use warm-up in leaves of its own; an appear-time animated `scroll(to:)` was drawn at once, FirstUseWarmTests), F3 FIXED (1f11bfb: `InteractionGate` predicates), F5 message count only (14 classes, not 13). NOT folded: HT6 (red ScrollTo row), the engine. Hosted full at 1f11bfb: 27.0 933 tests, 34 issues (11 known): 44, 54, parallax, rowChangeTicks stall; 17.5 933, 24 issues (8 known): 44, 54, rowChangeTicks, two order-flaky rows (item 65). Demo UI full (207 per lane): 27.0 0 failures, 17.5 the 2 known (pager, testControlsUsable), 27.0 forced 0. New items 64, 65; handoff `docs/progress/M8b-cost-fold.md` | |
+| 2026-11-17 | Opus 5.5 workflow subagent (fold-ht6) | HT6 folded alone (d76-magnified §18.5 option (b)) on `claude/m8b-fold-ht6`, a fast-forward of this branch: 454fe34 (HT6 + stall guard) and 90f87bf (iOS 18 catch gate) from `claude/d76-cost6-ht6`, 2bb3b91 cherry-picked as 080916a (ProofUITests counts HT6's drawn feed). Docs: handoff `docs/progress/M8b-cost6-ht6.md` for the HT6-only tree (round-6 verify verdict per lane and batch, the pooled p95 proposal, the guard in 17.5's app-less host, the real 15/16 checklist), item 60 status, items 70 and 73–75 copied from `claude/m8b-integ-6`, new item 76. D100 and items 67–69, 71, 72 stay on `claude/m8b-integ-6` until item 69 is cut. The full hosted (27.0, 17.5) and demo UI (27.0, 17.5, 27.0 forced) suites run on this sha after the commit | not read |
