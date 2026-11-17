@@ -34,7 +34,9 @@ struct HeaderFittingMotionHostedTests {
     }
 
     /// R2: `.collapse → .bounce` (unanimated) while the release's deceleration or `snapHeader`'s clock animation runs
-    /// toward `E`: rests inside the new range, expanded (`.bounce` over content that fits), the seam held.
+    /// toward `E`: rests inside the new range, expanded (`.bounce` over content that fits), the seam held. The release's
+    /// frames are sampled from the lift: the drag's first frames on the preferred path are the pre-existing first-drag
+    /// control (`HeaderFittingScrollHostedTests.controlTheFirstDragOnOverflowingBounceContentKeepsTheSeam`, item 70).
     @Test(arguments: OSPath.allCases, OptionCase.allCases)
     func anOptionChangeDuringAMotionEndsInTheNewRange(path: OSPath, kind: OptionCase) async {
         let fitting = kind.fitting, how = kind.how
@@ -43,9 +45,12 @@ struct HeaderFittingMotionHostedTests {
         let s = r.state, tag = "\(path) \(fitting) \(how)"
         let e = h.end(s)
         await f.drainMainQueue()
-        let t0 = CACurrentMediaTime()
+        var t0 = CACurrentMediaTime()
         switch how {
-        case .release: h.drag(r, path: path, to: 0.7 * e)
+        case .release:
+            h.drag(r, path: path, to: 0.7 * e)
+            t0 = CACurrentMediaTime()
+            r.sampler.tick(nil)
         case .snap: s.snapHeader(to: .collapsed); pump(4.0 / 60)
         }
         let phaseAt = s.phase, oAt = h.oPrime(s)
@@ -66,11 +71,13 @@ struct HeaderFittingMotionHostedTests {
 
     /// R5: a refresh hold that opens (`beginRefreshing()`, `E` shrinks by `a · hold`) or closes (`endRefreshing()` with
     /// either reset, `E` grows) during the clock's collapse under `.headerFollows`: the header keeps its place in the
-    /// travel, the collapse ends at the new `E` inside the range, and the seam holds on every frame.
+    /// travel, the collapse ends at the new `E` inside the range, and the seam holds on every frame. `.followContent`: the
+    /// header rides on the content through the held rest (`.openGap` opens the hold's gap between them there, by design).
     @Test(arguments: OSPath.allCases, HoldCase.allCases)
     func aHoldChangeDuringTheCollapseEndsCollapsed(path: OSPath, kind: HoldCase) async {
         for reset in [H.Reset.swiftUI, .uikit] {
             var setup = h.collapsing()
+            setup.pull = .followContent
             setup.refresh = ZTronRefreshConfiguration(resetAnimation: reset == .uikit ? .uikit : .swiftUI(.easeOut(duration: 0.3)))
             let r = f.host(path, .headerFollows, hold: true, setup: setup)
             defer { r.sampler.stop(); unhost(r.window) }
