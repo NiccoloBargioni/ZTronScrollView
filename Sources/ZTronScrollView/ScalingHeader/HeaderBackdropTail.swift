@@ -57,9 +57,17 @@ struct HeaderBackdropTailLeaf: View {
 }
 
 /// The tail itself: a rect of the backdrop's color from the content's top down to the header's drawn bottom (content
-/// space), its height a render-time function of its inputs (`animatableData`). The content covers the part above its own
-/// bottom edge, so what shows is exactly the header's part below the content, whatever height the content is DRAWN at
-/// (an animated row change moves the content's frame on its curve: the rect never reads the content's size).
+/// space), its height a render-time function of its inputs. The content covers the part above its own bottom edge, so what
+/// shows is exactly the header's part below the content, whatever height the content is DRAWN at (an animated row change
+/// moves the content's frame on its curve: the rect never reads the content's size).
+///
+/// Two animatable layers, split as the content's own are: this one the offset and the zoom (`ContentTransform`'s, written
+/// in the offset's transaction), `HeaderBackdropTailRect` the base, the content's top and the lift (the insets, the shape's
+/// padding and the header's carriers, written in the metrics' transaction). One vector for both blended them: SwiftUI
+/// merges a second timing-curve animation of one value into the running one (it starts from the running one's drawn
+/// trajectory), so an animated row change under `.headerFollows` (the metrics on the plain curve, the clamp on the
+/// catchable one, two transactions) drew the lift at 1 − (1 − p)² while the content drew p: the tail 7.7 pt below the
+/// header's bottom with rows added, 3.8 pt short with rows removed (review R6, both paths).
 nonisolated struct HeaderBackdropTail: View, Animatable {
     /// The cold facts of the tail (from the committed header).
     struct Model: Equatable {
@@ -95,11 +103,10 @@ nonisolated struct HeaderBackdropTail: View, Animatable {
         func shown(_ v: Inputs, contentHeight: CGFloat) -> CGFloat { Swift.max(0, cover(v) - contentHeight) }
     }
 
-    /// The tail's inputs, interpolated by SwiftUI in the transaction of their change as the content's own are (the
-    /// offset and the zoom as `ContentTransform`'s, the base and the content's top inside its insets as the insets and
-    /// the alignment padding `ContentShapeShift` draws, the lift as the header's carriers): review R6, read from the
-    /// committed metrics they stepped at once while the content and the header moved on the change's curve.
-    struct Inputs: VectorArithmetic {
+    /// The tail's inputs, each interpolated by SwiftUI in the transaction of its change as the content's own are (the
+    /// offset and the zoom by this layer, the rest by `HeaderBackdropTailRect`): review R6, read from the committed metrics
+    /// they stepped at once while the content and the header moved on the change's curve.
+    struct Inputs: Equatable {
         /// The content offset (y).
         var y: CGFloat = 0
         /// `HeaderMath.base`: `o′ = y + base`.
@@ -123,30 +130,16 @@ nonisolated struct HeaderBackdropTail: View, Animatable {
             self.init(y: offsetY, base: HeaderMath.base(m),
                       top: m.contentInset.top + HeaderMath.reachAxis(m).alignmentPadding(at: s), lift: lift, scale: s)
         }
-
-        static var zero: Inputs { Inputs(y: 0, base: 0, top: 0, lift: 0, scale: 0) }
-        static func + (l: Inputs, r: Inputs) -> Inputs {
-            Inputs(y: l.y + r.y, base: l.base + r.base, top: l.top + r.top, lift: l.lift + r.lift, scale: l.scale + r.scale)
-        }
-        static func - (l: Inputs, r: Inputs) -> Inputs {
-            Inputs(y: l.y - r.y, base: l.base - r.base, top: l.top - r.top, lift: l.lift - r.lift, scale: l.scale - r.scale)
-        }
-        mutating func scale(by rhs: Double) {
-            let k = CGFloat(rhs)
-            y *= k; base *= k; top *= k; lift *= k; scale *= k
-        }
-        var magnitudeSquared: Double {
-            Double(y * y + base * base + top * top + lift * lift + scale * scale)
-        }
     }
 
     var inputs: Inputs
     let model: Model
     let color: Color
 
-    var animatableData: Inputs {
-        get { inputs }
-        set { inputs = newValue }
+    /// The offset half: the offset and the zoom.
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(inputs.y, inputs.scale) }
+        set { inputs.y = newValue.first; inputs.scale = newValue.second }
     }
 
     /// A vertical `.slideBehind(k < 1)` header with `fittingScroll: .collapse`, or one whose `.collapse → .bounce` change
@@ -158,10 +151,33 @@ nonisolated struct HeaderBackdropTail: View, Animatable {
     }
 
     @MainActor var body: some View {
-        let s = inputs.scale > 0 && inputs.scale.isFinite ? inputs.scale : 1
+        HeaderBackdropTailRect(base: inputs.base, top: inputs.top, lift: inputs.lift, y: inputs.y, scale: inputs.scale,
+                               model: model, color: color)
+    }
+}
+
+/// `HeaderBackdropTail`'s metrics half: the base, the content's top and the lift animate here, the offset and the zoom
+/// arrive drawn from the outer layer.
+nonisolated struct HeaderBackdropTailRect: View, Animatable {
+    var base: CGFloat
+    var top: CGFloat
+    var lift: CGFloat
+    let y: CGFloat
+    let scale: CGFloat
+    let model: HeaderBackdropTail.Model
+    let color: Color
+
+    var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
+        get { AnimatablePair(base, AnimatablePair(top, lift)) }
+        set { base = newValue.first; top = newValue.second.first; lift = newValue.second.second }
+    }
+
+    @MainActor var body: some View {
+        let s = scale > 0 && scale.isFinite ? scale : 1
+        let v = HeaderBackdropTail.Inputs(y: y, base: base, top: top, lift: lift, scale: s)
         // Top-aligned in the backdrop's overlay: from the content's top down to the header's bottom.
         color
-            .frame(height: model.cover(inputs) / s)
+            .frame(height: model.cover(v) / s)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
