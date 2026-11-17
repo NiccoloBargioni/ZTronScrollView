@@ -1525,6 +1525,7 @@ public final class ZTronScrollState {
     /// Ends transaction motion unless `token` is stale (a newer `scroll(to:)` superseded it).
     func finishTransactionMotion(token: UInt64) {
         guard token == transactionToken else { return }
+        probe.setDrawnSink(nil)
         batch {
             transactionToken = nil
             settleTicks = 0
@@ -1717,8 +1718,65 @@ public final class ZTronScrollState {
             settleTicks = 0
             probe.pending = nil
             storage.targetOffset = offset
-            startAnimating(scroll: true, zoom: false)
+            // cost5-C: a transaction-only motion is fed by its drawn frames (`drawnTick`), not by the frame clock: the
+            // clock (a schedule change and two ticks with nothing drawn yet on the first frame) starts only when the
+            // drawn value reaches the target, for the settle ticks, unless SwiftUI's completion ends the motion first.
+            let feed = !storage.isTracking && !storage.isZooming && !isResizeOpen && !storage.snapshot().isClockRunning
+            startAnimating(scroll: true, zoom: false, clock: !feed)
+            if feed { armDrawnFeed() }
         }
+    }
+
+    /// Arms the probe's drawn feed for the current transaction token, and its stall guard (`drawnStalled`).
+    private func armDrawnFeed() {
+        let token = generation
+        probe.setDrawnSink { [weak self] in
+            MainActor.assumeIsolated { self?.drawnTick(token: token) }
+        }
+        armDrawnStallWatch()
+    }
+
+    /// Six frames at 60 Hz with no drawn frame: an app draws every frame, so only a stalled renderer reaches it.
+    private static let drawnStallInterval: TimeInterval = 0.1
+
+    private func armDrawnStallWatch() {
+        probe.armStallWatch(Self.drawnStallInterval) {
+            { [weak self] in MainActor.assumeIsolated { self?.drawnStalled() } }
+        }
+    }
+
+    /// The drawn feed stopped before the target (no drawn frame for `drawnStallInterval`): SwiftUI's renderer waits for
+    /// a main-thread pass that nothing asks for (an app-less host: 17.5 stops after the first frame). The frame clock
+    /// takes the motion over, as before the drawn feed: its ticks are main-thread graph updates, so the animation is
+    /// drawn again and `probeTick` publishes it and settles it. In an app this never runs.
+    func drawnStalled() {
+        guard transactionToken != nil, !storage.snapshot().isClockRunning else { return }
+        probe.setDrawnSink(nil)
+        batch { unanimated { storage.isClockRunning = true } }
+    }
+
+    /// One drawn frame of a transaction-only motion while the frame clock is off: publishes the drawn value as
+    /// presentation (the frame's `didScroll`), as the clock's `probeTick` does; once the drawn value is the target the
+    /// clock starts for the settle ticks (`settleTicks` already counts this one). A newer motion, a running clock or the
+    /// motion's end disarms it.
+    func drawnTick(token: UInt64) {
+        guard token == transactionToken, !storage.snapshot().isClockRunning else { probe.setDrawnSink(nil); return }
+        guard let p = probe.pending else { armDrawnStallWatch(); return }
+        batch(deferScroll: true) {
+            unanimated {
+                storage.presentationOffset = p.offset
+                storage.presentationZoom = p.zoom
+                let s = storage.snapshot()
+                if p.offset == s.targetOffset, p.zoom == s.targetZoom {
+                    settleTicks = 1
+                    probe.setDrawnSink(nil)
+                    storage.isClockRunning = true
+                } else {
+                    armDrawnStallWatch()
+                }
+            }
+        }
+        deliverPending()
     }
 
     /// Scrolls to the registered target `id` (M6, proxy and position driver): the offset that shows its frame, at the
@@ -2073,6 +2131,7 @@ public final class ZTronScrollState {
         transactionToken = nil
         settleTicks = 0
         probe.pending = nil
+        probe.setDrawnSink(nil)
         #if DEBUG
         if drawnMotionOpen { dbg("drawn window closed: cancelMotion") }
         #endif
@@ -2085,10 +2144,10 @@ public final class ZTronScrollState {
         storage.isClockRunning = false
     }
 
-    private func startAnimating(scroll: Bool, zoom: Bool) {
+    private func startAnimating(scroll: Bool, zoom: Bool, clock: Bool = true) {
         writePhase(.animating)
         storage.isScrollAnimating = scroll
         storage.isZoomAnimating = zoom
-        storage.isClockRunning = true
+        if clock { storage.isClockRunning = true }
     }
 }

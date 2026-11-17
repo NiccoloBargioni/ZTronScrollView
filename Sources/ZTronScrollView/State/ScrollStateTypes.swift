@@ -152,6 +152,14 @@ final class PresentationBox: @unchecked Sendable {
     private var _frames = 0
     private var _sizes: [CGSize] = []
     private var _restSeen = false
+    /// The drawn feed of a transaction-only motion (`ZTronScrollState.drawnTick`): a main hop per drawn frame, coalesced.
+    private var _drawnSink: (() -> Void)?
+    private var _drawnHop = false
+    /// The drawn feed's stall guard (`armStallWatch`): one main run-loop timer, made at the first arm, reused until it fires.
+    private var _watch: CFRunLoopTimer?
+    private var _watchArmed = false
+
+    deinit { if let t = _watch { CFRunLoopTimerInvalidate(t) } }
 
     var pending: (offset: CGPoint, zoom: CGFloat, size: CGSize)? {
         get { lock.lock(); defer { lock.unlock() }; return _pending }
@@ -167,9 +175,55 @@ final class PresentationBox: @unchecked Sendable {
     var restSeen: Bool { lock.lock(); defer { lock.unlock() }; return _restSeen }
     func armRest() { lock.lock(); defer { lock.unlock() }; _restSeen = false }
 
+    /// Arms (or, with `nil`, disarms) the drawn feed: every `record` while it is armed schedules one main run-loop call
+    /// of `sink` unless one is already pending (several evaluations of one frame are one call). Disarming also disarms
+    /// the stall guard.
+    func setDrawnSink(_ sink: (() -> Void)?) {
+        lock.lock(); defer { lock.unlock() }
+        _drawnSink = sink
+        if sink == nil, _watchArmed, let t = _watch {
+            _watchArmed = false
+            CFRunLoopTimerSetNextFireDate(t, .greatestFiniteMagnitude)
+        }
+    }
+
+    /// The drawn feed's stall guard: `stalled` runs on the main run loop `interval` seconds from now unless the guard is
+    /// re-armed (each delivered drawn frame pushes it on) or the feed is disarmed first. `stalled` is made once, at the
+    /// first call (one owner per box). An app draws every frame, so the guard fires only when drawing stopped before the
+    /// target (a renderer that waits for a main-thread pass nobody asks for: the app-less host on 17.x).
+    func armStallWatch(_ interval: TimeInterval, _ stalled: () -> (() -> Void)) {
+        lock.lock(); defer { lock.unlock() }
+        let fire = CFAbsoluteTimeGetCurrent() + interval
+        _watchArmed = true
+        // A one-shot timer is invalid once it fired (a stall, rare): a new one replaces it.
+        if let t = _watch, CFRunLoopTimerIsValid(t) { CFRunLoopTimerSetNextFireDate(t, fire); return }
+        nonisolated(unsafe) let f = stalled()
+        let t = CFRunLoopTimerCreateWithHandler(nil, fire, 0, 0, 0) { [weak self] _ in
+            guard let self else { return }
+            self.lock.lock()
+            let armed = self._watchArmed
+            self._watchArmed = false
+            self.lock.unlock()
+            if armed { f() }
+        }
+        _watch = t
+        CFRunLoopAddTimer(CFRunLoopGetMain(), t, .commonModes)
+    }
+
     func record(_ offset: CGPoint, _ zoom: CGFloat, size: CGSize = .zero, atRest: Bool = false) {
         lock.lock(); defer { lock.unlock() }
         _pending = (offset, zoom, size)
+        if let sink = _drawnSink, !_drawnHop {
+            _drawnHop = true
+            nonisolated(unsafe) let f = sink
+            // A main run-loop block (not a main-queue hop): it also runs in a run loop nested inside a main-queue job.
+            let main = CFRunLoopGetMain()
+            CFRunLoopPerformBlock(main, CFRunLoopMode.commonModes.rawValue) { [self] in
+                lock.lock(); _drawnHop = false; lock.unlock()
+                f()
+            }
+            CFRunLoopWakeUp(main)
+        }
         if atRest { _restSeen = true }
         _frames += 1
         if _sizes.last != size {
