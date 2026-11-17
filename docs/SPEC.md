@@ -748,8 +748,12 @@ positions and progress share one convention (0 = expanded, 1 = collapsed); the r
   shorter than the header's travel `E = band + L` (`band` as in Geometry: `.compress` `R − min`, `.slideBehind(parallax:)` `R`,
   `min` ignored; `L` the D75 lift, `slack·a` under `.headerFollows`, 0 under `.topAligned` and `.headerPinned`, evaluated at the
   bounds' zoom, so a pinch moves `L` and `E` together).
-  - `.bounce` (the default, and today's behaviour; a UIKit large title over short content is expected to shrink with the rubber
-    band and come back, but this has not been measured: G0): nothing is added to the range. On content that fits a drag up is overscroll (S6 rubber band), the
+  - `.bounce` (the default, and today's behaviour): nothing is added to the range. Not native (G0, measured on 27.0 and 17.5,
+    `docs/progress/M8b-d100.md`): a `UITableViewController` large title over short content tracks its 52 pt collapse range
+    1:1, rubber-bands only past it (a 300 pt held drag travels 170 pt: 52 at 1:1 + `f(248)`, `d` = the bounds' height) and
+    always rests expanded (bar 106 → 54 at the peak on 27.0, 96 → 44 on 17.5), where `.bounce` compresses the header by
+    the rubber-banded distance (240 → 112.9, T7) and `.collapse` rests at the nearer end; a third option that matches it
+    is open (Orchestration item 68). On content that fits a drag up is overscroll (S6 rubber band), the
     header compresses (or is covered) by the rubber-banded distance and comes back with the bounce; with
     `scrollBounceBehavior(.basedOnSize)` and no refresher there is no drag at all.
   - `.collapse` (= `.collapse(rest: .nearestEnd)`) and `.collapse(rest: .anywhere)`: the end of the vertical offset range is at

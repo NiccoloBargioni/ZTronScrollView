@@ -68,10 +68,12 @@ extension ZTronScrollView {
     ///     its top edge; `.headerPinned` keeps its alignment below the resting header. A change at run time animates in
     ///     the transaction it is made in.
     ///   - fittingScroll: what scrolling does when the content is too short to scroll the header away
-    ///     (``ZTronHeaderFittingScroll``): `.bounce` (the default, as a native scroll view) rubber-bands, and the header follows
-    ///     the rubber band and comes back; `.collapse` makes the range at least the header's collapse travel, so a drag up
-    ///     collapses the header, a release rests at the nearer end (expanded or collapsed) and stays there, and past the travel
-    ///     it rubber-bands. `snap:` positions, when set, replace the nearer end. The content's size, insets and edges are
+    ///     (``ZTronHeaderFittingScroll``): `.bounce` (the default) rubber-bands, and the header follows the rubber band and
+    ///     comes back; `.collapse` makes the range at least the header's collapse travel, so a drag up collapses the header,
+    ///     a release rests at the nearer end (expanded or collapsed) and stays there, and past the travel it rubber-bands.
+    ///     Neither is a UIKit large title over short content, which tracks its own collapse range 1:1, rubber-bands only
+    ///     past it and always rests expanded (measured on iOS 27 and 17: `.bounce` compresses the header by the
+    ///     rubber-banded distance instead, `.collapse` can rest collapsed). `snap:` positions, when set, replace the nearer end. The content's size, insets and edges are
     ///     unchanged: reach-edge callbacks and `defaultScrollAnchor(_:for:)` see the content, while
     ///     ``ZTronScrollGeometry/maximumContentOffset`` includes the travel. A change at run time animates in the transaction
     ///     it is made in (`withAnimation`), and lands in one frame otherwise; removing `.collapse` opens a collapsed header.

@@ -116,8 +116,9 @@ public struct ZTronHeaderFittingScroll: Hashable, Sendable {
         case anywhere
     }
 
-    /// The default, and the native behaviour: the travel adds nothing to the range. A drag up on content that fits
-    /// rubber-bands; the header compresses with the rubber band and comes back with the bounce.
+    /// The default: the travel adds nothing to the range. A drag up on content that fits rubber-bands; the header
+    /// compresses with the rubber band and comes back with the bounce. Not a UIKit large title over short content, which
+    /// tracks its own collapse range 1:1, rubber-bands only past it and always rests expanded (measured on iOS 27 and 17).
     public static let bounce = ZTronHeaderFittingScroll(kind: .bounce)
     /// `.collapse(rest: .nearestEnd)`.
     public static let collapse = ZTronHeaderFittingScroll(kind: .collapse(.nearestEnd))
