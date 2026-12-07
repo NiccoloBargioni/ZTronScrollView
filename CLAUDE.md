@@ -1,6 +1,7 @@
 # ZTronScrollView — pure-SwiftUI UIScrollView replacement (iOS 15+)
 
-Resume here: `Orchestration.md` (state, decisions, next step). Spec and plan: docs/SPEC.md. Read only the
+Resume here: `Orchestration.md` (state, decisions, next step). New machine or account: first
+`docs/progress/MACHINE-MOVE-2026-12-07.md`. Spec and plan: docs/SPEC.md. Read only the
 sections your task names; `grep -n '^## [SOF][0-9]' docs/SPEC.md` lists them with line numbers.
 Designs: docs/design/. Handoffs and state: docs/progress/.
 
