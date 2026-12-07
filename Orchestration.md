@@ -535,7 +535,11 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   read-only snapshot (scratchpad `ztronmapkit-ref/`; recreate it with `cp` + `chmod a-w` if the scratchpad is gone).
 
 ## Environment
-Xcode 27.0 (27A266a), Swift 6.4, macOS 27, 8 cores / 24 GB (≤ 2 simulators at once). Runtimes: iOS 17.5,
+**This Mac (from 2026-12-07):** macOS 26, Xcode 26.4.1 (17E202), Swift 6.3.1, 8 cores / 8 GB (one simulator and one
+`xcodebuild` at a time). Runtimes: iOS 18.2 and 26.4.1 only (destinations: `OS=26.4.1`, not `26.4`); `ZS_DEST` = iPhone 17 Pro
+26.4.1. D3 verified: Xcode 26.4.1 builds `main` and runs the unit target (`docs/progress/MACHINE-SETUP-2026-12-07.md`).
+iOS 15/16 can't run here either.
+**The old Mac (until 2026-12-07; every lane in the handoffs):** Xcode 27.0 (27A266a), Swift 6.4, macOS 27, 8 cores / 24 GB (≤ 2 simulators at once). Runtimes: iOS 17.5,
 18.0–18.6, 26.0–26.5, 27.0; iOS 15/16 can't run on this host. `xcodebuild` can linger after UI runs
 (`pkill -f "xcodebuild.*ZTronScrollViewDemo"`). `jq` present; no xcodegen/tuist/gh/tmux.
 

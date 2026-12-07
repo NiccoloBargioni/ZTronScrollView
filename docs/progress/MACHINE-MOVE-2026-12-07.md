@@ -25,6 +25,8 @@ Decisions: none on the product. Process: branches keep their names on `origin`. 
    gesture facts, the user's rulings on how to work. `user-italian-ultracode-resume.md` describes how the user works.
 
 ## 2. Set up the machine
+Done on 2026-12-07 on the new Mac (Xcode 26.4.1, iOS 18.2 + 26.4.1 only, 8 GB): `docs/progress/MACHINE-SETUP-2026-12-07.md`
+has its facts, destinations and the D3 result. The lines below are the old Mac's setup, kept for reference.
 - Clone `https://github.com/NiccoloBargioni/ZTronScrollView.git`; the new account needs access to that GitHub repo. Every
   branch named here is on `origin`. Each line gets its own git-ignored worktree, for example
   `git worktree add .claude/worktrees/uikitpan-u3-u5 claude/uikitpan-u3-u5-dcb75f`. That creates the local branch from

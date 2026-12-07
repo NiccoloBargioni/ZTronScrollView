@@ -5,7 +5,7 @@
   "env": {
     "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
     "ZS_SCHEME": "ZTronScrollView",
-    "ZS_DEST": "platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0"
+    "ZS_DEST": "platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1"
   },
   "hooks": {
     "PreToolUse": [
