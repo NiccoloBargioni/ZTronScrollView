@@ -70,7 +70,26 @@ deleted, leaving 1.1 GB. Candidates the user may free: `~/Library/Developer/Core
    a 26.4.1 run is neither 26.5 nor 27.0).
 
 ## D3 sweep of the other work-line heads (Xcode 26.4.1, library + unit target + AvailabilityTests on iOS 26.4.1)
-(appended below when the sweep finishes; script `d3-sweep.sh` in this session's scratchpad)
+Run 15:02 CET, one detached worktree checked out head by head, `scripts/test.sh -only-testing:ZTronScrollViewTests/AvailabilityTests`
+with one scratchpad derived data (about 1 min per head after the first). 10 of 12 heads pass; 2 do not compile:
+
+| Branch | Tip | Result |
+|---|---|---|
+| `claude/uikitpan-u3-u5-dcb75f` | 175a409 | 20/20 |
+| `claude/m8-2-7-chrome-763730` | a5761e5 | 20/20 |
+| `claude/m8b-fold-ht6` | 9dae514 | **test target does not compile** (see below) |
+| `claude/practical-maxwell-f7f562` | 68e0822 | 20/20 |
+| `claude/distracted-hofstadter-30bf67` | 59ea02c | **test target does not compile**: `RefreshDelayTests.swift:240` uses `Duration.milliseconds` / `Task.sleep(for:)` (iOS 16+) without a guard (iOS 15 minimum; Swift 6.4 let it through) |
+| `claude/dbg-refresh-reversal` | 4f33cdc | 19/19 |
+| `claude/unruffled-hopper-8214fb` | fd1b079 | 19/19 |
+| `claude/wonderful-clarke-c88ce4` | 7ee65a1 | 19/19 |
+| `claude/unruffled-tesla-e0c4b5` | cf693ae | 19/19 |
+| `claude/dreamy-gagarin-5b45a9` | c55cc75 | 19/19 |
+| `claude/laughing-archimedes-87d9f9` | 18d6e6d | 19/19 |
+| `claude/m9-a1-lazy-layout-315971` | bf6f816 | 20/20 |
+
+(19 or 20: the suite's size on that branch.) Every head prints the 3–9 warnings main's 9110936 and the toolchain nits
+explain. The two failures are test-side; their fixes, if made in this session, are noted after the table.
 
 Tests: listed above per branch; the full suites were not run (user rule).
 Usage: not measured.
