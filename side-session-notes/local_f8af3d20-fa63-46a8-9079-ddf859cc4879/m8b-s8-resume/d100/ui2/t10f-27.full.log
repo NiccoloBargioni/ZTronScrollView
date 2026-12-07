@@ -1,0 +1,536 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project ZTronScrollViewDemo.xcodeproj -scheme ZTronScrollViewDemo -destination id=904C7CB7-95DE-40E8-8212-9C6AE21D709E -derivedDataPath /private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui -collect-test-diagnostics never -test-iterations 3 "-only-testing:ZTronScrollViewDemoUITests/ShortCollapseUITests/testT10RotationWhileCollapsed"
+
+Running tests repeatedly 3 times.
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  ScrollArbitration: /Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Packages/ScrollArbitration @ local
+  ZTronScrollPhysics: /Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Packages/ZTronScrollPhysics @ local
+  ZTronScrollView: /Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll @ local
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (8 targets)
+    Target 'ZTronScrollViewDemoUITests' in project 'ZTronScrollViewDemo'
+        ➜ Explicit dependency on target 'ZTronScrollViewDemo' in project 'ZTronScrollViewDemo'
+    Target 'ZTronScrollViewDemo' in project 'ZTronScrollViewDemo'
+        ➜ Explicit dependency on target 'ZTronScrollView-product' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ZTronScrollView-product' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollView' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ZTronScrollView' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ScrollArbitration-product' in project 'ScrollArbitration'
+        ➜ Explicit dependency on target 'ScrollArbitration' in project 'ScrollArbitration'
+    Target 'ScrollArbitration' in project 'ScrollArbitration' (no dependencies)
+    Target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics' in project 'ZTronScrollPhysics'
+    Target 'ZTronScrollPhysics' in project 'ZTronScrollPhysics' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Demo/ZTronScrollViewDemo/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+Build description signature: 949f83907e6a66865794a769ded9a2e8
+Build description path: /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/XCBuildData/949f83907e6a66865794a769ded9a2e8.xcbuilddata
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/SDKStatCaches.noindex/iphonesimulator27.0-24A430-e829b21a6f8c9b70876ba0858053c0448dc58220667be655e1bcc261a7455254.sdkstatcache
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Demo/ZTronScrollViewDemo.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -o /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/SDKStatCaches.noindex/iphonesimulator27.0-24A430-e829b21a6f8c9b70876ba0858053c0448dc58220667be655e1bcc261a7455254.sdkstatcache
+
+CompileAssetCatalogVariant thinned /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app /Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Demo/ZTronScrollViewDemo/Assets.xcassets (in target 'ZTronScrollViewDemo' from project 'ZTronScrollViewDemo')
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Demo
+    /Applications/Xcode.app/Contents/Developer/usr/bin/actool /Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Demo/ZTronScrollViewDemo/Assets.xcassets --compile /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_dependencies_thinned --output-partial-info-plist /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_generated_info.plist_thinned --compress-pngs --enable-on-demand-resources YES --filter-for-thinning-device-configuration iPhone19,2 --filter-for-device-os-version 27.0 --development-region en --target-device iphone --minimum-deployment-target 15.0 --platform iphonesimulator
+/* com.apple.actool.compilation-results */
+/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_generated_info.plist_thinned
+/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_output/thinned/Assets.car
+
+
+LinkAssetCatalog /Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Demo/ZTronScrollViewDemo/Assets.xcassets (in target 'ZTronScrollViewDemo' from project 'ZTronScrollViewDemo')
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Demo
+    builtin-linkAssetCatalog --thinned /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_output/thinned --thinned-dependencies /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_generated_info.plist_thinned --unthinned /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_output/unthinned --unthinned-dependencies /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_generated_info.plist_unthinned --output /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app --plist-output /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_generated_info.plist
+note: Emplaced /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/Assets.car (in target 'ZTronScrollViewDemo' from project 'ZTronScrollViewDemo')
+
+ProcessInfoPlistFile /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/Info.plist /Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Demo/Info.plist (in target 'ZTronScrollViewDemo' from project 'ZTronScrollViewDemo')
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Demo
+    builtin-infoPlistUtility /Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Demo/Info.plist -producttype com.apple.product-type.application -genpkginfo /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_generated_info.plist -o /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/Info.plist
+
+CopySwiftLibs /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app (in target 'ZTronScrollViewDemo' from project 'ZTronScrollViewDemo')
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Demo
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/ZTronScrollViewDemo.debug.dylib --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/Frameworks --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/PlugIns --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/SystemExtensions --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.KlmJ6m/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+ProcessInfoPlistFile /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/Info.plist /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemoUITests.build/empty-ZTronScrollViewDemoUITests.plist (in target 'ZTronScrollViewDemoUITests' from project 'ZTronScrollViewDemo')
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Demo
+    builtin-infoPlistUtility /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemoUITests.build/empty-ZTronScrollViewDemoUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemoUITests.build/ProductTypeInfoPlistAdditions.plist -o /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/Info.plist
+
+CopySwiftLibs /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest (in target 'ZTronScrollViewDemoUITests' from project 'ZTronScrollViewDemo')
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Demo
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/ZTronScrollViewDemoUITests --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/Frameworks --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/PlugIns --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/SystemExtensions --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.KlmJ6m/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemoUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+PruneExplicitPrecompiledModules /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/SDKExplicitPrecompiledModules
+
+2026-11-16 12:28:15.978931+0100 ZTronScrollViewDemoUITests-Runner[93543:8355011] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-11-16 12:28:25.627.
+Test Suite 'ZTronScrollViewDemoUITests.xctest' started at 2026-11-16 12:28:25.628.
+Test Suite 'ShortCollapseUITests' started at 2026-11-16 12:28:25.628.
+Test Case '-[ZTronScrollViewDemoUITests.ShortCollapseUITests testT10RotationWhileCollapsed]' started (Iteration 1 of 3).
+    t =     0.02s Start Test at 2026-11-16 12:28:25.650
+objc[93543]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.1.434.0.dt18Uw/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.0.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x103394398) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.1.434.0.dt18Uw/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.0.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x106ec8310). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     0.31s Set Up
+    t =     0.32s     Setting device orientation to Portrait
+    t =     0.34s         Device orientation changed to Portrait
+    t =     0.36s         Wait for com.apple.springboard to idle
+    t =     0.59s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.59s     Launch dev.ztron.ZTronScrollViewDemo
+2026-11-16 12:28:26.468 xcodebuild[93149:8351249] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-16 12:28:26.469 xcodebuild[93149:8351249] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     3.66s         Setting up automation session
+    t =     6.48s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.41s Waiting 20.0s for "Reset" Button to exist
+    t =     9.49s     Checking `Expect predicate `existsNoRetry == 1` for object "Reset" Button`
+    t =     9.49s         Checking existence of `"Reset" Button`
+    t =     9.76s Tap "Reset" Button
+    t =     9.76s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.76s     Find the "Reset" Button
+    t =     9.83s     Check for interrupting elements affecting "Reset" Button
+    t =     9.92s     Synthesize event
+    t =    10.41s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.42s Press "short.scroller" Any[0.50, 0.85] for 0.1 seconds, then drag to "short.scroller" Any[0.50, 0.85] -> (0.0, -310.0) with velocity of 400.00 pixels per second, and then hold for 0.3 seconds 
+    t =    11.42s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.43s     Find the "short.scroller" Any
+    t =    11.47s     Check for interrupting elements affecting "short.scroller" Other
+    t =    11.51s     Synthesize event
+    t =    11.51s         Find the "short.scroller" Other
+    t =    11.56s         Find the "short.scroller" Other
+    t =    11.61s         Find the "short.scroller" Other
+    t =    11.67s         Find the "short.scroller" Other
+    t =    11.73s         Find the "short.scroller" Other
+    t =    13.19s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.71s Tap "Info" Button
+    t =    14.71s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.71s     Find the "Info" Button
+    t =    14.73s     Check for interrupting elements affecting "Info" Button
+    t =    14.76s     Synthesize event
+    t =    15.08s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    15.49s Find the "counter.content.body" StaticText
+    t =    15.51s Find the "counter.header.builder" StaticText
+    t =    15.54s Find the "counter.header.frame" StaticText
+    t =    15.56s Find the "counter.refresh.actions" StaticText
+    t =    15.57s Find the "counter.header.measure" StaticText
+    t =    15.59s Find the "stateInfo" StaticText
+SHORT forced T10 compress/top/preserve collapsed y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 79), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    15.65s Find the "header.row.0" Any
+    t =    15.74s Setting device orientation to Landscape Left
+    t =    15.75s     Device orientation changed to Landscape Left
+    t =    15.81s     Interface orientation changed to Landscape Right
+    t =    15.81s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    18.36s Tap "Info" Button
+    t =    18.36s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    18.37s     Find the "Info" Button
+    t =    18.39s     Check for interrupting elements affecting "Info" Button
+    t =    18.42s     Synthesize event
+    t =    18.72s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    19.13s Find the "counter.content.body" StaticText
+    t =    19.15s Find the "counter.header.builder" StaticText
+    t =    19.16s Find the "counter.header.frame" StaticText
+    t =    19.18s Find the "counter.refresh.actions" StaticText
+    t =    19.20s Find the "counter.header.measure" StaticText
+    t =    19.21s Find the "stateInfo" StaticText
+SHORT forced T10 compress/top/preserve landscape y=-37.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-37.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 1), (key: "header.frame", value: 83), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    19.23s Setting device orientation to Portrait
+    t =    19.24s     Device orientation changed to Portrait
+    t =    19.28s     Interface orientation changed to Portrait
+    t =    19.28s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    21.80s Tap "Info" Button
+    t =    21.81s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    21.81s     Find the "Info" Button
+    t =    21.83s     Check for interrupting elements affecting "Info" Button
+    t =    21.86s     Synthesize event
+    t =    22.16s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    22.57s Find the "counter.content.body" StaticText
+    t =    22.58s Find the "counter.header.builder" StaticText
+    t =    22.60s Find the "counter.header.frame" StaticText
+    t =    22.62s Find the "counter.refresh.actions" StaticText
+    t =    22.64s Find the "counter.header.measure" StaticText
+    t =    22.66s Find the "stateInfo" StaticText
+SHORT forced T10 compress/top/preserve portrait y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 1), (key: "header.frame", value: 87), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    22.68s Find the "header.row.0" Any
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Demo/ZTronScrollViewDemoUITests/ShortCollapseUITests.swift:323: error: -[ZTronScrollViewDemoUITests.ShortCollapseUITests testT10RotationWhileCollapsed] : XCTAssertEqual failed: ("Optional(1)") is not equal to ("Optional(0)") - T10 compress/top/preserve: header.builder 0
+    t =    23.10s Tear Down
+    t =    23.10s     Setting device orientation to Portrait
+    t =    23.11s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.ShortCollapseUITests testT10RotationWhileCollapsed]' failed (23.405 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ShortCollapseUITests testT10RotationWhileCollapsed]' started (Iteration 2 of 3).
+    t =     0.00s Start Test at 2026-11-16 12:28:49.056
+    t =     0.03s Set Up
+    t =     0.03s     Setting device orientation to Portrait
+    t =     0.03s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     0.04s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.04s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.05s         Terminate dev.ztron.ZTronScrollViewDemo:93648
+2026-11-16 12:28:50.109 xcodebuild[93149:8351249] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-16 12:28:50.110 xcodebuild[93149:8351249] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.29s         Setting up automation session
+    t =     4.05s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.80s Waiting 20.0s for "Reset" Button to exist
+    t =     6.84s     Checking `Expect predicate `existsNoRetry == 1` for object "Reset" Button`
+    t =     6.84s         Checking existence of `"Reset" Button`
+    t =     6.92s Tap "Reset" Button
+    t =     6.92s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.93s     Find the "Reset" Button
+    t =     6.95s     Check for interrupting elements affecting "Reset" Button
+    t =     6.97s     Synthesize event
+    t =     7.30s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.32s Press "short.scroller" Any[0.50, 0.85] for 0.1 seconds, then drag to "short.scroller" Any[0.50, 0.85] -> (0.0, -310.0) with velocity of 400.00 pixels per second, and then hold for 0.3 seconds 
+    t =     8.32s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.32s     Find the "short.scroller" Any
+    t =     8.35s     Check for interrupting elements affecting "short.scroller" Other
+    t =     8.37s     Synthesize event
+    t =     8.37s         Find the "short.scroller" Other
+    t =     8.41s         Find the "short.scroller" Other
+    t =     8.44s         Find the "short.scroller" Other
+    t =     8.47s         Find the "short.scroller" Other
+    t =     8.50s         Find the "short.scroller" Other
+    t =     9.90s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.42s Tap "Info" Button
+    t =    11.42s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.43s     Find the "Info" Button
+    t =    11.48s     Check for interrupting elements affecting "Info" Button
+    t =    11.50s     Synthesize event
+    t =    11.81s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    12.22s Find the "counter.content.body" StaticText
+    t =    12.23s Find the "counter.header.builder" StaticText
+    t =    12.25s Find the "counter.header.frame" StaticText
+    t =    12.26s Find the "counter.refresh.actions" StaticText
+    t =    12.28s Find the "counter.header.measure" StaticText
+    t =    12.29s Find the "stateInfo" StaticText
+SHORT forced T10 compress/top/preserve collapsed y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 79), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    12.32s Find the "header.row.0" Any
+    t =    12.36s Setting device orientation to Landscape Left
+    t =    12.37s     Device orientation changed to Landscape Left
+    t =    12.42s     Interface orientation changed to Landscape Right
+    t =    12.42s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.48s Tap "Info" Button
+    t =    14.48s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.55s     Find the "Info" Button
+    t =    14.57s     Check for interrupting elements affecting "Info" Button
+    t =    14.59s     Synthesize event
+    t =    14.89s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    15.31s Find the "counter.content.body" StaticText
+    t =    15.33s Find the "counter.header.builder" StaticText
+    t =    15.35s Find the "counter.header.frame" StaticText
+    t =    15.37s Find the "counter.refresh.actions" StaticText
+    t =    15.39s Find the "counter.header.measure" StaticText
+    t =    15.41s Find the "stateInfo" StaticText
+SHORT forced T10 compress/top/preserve landscape y=-37.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-37.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 83), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    15.42s Setting device orientation to Portrait
+    t =    15.47s     Interface orientation changed to Portrait
+    t =    15.47s     Device orientation changed to Portrait
+    t =    15.48s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    18.00s Tap "Info" Button
+    t =    18.00s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    18.00s     Find the "Info" Button
+    t =    18.02s     Check for interrupting elements affecting "Info" Button
+    t =    18.04s     Synthesize event
+    t =    18.33s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    18.75s Find the "counter.content.body" StaticText
+    t =    18.76s Find the "counter.header.builder" StaticText
+    t =    18.78s Find the "counter.header.frame" StaticText
+    t =    18.80s Find the "counter.refresh.actions" StaticText
+    t =    18.81s Find the "counter.header.measure" StaticText
+    t =    18.83s Find the "stateInfo" StaticText
+SHORT forced T10 compress/top/preserve portrait y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 87), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    18.85s Find the "header.row.0" Any
+    t =    18.90s Terminate dev.ztron.ZTronScrollViewDemo:93785
+    t =    19.94s Open dev.ztron.ZTronScrollViewDemo
+    t =    19.94s     Launch dev.ztron.ZTronScrollViewDemo
+2026-11-16 12:29:09.012 xcodebuild[93149:8351249] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-16 12:29:09.012 xcodebuild[93149:8351249] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    20.17s         Setting up automation session
+    t =    23.01s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    24.57s Waiting 20.0s for "Reset" Button to exist
+    t =    25.63s     Checking `Expect predicate `existsNoRetry == 1` for object "Reset" Button`
+    t =    25.63s         Checking existence of `"Reset" Button`
+    t =    25.70s Tap "Reset" Button
+    t =    25.70s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    25.71s     Find the "Reset" Button
+    t =    25.73s     Check for interrupting elements affecting "Reset" Button
+    t =    25.75s     Synthesize event
+    t =    26.07s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    27.09s Press "short.scroller" Any[0.50, 0.85] for 0.1 seconds, then drag to "short.scroller" Any[0.50, 0.85] -> (0.0, -310.0) with velocity of 400.00 pixels per second, and then hold for 0.3 seconds 
+    t =    27.09s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    27.09s     Find the "short.scroller" Any
+    t =    27.12s     Check for interrupting elements affecting "short.scroller" Other
+    t =    27.15s     Synthesize event
+    t =    27.15s         Find the "short.scroller" Other
+    t =    27.18s         Find the "short.scroller" Other
+    t =    27.21s         Find the "short.scroller" Other
+    t =    27.24s         Find the "short.scroller" Other
+    t =    27.28s         Find the "short.scroller" Other
+    t =    28.67s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    30.19s Tap "Info" Button
+    t =    30.19s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    30.19s     Find the "Info" Button
+    t =    30.22s     Check for interrupting elements affecting "Info" Button
+    t =    30.24s     Synthesize event
+    t =    30.53s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    30.94s Find the "counter.content.body" StaticText
+    t =    30.96s Find the "counter.header.builder" StaticText
+    t =    30.97s Find the "counter.header.frame" StaticText
+    t =    30.99s Find the "counter.refresh.actions" StaticText
+    t =    31.00s Find the "counter.header.measure" StaticText
+    t =    31.01s Find the "stateInfo" StaticText
+SHORT forced T10 slide1/follows/preserve collapsed y=90.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=90.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 83), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    31.03s Find the "header.row.0" Any
+    t =    31.08s Setting device orientation to Landscape Left
+    t =    31.09s     Device orientation changed to Landscape Left
+    t =    31.12s     Interface orientation changed to Landscape Right
+    t =    31.12s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    33.16s Tap "Info" Button
+    t =    33.16s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    33.16s     Find the "Info" Button
+    t =    33.18s     Check for interrupting elements affecting "Info" Button
+    t =    33.20s     Synthesize event
+    t =    33.49s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    33.90s Find the "counter.content.body" StaticText
+    t =    33.92s Find the "counter.header.builder" StaticText
+    t =    33.94s Find the "counter.header.frame" StaticText
+    t =    33.95s Find the "counter.refresh.actions" StaticText
+    t =    33.97s Find the "counter.header.measure" StaticText
+    t =    33.99s Find the "stateInfo" StaticText
+SHORT forced T10 slide1/follows/preserve landscape y=0.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=0.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 88), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    34.00s Setting device orientation to Portrait
+    t =    34.01s     Device orientation changed to Portrait
+    t =    34.04s     Interface orientation changed to Portrait
+    t =    34.04s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    36.63s Tap "Info" Button
+    t =    36.63s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    36.64s     Find the "Info" Button
+    t =    36.66s     Check for interrupting elements affecting "Info" Button
+    t =    36.68s     Synthesize event
+    t =    36.98s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    37.39s Find the "counter.content.body" StaticText
+    t =    37.41s Find the "counter.header.builder" StaticText
+    t =    37.42s Find the "counter.header.frame" StaticText
+    t =    37.44s Find the "counter.refresh.actions" StaticText
+    t =    37.45s Find the "counter.header.measure" StaticText
+    t =    37.47s Find the "stateInfo" StaticText
+SHORT forced T10 slide1/follows/preserve portrait y=90.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=90.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 93), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    37.48s Find the "header.row.0" Any
+    t =    37.53s Terminate dev.ztron.ZTronScrollViewDemo:93914
+    t =    38.58s Tear Down
+    t =    38.58s     Setting device orientation to Portrait
+    t =    38.58s         Wait for com.apple.springboard to idle
+Test Case '-[ZTronScrollViewDemoUITests.ShortCollapseUITests testT10RotationWhileCollapsed]' passed (38.691 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ShortCollapseUITests testT10RotationWhileCollapsed]' started (Iteration 3 of 3).
+    t =     0.00s Start Test at 2026-11-16 12:29:27.747
+    t =     0.02s Set Up
+    t =     0.02s     Setting device orientation to Portrait
+    t =     0.02s         Wait for com.apple.springboard to idle
+    t =     0.02s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.03s     Launch dev.ztron.ZTronScrollViewDemo
+2026-11-16 12:29:27.775 xcodebuild[93149:8351249] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-16 12:29:27.775 xcodebuild[93149:8351249] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     0.24s         Setting up automation session
+    t =     2.88s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.47s Waiting 20.0s for "Reset" Button to exist
+    t =     5.52s     Checking `Expect predicate `existsNoRetry == 1` for object "Reset" Button`
+    t =     5.52s         Checking existence of `"Reset" Button`
+    t =     5.59s Tap "Reset" Button
+    t =     5.59s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.59s     Find the "Reset" Button
+    t =     5.61s     Check for interrupting elements affecting "Reset" Button
+    t =     5.64s     Synthesize event
+    t =     5.97s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.98s Press "short.scroller" Any[0.50, 0.85] for 0.1 seconds, then drag to "short.scroller" Any[0.50, 0.85] -> (0.0, -310.0) with velocity of 400.00 pixels per second, and then hold for 0.3 seconds 
+    t =     6.98s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.98s     Find the "short.scroller" Any
+    t =     7.01s     Check for interrupting elements affecting "short.scroller" Other
+    t =     7.04s     Synthesize event
+    t =     7.04s         Find the "short.scroller" Other
+    t =     7.07s         Find the "short.scroller" Other
+    t =     7.10s         Find the "short.scroller" Other
+    t =     7.13s         Find the "short.scroller" Other
+    t =     7.16s         Find the "short.scroller" Other
+    t =     8.57s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.08s Tap "Info" Button
+    t =    10.08s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.09s     Find the "Info" Button
+    t =    10.10s     Check for interrupting elements affecting "Info" Button
+    t =    10.12s     Synthesize event
+    t =    10.41s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.82s Find the "counter.content.body" StaticText
+    t =    10.83s Find the "counter.header.builder" StaticText
+    t =    10.85s Find the "counter.header.frame" StaticText
+    t =    10.86s Find the "counter.refresh.actions" StaticText
+    t =    10.88s Find the "counter.header.measure" StaticText
+    t =    10.89s Find the "stateInfo" StaticText
+SHORT forced T10 compress/top/preserve collapsed y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 79), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    10.90s Find the "header.row.0" Any
+    t =    10.95s Setting device orientation to Landscape Left
+    t =    10.95s     Device orientation changed to Landscape Left
+    t =    10.98s     Interface orientation changed to Landscape Right
+    t =    10.98s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.01s Tap "Info" Button
+    t =    13.01s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.02s     Find the "Info" Button
+    t =    13.04s     Check for interrupting elements affecting "Info" Button
+    t =    13.06s     Synthesize event
+    t =    13.35s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.76s Find the "counter.content.body" StaticText
+    t =    13.80s Find the "counter.header.builder" StaticText
+    t =    13.82s Find the "counter.header.frame" StaticText
+    t =    13.83s Find the "counter.refresh.actions" StaticText
+    t =    13.85s Find the "counter.header.measure" StaticText
+    t =    13.86s Find the "stateInfo" StaticText
+SHORT forced T10 compress/top/preserve landscape y=-37.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-37.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 83), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    13.88s Setting device orientation to Portrait
+    t =    13.88s     Device orientation changed to Portrait
+    t =    13.91s     Interface orientation changed to Portrait
+    t =    13.91s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    16.43s Tap "Info" Button
+    t =    16.43s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    16.44s     Find the "Info" Button
+    t =    16.47s     Check for interrupting elements affecting "Info" Button
+    t =    16.49s     Synthesize event
+    t =    16.78s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    17.20s Find the "counter.content.body" StaticText
+    t =    17.22s Find the "counter.header.builder" StaticText
+    t =    17.23s Find the "counter.header.frame" StaticText
+    t =    17.25s Find the "counter.refresh.actions" StaticText
+    t =    17.26s Find the "counter.header.measure" StaticText
+    t =    17.28s Find the "stateInfo" StaticText
+SHORT forced T10 compress/top/preserve portrait y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 87), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    17.29s Find the "header.row.0" Any
+    t =    17.33s Terminate dev.ztron.ZTronScrollViewDemo:94023
+    t =    18.39s Open dev.ztron.ZTronScrollViewDemo
+    t =    18.39s     Launch dev.ztron.ZTronScrollViewDemo
+2026-11-16 12:29:46.139 xcodebuild[93149:8351249] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-16 12:29:46.139 xcodebuild[93149:8351249] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    18.60s         Setting up automation session
+    t =    20.71s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    22.29s Waiting 20.0s for "Reset" Button to exist
+    t =    23.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Reset" Button`
+    t =    23.32s         Checking existence of `"Reset" Button`
+    t =    23.39s Tap "Reset" Button
+    t =    23.39s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    23.39s     Find the "Reset" Button
+    t =    23.40s     Check for interrupting elements affecting "Reset" Button
+    t =    23.42s     Synthesize event
+    t =    23.74s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    24.75s Press "short.scroller" Any[0.50, 0.85] for 0.1 seconds, then drag to "short.scroller" Any[0.50, 0.85] -> (0.0, -310.0) with velocity of 400.00 pixels per second, and then hold for 0.3 seconds 
+    t =    24.75s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    24.76s     Find the "short.scroller" Any
+    t =    24.79s     Check for interrupting elements affecting "short.scroller" Other
+    t =    24.81s     Synthesize event
+    t =    24.81s         Find the "short.scroller" Other
+    t =    24.84s         Find the "short.scroller" Other
+    t =    24.87s         Find the "short.scroller" Other
+    t =    24.89s         Find the "short.scroller" Other
+    t =    24.92s         Find the "short.scroller" Other
+    t =    26.32s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    27.83s Tap "Info" Button
+    t =    27.83s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    27.84s     Find the "Info" Button
+    t =    27.86s     Check for interrupting elements affecting "Info" Button
+    t =    27.88s     Synthesize event
+    t =    28.17s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    28.58s Find the "counter.content.body" StaticText
+    t =    28.60s Find the "counter.header.builder" StaticText
+    t =    28.61s Find the "counter.header.frame" StaticText
+    t =    28.62s Find the "counter.refresh.actions" StaticText
+    t =    28.64s Find the "counter.header.measure" StaticText
+    t =    28.66s Find the "stateInfo" StaticText
+SHORT forced T10 slide1/follows/preserve collapsed y=90.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=90.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 82), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    28.67s Find the "header.row.0" Any
+    t =    28.71s Setting device orientation to Landscape Left
+    t =    28.72s     Device orientation changed to Landscape Left
+    t =    28.74s     Interface orientation changed to Landscape Right
+    t =    28.74s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    30.78s Tap "Info" Button
+    t =    30.78s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    30.79s     Find the "Info" Button
+    t =    30.82s     Check for interrupting elements affecting "Info" Button
+    t =    30.84s     Synthesize event
+    t =    31.13s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    31.56s Find the "counter.content.body" StaticText
+    t =    31.58s Find the "counter.header.builder" StaticText
+    t =    31.60s Find the "counter.header.frame" StaticText
+    t =    31.62s Find the "counter.refresh.actions" StaticText
+    t =    31.63s Find the "counter.header.measure" StaticText
+    t =    31.64s Find the "stateInfo" StaticText
+SHORT forced T10 slide1/follows/preserve landscape y=0.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=0.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 87), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    31.66s Setting device orientation to Portrait
+    t =    31.66s     Device orientation changed to Portrait
+    t =    31.69s     Interface orientation changed to Portrait
+    t =    31.69s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    34.28s Tap "Info" Button
+    t =    34.30s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    34.32s     Find the "Info" Button
+    t =    34.39s     Check for interrupting elements affecting "Info" Button
+    t =    34.44s     Synthesize event
+    t =    34.75s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    35.16s Find the "counter.content.body" StaticText
+    t =    35.20s Find the "counter.header.builder" StaticText
+    t =    35.22s Find the "counter.header.frame" StaticText
+    t =    35.23s Find the "counter.refresh.actions" StaticText
+    t =    35.25s Find the "counter.header.measure" StaticText
+    t =    35.26s Find the "stateInfo" StaticText
+SHORT forced T10 slide1/follows/preserve portrait y=90.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=90.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 92), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    35.28s Find the "header.row.0" Any
+    t =    35.32s Terminate dev.ztron.ZTronScrollViewDemo:94137
+    t =    36.32s Tear Down
+    t =    36.32s     Setting device orientation to Portrait
+    t =    36.33s         Wait for com.apple.springboard to idle
+Test Case '-[ZTronScrollViewDemoUITests.ShortCollapseUITests testT10RotationWhileCollapsed]' passed (36.444 seconds).
+Test Suite 'ShortCollapseUITests' failed at 2026-11-16 12:30:04.193.
+	 Executed 3 tests, with 1 failure (0 unexpected) in 98.540 (98.565) seconds
+Test Suite 'ZTronScrollViewDemoUITests.xctest' failed at 2026-11-16 12:30:04.194.
+	 Executed 3 tests, with 1 failure (0 unexpected) in 98.540 (98.566) seconds
+Test Suite 'Selected tests' failed at 2026-11-16 12:30:04.195.
+	 Executed 3 tests, with 1 failure (0 unexpected) in 98.540 (98.568) seconds
+2026-11-16 12:30:04.549 xcodebuild[93149:8351249] [MT] IDETestOperationsObserverDebug: 128.557 elapsed -- Testing started completed.
+2026-11-16 12:30:04.549 xcodebuild[93149:8351249] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-11-16 12:30:04.549 xcodebuild[93149:8351249] [MT] IDETestOperationsObserverDebug: 128.557 sec, +128.557 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-ui/Logs/Test/Test-ZTronScrollViewDemo-2026.11.16_12-27-51-+0100.xcresult
+
+Failing tests:
+	ShortCollapseUITests.testT10RotationWhileCollapsed()
+
+** TEST FAILED **
+
+Testing started

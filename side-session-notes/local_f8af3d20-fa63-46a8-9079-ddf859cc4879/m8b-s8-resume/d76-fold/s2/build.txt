@@ -1,0 +1,2 @@
+exit=0 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.lRfEriXhQI
+build rc=0

@@ -1,0 +1,13 @@
+{
+ "edge": "top",
+ "overlay": true,
+ "frames": 283,
+ "judged": 116,
+ "drawn": 116,
+ "missing": 0,
+ "missingFrames": [],
+ "travel": 174.0,
+ "maxStep": 17.47,
+ "maxStepFrame": 158,
+ "stepFraction": 0.1
+}

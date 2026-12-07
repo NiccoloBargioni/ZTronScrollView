@@ -1,0 +1,843 @@
+20:58:20 o260 device F9508009-D47D-487D-819E-0D776340B9BE
+21:00:55 p265 device B84265F4-5122-4F3B-99FB-E837071D21B7
+21:01:41 p265-preferred head=d20f673 load=385.07 266.20 160.59 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.VmdE8YaHTJ
+   1     |                                       |- error: 'simultaneousGesture(_:name:isEnabled:)' is only available in iOS 18.0 or newer
+   1     |                                      |- error: 'simultaneousGesture(_:name:isEnabled:)' is only available in iOS 18.0 or newer
+   1 /Users/admin/Documents/ZTronScrollView/.claude/worktrees/confident-babbage-6acfe7/Demo/ZTronScrollViewDemo/MixedProbeScreen.swift:56:39: error: 'simultaneousGesture(_:name:isEnabled:)' is only available in iOS 18.0 or newer
+   1 /Users/admin/Documents/ZTronScrollView/.claude/worktrees/confident-babbage-6acfe7/Demo/ZTronScrollViewDemo/MixedProbeScreen.swift:58:38: error: 'simultaneousGesture(_:name:isEnabled:)' is only available in iOS 18.0 or newer
+21:01:42 o260-preferred head=d20f673 load=385.07 266.20 160.59 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.F0eP51E8v3
+	 Executed 4 tests, with 0 failures (0 unexpected) in 49.211 (49.216) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 9.762s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 9.775s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 10.275s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 19.399s
+MIXED 26.0.1 preferred mode= horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.0.1 preferred mode= vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.0.1 preferred mode= vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 26.0.1 preferred mode= vertical-on-list: page=0 cx=0 ly=50
+21:01:42 p265 LANE DONE
+21:02:13 p265 device 67DEEFAE-1ED5-439D-9D48-364436DA6A89
+21:03:45 o260-preferred-simultaneous head=d20f673 load=407.61 536.82 281.76 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.IoO5FFxOQ6
+	 Executed 4 tests, with 0 failures (0 unexpected) in 66.851 (66.868) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 18.057s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 9.693s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 30.072s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 9.029s
+MIXED 26.0.1 preferred mode=simultaneous horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.0.1 preferred mode=simultaneous vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.0.1 preferred mode=simultaneous vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 26.0.1 preferred mode=simultaneous vertical-on-list: page=0 cx=0 ly=50
+21:05:01 o260-forced head=d20f673 load=526.71 551.74 310.75 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.S8zNqd2RJs
+	 Executed 4 tests, with 0 failures (0 unexpected) in 39.063 (39.069) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 11.492s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 8.828s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 8.798s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 9.945s
+MIXED 26.0.1 forced mode= horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.0.1 forced mode= vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.0.1 forced mode= vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 26.0.1 forced mode= vertical-on-list: page=0 cx=0 ly=50
+21:06:19 o260-forced-simultaneous head=d20f673 load=516.49 547.71 329.84 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.I3XULEQ82l
+	 Executed 4 tests, with 0 failures (0 unexpected) in 40.960 (40.967) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 10.528s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 11.699s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 9.528s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 9.205s
+MIXED 26.0.1 forced mode=simultaneous horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.0.1 forced mode=simultaneous vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.0.1 forced mode=simultaneous vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 26.0.1 forced mode=simultaneous vertical-on-list: page=0 cx=0 ly=50
+21:06:23 o260 LANE DONE
+21:07:43 p265-preferred head=d20f673 load=369.49 500.24 332.89 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.oAnTi5AzAp
+	 Executed 1 test, with 0 failures (0 unexpected) in 75.624 (75.627) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 75.624s
+MIXV 26.5 preferred pan=default plain: page=50 v=plain n=0 cx=0
+MIXV 26.5 preferred pan=default drag10-sim: page=0 v=drag10-sim n=12 cx=0
+MIXV 26.5 preferred pan=default drag10-gesture: page=0 v=drag10-gesture n=12 cx=0
+MIXV 26.5 preferred pan=default drag0-sim: page=0 v=drag0-sim n=16 cx=0
+MIXV 26.5 preferred pan=default magnify-sim: page=50 v=magnify-sim n=0 cx=0
+MIXV 26.5 preferred pan=default tap-sim: page=50 v=tap-sim n=0 cx=0
+MIXV 26.5 preferred pan=default drag10+magnify: page=0 v=drag10+magnify n=11 cx=0
+MIXV 26.5 preferred pan=default zt-h: page=0 v=zt-h n=0 cx=0
+MIXV 26.5 preferred pan=default native-h: page=50 v=native-h n=0 cx=0
+21:07:43 p265 LANE DONE
+21:08:51 q265 device 15E4511B-DD65-4268-9F49-A33BE43C94AE
+21:09:02 q185 device 8072A988-0ADF-463F-BB59-6E3597098E74
+21:13:32 q265-preferred head=d20f673 load=605.60 627.00 446.83 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.DgG9TRTj3s
+	 Executed 1 test, with 0 failures (0 unexpected) in 221.921 (221.938) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 221.921s
+MIXV 26.5 preferred pan=default drag10-sim-named: page=0 v=drag10-sim-named n=12 cx=0
+MIXV 26.5 preferred pan=default drag10-sim-none: page=49 v=drag10-sim-none n=0 cx=0
+MIXV 26.5 preferred pan=default drag10-sim-sub: page=50 v=drag10-sim-sub n=0 cx=0
+MIXV 26.5 preferred pan=default drag10-sim-gest: page=0 v=drag10-sim-gest n=13 cx=0
+MIXV 26.5 preferred pan=default drag100-sim: page=50 v=drag100-sim n=0 cx=0
+MIXV 26.5 preferred pan=default drag10-global: page=0 v=drag10-global n=13 cx=0
+MIXV 26.5 preferred pan=default drag10-high: page=0 v=drag10-high n=13 cx=0
+MIXV 26.5 preferred pan=default longpress-sim: page=50 v=longpress-sim n=0 cx=0
+MIXV 26.5 preferred pan=default tap2-sim: page=50 v=tap2-sim n=0 cx=0
+MIXV 26.5 preferred pan=default ontap: page=50 v=ontap n=0 cx=0
+MIXV 26.5 preferred pan=default contentshape: page=0 v=contentshape n=13 cx=0
+MIXV 26.5 preferred pan=default button: page=50 v=button n=0 cx=0
+MIXV 26.5 preferred pan=default zt-h-dis: page=0 v=zt-h-dis n=0 cx=0
+MIXV 26.5 preferred pan=default drag0-sim-named: page=0 v=drag0-sim-named n=10 cx=0
+MIXV 26.5 preferred pan=default drag10-sim: page=0 v=drag10-sim n=13 cx=0
+MIXV 26.5 preferred pan=default plain: page=50 v=plain n=0 cx=0
+21:13:35 q265 LANE DONE
+21:13:49 q185-preferred head=d20f673 load=581.99 620.66 447.72 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.C7kfS1pJuA
+	 Executed 1 test, with 0 failures (0 unexpected) in 152.560 (152.568) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 152.560s
+MIXV 18.5 preferred pan=default drag10-sim-named: page=50 v=drag10-sim-named n=13 cx=0
+MIXV 18.5 preferred pan=default drag10-sim-none: page=50 v=drag10-sim-none n=0 cx=0
+MIXV 18.5 preferred pan=default drag10-sim-sub: page=50 v=drag10-sim-sub n=0 cx=0
+MIXV 18.5 preferred pan=default drag10-sim-gest: page=50 v=drag10-sim-gest n=9 cx=0
+MIXV 18.5 preferred pan=default drag100-sim: page=50 v=drag100-sim n=0 cx=0
+MIXV 18.5 preferred pan=default drag10-global: page=50 v=drag10-global n=9 cx=0
+MIXV 18.5 preferred pan=default drag10-high: page=0 v=drag10-high n=13 cx=0
+MIXV 18.5 preferred pan=default longpress-sim: page=50 v=longpress-sim n=0 cx=0
+MIXV 18.5 preferred pan=default tap2-sim: page=50 v=tap2-sim n=0 cx=0
+MIXV 18.5 preferred pan=default ontap: page=50 v=ontap n=0 cx=0
+MIXV 18.5 preferred pan=default contentshape: page=50 v=contentshape n=13 cx=0
+MIXV 18.5 preferred pan=default button: page=50 v=button n=0 cx=0
+MIXV 18.5 preferred pan=default zt-h-dis: page=50 v=zt-h-dis n=0 cx=0
+MIXV 18.5 preferred pan=default drag0-sim-named: page=50 v=drag0-sim-named n=12 cx=0
+MIXV 18.5 preferred pan=default drag10-sim: page=50 v=drag10-sim n=13 cx=0
+MIXV 18.5 preferred pan=default plain: page=50 v=plain n=0 cx=0
+21:13:49 q185 LANE DONE
+21:15:18 k265 device 5D6FFFC9-24BD-4455-A02C-5CCF9C580746
+21:15:51 o261 device 65F26BC4-DC24-41AC-BDC0-61D56B9431B0
+21:15:54 k185 device A9C5CE13-8CF3-40DF-8138-81FF9E7F0035
+21:23:32 k185-preferred head=d20f673 load=930.14 796.43 890.49 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.qQxBsHuiZ7
+	 Executed 1 test, with 0 failures (0 unexpected) in 189.215 (189.257) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 189.215s
+MIXV 18.5 preferred pan=default drag10-sim: page=0 v=drag10-sim n=2 cx=0
+MIXV 18.5 preferred pan=default drag10-gesture: page=0 v=drag10-gesture n=11 cx=0
+MIXV 18.5 preferred pan=default tap-sim: page=49 v=tap-sim n=0 cx=0
+MIXV 18.5 preferred pan=default plain: page=50 v=plain n=0 cx=0
+MIXV 18.5 preferred pan=default zt-h: page=50 v=zt-h n=0 cx=0
+21:23:32 k185 LANE DONE
+21:35:16 killed hung k265/o261 lanes (0% CPU 19 min)
+21:36:15 k265b device ECCFC580-4585-43DA-99E5-EC727A1CE85B
+21:36:34 k185b device 4ED1C14E-EA27-4D20-912B-4A59911FA1CE
+21:44:39 k265b-preferred head=d20f673 load=560.89 699.03 356.01 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.YoeG2cCYyK
+	 Executed 1 test, with 0 failures (0 unexpected) in 48.981 (48.983) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 48.981s
+MIXV 26.5 preferred pan=default drag10-sim: page=0 v=drag10-sim n=8 cx=0
+MIXV 26.5 preferred pan=default drag10-gesture: page=0 v=drag10-gesture n=13 cx=0
+MIXV 26.5 preferred pan=default tap-sim: page=50 v=tap-sim n=0 cx=0
+MIXV 26.5 preferred pan=default plain: page=50 v=plain n=0 cx=0
+MIXV 26.5 preferred pan=default zt-h: page=0 v=zt-h n=0 cx=0
+21:44:39 k265b LANE DONE
+21:45:17 k185b-preferred head=d20f673 load=471.19 656.77 356.17 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.s589Cbomyi
+	 Executed 1 test, with 0 failures (0 unexpected) in 42.327 (42.331) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 42.327s
+MIXV 18.5 preferred pan=default drag10-sim: page=50 v=drag10-sim n=13 cx=0
+MIXV 18.5 preferred pan=default drag10-gesture: page=0 v=drag10-gesture n=13 cx=0
+MIXV 18.5 preferred pan=default tap-sim: page=50 v=tap-sim n=0 cx=0
+MIXV 18.5 preferred pan=default plain: page=50 v=plain n=0 cx=0
+21:45:22 k185b LANE DONE
+21:48:37 d265 device BFD30A56-496A-4E1F-AC55-62996EC608C8
+21:48:50 d185 device 8DF0B083-749F-481B-B2FE-DE45DA167BF5
+21:58:11 d265-preferred head=d20f673 load=908.44 936.32 867.06 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.jaC91krhwp
+	 Executed 1 test, with 0 failures (0 unexpected) in 96.071 (96.076) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 96.071s
+MIXV 26.5 preferred pan=default drag15-sim: page=50 v=drag15-sim n=0 cx=0
+MIXV 26.5 preferred pan=default drag20-sim: page=50 v=drag20-sim n=0 cx=0
+MIXV 26.5 preferred pan=default drag30-sim: page=50 v=drag30-sim n=0 cx=0
+MIXV 26.5 preferred pan=default drag45-sim: page=50 v=drag45-sim n=0 cx=0
+MIXV 26.5 preferred pan=default drag55-sim: page=50 v=drag55-sim n=0 cx=0
+MIXV 26.5 preferred pan=default spatial-sim: page=0 v=spatial-sim n=16 cx=0
+MIXV 26.5 preferred pan=default drag10-selfdisable: page=0 v=drag10-selfdisable n=1 cx=0
+MIXV 26.5 preferred pan=default drag10-sim: page=0 v=drag10-sim n=12 cx=0
+MIXV 26.5 preferred pan=default plain: page=50 v=plain n=0 cx=0
+21:58:13 d265 LANE DONE
+21:59:28 d185-preferred head=d20f673 load=518.68 813.27 826.44 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.8ihVI73iV2
+	 Executed 1 test, with 0 failures (0 unexpected) in 68.537 (68.540) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 68.537s
+MIXV 18.5 preferred pan=default drag15-sim: page=50 v=drag15-sim n=12 cx=0
+MIXV 18.5 preferred pan=default drag20-sim: page=50 v=drag20-sim n=10 cx=0
+MIXV 18.5 preferred pan=default drag30-sim: page=50 v=drag30-sim n=9 cx=0
+MIXV 18.5 preferred pan=default drag45-sim: page=50 v=drag45-sim n=5 cx=0
+MIXV 18.5 preferred pan=default drag55-sim: page=50 v=drag55-sim n=3 cx=0
+MIXV 18.5 preferred pan=default spatial-sim: page=50 v=spatial-sim n=11 cx=0
+MIXV 18.5 preferred pan=default drag10-selfdisable: page=50 v=drag10-selfdisable n=1 cx=0
+MIXV 18.5 preferred pan=default drag10-sim: page=50 v=drag10-sim n=13 cx=0
+MIXV 18.5 preferred pan=default plain: page=50 v=plain n=0 cx=0
+21:59:29 d185 LANE DONE
+22:02:06 e3a265 device 35ECA2D5-65CB-4021-856C-D90C81A775C8
+22:02:14 e3a185 device 46D7F46F-87ED-444C-8BDD-F8F84E1F4FE8
+22:04:30 e3a265-preferred-min10 head=d20f673 load=5.16 849.82 801.15 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.DHMYoSeUNP
+	 Executed 4 tests, with 0 failures (0 unexpected) in 84.196 (84.204) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 33.834s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 13.250s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 20.249s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 16.863s
+MIXED 26.5 preferred mode= horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.5 preferred mode= vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.5 preferred mode= vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 26.5 preferred mode= vertical-on-list: page=0 cx=0 ly=50
+22:08:42 e3a265-preferred-min14 head=d20f673 load=816.00 659.70 416.37 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.1k6phSfDlg
+	 Executed 4 tests, with 0 failures (0 unexpected) in 148.647 (148.661) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 28.611s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 34.168s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 73.535s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 12.334s
+MIXED 26.5 preferred mode= horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.5 preferred mode= vertical-on-native-band: page=44 cx=0 ly=0
+MIXED 26.5 preferred mode= vertical-on-carousel: page=50 cx=0 ly=0
+MIXED 26.5 preferred mode= vertical-on-list: page=50 cx=0 ly=0
+22:18:48 e3a265-preferred-min16 head=d20f673 load=267.83 527.75 947.15 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.auI4zIMtrX
+	 Executed 4 tests, with 0 failures (0 unexpected) in 58.941 (58.947) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 13.174s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 19.653s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 13.596s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 12.519s
+MIXED 26.5 preferred mode= horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.5 preferred mode= vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.5 preferred mode= vertical-on-carousel: page=50 cx=0 ly=0
+MIXED 26.5 preferred mode= vertical-on-list: page=50 cx=0 ly=0
+22:21:02 e3a265-preferred-min20 head=d20f673 load=325.50 912.38 25.35 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.2uMIGOyIW0
+	 Executed 4 tests, with 0 failures (0 unexpected) in 83.100 (83.120) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 13.487s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 10.156s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 30.889s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 28.568s
+MIXED 26.5 preferred mode= horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.5 preferred mode= vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.5 preferred mode= vertical-on-carousel: page=50 cx=0 ly=0
+MIXED 26.5 preferred mode= vertical-on-list: page=50 cx=0 ly=0
+22:22:35 e3a185-preferred-simultaneous-min10 head=d20f673 load=809.67 224.82 184.49 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.ieqosANtgD
+	 Executed 4 tests, with 0 failures (0 unexpected) in 161.460 (161.467) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 133.643s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 8.995s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 8.624s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 10.197s
+MIXED 18.5 preferred mode=simultaneous horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 18.5 preferred mode=simultaneous vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 18.5 preferred mode=simultaneous vertical-on-carousel: page=50 cx=0 ly=0
+MIXED 18.5 preferred mode=simultaneous vertical-on-list: page=50 cx=0 ly=0
+22:22:46 e3a265-preferred-simultaneous-min16 head=d20f673 load=807.69 243.79 191.70 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.CS8wNAXEkf
+	 Executed 4 tests, with 0 failures (0 unexpected) in 51.328 (51.333) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 12.153s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 9.612s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 11.108s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 18.455s
+MIXED 26.5 preferred mode=simultaneous horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.5 preferred mode=simultaneous vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.5 preferred mode=simultaneous vertical-on-carousel: page=50 cx=0 ly=0
+MIXED 26.5 preferred mode=simultaneous vertical-on-list: page=50 cx=0 ly=0
+22:22:49 e3a265 LANE DONE
+22:23:02 e3b265 device EA74C6A1-3BC1-4A34-A6FC-C31EB596DDE3
+22:28:13 e3a185-preferred-simultaneous-min16 head=d20f673 load=768.57 758.19 776.24 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.qNJ3XuBVrv
+	 Executed 4 tests, with 0 failures (0 unexpected) in 135.792 (135.811) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 41.002s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 27.558s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 46.428s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 20.803s
+MIXED 18.5 preferred mode=simultaneous horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 18.5 preferred mode=simultaneous vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 18.5 preferred mode=simultaneous vertical-on-carousel: page=50 cx=0 ly=0
+MIXED 18.5 preferred mode=simultaneous vertical-on-list: page=50 cx=0 ly=0
+22:30:07 e3a185-preferred-min16 head=d20f673 load=856.44 610.09 22.04 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.KmbipntocK
+	 Executed 4 tests, with 0 failures (0 unexpected) in 73.541 (73.551) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 19.929s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 11.625s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 30.534s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 11.453s
+MIXED 18.5 preferred mode= horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 18.5 preferred mode= vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 18.5 preferred mode= vertical-on-carousel: page=50 cx=0 ly=0
+MIXED 18.5 preferred mode= vertical-on-list: page=50 cx=0 ly=0
+22:30:09 e3a185 LANE DONE
+22:30:28 e3b185 device A8C3FF61-2D64-4076-B38B-580EA08E3BDE
+22:33:10 e3b185-preferred head=d20f673 load=829.05 129.09 328.89 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.iKSVd1x5iT
+	 Executed 1 test, with 0 failures (0 unexpected) in 102.178 (102.183) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 102.178s
+MIXV 18.5 preferred pan=default gesture10: page=0 v=gesture10 n=13 cx=0 in=SV- out=---
+MIXV 18.5 preferred pan=default gesture15: page=50 v=gesture15 n=0 cx=0 in=SV- out=---
+MIXV 18.5 preferred pan=default gesture20: page=50 v=gesture20 n=0 cx=0 in=SV- out=---
+MIXV 18.5 preferred pan=default high15: page=50 v=high15 n=0 cx=0 in=SV- out=---
+MIXV 18.5 preferred pan=default global15: page=50 v=global15 n=12 cx=0 in=SV- out=---
+MIXV 18.5 preferred pan=default global30: page=50 v=global30 n=9 cx=0 in=SV- out=---
+MIXV 18.5 preferred pan=default drag12-sim: page=50 v=drag12-sim n=12 cx=0 in=SV- out=---
+MIXV 18.5 preferred pan=default drag14-sim: page=50 v=drag14-sim n=12 cx=0 in=SV- out=---
+MIXV 18.5 preferred pan=default drag10-sim: page=49 v=drag10-sim n=12 cx=0 in=SV- out=---
+MIXV 18.5 preferred pan=default plain: page=50 v=plain n=0 cx=0 in=SV- out=---
+22:33:11 e3b185 LANE DONE
+22:37:39 e3b265-preferred head=d20f673 load=942.41 542.11 459.71 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.wzHAgfQL0Z
+	 Executed 1 test, with 0 failures (0 unexpected) in 103.348 (103.352) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 103.348s
+MIXV 26.5 preferred pan=default gesture10: page=0 v=gesture10 n=13 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default gesture15: page=50 v=gesture15 n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default gesture20: page=50 v=gesture20 n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default high15: page=50 v=high15 n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default global15: page=50 v=global15 n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default global30: page=50 v=global30 n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default drag12-sim: page=50 v=drag12-sim n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default drag14-sim: page=50 v=drag14-sim n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default drag10-sim: page=0 v=drag10-sim n=13 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default plain: page=50 v=plain n=0 cx=0 in=SV- out=---
+22:37:47 e3b265 LANE DONE
+22:39:18 m1265 device FFA3F064-E5AE-48F8-BA64-DE760084CA8E
+22:40:10 m2a270 device 92A742A5-4405-463B-8878-D3FF571EE83E
+22:43:31 m2a270-preferred-min10 head=d20f673 load=886.15 917.75 674.41 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.mRVNxPPy3S
+	 Executed 4 tests, with 0 failures (0 unexpected) in 51.530 (51.575) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 19.369s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 10.629s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 10.732s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 10.799s
+MIXED 27.0 preferred mode= horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 27.0 preferred mode= vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 27.0 preferred mode= vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 27.0 preferred mode= vertical-on-list: page=0 cx=0 ly=50
+22:45:59 m2a270-preferred-min16 head=d20f673 load=476.28 911.79 712.13 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.Q95UXjet0L
+	 Executed 4 tests, with 0 failures (0 unexpected) in 64.858 (64.895) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 15.364s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 19.517s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 14.063s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 15.914s
+MIXED 27.0 preferred mode= horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 27.0 preferred mode= vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 27.0 preferred mode= vertical-on-carousel: page=50 cx=0 ly=0
+MIXED 27.0 preferred mode= vertical-on-list: page=50 cx=0 ly=0
+22:46:00 m2a270 LANE DONE
+22:47:15 m2b270 device AB027299-DFF8-4028-81CD-F9D64904F498
+22:52:49 m2b270-preferred head=d20f673 load=807.43 763.45 368.38 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.SPtO7GtpGW
+	 Executed 1 test, with 0 failures (0 unexpected) in 95.004 (95.040) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 95.004s
+MIXV 27.0 preferred pan=default plain: page=16 v=plain n=0 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default drag10-sim: page=0 v=drag10-sim n=2 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default drag16-sim: page=50 v=drag16-sim n=0 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default zt-h: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+22:52:50 m2b270 LANE DONE
+22:53:11 sdk265 device ABAB70E9-B96C-42E8-8AE2-91ACE6999579
+22:54:02 sdk265 pre-installed: /private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-confident-babbage-6acfe7/fa872122-d45a-4bd6-b99a-57425fc0baf5/scratchpad/sdk18/DemoSDK18.app /private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-confident-babbage-6acfe7/fa872122-d45a-4bd6-b99a-57425fc0baf5/scratchpad/sdk18/DemoSDK26.app /private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-confident-babbage-6acfe7/fa872122-d45a-4bd6-b99a-57425fc0baf5/scratchpad/sdk18/DemoSDK27.app
+22:55:54 sdk265-preferred head=9f24e74 load=820.91 392.83 608.75 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.Qh3Ed8BedK
+	 Executed 1 test, with 0 failures (0 unexpected) in 75.241 (75.245) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 75.241s
+MIXV 26.5 ZTronScrollViewDemoSDK18 preferred pan=default plain: page=50 v=plain n=0 cx=0 in=SV- out=---
+MIXV 26.5 ZTronScrollViewDemoSDK18 preferred pan=default drag10-sim: page=50 v=drag10-sim n=12 cx=0 in=SV- out=---
+MIXV 26.5 ZTronScrollViewDemoSDK18 preferred pan=default zt-h: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 ZTronScrollViewDemoSDK26 preferred pan=default plain: page=50 v=plain n=0 cx=0 in=SV- out=---
+MIXV 26.5 ZTronScrollViewDemoSDK26 preferred pan=default drag10-sim: page=0 v=drag10-sim n=13 cx=0 in=SV- out=---
+MIXV 26.5 ZTronScrollViewDemoSDK26 preferred pan=default zt-h: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 ZTronScrollViewDemoSDK27 preferred pan=default plain: page=50 v=plain n=0 cx=0 in=SV- out=---
+MIXV 26.5 ZTronScrollViewDemoSDK27 preferred pan=default drag10-sim: page=0 v=drag10-sim n=13 cx=0 in=SV- out=---
+MIXV 26.5 ZTronScrollViewDemoSDK27 preferred pan=default zt-h: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+22:55:58 sdk265 LANE DONE
+22:56:10 m1265-preferred-min10 head=9f24e74 load=869.03 424.02 616.08 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.Qw3tmjhRel
+   1 2026-10-21 22:56:07.766 xcodebuild[75615:17687085] [MT] IDELaunchReport: eb53b2d3dddd2340:eb53b2d3df5aa640:Launching ZTronScrollViewDemoUITests Finished with error: The operation couldn’t be completed. (Mach error -308 - (ipc/mig) server died)
+   1 2026-10-21 22:56:08.057 xcodebuild[75615:17687085] [MT] IDELaunchReport: eb53b2d3dddd2340:eb53b2d3dddd2340: Finished with error: The operation couldn’t be completed. (Mach error -308 - (ipc/mig) server died)
+23:02:15 m1265-preferred-min16 head=9f24e74 load=500.58 885.78 751.53 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.4VctZYAiqj
+	 Executed 1 test, with 0 failures (0 unexpected) in 189.628 (189.631) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 189.628s
+MIXV 26.5 preferred pan=default zt-h~slow: page=50 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~default: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~fast: page=440 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default drag10-sim~default: page=0 v=drag10-sim n=6 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default drag10-sim~fast: page=0 v=drag10-sim n=4 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default drag16-sim~default: page=0 v=drag16-sim n=6 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default drag16-sim~fast: page=436 v=drag16-sim n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default drag24-sim~fast: page=0 v=drag24-sim n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default plain~fast: page=447 v=plain n=0 cx=0 in=SV- out=---
+23:02:16 m1265 LANE DONE
+23:07:07 an265 device B01BDE05-91D6-40D1-A52F-0C4A830D745B
+23:07:41 an265 device 6B973B91-97CC-4F06-A9F5-D779E9176072
+23:08:28 an270 device 24B0A213-8FE6-4059-B93C-FBE3E6C907D0
+23:14:00 an270-preferred head=9f24e74 load=796.19 710.61 973.43 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.A4eksLsUPL
+	 Executed 1 test, with 0 failures (0 unexpected) in 141.802 (141.828) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 141.802s
+MIXV 27.0 preferred pan=default aniso8-sim~slow: page=0 v=aniso8-sim n=6 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default aniso8-sim~default: page=0 v=aniso8-sim n=2 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default aniso8-sim~fast: page=0 v=aniso8-sim n=2 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default aniso8-sim^-80x0~slow: page=0 v=aniso8-sim n=18 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default aniso8-sim^-80x0~default: page=0 v=aniso8-sim n=6 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default aniso8-sim^-80x0~fast: page=0 v=aniso8-sim n=7 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default aniso8-sim^-50x-50~default: page=0 v=aniso8-sim n=7 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default drag10-sim~default: page=0 v=drag10-sim n=7 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default drag10-sim^-80x0~default: page=0 v=drag10-sim n=9 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default plain~default: page=269 v=plain n=0 cx=0 in=SV- out=---
+23:14:02 an270 LANE DONE
+23:17:20 an265-preferred head=9f24e74 load=433.90 594.54 870.03 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.K1mlF28czQ
+	 Executed 1 test, with 0 failures (0 unexpected) in 95.164 (95.170) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 95.164s
+MIXV 26.5 preferred pan=default aniso8-sim~slow: page=0 v=aniso8-sim n=9 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default aniso8-sim~default: page=0 v=aniso8-sim n=7 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default aniso8-sim~fast: page=0 v=aniso8-sim n=5 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default aniso8-sim^-80x0~slow: page=0 v=aniso8-sim n=18 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default aniso8-sim^-80x0~default: page=0 v=aniso8-sim n=9 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default aniso8-sim^-80x0~fast: page=0 v=aniso8-sim n=7 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default aniso8-sim^-50x-50~default: page=0 v=aniso8-sim n=8 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default drag10-sim~default: page=0 v=drag10-sim n=7 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default drag10-sim^-80x0~default: page=0 v=drag10-sim n=9 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default plain~default: page=270 v=plain n=0 cx=0 in=SV- out=---
+23:17:25 an265 LANE DONE
+23:18:20 an2265 device 3FB75CC0-B777-4C9C-8766-3844FCBB9A9B
+23:20:29 an2265-preferred head=9f24e74 load=627.71 770.06 877.42 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.N68awjxYm0
+	 Executed 1 test, with 0 failures (0 unexpected) in 79.708 (79.714) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 79.708s
+MIXV 26.5 preferred pan=default anisoN8-sim~default: page=0 v=anisoN8-sim n=3 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default anisoN8-sim^-80x0~default: page=0 v=anisoN8-sim n=9 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default anisoF8-sim~default: page=0 v=anisoF8-sim n=5 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default anisoF8-sim^-80x0~default: page=0 v=anisoF8-sim n=9 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default aniso8-sim~default: page=0 v=aniso8-sim n=6 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default plain~default: page=269 v=plain n=0 cx=0 in=SV- out=---
+23:20:35 an2265 LANE DONE
+23:21:37 v265 device AD339733-8AF1-4D99-B0EC-A22AB28BB008
+23:23:24 v265-preferred-min10 head=9f24e74 load=717.73 932.30 921.04 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.D8U5FuNey6
+   1 2026-10-21 23:23:22.950 xcodebuild[13903:17976653] [MT] IDELaunchReport: cbda0aeb0a0a9b00:cbda0aeb0a0aab40:Launching ZTronScrollViewDemoUITests Finished with error: The operation couldn’t be completed. (Mach error -308 - (ipc/mig) server died)
+   1 2026-10-21 23:23:22.951 xcodebuild[13903:17976653] [MT] IDELaunchReport: cbda0aeb0a0a9b00:cbda0aeb0a0a9b00: Finished with error: The operation couldn’t be completed. (Mach error -308 - (ipc/mig) server died)
+23:28:05 v265-preferred-min16 head=9f24e74 load=111.04 852.86 876.02 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.wGm1hp76aw
+	 Executed 1 test, with 0 failures (0 unexpected) in 111.503 (111.512) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 111.503s
+MIXV 26.5 preferred pan=default zt-h~150: page=50 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~300: page=50 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~600: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~1000: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~1500: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~2500: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h^-80x0~300: page=0 v=zt-h n=0 cx=58 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h^-80x0~1000: page=0 v=zt-h n=0 cx=58 in=SV- out=---
+MIXV 26.5 preferred pan=default plain~600: page=368 v=plain n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default plain~1500: page=399 v=plain n=0 cx=0 in=SV- out=---
+23:29:37 compat270 device FF3D2548-0BD6-48CD-98AA-7D0AB9B6CFE1
+23:31:13 compat270 pre-installed: /private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-confident-babbage-6acfe7/fa872122-d45a-4bd6-b99a-57425fc0baf5/scratchpad/sdk18/DemoCompat.app /private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-confident-babbage-6acfe7/fa872122-d45a-4bd6-b99a-57425fc0baf5/scratchpad/sdk18/DemoSDK27.app
+23:33:06 v265-preferred-min20 head=9f24e74 load=797.34 905.37 249.03 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.nPjuc7DGgb
+	 Executed 1 test, with 0 failures (0 unexpected) in 240.560 (240.564) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 240.560s
+MIXV 26.5 preferred pan=default zt-h~150: page=50 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~300: page=50 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~600: page=368 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~1000: page=526 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~1500: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~2500: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h^-80x0~300: page=0 v=zt-h n=0 cx=58 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h^-80x0~1000: page=0 v=zt-h n=0 cx=58 in=SV- out=---
+MIXV 26.5 preferred pan=default plain~600: page=374 v=plain n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default plain~1500: page=168 v=plain n=0 cx=0 in=SV- out=---
+23:34:02 compat270-preferred head=9f24e74 load=22.93 949.39 306.00 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.83bu5h9IJS
+	 Executed 1 test, with 0 failures (0 unexpected) in 114.736 (114.797) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 114.736s
+MIXV 27.0 ZTronScrollViewDemoCompat preferred pan=default plain: page=50 v=plain n=0 cx=0 in=SV- out=---
+MIXV 27.0 ZTronScrollViewDemoCompat preferred pan=default drag10-sim: page=0 v=drag10-sim n=2 cx=0 in=SV- out=---
+MIXV 27.0 ZTronScrollViewDemoCompat preferred pan=default zt-h: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 27.0 ZTronScrollViewDemoSDK27 preferred pan=default plain: page=50 v=plain n=0 cx=0 in=SV- out=---
+MIXV 27.0 ZTronScrollViewDemoSDK27 preferred pan=default drag10-sim: page=0 v=drag10-sim n=12 cx=0 in=SV- out=---
+MIXV 27.0 ZTronScrollViewDemoSDK27 preferred pan=default zt-h: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+23:34:17 compat270 LANE DONE
+23:40:03 uk265 device 099A88C3-FA8B-4F29-8472-32D8D68CDBD4
+23:40:21 v265-preferred-min24 head=9f24e74 load=726.12 517.15 505.50 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.10HwHqSTXY
+	 Executed 1 test, with 0 failures (0 unexpected) in 94.866 (94.870) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 94.866s
+MIXV 26.5 preferred pan=default zt-h~150: page=50 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~300: page=50 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~600: page=368 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~1000: page=320 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~1500: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~2500: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h^-80x0~300: page=0 v=zt-h n=0 cx=58 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h^-80x0~1000: page=0 v=zt-h n=0 cx=58 in=SV- out=---
+MIXV 26.5 preferred pan=default plain~600: page=368 v=plain n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default plain~1500: page=418 v=plain n=0 cx=0 in=SV- out=---
+23:40:22 v265 LANE DONE
+23:40:48 uk270 device C455E25F-DFCA-44D5-BA6A-27D00FD3FC4E
+23:43:25 uk265-preferred head=9f24e74 load=998.39 827.96 634.07 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.eusCRlA3g1
+	 Executed 1 test, with 0 failures (0 unexpected) in 113.206 (113.223) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 113.206s
+MIXV 26.5 preferred pan=default uikit-pan~300: page=50 v=uikit-pan n=5 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default uikit-pan~1500: page=191 v=uikit-pan n=2 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default uikit-pan-axis~300: page=50 v=uikit-pan-axis n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default uikit-pan-axis~1500: page=391 v=uikit-pan-axis n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default uikit-pan-axis^-80x0~300: page=0 v=uikit-pan-axis n=14 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default uikit-pan-axis^-80x0~1500: page=0 v=uikit-pan-axis n=4 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default uikit-pan-axis^-50x-50~600: page=209 v=uikit-pan-axis n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default uikit-pan^-80x0~600: page=0 v=uikit-pan n=7 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default plain~1500: page=245 v=plain n=0 cx=0 in=SV- out=---
+23:43:26 uk265 LANE DONE
+23:44:41 o261 device DACF629F-C9CC-4AB6-9919-930AF9049DF5
+23:46:16 uk270-preferred head=9f24e74 load=637.35 756.40 641.44 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.dJYI9mYgZR
+	 Executed 1 test, with 0 failures (0 unexpected) in 217.638 (217.661) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 217.638s
+MIXV 27.0 preferred pan=default uikit-pan~300: page=149 v=uikit-pan n=2 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default uikit-pan~1500: page=215 v=uikit-pan n=2 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default uikit-pan-axis~300: page=50 v=uikit-pan-axis n=0 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default uikit-pan-axis~1500: page=135 v=uikit-pan-axis n=0 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default uikit-pan-axis^-80x0~300: page=0 v=uikit-pan-axis n=14 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default uikit-pan-axis^-80x0~1500: page=0 v=uikit-pan-axis n=2 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default uikit-pan-axis^-50x-50~600: page=220 v=uikit-pan-axis n=0 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default uikit-pan^-80x0~600: page=0 v=uikit-pan n=1 cx=0 in=SV- out=---
+MIXV 27.0 preferred pan=default plain~1500: page=200 v=plain n=0 cx=0 in=SV- out=---
+23:46:20 uk270 LANE DONE
+23:49:04 o261-preferred head=bae0217 load=219.53 542.26 575.32 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.RVxR9k2aN9
+	 Executed 4 tests, with 0 failures (0 unexpected) in 36.220 (36.229) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 9.960s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 8.779s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 8.728s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 8.753s
+MIXED 26.1 preferred mode= horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.1 preferred mode= vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.1 preferred mode= vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 26.1 preferred mode= vertical-on-list: page=0 cx=0 ly=50
+23:50:13 o261-preferred-simultaneous head=bae0217 load=200.21 474.43 547.38 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.vLn4KShSMR
+	 Executed 4 tests, with 0 failures (0 unexpected) in 36.013 (36.022) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 9.766s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 8.696s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 8.816s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 8.736s
+MIXED 26.1 preferred mode=simultaneous horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.1 preferred mode=simultaneous vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.1 preferred mode=simultaneous vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 26.1 preferred mode=simultaneous vertical-on-list: page=0 cx=0 ly=50
+23:51:15 o261-forced head=bae0217 load=168.10 418.60 521.71 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.YnsUeaFwfr
+	 Executed 4 tests, with 0 failures (0 unexpected) in 34.987 (34.992) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 8.874s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 8.643s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 8.705s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 8.765s
+MIXED 26.1 forced mode= horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.1 forced mode= vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.1 forced mode= vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 26.1 forced mode= vertical-on-list: page=0 cx=0 ly=50
+23:52:15 o261-forced-simultaneous head=bae0217 load=143.85 369.16 496.37 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.MEpQ2bKs1T
+	 Executed 4 tests, with 0 failures (0 unexpected) in 35.860 (35.865) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 9.945s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 8.630s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 8.552s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 8.734s
+MIXED 26.1 forced mode=simultaneous horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.1 forced mode=simultaneous vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.1 forced mode=simultaneous vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 26.1 forced mode=simultaneous vertical-on-list: page=0 cx=0 ly=50
+23:52:15 o261 LANE DONE
+23:52:15 o262 device ADE5D3A0-CB92-4BE3-8EC3-6344A3A161B4
+23:52:52 val185 device 6D4C43AE-F0DD-4732-9B7C-66A2F16F4015
+23:53:17 val270 device F4E7F3F4-4B63-4CE4-BFA9-8790475ADDC2
+23:59:13 val270-preferred head=bae0217 load=849.61 731.41 922.11 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.NJn70M3fLM
+	 Executed 7 tests, with 1 failure (0 unexpected) in 173.749 (173.791) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel failed 18.850s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 14.233s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 66.579s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 32.403s
+   1 MixedTopologyUITests testZTronPageLeavesAHorizontalDragToTheCarousel passed 12.278s
+   1 MixedTopologyUITests testZTronPageLetsTheListTakeASameAxisDrag passed 12.894s
+   1 MixedTopologyUITests testZTronPageScrollsUnderAVerticalDragOverTheCarousel passed 16.512s
+   1 MixedTopologyUITests.swift:75: error: -[ZTronScrollViewDemoUITests.MixedTopologyUITests testHorizontalDragOverTheCarousel] : XCTAssertEqual failed: ("1") is not equal to ("0") - the page does not move under a horizontal drag
+MIXED 27.0 preferred mode=default native-page horizontal-on-carousel: page=1 cx=58 ly=0
+MIXED 27.0 preferred mode=default native-page vertical-on-native-band: page=51 cx=0 ly=0
+MIXED 27.0 preferred mode=default native-page vertical-on-carousel: page=1 cx=0 ly=0
+MIXED 27.0 preferred mode=default native-page vertical-on-list: page=1 cx=0 ly=50
+MIXED 27.0 preferred mode=default ztron-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 27.0 preferred mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 27.0 preferred mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+23:59:29 val185-preferred head=bae0217 load=786.70 725.00 915.40 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.kQtE8r7dac
+	 Executed 7 tests, with 1 failure (0 unexpected) in 285.380 (285.390) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel failed 210.159s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 27.667s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 9.168s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 10.008s
+   1 MixedTopologyUITests testZTronPageLeavesAHorizontalDragToTheCarousel passed 9.491s
+   1 MixedTopologyUITests testZTronPageLetsTheListTakeASameAxisDrag passed 9.745s
+   1 MixedTopologyUITests testZTronPageScrollsUnderAVerticalDragOverTheCarousel passed 9.142s
+   1 MixedTopologyUITests.swift:75: error: -[ZTronScrollViewDemoUITests.MixedTopologyUITests testHorizontalDragOverTheCarousel] : XCTAssertEqual failed: ("1") is not equal to ("0") - the page does not move under a horizontal drag
+MIXED 18.5 preferred mode=default native-page horizontal-on-carousel: page=1 cx=58 ly=0
+MIXED 18.5 preferred mode=default native-page vertical-on-native-band: page=51 cx=0 ly=0
+MIXED 18.5 preferred mode=default native-page vertical-on-carousel: page=51 cx=0 ly=0
+MIXED 18.5 preferred mode=default native-page vertical-on-list: page=51 cx=0 ly=0
+MIXED 18.5 preferred mode=default ztron-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 18.5 preferred mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 18.5 preferred mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+00:04:41 val270-forced head=bae0217 load=648.04 529.10 188.49 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.I32rhhbQ1I
+	 Executed 7 tests, with 1 failure (0 unexpected) in 173.375 (173.405) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel failed 66.541s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 29.574s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 31.293s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 10.716s
+   1 MixedTopologyUITests testZTronPageLeavesAHorizontalDragToTheCarousel passed 12.802s
+   1 MixedTopologyUITests testZTronPageLetsTheListTakeASameAxisDrag passed 10.650s
+   1 MixedTopologyUITests testZTronPageScrollsUnderAVerticalDragOverTheCarousel passed 11.799s
+   1 MixedTopologyUITests.swift:75: error: -[ZTronScrollViewDemoUITests.MixedTopologyUITests testHorizontalDragOverTheCarousel] : XCTAssertEqual failed: ("1") is not equal to ("0") - the page does not move under a horizontal drag
+MIXED 27.0 forced mode=default native-page horizontal-on-carousel: page=1 cx=58 ly=0
+MIXED 27.0 forced mode=default native-page vertical-on-native-band: page=45 cx=0 ly=0
+MIXED 27.0 forced mode=default native-page vertical-on-carousel: page=1 cx=0 ly=0
+MIXED 27.0 forced mode=default native-page vertical-on-list: page=1 cx=0 ly=50
+MIXED 27.0 forced mode=default ztron-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 27.0 forced mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 27.0 forced mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+00:04:43 val270 LANE DONE
+00:06:27 killed hung o262 (14 min, 12 s cpu, no runner)
+00:08:47 w270 device 8B56CE56-D61A-4805-9FB0-98D3BC1D1F34
+00:13:33 w270-preferred head=bae0217 load=970.18 780.72 742.82 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.pjB2aIFYIM
+	 Executed 7 tests, with 0 failures (0 unexpected) in 154.504 (154.564) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 15.587s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 45.732s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 14.705s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 13.234s
+   1 MixedTopologyUITests testZTronPageLeavesAHorizontalDragToTheCarousel passed 36.617s
+   1 MixedTopologyUITests testZTronPageLetsTheListTakeASameAxisDrag passed 17.944s
+   1 MixedTopologyUITests testZTronPageScrollsUnderAVerticalDragOverTheCarousel passed 10.685s
+MIXED 27.0 preferred mode=default native-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 27.0 preferred mode=default native-page vertical-on-native-band: page=44 cx=0 ly=0
+MIXED 27.0 preferred mode=default native-page vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 27.0 preferred mode=default native-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 27.0 preferred mode=default ztron-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 27.0 preferred mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 27.0 preferred mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+00:15:31 w270-forced head=bae0217 load=839.71 768.86 741.75 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.fCn65dTY6B
+00:15:49 w270 LANE DONE
+00:15:51 w262 device 21CCF3EF-1E52-406A-BDCE-51D24DFF511D
+00:17:07 killed hung val185-forced (17 min, 21 s cpu, no runner)
+00:30:43 w262-preferred head=bae0217 load=691.50 894.46 821.98 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.LfiRYiFgqR
+	 Executed 7 tests, with 0 failures (0 unexpected) in 77.915 (77.923) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 18.873s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 9.511s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 9.623s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 10.099s
+   1 MixedTopologyUITests testZTronPageLeavesAHorizontalDragToTheCarousel passed 11.542s
+   1 MixedTopologyUITests testZTronPageLetsTheListTakeASameAxisDrag passed 9.052s
+   1 MixedTopologyUITests testZTronPageScrollsUnderAVerticalDragOverTheCarousel passed 9.214s
+MIXED 26.2 preferred mode=default native-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.2 preferred mode=default native-page vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.2 preferred mode=default native-page vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 26.2 preferred mode=default native-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 26.2 preferred mode=default ztron-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.2 preferred mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 26.2 preferred mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+00:32:41 w262-forced head=bae0217 load=765.90 984.10 868.72 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.Wy6LzLlDkx
+	 Executed 7 tests, with 0 failures (0 unexpected) in 73.365 (73.378) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 13.106s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 10.758s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 11.402s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 10.479s
+   1 MixedTopologyUITests testZTronPageLeavesAHorizontalDragToTheCarousel passed 8.770s
+   1 MixedTopologyUITests testZTronPageLetsTheListTakeASameAxisDrag passed 10.194s
+   1 MixedTopologyUITests testZTronPageScrollsUnderAVerticalDragOverTheCarousel passed 8.657s
+MIXED 26.2 forced mode=default native-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.2 forced mode=default native-page vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.2 forced mode=default native-page vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 26.2 forced mode=default native-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 26.2 forced mode=default ztron-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.2 forced mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 26.2 forced mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+00:32:41 w262 LANE DONE
+00:32:48 w265 device 2E9F4EED-B04E-472D-B538-37406FD838B8
+00:34:43 w265-preferred head=bae0217 load=530.24 976.76 882.38 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.491MemG6rn
+	 Executed 7 tests, with 0 failures (0 unexpected) in 69.427 (69.433) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 10.192s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 14.631s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 9.552s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 9.225s
+   1 MixedTopologyUITests testZTronPageLeavesAHorizontalDragToTheCarousel passed 8.724s
+   1 MixedTopologyUITests testZTronPageLetsTheListTakeASameAxisDrag passed 8.533s
+   1 MixedTopologyUITests testZTronPageScrollsUnderAVerticalDragOverTheCarousel passed 8.571s
+MIXED 26.5 preferred mode=default native-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.5 preferred mode=default native-page vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.5 preferred mode=default native-page vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 26.5 preferred mode=default native-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 26.5 preferred mode=default ztron-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.5 preferred mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 26.5 preferred mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+00:36:23 w265-forced head=bae0217 load=716.14 924.04 872.89 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.HwXSQEEH23
+	 Executed 7 tests, with 0 failures (0 unexpected) in 67.510 (67.519) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 9.649s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 11.983s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 9.482s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 8.813s
+   1 MixedTopologyUITests testZTronPageLeavesAHorizontalDragToTheCarousel passed 9.129s
+   1 MixedTopologyUITests testZTronPageLetsTheListTakeASameAxisDrag passed 9.239s
+   1 MixedTopologyUITests testZTronPageScrollsUnderAVerticalDragOverTheCarousel passed 9.214s
+MIXED 26.5 forced mode=default native-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.5 forced mode=default native-page vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.5 forced mode=default native-page vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 26.5 forced mode=default native-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 26.5 forced mode=default ztron-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.5 forced mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 26.5 forced mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+00:36:23 w265 LANE DONE
+01:12:10 f270 device 1E050980-EDE1-432C-A5A2-D04ECCF1589C
+01:12:19 h175 device B4A6580B-6604-4964-B120-7913F3A73109
+01:15:52 h175-preferred head=bae0217 load=439.76 813.69 417.43 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.r0ZLn21TOn
+	 Executed 7 tests, with 0 failures (0 unexpected) in 139.466 (139.479) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 19.790s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 12.336s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 14.868s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 61.846s
+   1 MixedTopologyUITests testZTronPageLeavesAHorizontalDragToTheCarousel passed 9.593s
+   1 MixedTopologyUITests testZTronPageLetsTheListTakeASameAxisDrag passed 9.708s
+   1 MixedTopologyUITests testZTronPageScrollsUnderAVerticalDragOverTheCarousel passed 11.326s
+MIXED 17.5 preferred mode=default native-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 17.5 preferred mode=default native-page vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 17.5 preferred mode=default native-page vertical-on-carousel: page=50 cx=0 ly=0
+MIXED 17.5 preferred mode=default native-page vertical-on-list: page=50 cx=0 ly=1
+MIXED 17.5 preferred mode=default ztron-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 17.5 preferred mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 17.5 preferred mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+01:18:49 h175-forced head=bae0217 load=523.83 619.21 719.83 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.QgZgc1zj5h
+	 Executed 7 tests, with 0 failures (0 unexpected) in 120.044 (120.060) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 24.185s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 30.183s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 12.622s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 9.292s
+   1 MixedTopologyUITests testZTronPageLeavesAHorizontalDragToTheCarousel passed 21.468s
+   1 MixedTopologyUITests testZTronPageLetsTheListTakeASameAxisDrag passed 8.289s
+   1 MixedTopologyUITests testZTronPageScrollsUnderAVerticalDragOverTheCarousel passed 14.005s
+MIXED 17.5 forced mode=default native-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 17.5 forced mode=default native-page vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 17.5 forced mode=default native-page vertical-on-carousel: page=50 cx=0 ly=0
+MIXED 17.5 forced mode=default native-page vertical-on-list: page=50 cx=0 ly=1
+MIXED 17.5 forced mode=default ztron-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 17.5 forced mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 17.5 forced mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+01:18:50 h175 LANE DONE
+01:19:04 h185 device 5D79BFBE-2DAA-4932-86A4-00C3F66EF7F9
+01:26:59 h185-preferred head=bae0217 load=216.12 494.28 925.00 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.xZOgAILs1B
+	 Executed 7 tests, with 0 failures (0 unexpected) in 75.418 (75.426) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 15.179s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 10.736s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 9.998s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 10.095s
+   1 MixedTopologyUITests testZTronPageLeavesAHorizontalDragToTheCarousel passed 11.567s
+   1 MixedTopologyUITests testZTronPageLetsTheListTakeASameAxisDrag passed 9.069s
+   1 MixedTopologyUITests testZTronPageScrollsUnderAVerticalDragOverTheCarousel passed 8.774s
+MIXED 18.5 preferred mode=default native-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 18.5 preferred mode=default native-page vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 18.5 preferred mode=default native-page vertical-on-carousel: page=50 cx=0 ly=0
+MIXED 18.5 preferred mode=default native-page vertical-on-list: page=50 cx=0 ly=0
+MIXED 18.5 preferred mode=default ztron-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 18.5 preferred mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 18.5 preferred mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+01:44:00 h185-forced head=bae0217 load=970.63 684.63 981.96 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.ShB72wR2xP
+	 Executed 7 tests, with 0 failures (0 unexpected) in 190.224 (190.234) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 79.078s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 15.293s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 34.428s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 14.372s
+   1 MixedTopologyUITests testZTronPageLeavesAHorizontalDragToTheCarousel passed 10.373s
+   1 MixedTopologyUITests testZTronPageLetsTheListTakeASameAxisDrag passed 18.772s
+   1 MixedTopologyUITests testZTronPageScrollsUnderAVerticalDragOverTheCarousel passed 17.908s
+MIXED 18.5 forced mode=default native-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 18.5 forced mode=default native-page vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 18.5 forced mode=default native-page vertical-on-carousel: page=50 cx=0 ly=0
+MIXED 18.5 forced mode=default native-page vertical-on-list: page=50 cx=0 ly=0
+MIXED 18.5 forced mode=default ztron-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 18.5 forced mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 18.5 forced mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+01:44:01 h185 LANE DONE
+01:44:27 m265 device BCEF6BE8-ACA0-4533-842F-5B5DD69876A8
+02:08:36 m265-preferred-high head=bae0217 load=792.70 397.92 146.57 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.dNr9LN0uxU
+	 Executed 4 tests, with 0 failures (0 unexpected) in 136.981 (137.089) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 72.618s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 16.761s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 35.412s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 12.190s
+MIXED 26.5 preferred mode=high horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.5 preferred mode=high vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.5 preferred mode=high vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 26.5 preferred mode=high vertical-on-list: page=0 cx=0 ly=50
+02:38:23 f270-preferred head=3061a70 load=872.99 975.05 987.19 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.xUgm0VZCHf
+	 Executed 178 tests, with 6 tests skipped and 6 failures (0 unexpected) in 5061.183 (5061.663) seconds
+    166 passed
+    6 failed
+    6 skipped
+   1 ContentOverlayUITests testCounterScaledMarkerKeepsItsScreenSize
+   1 PanUITests testSliderDragWorksAgainAfterTheContentMoved
+   1 RefreshUITests testOverlayPullSpinsAndRests
+   1 SheetUITests testA4_native
+   1 SheetUITests testC2_ours
+   1 TargetsUITests testNativeAndZTronTargetVelocityUnits
+   1 ContentOverlayUITests.swift:257: error: -[ZTronScrollViewDemoUITests.ContentOverlayUITests testCounterScaledMarkerKeepsItsScreenSize] : XCTAssertLessThanOrEqual failed: ("65.0") is greater than ("2.0") - Layout placements (at most 2: the button's enabled flips): t4 pinch: before ovb=0 ovh=6 ovr=0 ov
+   1 PanUITests.swift:218: error: -[ZTronScrollViewDemoUITests.PanUITests testSliderDragWorksAgainAfterTheContentMoved] : XCTAssertGreaterThan failed: ("0") is not greater than ("100") - the fling scrolled the content: phase=0 y=0
+   1 RefreshUITests.swift:83: error: -[ZTronScrollViewDemoUITests.RefreshUITests testOverlayPullSpinsAndRests] : XCTAssertTrue failed - overlay: the pull starts the refresh
+   1 SheetUITests.swift:29: error: -[ZTronScrollViewDemoUITests.SheetUITests testA4_native] : Failed to tap "sheet.present" Button: No matches found for Descendants matching type Button from input {(
+   1 SheetUITests.swift:29: error: -[ZTronScrollViewDemoUITests.SheetUITests testC2_ours] : Failed to tap "sheet.present" Button: No matches found for Descendants matching type Button from input {(
+   1 TargetsUITests.swift:239: error: -[ZTronScrollViewDemoUITests.TargetsUITests testNativeAndZTronTargetVelocityUnits] : XCTAssertEqualWithAccuracy failed: ("2.0") is not equal to ("1.0") +/- ("0.5") - native 0.6 vs ours 0.3
+MIXED 27.0 preferred mode=default native-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 27.0 preferred mode=default native-page vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 27.0 preferred mode=default native-page vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 27.0 preferred mode=default native-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 27.0 preferred mode=default ztron-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 27.0 preferred mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 27.0 preferred mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+UICTL preferred [(key: "color", value: "000000"), (key: "colorChanges", value: "1"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "segment", value: "0"), (key: "stepper", value: "0"), (key: "wheel", value: "2026-03-15")]
+UICTL offset preferred mode= colour picker: y=0
+UICTL preferred [(key: "color", value: "FF4245"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-20"), (key: "menu", value: "none"), (key: "segment", value: "0"), (key: "stepper", value: "0"), (key: "wheel", value: "2026-03-15")]
+UICTL offset preferred mode= compact date picker: y=0
+UICTL preferred [(key: "color", value: "FF4245"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "beta"), (key: "segment", value: "0"), (key: "stepper", value: "0"), (key: "wheel", value: "2026-03-15")]
+UICTL offset preferred mode= menu drag: y=0
+UICTL preferred [(key: "color", value: "FF4245"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "beta"), (key: "segment", value: "0"), (key: "stepper", value: "0"), (key: "wheel", value: "2026-03-15")]
+UICTL offset preferred mode= menu: y=0
+UICTL preferred [(key: "color", value: "FF4245"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "segment", value: "0"), (key: "stepper", value: "0"), (key: "wheel", value: "2026-03-15")]
+UICTL preferred [(key: "color", value: "FF4245"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "segment", value: "1"), (key: "stepper", value: "0"), (key: "wheel", value: "2026-03-15")]
+UICTL preferred [(key: "color", value: "FF4245"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "segment", value: "2"), (key: "stepper", value: "0"), (key: "wheel", value: "2026-03-15")]
+UICTL offset preferred mode= segment taps: y=0
+UICTL preferred [(key: "color", value: "FF4245"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "segment", value: "0"), (key: "stepper", value: "3"), (key: "wheel", value: "2026-03-15")]
+UICTL offset preferred mode= stepper hold: y=0
+UICTL preferred [(key: "color", value: "FF4245"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "segment", value: "0"), (key: "stepper", value: "1"), (key: "wheel", value: "2026-03-15")]
+UICTL preferred [(key: "color", value: "FF4245"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "segment", value: "0"), (key: "stepper", value: "2"), (key: "wheel", value: "2026-03-15")]
+UICTL preferred [(key: "color", value: "FF4245"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "segment", value: "0"), (key: "stepper", value: "1"), (key: "wheel", value: "2026-03-15")]
+UICTL offset preferred mode= stepper taps: y=0
+UICTL preferred [(key: "color", value: "FF4245"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "segment", value: "0"), (key: "stepper", value: "0"), (key: "wheel", value: "2026-05-15")]
+UICTL offset preferred mode= a wheel drag: y=0
+02:38:24 f270 LANE DONE
+02:39:08 g270 device A0D34FFD-B432-4836-9E2F-F168198881B1
+02:40:12 g270-forced head=3061a70 load=894.79 960.94 980.83 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.t8P0gcTYGL
+   1 xcodebuild: error: Unable to find a device matching the provided destination specifier:
+02:40:17 g270 LANE DONE
+02:41:17 rr270 device 460CE694-7558-4A49-A257-F6E1CF42A601
+02:42:27 rr270-preferred head=3061a70 load=756.24 1003.01 994.14 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.aZnQ43gJBf
+   1 xcodebuild: error: Unable to find a device matching the provided destination specifier:
+02:42:50 rr270 LANE DONE
+02:43:47 g270b device C13C0576-E4EE-48BE-9271-32CA6A2116F9
+02:47:23 g270b-forced head=3061a70 load=8.00 587.88 83.16 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.wgzm6kZn7l
+	 Executed 7 tests, with 0 failures (0 unexpected) in 98.365 (98.388) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 14.970s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 11.604s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 12.513s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 12.209s
+   1 MixedTopologyUITests testZTronPageLeavesAHorizontalDragToTheCarousel passed 16.949s
+   1 MixedTopologyUITests testZTronPageLetsTheListTakeASameAxisDrag passed 18.710s
+   1 MixedTopologyUITests testZTronPageScrollsUnderAVerticalDragOverTheCarousel passed 11.409s
+MIXED 27.0 forced mode=default native-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 27.0 forced mode=default native-page vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 27.0 forced mode=default native-page vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 27.0 forced mode=default native-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 27.0 forced mode=default ztron-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 27.0 forced mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED 27.0 forced mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+02:47:24 g270b LANE DONE
+02:48:12 rr270b device 95122633-6DDB-46D0-87F5-8CC03F355585
+02:51:42 m265-preferred-gesture head=bae0217 load=758.41 814.51 321.60 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.F3QpMjW3J8
+	 Executed 4 tests, with 0 failures (0 unexpected) in 46.300 (46.306) seconds
+   1 MixedTopologyUITests testHorizontalDragOverTheCarousel passed 16.264s
+   1 MixedTopologyUITests testVerticalDragOverANativeBand passed 10.697s
+   1 MixedTopologyUITests testVerticalDragOverTheCarousel passed 9.242s
+   1 MixedTopologyUITests testVerticalDragOverTheList passed 10.096s
+MIXED 26.5 preferred mode=gesture horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 26.5 preferred mode=gesture vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 26.5 preferred mode=gesture vertical-on-carousel: page=0 cx=0 ly=0
+MIXED 26.5 preferred mode=gesture vertical-on-list: page=0 cx=0 ly=50
+02:51:43 m265 LANE DONE
+02:51:49 n265 device E43D5560-E6F0-492C-919E-0CA44E7378C7
+02:53:11 n265-preferred-min10 head=bae0217 load=642.26 771.85 355.15 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.QQcxejbaDd
+	 Executed 1 test, with 0 failures (0 unexpected) in 47.471 (47.474) seconds
+   1 MixedProbeUITests testPageScrollPerVariant passed 47.471s
+MIXV 26.5 preferred pan=default zt-h~150: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~300: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~600: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~1000: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~1500: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+MIXV 26.5 preferred pan=default zt-h~2500: page=0 v=zt-h n=0 cx=0 in=SV- out=---
+02:53:11 n265 LANE DONE
+02:53:23 rr270b-preferred head=3061a70 load=602.32 758.85 355.40 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.vDCH9httit
+	 Executed 12 tests, with 0 failures (0 unexpected) in 235.112 (235.154) seconds
+   1 ContentOverlayUITests testCounterScaledMarkerKeepsItsScreenSize passed 24.334s
+   1 ContentOverlayUITests testCounterScaledMarkerKeepsItsScreenSize passed 25.591s
+   1 PanUITests testSliderDragWorksAgainAfterTheContentMoved passed 21.556s
+   1 PanUITests testSliderDragWorksAgainAfterTheContentMoved passed 23.904s
+   1 RefreshUITests testOverlayPullSpinsAndRests passed 12.568s
+   1 RefreshUITests testOverlayPullSpinsAndRests passed 15.090s
+   1 SheetUITests testA4_native passed 13.989s
+   1 SheetUITests testA4_native passed 15.653s
+   1 SheetUITests testC2_ours passed 16.319s
+   1 SheetUITests testC2_ours passed 28.555s
+   1 TargetsUITests testNativeAndZTronTargetVelocityUnits passed 18.626s
+   1 TargetsUITests testNativeAndZTronTargetVelocityUnits passed 18.927s
+02:53:23 rr270b LANE DONE

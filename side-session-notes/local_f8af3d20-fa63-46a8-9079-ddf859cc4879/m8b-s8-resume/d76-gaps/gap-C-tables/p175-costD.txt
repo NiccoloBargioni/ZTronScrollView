@@ -1,0 +1,49 @@
+# gcsum
+P15-n-des      | busy pulled med 4.04 p95 5.07 max 10.20 hitches [0, 0] | mem rest 17.88 hold +5.65 after +4.29 | load 6-7
+P15-n-off      | busy pulled med 1.74 p95 2.33 max 6.31 hitches [0, 0] | mem rest 17.83 hold +0.30 after +0.92 | load 6-7
+P15-n-onD      frame total med 2.51 p95 3.22 max 5.33 (rep p95/max 3.19/5.33 3.24/4.75) | busy pulled med 4.05 p95 4.99 max 7.33 hitches [0, 0] | mem rest 17.75 hold +6.00 after +5.06 | load 6-7
+P25-n-des      | busy pulled med 4.06 p95 5.82 max 9.94 hitches [0, 0] | mem rest 17.69 hold +12.03 after +6.03 | load 6-6
+P25-n-off      | busy pulled med 1.81 p95 2.22 max 7.34 hitches [0, 0] | mem rest 17.95 hold +0.25 after +0.91 | load 6-7
+P25-n-onD      frame total med 2.80 p95 4.10 max 6.23 (rep p95/max 3.99/5.97 4.17/6.23) | busy pulled med 3.94 p95 5.41 max 8.85 hitches [0, 0] | mem rest 17.85 hold +12.34 after +6.43 | load 6-7
+T-n-des        | busy pulled med 2.45 p95 3.40 max 6.90 hitches [0, 0] | mem rest 16.77 hold +2.56 after +2.60 | load 6-7
+T-n-off        | busy pulled med 1.40 p95 2.06 max 7.45 hitches [0, 0] | mem rest 17.00 hold +0.33 after +0.31 | load 6-7
+T-n-onD        frame total med 0.93 p95 1.36 max 9.41 (rep p95/max 1.40/9.41 1.30/4.30) | busy pulled med 2.42 p95 3.34 max 13.87 hitches [0, 0] | mem rest 17.04 hold +2.39 after +2.30 | load 6-7
+# gcfirst
+P15-n-des      first4 busy max [7.3, 10.2] dt max [16.7, 16.7] hitch [0, 0] | end busy [5.0, 4.4] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+P15-n-off      first4 busy max [6.3, 3.9] dt max [16.7, 16.7] hitch [0, 0] | end busy [4.5, 4.1] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+P15-n-onD      first4 busy max [7.3, 6.6] dt max [16.7, 16.7] hitch [0, 0] | end busy [4.4, 12.8] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+P25-n-des      first4 busy max [9.7, 9.9] dt max [16.7, 16.7] hitch [0, 0] | end busy [5.2, 4.5] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+P25-n-off      first4 busy max [7.3, 7.1] dt max [16.7, 16.7] hitch [0, 0] | end busy [5.3, 3.6] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+P25-n-onD      first4 busy max [5.9, 8.8] dt max [16.7, 16.7] hitch [0, 0] | end busy [9.8, 13.3] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+T-n-des        first4 busy max [6.9, 4.7] dt max [16.7, 16.7] hitch [0, 0] | end busy [4.5, 3.2] hitch [0, 0] | mid hitch [0, 0] | frames [127, 128]
+T-n-off        first4 busy max [7.4, 2.8] dt max [16.7, 16.7] hitch [0, 0] | end busy [4.2, 3.8] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+T-n-onD        first4 busy max [13.9, 6.8] dt max [16.7, 16.7] hitch [0, 0] | end busy [6.9, 8.3] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+# gckvo
+P15-n-des    first-raise kvo ms [-1, -1] median -1.00 max -1.00 | warm-up ms [-1, -1]
+P15-n-off    first-raise kvo ms [-1, -1] median -1.00 max -1.00 | warm-up ms [-1, -1]
+P15-n-onD    first-raise kvo ms [0.69, 0.74] median 0.74 max 0.74 | warm-up ms [-1, -1]
+P25-n-des    first-raise kvo ms [-1, -1] median -1.00 max -1.00 | warm-up ms [-1, -1]
+P25-n-off    first-raise kvo ms [-1, -1] median -1.00 max -1.00 | warm-up ms [-1, -1]
+P25-n-onD    first-raise kvo ms [0.62, 1.04] median 1.04 max 1.04 | warm-up ms [-1, -1]
+T-n-des      first-raise kvo ms [-1, -1] median -1.00 max -1.00 | warm-up ms [-1, -1]
+T-n-off      first-raise kvo ms [-1, -1] median -1.00 max -1.00 | warm-up ms [-1, -1]
+T-n-onD      first-raise kvo ms [0.98, 0.76] median 0.98 max 0.98 | warm-up ms [-1, -1]
+# runs (label time load0 load1)
+T-n-onD-1 05:15:54 load0 5.80 load1 5.99
+T-n-des-1 05:16:03 load0 5.99 load1 6.06
+T-n-off-1 05:16:13 load0 6.06 load1 5.60
+P15-n-onD-1 05:16:22 load0 5.60 load1 6.11
+P15-n-des-1 05:16:32 load0 5.94 load1 6.67
+P15-n-off-1 05:16:41 load0 6.45 load1 6.50
+P25-n-onD-1 05:16:51 load0 6.50 load1 6.17
+P25-n-des-1 05:17:00 load0 6.17 load1 5.82
+P25-n-off-1 05:17:09 load0 5.82 load1 6.75
+T-n-onD-2 05:17:18 load0 6.75 load1 6.89
+T-n-des-2 05:17:28 load0 6.89 load1 6.52
+T-n-off-2 05:17:38 load0 6.52 load1 7.28
+P15-n-onD-2 05:17:47 load0 7.10 load1 6.93
+P15-n-des-2 05:17:57 load0 7.17 load1 7.00
+P15-n-off-2 05:18:06 load0 7.00 load1 6.62
+P25-n-onD-2 05:18:16 load0 6.62 load1 6.21
+P25-n-des-2 05:18:25 load0 6.21 load1 5.96
+P25-n-off-2 05:18:34 load0 5.96 load1 5.95

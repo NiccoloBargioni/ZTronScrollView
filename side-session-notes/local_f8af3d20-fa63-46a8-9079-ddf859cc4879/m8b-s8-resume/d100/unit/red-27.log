@@ -1,0 +1,36 @@
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Sources/ZTronScrollView/Render/ViewportSpaces.swift:74:41: warning: call to main actor-isolated instance method 'metrics(size:safe:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+    |                                         `- warning: call to main actor-isolated instance method 'metrics(size:safe:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Sources/ZTronScrollView/Observation/ScrollObservers.swift:264:34: warning: capture of non-Sendable type 'T.Type' in an isolated closure [#SendableMetatypes]
+    |                                  `- warning: capture of non-Sendable type 'T.Type' in an isolated closure [#SendableMetatypes]
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Tests/ZTronScrollViewTests/ScalingHeaderAPITests.swift:28:18: warning: 'withScalingHeader(size:scalingBehavior:snap:fade:background:overflow:header:)' is deprecated: scalingBehavior: is now pull: [#DeprecatedDeclaration]
+    |                  |- warning: 'withScalingHeader(size:scalingBehavior:snap:fade:background:overflow:header:)' is deprecated: scalingBehavior: is now pull: [#DeprecatedDeclaration]
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Tests/ZTronScrollViewTests/ScalingHeaderAPITests.swift:42:14: warning: 'withScalingHeader(size:scalingBehavior:snap:fade:background:overflow:header:)' is deprecated: scalingBehavior: is now pull: [#DeprecatedDeclaration]
+    |              |- warning: 'withScalingHeader(size:scalingBehavior:snap:fade:background:overflow:header:)' is deprecated: scalingBehavior: is now pull: [#DeprecatedDeclaration]
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Tests/ZTronScrollViewTests/DrawnCatchTests.swift:303:21: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+    |                     `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+macro expansion #expect:1:22: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+    |  |                      `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Tests/ZTronScrollViewTests/DrawnCatchTests.swift:316:21: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Tests/ZTronScrollViewTests/DrawnCatchTests.swift:322:21: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+macro expansion #expect:2:6: warning: result of call to 'tracksPull' is unused [#NoUsage]
+    |  |      `- warning: result of call to 'tracksPull' is unused [#NoUsage]
+2026-11-10 21:18:01.015 appintentsmetadataprocessor[53170:46535639] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+✘ Test beginRefreshingWhileCollapsedMovesNothing(path:kind:) recorded an issue with 2 arguments path → preferred, kind → .followsSwiftUI at HeaderFittingScrollHostedTests.swift:318:13: Expectation failed: c.range < 0.5 && h.range < 0.5
+✘ Test beginRefreshingWhileCollapsedMovesNothing(path:kind:) recorded an issue with 2 arguments path → preferred, kind → .followsSwiftUI at HeaderFittingScrollHostedTests.swift:319:13: Expectation failed: seamsWithin(xs)
+✘ Test beginRefreshingWhileCollapsedMovesNothing(path:kind:) recorded an issue with 2 arguments path → preferred, kind → .followsSwiftUI at HeaderFittingScrollHostedTests.swift:320:13: Expectation failed: collapsed(s)
+✘ Test beginRefreshingWhileCollapsedMovesNothing(path:kind:) recorded an issue with 2 arguments path → preferred, kind → .followsUIKit at HeaderFittingScrollHostedTests.swift:318:13: Expectation failed: c.range < 0.5 && h.range < 0.5
+✘ Test beginRefreshingWhileCollapsedMovesNothing(path:kind:) recorded an issue with 2 arguments path → preferred, kind → .followsUIKit at HeaderFittingScrollHostedTests.swift:319:13: Expectation failed: seamsWithin(xs)
+✘ Test beginRefreshingWhileCollapsedMovesNothing(path:kind:) recorded an issue with 2 arguments path → preferred, kind → .followsUIKit at HeaderFittingScrollHostedTests.swift:320:13: Expectation failed: collapsed(s)
+✘ Test beginRefreshingWhileCollapsedMovesNothing(path:kind:) recorded an issue with 2 arguments path → forcedFallback, kind → .followsSwiftUI at HeaderFittingScrollHostedTests.swift:318:13: Expectation failed: c.range < 0.5 && h.range < 0.5
+✘ Test beginRefreshingWhileCollapsedMovesNothing(path:kind:) recorded an issue with 2 arguments path → forcedFallback, kind → .followsSwiftUI at HeaderFittingScrollHostedTests.swift:319:13: Expectation failed: seamsWithin(xs)
+✘ Test beginRefreshingWhileCollapsedMovesNothing(path:kind:) recorded an issue with 2 arguments path → forcedFallback, kind → .followsSwiftUI at HeaderFittingScrollHostedTests.swift:320:13: Expectation failed: collapsed(s)
+✘ Test beginRefreshingWhileCollapsedMovesNothing(path:kind:) recorded an issue with 2 arguments path → forcedFallback, kind → .followsUIKit at HeaderFittingScrollHostedTests.swift:318:13: Expectation failed: c.range < 0.5 && h.range < 0.5
+✘ Test beginRefreshingWhileCollapsedMovesNothing(path:kind:) recorded an issue with 2 arguments path → forcedFallback, kind → .followsUIKit at HeaderFittingScrollHostedTests.swift:319:13: Expectation failed: seamsWithin(xs)
+✘ Test beginRefreshingWhileCollapsedMovesNothing(path:kind:) recorded an issue with 2 arguments path → forcedFallback, kind → .followsUIKit at HeaderFittingScrollHostedTests.swift:320:13: Expectation failed: collapsed(s)
+​✘ Test beginRefreshingWhileCollapsedMovesNothing(path:kind:) with 8 test cases failed after 30.752 seconds with 20 issues.
+✘ Suite HeaderFittingScrollHostedTests failed after 30.755 seconds with 20 issues.
+✘ Test run with 1 test in 1 suite failed after 30.756 seconds with 20 issues.
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.TZYXx0RUP9

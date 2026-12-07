@@ -1,0 +1,232 @@
+START t1base185-preferred 00:05:28 load=627.57 543.12 211.37 head=b733137
+START t2sheet185-preferred-adaptive 00:08:06 load=924.14 701.01 332.14 head=b733137
+DONE t2sheet185-preferred-adaptive rc=65 00:11:51 load=891.91 537.42 659.82 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.WSfldYzzMK
+failed: 
+DONE t1base185-preferred rc=65 00:16:17 load=256.29 849.97 772.81 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.NqOSv3FSRL
+failed: 
+START t1base185-preferred 00:16:37 load=657.64 902.65 793.47 head=b733137
+START t2sheet185-preferred-adaptive 00:18:46 load=984.71 382.72 933.41 head=b733137
+DONE t1base185-preferred rc=0 00:47:31 load=12.48 177.12 471.62 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.tmSZ1NzOBx
+	 Executed 70 tests, with 0 failures (0 unexpected) in 1043.495 (1043.556) seconds
+failed: 
+DONE t2sheet185-preferred-adaptive rc=65 00:48:08 load=13.13 159.01 453.14 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.pHdSgtE289
+	 Executed 70 tests, with 1 failure (0 unexpected) in 1047.358 (1047.427) seconds
+failed: SheetUITests.testTheSheetTreatsOursLikeAPlainSimultaneousDrag 
+START w185-preferred-adaptive 01:13:06 load=594.31 174.37 145.60 head=b733137
+START w185-preferred 01:15:26 load=997.06 752.18 384.58 head=b733137
+START unit-pan185 01:22:40 load=957.97 891.98 822.40 head=c6c11d1
+DONE unit-pan185 rc=0 01:25:05 load=356.99 188.25 894.53 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.2idsCRHXTz
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+DONE w185-preferred-adaptive rc=143 01:25:44 load=703.68 295.76 901.31 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.8ALcyztyNX
+	 Executed 4 tests, with 4 tests skipped and 0 failures (0 unexpected) in 0.972 (0.976) seconds
+failed: 
+START wc6-185-preferred 01:26:01 load=754.43 327.05 901.90 head=c6c11d1
+START mx185-preferred-simultaneous 01:36:56 load=1002.18 117.17 576.85 head=c6c11d1
+DONE mx185-preferred-simultaneous rc=0 01:43:09 load=821.43 610.75 975.38 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.0sXgrQR4y8
+	 Executed 5 tests, with 0 failures (0 unexpected) in 142.992 (143.001) seconds
+failed: 
+START mxnav185-preferred 01:44:01 load=970.63 684.63 981.96 head=cc97242
+START pres185-preferred 01:45:10 load=641.97 816.60 1007.37 head=8ccbeb4
+DONE mxnav185-preferred rc=0 01:51:27 load=895.68 728.87 718.04 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.fxnBSFRA98
+	 Executed 2 tests, with 0 failures (0 unexpected) in 45.913 (45.923) seconds
+failed: 
+START mxnav185-preferred-simultaneous 01:54:28 load=978.49 888.88 788.23 head=cc97242
+DONE mxnav185-preferred-simultaneous rc=0 02:01:31 load=191.69 520.58 916.29 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.nrORDq4Age
+	 Executed 2 tests, with 0 failures (0 unexpected) in 131.395 (131.402) seconds
+failed: 
+DONE pres185-preferred rc=0 02:04:18 load=913.14 828.10 978.11 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.Q5sJt4wMX3
+	 Executed 2 tests, with 0 failures (0 unexpected) in 83.088 (83.094) seconds
+failed: 
+START mxnat185-preferred-simultaneous 02:05:51 load=767.87 798.74 950.78 head=2b923f1
+DONE mxnat185-preferred-simultaneous rc=0 02:14:12 load=114.02 574.49 944.44 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.5YcjeDPXh5
+	 Executed 2 tests, with 0 failures (0 unexpected) in 176.572 (176.592) seconds
+failed: 
+START nav185-preferred-simultaneous 02:14:35 load=28.38 760.59 1000.97 head=1acb2e5
+DONE nav185-preferred-simultaneous rc=70 02:18:50 load=276.95 843.14 444.54 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.XeecxaImKB
+failed: 
+START nav185-preferred-simultaneous 02:20:18 load=443.82 985.26 537.44 head=1acb2e5
+DONE nav185-preferred-simultaneous rc=70 02:26:04 load=1004.08 850.60 799.59 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.pcqmjBhPus
+failed: 
+START nav185-preferred-simultaneous 02:33:43 load=983.87 679.02 919.55 head=1acb2e5
+DONE nav185-preferred-simultaneous rc=0 02:37:14 load=501.10 956.88 982.27 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.FTjvuDhTwt
+failed: 
+DONE w185-preferred rc=65 02:39:19 load=941.27 978.95 987.98 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.BGecK3Bf5z
+	 Executed 178 tests, with 4 tests skipped and 5 failures (0 unexpected) in 4903.283 (4903.515) seconds
+failed: ContentOverlayUITests.testBannerAndTintFollowTheContentRect PanUITests.testControlsUsable ScrollDisabledUITests.testNativeScrollViewScrollsWhenEnabled UIKitControlsUITests.testMenuPressDragReleasePicksAnItem 
+START nav185-preferred-simultaneous 02:39:53 load=917.72 969.61 984.28 head=638cee1
+DONE wc6-185-preferred rc=65 02:49:40 load=223.71 775.97 230.18 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.phnzxuShOj
+	 Executed 181 tests, with 4 tests skipped and 18 failures (0 unexpected) in 4919.510 (4919.706) seconds
+failed: ContentOverlayUITests.testBannerAndTintFollowTheContentRect PanUITests.testControlsUsable UIKitControlsUITests.testColorPickerOpensAndReportsAColor 
+START cp185-preferred 02:50:09 load=579.00 810.65 261.73 head=638cee1
+DONE cp185-preferred clone failed: An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+START cp185-preferred 02:50:37 load=708.29 820.23 284.24 head=638cee1
+DONE cp185-preferred clone failed: An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+START cp185-preferred 02:51:17 load=742.81 816.22 307.45 head=638cee1
+DONE nav185-preferred-simultaneous rc=143 02:52:18 load=747.88 802.83 337.04 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.oXLlAeVntv
+failed: 
+builderrors: 0
+FRESH device 4A07E45B-FE34-4ECB-8944-37DFE68C0A43 for cp185-preferred
+DONE cp185-preferred rc=0 02:55:33 load=358.83 614.73 355.09 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.G7ZSSnOeyu
+	 Executed 6 tests, with 0 failures (0 unexpected) in 72.334 (72.342) seconds
+failed: 
+builderrors: 0
+START nav185-preferred-simultaneous 02:55:48 load=295.23 588.14 350.14 head=638cee1
+FRESH device A189C61C-F383-4EB0-8BB2-8B1D73246D98 for nav185-preferred-simultaneous
+DONE nav185-preferred-simultaneous rc=0 02:59:47 load=349.01 439.14 340.10 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.rYvUAKQX67
+	 Executed 2 tests, with 0 failures (0 unexpected) in 37.416 (37.420) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 2 failedlines: 0 skipped: 0
+START a185-forced 03:05:35 load=201.78 225.38 264.20 head=36ac614
+QUEUE start: a180 B9402E05-2202-46BE-841D-CEE5CFA422B6 ddG0 preferred 03:06:04
+START a180-preferred 03:06:04 load=241.77 233.58 265.87 head=36ac614
+FRESH device 50EDDB0D-B4F6-4570-9EAD-EE3F853BF9E5 for a185-forced
+FRESH device 07F310D2-71F7-4260-BB20-5B8E5C79F67E for a180-preferred
+WATCHDOG a185-forced: raw log quiet for 484s, killing xcodebuild 63546
+WATCHDOG a180-preferred: raw log quiet for 483s, killing xcodebuild 63917
+--- restart after the watchdog/duplicate-run mess 03:18:38 (lane-v7)
+QUEUE start: a185 F93037B3-616D-40AA-BE35-3FECC8233066 ddF forced 03:18:38
+START a185-forced 03:18:38 load=524.88 859.93 665.94 head=36ac614
+FRESH device B37146A3-437B-4303-B78B-FF3E0D5679B0 for a185-forced
+QUEUE start: a180 B9402E05-2202-46BE-841D-CEE5CFA422B6 ddG0 preferred 03:21:28
+START a180-preferred 03:21:28 load=625.41 731.10 644.38 head=36ac614
+QUEUE start: a270 897F9D8D-B10D-4D91-8E22-417A2B9D70AA ddG1 preferred 03:24:18
+START a270-preferred 03:24:18 load=720.26 765.45 677.24 head=36ac614
+DONE a180-preferred 04:05:43 load=116.91 337.85 408.96 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.A7VWS9cgvy
+	 Executed 183 tests, with 4 tests skipped and 1 failure (0 unexpected) in 2599.964 (2600.139) seconds
+failed: TargetsUITests.testNativeAndZTronTargetVelocityUnits 
+builderrors: 1 restarts: 0 passed: 178 failedlines: 1 skipped: 4
+QUEUE start: a186 C4BF18DC-8F0C-4315-83C1-8DEE20E43083 ddG2 preferred 04:06:05
+START a186-preferred 04:06:05 load=87.06 316.73 399.73 head=36ac614
+DONE a185-forced 04:06:13 load=75.43 306.68 395.19 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.XRjO9YrD5D
+	 Executed 183 tests, with 24 tests skipped and 1 failure (0 unexpected) in 2645.770 (2645.971) seconds
+failed: PanUITests.testControlsUsable 
+builderrors: 1 restarts: 0 passed: 158 failedlines: 1 skipped: 24
+QUEUE start: a185 F93037B3-616D-40AA-BE35-3FECC8233066 ddH0 preferred 04:06:34
+START a185-preferred 04:06:34 load=138.72 305.40 392.63 head=36ac614
+FRESH device 96703E3B-5840-424E-9B19-2FD821EDC51E for a185-preferred
+DONE a270-preferred 04:20:40 load=6.00 79.47 220.86 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.vKjAZLssAe
+	 Executed 183 tests, with 5 tests skipped and 0 failures (0 unexpected) in 3220.422 (3220.752) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 178 failedlines: 0 skipped: 5
+QUEUE start: a180 B9402E05-2202-46BE-841D-CEE5CFA422B6 ddG3 forced 04:20:57
+START a180-forced 04:20:57 load=6.85 74.88 215.93 head=36ac614
+START unit-u270 04:21:12 load=32.71 77.02 214.21 head=3fbfa67
+DONE unit-u270 rc=0 04:27:09 load=68.00 202.71 248.29 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.eus8zSnHQc
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+START unit-u175 04:29:28 load=12.81 129.42 211.66 head=3fbfa67
+DONE unit-u175 rc=0 04:36:15 load=16.38 75.71 155.86 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.T4mF6IEQUP
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+DONE a186-preferred 04:45:33 load=5.47 16.56 83.88 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.DR6gy8iare
+	 Executed 183 tests, with 4 tests skipped and 1 failure (0 unexpected) in 2300.067 (2300.232) seconds
+failed: PanUITests.testControlsUsable 
+builderrors: 0 restarts: 0 passed: 178 failedlines: 1 skipped: 4
+QUEUE start: t182 B340A46F-5B65-43FD-B9B6-E26D684FA7EF ddK0 preferred SheetUITests ScrollDisabledUITests MixedTopologyUITests 04:45:51
+START t182-preferred 04:45:51 load=5.75 15.91 82.08 head=36ac614
+DONE a185-preferred 04:48:27 load=86.90 69.92 94.88 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.wFEMVozzMs
+	 Executed 183 tests, with 4 tests skipped and 1 failure (0 unexpected) in 2309.739 (2309.913) seconds
+failed: PanUITests.testControlsUsable 
+builderrors: 0 restarts: 0 passed: 178 failedlines: 1 skipped: 4
+QUEUE queue-c.txt done 04:48:31
+QUEUE start: a270 897F9D8D-B10D-4D91-8E22-417A2B9D70AA ddG4 forced 04:48:33
+START a270-forced 04:48:33 load=81.38 69.06 94.43 head=36ac614
+DONE a180-forced 04:56:20 load=59.11 81.62 96.65 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.fPEz6TZExs
+	 Executed 183 tests, with 24 tests skipped and 1 failure (0 unexpected) in 2052.245 (2052.419) seconds
+failed: TargetsUITests.testNativeAndZTronTargetVelocityUnits 
+builderrors: 1 restarts: 0 passed: 158 failedlines: 1 skipped: 24
+QUEUE start: a186 C4BF18DC-8F0C-4315-83C1-8DEE20E43083 ddG5 forced 04:56:24
+START a186-forced 04:56:24 load=59.11 81.62 96.65 head=36ac614
+START tg180new-preferred 04:56:58 load=127.14 93.71 100.31 head=36ac614
+DONE tg180new-preferred 04:59:46 load=197.81 195.47 146.09 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.97XpLHjgmG
+	 Executed 6 tests, with 6 failures (0 unexpected) in 97.196 (97.205) seconds
+failed: TargetsUITests.testNativeAndZTronTargetVelocityUnits 
+builderrors: 6 restarts: 0 passed: 0 failedlines: 6 skipped: 0
+START tg180old-preferred 05:00:18 load=137.69 181.19 142.62 head=b733137
+DONE tg180old-preferred 05:03:06 load=64.97 152.86 139.81 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.qC9LsEdTdJ
+	 Executed 6 tests, with 6 failures (0 unexpected) in 96.376 (96.384) seconds
+failed: TargetsUITests.testNativeAndZTronTargetVelocityUnits 
+builderrors: 6 restarts: 0 passed: 0 failedlines: 6 skipped: 0
+DONE t182-preferred 05:05:02 load=16.35 106.48 123.10 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.4OrJdZb3Gf
+	 Executed 77 tests, with 0 failures (0 unexpected) in 1079.280 (1079.341) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 77 failedlines: 0 skipped: 0
+QUEUE start: t184 49844CD1-9529-4244-8AB2-05CB575592FB ddK1 preferred SheetUITests ScrollDisabledUITests MixedTopologyUITests 05:05:06
+START t184-preferred 05:05:06 load=15.28 104.76 122.39 head=36ac614
+FRESH device DE8FD113-2529-4B5E-8146-272EA51012CB for t184-preferred
+DONE t184-preferred 05:26:09 load=5.79 10.33 43.19 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.cf7Yg3OWJW
+	 Executed 77 tests, with 0 failures (0 unexpected) in 1041.150 (1041.223) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 77 failedlines: 0 skipped: 0
+QUEUE start: a175 7279872B-2799-489C-8D6F-03B4829B6737 ddG6 preferred 05:26:19
+START a175-preferred 05:26:19 load=5.73 10.17 42.75 head=36ac614
+FRESH device 02B7490F-8AC5-4D8E-AA24-24198690CF34 for a175-preferred
+DONE a186-forced 05:31:18 load=63.15 61.11 56.41 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.j1CYy4Ephr
+	 Executed 183 tests, with 24 tests skipped and 1 failure (0 unexpected) in 2006.155 (2006.324) seconds
+failed: PanUITests.testControlsUsable 
+builderrors: 0 restarts: 0 passed: 158 failedlines: 1 skipped: 24
+QUEUE start: a175 7279872B-2799-489C-8D6F-03B4829B6737 ddG7 forced 05:31:30
+START a175-forced 05:31:30 load=55.17 59.46 55.88 head=36ac614
+DONE a270-forced 05:32:21 load=27.68 51.43 53.12 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.ITkocffxsd
+	 Executed 183 tests, with 25 tests skipped and 0 failures (0 unexpected) in 2506.052 (2506.268) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 158 failedlines: 0 skipped: 25
+QUEUE start: t265 A1C587D6-9D5F-45CD-8013-69C39FE7DCB2 ddK2 preferred SheetUITests ScrollDisabledUITests MixedTopologyUITests UIKitControlsUITests 05:32:42
+START t265-preferred 05:32:42 load=59.52 58.43 55.68 head=36ac614
+FRESH device E02B261E-6687-485F-9E47-FFA193B0E90C for a175-forced
+START mx270-preferred-simultaneous 05:40:46 load=7.86 64.66 72.66 head=36ac614
+DONE mx270-preferred-simultaneous 05:43:57 load=150.02 134.91 102.10 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.hnX0ZhqvdQ
+	 Executed 5 tests, with 1 failure (0 unexpected) in 55.696 (55.709) seconds
+failed: MixedTopologyUITests.testHorizontalSwipeOverAVerticalListInANativePager 
+builderrors: 1 restarts: 0 passed: 4 failedlines: 1 skipped: 0
+DONE t265-preferred 05:54:43 load=7.44 21.71 51.37 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.j6SID1AKBl
+	 Executed 86 tests, with 0 failures (0 unexpected) in 1267.395 (1267.464) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 86 failedlines: 0 skipped: 0
+QUEUE queue-d.txt done 05:54:47
+DONE a175-preferred 06:05:54 load=4.38 6.76 26.19 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.GoNTIFydo1
+	 Executed 183 tests, with 5 tests skipped and 3 failures (0 unexpected) in 2177.505 (2177.660) seconds
+failed: ImageUITests.testStatelessSnippetZooms MixedTopologyUITests.testHorizontalSwipeOverAVerticalListInANativePager PanUITests.testControlsUsable 
+builderrors: 3 restarts: 0 passed: 175 failedlines: 3 skipped: 5
+START r175-preferred 06:06:12 load=32.73 13.75 28.29 head=b579be7
+DONE a175-forced 06:06:59 load=17.78 12.42 27.05 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.YnI9ErYQIb
+	 Executed 183 tests, with 25 tests skipped and 3 failures (0 unexpected) in 1934.210 (1934.363) seconds
+failed: MixedTopologyUITests.testHorizontalSwipeOverAVerticalListInANativePager MixedTopologyUITests.testVerticalDragOverANativeBand PanUITests.testControlsUsable 
+builderrors: 3 restarts: 0 passed: 155 failedlines: 3 skipped: 25
+QUEUE queue-b.txt done 06:07:02
+FRESH device FE989095-9812-427D-8ABE-1144667DB67F for r175-preferred
+START r175-forced 06:09:25 load=61.95 31.63 32.36 head=b579be7
+QUEUE start: cu186 C4BF18DC-8F0C-4315-83C1-8DEE20E43083 ddC0 preferred PanUITests/testControlsUsable 06:09:35
+START cu186-preferred 06:09:35 load=58.19 31.35 32.25 head=b733137
+DONE r175-preferred 06:10:31 load=146.26 61.12 43.27 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.jTefH4PZak
+	 Executed 9 tests, with 0 failures (0 unexpected) in 78.840 (78.847) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 9 failedlines: 0 skipped: 0
+DONE cu186-preferred 06:10:49 load=124.88 60.57 43.38 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.zn39d8bdIU
+	 Executed 1 test, with 1 failure (0 unexpected) in 8.386 (8.388) seconds
+failed: PanUITests.testControlsUsable 
+builderrors: 0 restarts: 0 passed: 0 failedlines: 1 skipped: 0
+QUEUE start: cu185f F93037B3-616D-40AA-BE35-3FECC8233066 ddC1 forced PanUITests/testControlsUsable 06:11:15
+START cu185f-forced 06:11:15 load=83.73 56.05 42.25 head=b733137
+FRESH device 02684BC0-A80B-43FA-A3DE-3DC3D23BFB3C for r175-forced
+QUEUE start: cu175 7279872B-2799-489C-8D6F-03B4829B6737 ddC2 preferred PanUITests/testControlsUsable 06:12:55
+START cu175-preferred 06:12:55 load=68.81 60.56 45.60 head=b733137
+FRESH device D8B542B8-2E79-4518-BC40-37D25BC9762B for cu185f-forced
+DONE r175-forced 06:13:44 load=81.98 63.30 47.34 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.G4yadH3p05
+	 Executed 9 tests, with 0 failures (0 unexpected) in 77.384 (77.393) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 9 failedlines: 0 skipped: 0
+DONE cu185f-forced 06:14:42 load=168.21 96.93 61.34 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.IUo2sCIsVc
+	 Executed 1 test, with 1 failure (0 unexpected) in 8.887 (8.890) seconds
+failed: PanUITests.testControlsUsable 
+builderrors: 0 restarts: 0 passed: 0 failedlines: 1 skipped: 0
+FRESH device 5BA49914-1D05-484A-AE95-C3C71B89CB68 for cu175-preferred
+DONE cu175-preferred 06:15:43 load=151.11 102.72 65.77 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.tj2Czl5V2G
+	 Executed 1 test, with 1 failure (0 unexpected) in 7.567 (7.569) seconds
+failed: PanUITests.testControlsUsable 
+builderrors: 1 restarts: 0 passed: 0 failedlines: 1 skipped: 0
+QUEUE queue-e.txt done 06:15:47
+START tg180-preferred 06:16:27 load=72.87 88.79 62.54 head=e5c5c95
+DONE tg180-preferred 06:19:38 load=12.27 58.77 55.80 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.o4zhCnSt3e
+	 Executed 7 tests, with 0 failures (0 unexpected) in 128.281 (128.291) seconds
+failed: 
+builderrors: 0 restarts: 0 passed: 7 failedlines: 0 skipped: 0

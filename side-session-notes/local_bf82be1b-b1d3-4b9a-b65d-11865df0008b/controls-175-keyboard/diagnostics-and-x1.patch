@@ -1,0 +1,150 @@
+diff --git a/Demo/ZTronScrollViewDemo/ControlsScreen.swift b/Demo/ZTronScrollViewDemo/ControlsScreen.swift
+index aa12b39..1332f5b 100644
+--- a/Demo/ZTronScrollViewDemo/ControlsScreen.swift
++++ b/Demo/ZTronScrollViewDemo/ControlsScreen.swift
+@@ -34,5 +34,41 @@ struct ControlsScreen: View {
+             Text(stateInfo).font(.caption2).accessibilityIdentifier("stateInfo").accessibilityValue(stateInfo)
+         }
+         .padding(8)
++        .onAppear { ZDbg.start() }
++    }
++}
++
++// ===== TEMP DIAGNOSTICS (never committed) =====
++import UIKit
++
++enum ZDbg {
++    static let path = "/private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-determined-lederberg-7907ea/4ef0bef2-387e-4391-824b-7b1473ff9118/scratchpad/out/zdbg.log"
++    nonisolated(unsafe) static var started = false
++    static func log(_ s: String) {
++        let line = String(format: "%.3f ", Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 1000)) + s + "\n"
++        if let h = FileHandle(forWritingAtPath: path) { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); try? h.close() }
++        else { FileManager.default.createFile(atPath: path, contents: line.data(using: .utf8)) }
++    }
++    static func chain(_ v: UIView?) -> String {
++        var out: [String] = []; var cur = v
++        while let c = cur { out.append("\(type(of: c))@\(String(UInt(bitPattern: ObjectIdentifier(c).hashValue), radix: 16))"); cur = c.superview }
++        return out.joined(separator: " < ")
++    }
++    static func start() {
++        guard !started else { return }; started = true
++        ZDbg.log("=== launch ===")
++        let nc = NotificationCenter.default
++        for n in [UIResponder.keyboardWillShowNotification, UIResponder.keyboardDidShowNotification,
++                  UIResponder.keyboardWillHideNotification, UIResponder.keyboardDidHideNotification] {
++            nc.addObserver(forName: n, object: nil, queue: .main) { note in ZDbg.log("KB \(note.name.rawValue)") }
++        }
++        nc.addObserver(forName: UITextField.textDidBeginEditingNotification, object: nil, queue: .main) { note in
++            let tf = note.object as? UITextField
++            ZDbg.log("BEGIN editing tf=\(tf.map { String(UInt(bitPattern: ObjectIdentifier($0).hashValue), radix: 16) } ?? "?") chain=\(chain(tf))")
++        }
++        nc.addObserver(forName: UITextField.textDidEndEditingNotification, object: nil, queue: .main) { note in
++            let tf = note.object as? UITextField
++            ZDbg.log("END editing tf=\(tf.map { String(UInt(bitPattern: ObjectIdentifier($0).hashValue), radix: 16) } ?? "?") window=\(tf?.window != nil) chain=\(chain(tf))\n" + Thread.callStackSymbols.prefix(40).joined(separator: "\n"))
++        }
+     }
+ }
+diff --git a/Sources/ZTronScrollView/Position/PositionDriver.swift b/Sources/ZTronScrollView/Position/PositionDriver.swift
+index 8cc9ff8..14bcc54 100644
+--- a/Sources/ZTronScrollView/Position/PositionDriver.swift
++++ b/Sources/ZTronScrollView/Position/PositionDriver.swift
+@@ -272,3 +272,9 @@ struct PositionTicket: GeometryEffect {
+     }
+     func effectValue(size: CGSize) -> ProjectionTransform { ProjectionTransform() }
+ }
++
++/// EXP X1
++struct PositionTicketLeaf: View {
++    let ticket: Double
++    var body: some View { Color.clear.modifier(PositionTicket(ticket: ticket)).allowsHitTesting(false) }
++}
+diff --git a/Sources/ZTronScrollView/Render/ContentTransform.swift b/Sources/ZTronScrollView/Render/ContentTransform.swift
+index cda7bd7..0e9d0db 100644
+--- a/Sources/ZTronScrollView/Render/ContentTransform.swift
++++ b/Sources/ZTronScrollView/Render/ContentTransform.swift
+@@ -199,6 +199,7 @@ struct TransformHost: ViewModifier {
+         // while a drag is recognized (a Button under the finger is cancelled instead of firing on lift).
+         // A leaf modifier change on the placeholder: content bodies are not re-evaluated.
+         let blocked = (storage.phase == .decelerating || storage.phase == .animating) && !storage.isTracking || storage.isDragging
++        ZDbgLib.log("TransformHost.body blocked=\(blocked) phase=\(storage.phase) tracking=\(storage.isTracking) dragging=\(storage.isDragging) offset=\(offset) resizeOpen=\(metrics.resize.isOpen)")
+         return content
+             .allowsHitTesting(!blocked)
+             .disabled(blocked)
+diff --git a/Sources/ZTronScrollView/Render/ViewportSpaces.swift b/Sources/ZTronScrollView/Render/ViewportSpaces.swift
+index 0c9811c..f4c97bb 100644
+--- a/Sources/ZTronScrollView/Render/ViewportSpaces.swift
++++ b/Sources/ZTronScrollView/Render/ViewportSpaces.swift
+@@ -58,12 +58,13 @@ struct ViewportObserver: ViewModifier {
+     func body(content: Content) -> some View {
+         if state.usesGeometryChange, #available(iOS 16, *) {
+             content.onGeometryChange(for: ViewportMetrics.self,
+-                                     of: { metrics(size: $0.size, safe: $0.safeAreaInsets) },
++                                     of: { ZDbgLib.log("observer(geomChange) raw size=\($0.size) safe=\($0.safeAreaInsets) global=\($0.frame(in: .global))"); return metrics(size: $0.size, safe: $0.safeAreaInsets) },
+                                      action: { state.setViewport($0) })
+         } else {
+             content
+                 .background(GeometryReader {
+-                    Color.clear.preference(key: ViewportMetricsKey.self,
++                    ZDbgLib.log("observer(GeometryReader) raw size=\($0.size) safe=\($0.safeAreaInsets) global=\($0.frame(in: .global))")
++                    return Color.clear.preference(key: ViewportMetricsKey.self,
+                                            value: metrics(size: $0.size, safe: $0.safeAreaInsets))
+                 })
+                 .onPreferenceChange(ViewportMetricsKey.self) { state.setViewport($0) }
+diff --git a/Sources/ZTronScrollView/State/ZTronScrollState.swift b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+index 2d03936..9e8444c 100644
+--- a/Sources/ZTronScrollView/State/ZTronScrollState.swift
++++ b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+@@ -707,6 +707,7 @@ public final class ZTronScrollState {
+         m.contentInset = contentInset
+         if let header { m.headerObscured = header }
+         guard m != old || m.adjustedContentInset != old.adjustedContentInset else { return }
++        ZDbgLib.log("applyViewport size \(old.viewportSize) -> \(size) safe \(old.safeAreaInsets) -> \(safe) adjInset \(old.adjustedContentInset) -> \(m.adjustedContentInset) resizeOpen=\(isResizeOpen)")
+         let sizeChanged = size != old.viewportSize
+         let insetsChanged = m.adjustedContentInset != old.adjustedContentInset
+         guard size.width > 0, size.height > 0 else {
+@@ -870,6 +871,7 @@ public final class ZTronScrollState {
+         // IS the committed size, else the watch never settles (.animating forever, clamped drawing, clock running).
+         let tol = ContentTransform.pixelTolerance
+         let animating = abs(p.size.width - cur.viewport.width) > tol || abs(p.size.height - cur.viewport.height) > tol
++        ZDbgLib.log("resizeTick probe=\(p.size) viewport=\(cur.viewport) animating=\(animating)")
+         if animating {
+             #if DEBUG
+             if !resizeSawAnimation { dbg("tick animating-start probe:\(f(p.size)) committed:\(f(cur.viewport))") }
+@@ -937,6 +939,7 @@ public final class ZTronScrollState {
+     private func writePhase(_ phase: ZTronScrollPhase) {
+         let old = storage.phase
+         guard old != phase else { return }
++        ZDbgLib.log("writePhase \(old) -> \(phase) resizeOpen=\(isResizeOpen) motion=\(motion != nil) tx=\(transactionToken != nil)")
+         if observers.hasPhaseObservers { observers.enqueuePhase(old: old, new: phase, velocity: currentVelocity()) }
+         storage.phase = phase
+     }
+diff --git a/Sources/ZTronScrollView/ZDbgTemp.swift b/Sources/ZTronScrollView/ZDbgTemp.swift
+new file mode 100644
+index 0000000..2ca2471
+--- /dev/null
++++ b/Sources/ZTronScrollView/ZDbgTemp.swift
+@@ -0,0 +1,10 @@
++import Foundation
++// ===== TEMP DIAGNOSTICS (never committed) =====
++enum ZDbgLib {
++    static let path = "/private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-determined-lederberg-7907ea/4ef0bef2-387e-4391-824b-7b1473ff9118/scratchpad/out/zdbg.log"
++    static func log(_ s: String) {
++        let line = String(format: "%.3f ", Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 1000)) + "[lib] " + s + "\n"
++        if let h = FileHandle(forWritingAtPath: path) { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); try? h.close() }
++        else { FileManager.default.createFile(atPath: path, contents: line.data(using: .utf8)) }
++    }
++}
+diff --git a/Sources/ZTronScrollView/ZTronScrollView.swift b/Sources/ZTronScrollView/ZTronScrollView.swift
+index 340be58..1249554 100644
+--- a/Sources/ZTronScrollView/ZTronScrollView.swift
++++ b/Sources/ZTronScrollView/ZTronScrollView.swift
+@@ -145,7 +145,8 @@ struct ScrollContainer<Content: View>: View {
+                                         nestedPolicy: nestedPolicy))
+             .modifier(ObserverRegistration(state: state, boxes: observerBoxes))
+             .onAppear { state.zoomLimits = effectiveLimits }
+-            .modifier(PositionTicket(ticket: ticket))
++            // EXP X1: leaf ticket + transaction + onAppear + onChange (original semantics, leaf instead of wrapper)
++            .background(PositionTicketLeaf(ticket: ticket))
+             .transaction { state.positionDriver.noteTransaction($0) }
+             .onAppear { state.positionDriver.receive(position) }
+             .onChangeCompat(of: position) { state.positionDriver.receive($0) }

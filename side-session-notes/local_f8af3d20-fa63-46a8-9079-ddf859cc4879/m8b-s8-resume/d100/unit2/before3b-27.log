@@ -1,0 +1,11 @@
+2026-11-16 14:45:02.867 appintentsmetadataprocessor[68274:8974555] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+✘ Test theSlotsHoldPointersOnly() recorded an issue at HeaderSlotInputBeforeTests.swift:20:9: Expectation failed: MemoryLayout<HeaderHost>.size == 2 * word
+✘ Test theSlotsHoldPointersOnly() recorded an issue at HeaderSlotInputBeforeTests.swift:21:9: Expectation failed: MemoryLayout.offset(of: \HeaderOverlay.behind) == 2 * word
+✘ Test theSlotsHoldPointersOnly() recorded an issue at HeaderSlotInputBeforeTests.swift:22:9: Expectation failed: MemoryLayout<HeaderOverlay>.size == 2 * word + 1
+✘ Test theSlotsHoldPointersOnly() failed after 0.011 seconds with 3 issues.
+✘ Suite HeaderSlotInputBeforeTests failed after 12.136 seconds with 3 issues.
+✘ Test run with 6 tests in 2 suites failed after 15.417 seconds with 3 issues.
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.ruW7G5ZtE3

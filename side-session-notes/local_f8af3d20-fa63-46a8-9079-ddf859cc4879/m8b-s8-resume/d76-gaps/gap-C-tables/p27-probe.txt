@@ -1,0 +1,31 @@
+# gcsum
+P15-n-des      | busy pulled med 4.02 p95 5.16 max 18.71 hitches [0, 0, 1, 0, 0, 0] | mem rest 18.85 hold +1.29 after +0.45 | load 8-31
+P15-n-off      | busy pulled med 1.55 p95 2.42 max 22.52 hitches [0, 0, 0, 0, 0, 0] | mem rest 18.87 hold +0.03 after +-0.23 | load 8-41
+P15-n-xprobe   | busy pulled med 2.02 p95 2.62 max 19.02 hitches [0, 0, 0, 0, 0, 0] | mem rest 18.86 hold +0.02 after +-0.12 | load 8-36
+# gcfirst
+P15-n-des      first4 busy max [18.7, 11.3, 18.1, 7.9, 14.5, 16.9] dt max [16.7, 16.7, 33.3, 16.7, 16.7, 16.7] hitch [0, 0, 1, 0, 0, 0] | end busy [4.9, 4.6, 5.0, 4.9, 4.3, 4.2] hitch [0, 0, 0, 0, 0, 0] | mid hitch [0, 0, 0, 0, 0, 0] | frames [127, 127, 127, 127, 127, 127]
+P15-n-off      first4 busy max [17.9, 22.5, 16.4, 0.6, 20.5, 14.3] dt max [16.7, 16.7, 16.7, 16.7, 16.7, 16.7] hitch [0, 0, 0, 0, 0, 0] | end busy [1.1, 5.3, 4.4, 2.9, 4.9, 5.3] hitch [0, 0, 0, 0, 0, 0] | mid hitch [0, 0, 0, 0, 0, 0] | frames [127, 127, 127, 127, 127, 127]
+P15-n-xprobe   first4 busy max [12.1, 9.8, 16.9, 19.0, 12.3, 11.2] dt max [16.7, 16.7, 16.7, 16.7, 16.7, 16.7] hitch [0, 0, 0, 0, 0, 0] | end busy [1.2, 4.6, 5.3, 4.1, 5.4, 5.1] hitch [0, 0, 0, 0, 0, 0] | mid hitch [0, 0, 0, 0, 0, 0] | frames [128, 127, 127, 127, 127, 127]
+# gckvo
+P15-n-des    first-raise kvo ms [-1, -1, -1, -1, -1, -1] median -1.00 max -1.00 | warm-up ms [-1, -1, -1, -1, -1, -1]
+P15-n-off    first-raise kvo ms [-1, -1, -1, -1, -1, -1] median -1.00 max -1.00 | warm-up ms [-1, -1, -1, -1, -1, -1]
+P15-n-xprobe first-raise kvo ms [-1, -1, -1, -1, -1, -1] median -1.00 max -1.00 | warm-up ms [-1, -1, -1, -1, -1, -1]
+# runs (label time load0 load1)
+P15-n-off-1 06:00:44 load0 40.94 load1 36.16
+P15-n-xprobe-1 06:00:53 load0 36.16 load1 31.28
+P15-n-des-1 06:01:03 load0 31.28 load1 28.26
+P15-n-off-2 06:01:12 load0 28.26 load1 24.45
+P15-n-xprobe-2 06:01:21 load0 24.45 load1 22.65
+P15-n-des-2 06:01:31 load0 21.32 load1 19.85
+P15-n-off-3 06:01:40 load0 19.85 load1 17.34
+P15-n-xprobe-3 06:01:49 load0 17.34 load1 15.36
+P15-n-des-3 06:01:59 load0 15.36 load1 14.22
+P15-n-off-4 06:02:08 load0 14.22 load1 12.94
+P15-n-xprobe-4 06:02:18 load0 12.94 load1 11.26
+P15-n-des-4 06:02:27 load0 11.26 load1 10.15
+P15-n-off-5 06:02:37 load0 10.15 load1 9.57
+P15-n-xprobe-5 06:02:46 load0 9.05 load1 8.64
+P15-n-des-5 06:02:56 load0 8.27 load1 8.01
+P15-n-off-6 06:03:05 load0 8.01 load1 7.56
+P15-n-xprobe-6 06:03:15 load0 7.56 load1 7.94
+P15-n-des-6 06:03:24 load0 7.94 load1 8.07

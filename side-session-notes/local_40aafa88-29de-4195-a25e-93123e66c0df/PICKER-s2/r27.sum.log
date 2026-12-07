@@ -1,0 +1,276 @@
+ 72 |                 print("UICTL info \(s) | \(chain ?? "")")
+ 72 |                 print("UICTL info \(s) | \(chain ?? "")")
+ 72 |                 print("UICTL info \(s) | \(chain ?? "")")
+162 |         print("UICTL measure compactDrag y=\(y)")
+162 |         print("UICTL measure compactDrag y=\(y)")
+	 Executed 8 tests, with 8 tests skipped and 0 failures (0 unexpected) in 0.943 (0.961) seconds
+Test Case '-[ZTronScrollViewDemoUITests.ButtonDragUITests testDragFromAButtonMovesLikeFromTheBackground]' passed (28.020 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ButtonDragUITests testDragRunningOffTheScreenEdgeFlingsLikeNative]' passed (26.084 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ButtonDragUITests testNativeDragFromAButtonMovesLikeFromTheBackground]' passed (24.846 seconds).
+	 Executed 3 tests, with 0 failures (0 unexpected) in 78.950 (78.953) seconds
+	 Executed 4 tests, with 4 tests skipped and 0 failures (0 unexpected) in 0.198 (0.202) seconds
+Test Case '-[ZTronScrollViewDemoUITests.ContentOverlayUITests testBannerAndTintFollowTheContentRect]' passed (29.469 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ContentOverlayUITests testBannerButtonFiresOnTapNotOnDrag]' passed (20.039 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ContentOverlayUITests testCounterScaledMarkerKeepsItsScreenSize]' passed (24.944 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ContentOverlayUITests testMarkerOverlayStaysOnItsContentPointAcrossRotations]' passed (38.479 seconds).
+	 Executed 4 tests, with 0 failures (0 unexpected) in 112.931 (112.935) seconds
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testAHeaderButtonWorksAtPartialHeightAndHidesAtZero]' passed (14.133 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testBannerOnAHorizontalViewIsAFixedBannerAbove]' passed (27.640 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testBannerOverlayRefresherOverTheStretchedBand]' passed (18.447 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testBannerRotationKeepsTheCollapseProgress]' passed (17.084 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testBannerStretchesWithThePullAndSpringsBack]' passed (10.735 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testFitMeasuresTheNaturalHeight]' passed (10.607 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testProfileCollapsesAndSnapsImmediately]' passed (16.299 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testProfileRefreshesInTheGapBelowTheHeader]' passed (12.308 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testProfileSnapsAfterTheDecelerationEnds]' passed (11.058 seconds).
+	 Executed 9 tests, with 0 failures (0 unexpected) in 138.309 (138.357) seconds
+Test Case '-[ZTronScrollViewDemoUITests.ImageUITests testFittingImageRubberBandsVertically]' passed (13.058 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ImageUITests testStatelessSnippetZooms]' passed (10.819 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ImageUITests testVerticalScrollsWhenTallAtOneX]' passed (10.424 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ImageUITests testZoomedPansHorizontallyAndVertically]' passed (19.154 seconds).
+	 Executed 4 tests, with 0 failures (0 unexpected) in 53.456 (53.459) seconds
+	 Executed 1 test, with 1 test skipped and 0 failures (0 unexpected) in 0.080 (0.081) seconds
+Test Case '-[ZTronScrollViewDemoUITests.MixedTopologyUITests testHorizontalDragOverTheCarousel]' passed (16.855 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.MixedTopologyUITests testVerticalDragOverANativeBand]' passed (11.611 seconds).
+XCTExpectFailure: matcher accepted Assertion Failure at MixedTopologyUITests.swift:65: XCTAssertGreaterThan failed: ("0") is not greater than ("20") - the page scrolls under the finger
+Test Case '-[ZTronScrollViewDemoUITests.MixedTopologyUITests testVerticalDragOverTheCarousel]' passed (11.044 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.MixedTopologyUITests testVerticalDragOverTheList]' passed (10.672 seconds).
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Demo/ZTronScrollViewDemoUITests/MixedTopologyUITests.swift:107: error: -[ZTronScrollViewDemoUITests.MixedTopologyUITests testZTronPageLeavesAHorizontalDragToTheCarousel] : XCTAssertGreaterThan failed: ("0") is not greater than ("40") - the carousel follows a horizontal drag
+Test Case '-[ZTronScrollViewDemoUITests.MixedTopologyUITests testZTronPageLeavesAHorizontalDragToTheCarousel]' failed (10.763 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.MixedTopologyUITests testZTronPageLetsTheListTakeASameAxisDrag]' passed (11.862 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.MixedTopologyUITests testZTronPageScrollsUnderAVerticalDragOverTheCarousel]' passed (11.761 seconds).
+	 Executed 7 tests, with 1 failure (0 unexpected) in 84.568 (84.579) seconds
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testAutomaticAtTrailingEdgePages]' passed (23.029 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testAutomaticPageBackFromListWithZoomedNeighbour]' passed (27.326 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testAutomaticPinchZoomsInner]' passed (13.714 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testAutomaticSwipeAtZoom1PagesAndBack]' passed (14.572 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testAutomaticVerticalAtZoom1DoesNotPage]' passed (19.233 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testAutomaticVerticalListScrollsAndHorizontalPages]' passed (24.015 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testAutomaticZoomedPansImageAndPageStays]' passed (16.727 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testIndependentZoomedSwipePagesAndImageBarelyMoves]' passed (13.783 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testInnerWhenZoomedAtTrailingEdgeRubberBandsAndStays]' passed (30.043 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testInnerWhenZoomedPinchZoomsInner]' passed (12.440 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testInnerWhenZoomedSwipeAtZoom1PagesAndBack]' passed (14.763 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testInnerWhenZoomedVerticalAtZoom1DoesNotPage]' passed (10.094 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testInnerWhenZoomedZoomedPansImageAndPageStays]' passed (15.168 seconds).
+	 Executed 13 tests, with 0 failures (0 unexpected) in 234.907 (234.921) seconds
+Test Case '-[ZTronScrollViewDemoUITests.ObservationUITests testDelegateModifiersAndPhasesShareOneOrder]' passed (12.014 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ObservationUITests testNativeScrollViewPhasesMatchOurs]' passed (15.124 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ObservationUITests testScrollToTopAsksTheDelegateAndTheModifierThenReportsBoth]' passed (14.169 seconds).
+	 Executed 3 tests, with 0 failures (0 unexpected) in 41.307 (41.312) seconds
+Test Case '-[ZTronScrollViewDemoUITests.PagerUITests testPagerArbitration]' passed (29.331 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 29.331 (29.332) seconds
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testAnimatedScrollKeepsFocusedTextField]' passed (12.350 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testButtonTapFires]' passed (8.099 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testCatchDuringDecelerationDoesNotFireButton]' passed (13.221 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testCatchOfAFlingThatStartedOffAButtonDoesNotFireButton]' passed (11.318 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testCatchWhileATextInputIsEditedDoesNotFireButton]' passed (11.536 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testControlsUsable]' passed (11.155 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testDragKeepsFocusedTextField]' passed (11.163 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testFlingKeepsFocusedTextField]' passed (12.251 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testFlingThenRest]' passed (14.613 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testFocusedTextFieldKeepsKeyboardInRotationEffectWrapper]' passed (9.693 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testFocusedTextFieldKeepsKeyboardInScaleEffectWrapper]' passed (8.782 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testFocusedTextFieldKeepsKeyboardThroughAvoidance]' passed (8.877 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testNativeScrollViewKeepsFocusedTextFieldOnDrag]' passed (19.353 seconds).
+XCTExpectFailure: matcher accepted Assertion Failure at PanUITests.swift:208: XCTAssertEqual failed: ("Optional(1)") is not equal to ("Optional(0)")
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testPanStartingOnAButtonWhileATextInputIsEditedScrolls]' passed (21.696 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testPanStartingOnButtonScrollsWithoutFiring]' passed (13.435 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testRubberBandAtTopReturns]' passed (13.274 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testSliderDragWorksAgainAfterTheContentMoved]' passed (19.057 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testSliderHorizontalDragMovesSliderNotScroller]' passed (10.477 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testTapOnUIKitControlsIsBlockedWhileContentIsLocked]' passed (15.979 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testVerticalDragOnSliderScrolls]' passed (10.482 seconds).
+	 Executed 20 tests, with 0 failures (0 unexpected) in 256.810 (256.826) seconds
+Test Case '-[ZTronScrollViewDemoUITests.PositionParityUITests testDefaultScrollAnchorMatchesSwiftUI]' passed (282.980 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PositionParityUITests testIDBindingMatchesSwiftUI]' passed (148.938 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PositionParityUITests testPositionRequestsMatchSwiftUI]' passed (166.250 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PositionParityUITests testPositionUserScrollWritesLikeSwiftUI]' passed (124.781 seconds).
+	 Executed 9 tests, with 5 tests skipped and 0 failures (0 unexpected) in 723.174 (723.179) seconds
+Test Case '-[ZTronScrollViewDemoUITests.ProofUITests testAnimatedProgrammaticScroll]' passed (9.493 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ProofUITests testContentStateSurvives]' passed (10.888 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ProofUITests testNoClockTicksAtRest]' passed (8.651 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ProofUITests testRequestedPathIsActive]' passed (5.698 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ProofUITests testWithAnimationScroll]' passed (10.667 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ProofUITests testZoomOnlyReaderSilentDuringPan]' passed (20.898 seconds).
+	 Executed 6 tests, with 0 failures (0 unexpected) in 66.295 (66.299) seconds
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testAFastPullShowsTheSameIndicator]' passed (13.842 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testAPullDuringARefreshNeverFiresTheAction]' passed (11.058 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testAPullLetGoBelowTheTriggerRetractsWithTheContent]' passed (36.846 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testASlowPullShowsTheWholeIndicatorUntilTheLift]' passed (40.247 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testBeginAndEndRefreshingRunNoActionAndHoldTheIndicator]' passed (9.997 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testCompletionHandlerPullSpinsAndRests]' passed (11.360 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testCustomIndicatorFollowsTheModes]' passed (13.139 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testDefaultLoaderShapePullSpinsAndRests]' passed (11.539 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testHorizontalViewRefreshesOnTheLeadingEdge]' passed (11.295 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testLoadMoreAppendsRowsAtTheBottomEdge]' passed (15.475 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testOverlayPullSpinsAndRests]' passed (11.570 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testRefreshableMapsToTheSystemRefresher]' passed (11.603 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testSystemPullSpinsAndRests]' passed (11.579 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testTheNamedAccessibilityElementsExist]' passed (7.832 seconds).
+	 Executed 14 tests, with 0 failures (0 unexpected) in 217.382 (217.395) seconds
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testReflowMiddleAt1xKeepsNormalizedCentre]' passed (13.834 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testReflowNearBottomKeepsNormalizedCentre]' passed (13.549 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testReflowNearTopKeepsNormalizedCentre]' passed (13.576 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testReflowZoomedKeepsNormalizedCentre]' passed (13.708 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testRotateAtFitKeepsCentreAndFit]' passed (13.320 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testRotateMidDecelerationStopsAndKeepsCentre]' passed (13.458 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testRotateNearEdgeClampsOnlyAsNeeded]' passed (13.612 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testRotateZoomedKeepsCentre]' passed (14.342 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testUserTree2ScreenSpaceCentreAndEvenRotationsRestore]' passed (18.825 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testUserTreeHorizontalAlwaysBounceIsDrawn]' passed (11.327 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testUserTreeScreenSpaceCentreAndEvenRotationsRestore]' passed (18.529 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testUserTreeVerticalOverscrollIsDrawn]' passed (11.613 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testUserTreeZoomedDetailStaysCentredAcrossRotation]' passed (12.469 seconds).
+	 Executed 13 tests, with 0 failures (0 unexpected) in 182.162 (182.175) seconds
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testDisabledViewFollowsItsViewportNotTheFinger]' passed (13.470 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testEnabledScrolls]' passed (15.284 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testNativeScrollDisabledOnAParentStopsTheView]' passed (17.132 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testNativeScrollDisabledStopsTheView]' passed (15.544 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testNativeScrollViewBaselineStaysStill]' passed (15.058 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testNativeScrollViewScrollDisabledInAMediumSheetStaysStill]' passed (18.302 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testNativeScrollViewScrollsWhenEnabled]' passed (11.490 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testScrollDisabledFalseScrolls]' passed (15.584 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testScrollDisabledFollowsTheModifier]' passed (24.472 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testSheetMediumDisabledViewFollowsTheViewportNotTheFinger]' passed (28.183 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testSheetMediumScrollDisabledStopsTheView]' passed (19.819 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testSheetMediumStartsAtTheTop]' passed (12.037 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testSheetScrollDisabledStopsTheView]' passed (15.659 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testSheetZtronScrollDisabledStopsTheView]' passed (15.917 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testZtronScrollDisabledStopsTheView]' passed (15.322 seconds).
+	 Executed 15 tests, with 0 failures (0 unexpected) in 253.273 (253.290) seconds
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testA1_native]' passed (15.639 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testA1_ours]' passed (16.291 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testA2_native]' passed (14.724 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testA2_ours]' passed (14.181 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testA3_native]' passed (14.491 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testA3_ours]' passed (13.954 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testA4_native]' passed (13.862 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testA4_ours]' passed (13.003 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testB1_native]' passed (14.001 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testB1_ours]' passed (13.921 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testB2_native]' passed (14.768 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testB2_ours]' passed (13.535 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testC1_native]' passed (14.947 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testC1_ours]' passed (15.199 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testC2_native]' passed (15.734 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testC2_ours]' passed (15.191 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testC3_native]' passed (14.994 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testC3_ours]' passed (15.397 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testD1_native]' passed (22.839 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testD1_ours]' passed (21.143 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testD2_native]' passed (16.024 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testD2_ours]' passed (15.237 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testE1_native]' passed (16.566 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testE1_ours]' passed (16.524 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testE2_native]' passed (15.881 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testE2_ours]' passed (19.470 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testH1_native]' passed (17.392 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testH1_ours]' passed (16.343 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testM1_native]' passed (17.748 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testM1_ours]' passed (16.544 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testM2_native]' passed (16.311 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testM2_ours]' passed (17.077 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testM3_native]' passed (15.825 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testM3_ours]' passed (14.835 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP10_plainMagnify]' passed (16.905 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP11_plainDoubleTap]' passed (21.074 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP12_plainAllMaskedAtMedium]' passed (21.003 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP1_plainSimultaneous]' passed (16.407 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP2_plainSimultaneous0]' passed (18.996 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP3_plainGesture]' passed (16.652 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP4_plainHighPriority]' passed (16.392 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP5_plainNone]' passed (16.935 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP6_plainSimultaneousIntrospect]' passed (16.633 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP7_plainMaskedSubviews]' passed (17.353 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP8_plainMaskedAtMedium]' passed (21.851 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP9_plainSpatial]' passed (16.759 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testTheSheetTreatsOursLikeAPlainSimultaneousDrag]' passed (46.515 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testV1_scrollDisabled]' passed (28.607 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testV2_hitTest]' passed (24.785 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testV3_pullReleaseMedium]' passed (16.340 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testV4_pullReleaseLarge]' passed (14.500 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testV5_pullReleaseNoDismiss]' passed (16.673 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testV6_ztronScrollDisabled]' passed (29.710 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testV7_scrollDisabledAlways]' passed (22.467 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testV8_ztronScrollDisabledAlways]' passed (22.521 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testY1_mediumUpwardDragExpandsThenTheContentScrolls]' passed (19.591 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testY2_atLargeTheContentScrollsAndATopDragNeverMovesTheSheet]' passed (25.191 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testY3_theRecipeAtLargeStillCollapsesTheSheet]' passed (14.660 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testY3b_atMediumWithNoDismissTheSheetGetsTheDragAndStaysUp]' passed (16.636 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testY4_equivalentToNativeC1AndC2]' passed (60.559 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testY5_aButtonInTheContentWorksWhileYielding]' passed (19.784 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testY6_flippingWhileTheContentMoves]' passed (26.997 seconds).
+	 Executed 62 tests, with 0 failures (0 unexpected) in 1162.087 (1162.156) seconds
+Test Case '-[ZTronScrollViewDemoUITests.TargetsUITests testCarouselPageDotsFollowTheSwipeAndTheDotsScroll]' passed (15.413 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.TargetsUITests testNativeAndZTronTargetVelocityUnits]' passed (18.339 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.TargetsUITests testPositionJumpsThenUserScrollWritesBack]' passed (18.345 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.TargetsUITests testProxyFirstMatchAgainstNativeReader]' passed (10.722 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.TargetsUITests testReaderAnimatedJumpAndUnknownIDs]' passed (14.655 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.TargetsUITests testReaderJumpMenu]' passed (24.736 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.TargetsUITests testViewAlignedLimitsAgainstSwiftUI]' passed (46.365 seconds).
+	 Executed 7 tests, with 0 failures (0 unexpected) in 148.575 (148.581) seconds
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=2 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testColorPickerOpensAndReportsAColor]' passed (14.144 seconds).
+UICTL info phase=0 y=110 ox=0 oy=0 hit=0 miss=2 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+UICTL measure compactDrag y=110
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testCompactDatePickerDragMeasure]' passed (8.536 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=3 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testCompactDatePickerPicksADay]' passed (10.392 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=2 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testMenuPressDragReleasePicksAnItem]' passed (9.357 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=3 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testMenuTapPicksAnItem]' passed (10.591 seconds).
+XCTExpectFailure: matcher accepted Assertion Failure at UIKitControlsUITests.swift:146: XCTAssertEqual failed: ("Optional("0")") is not equal to ("Optional("2")") - dragging from segment One to Three selects Three
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerDragBetweenSegments]' passed (10.386 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=3 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerTapSelectsSegment]' passed (10.049 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=2 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testStepperPressAndHoldAutoRepeats]' passed (9.489 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=4 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testStepperTapIncrementsAndDecrements]' passed (8.685 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=1 miss=1 decl=1 | chain=UIPickerTableViewWrapperCell>UIPickerTableView>UIView>UIPickerColumnView>UIView>_UIDatePickerView missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel]' passed (8.902 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=2 miss=2 decl=2 | chain=UIPickerTableViewWrapperCell>UIPickerTableView>UIView>UIPickerColumnView>UIView>_UIDatePickerView missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedDatePicker]' passed (8.290 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=2 miss=2 decl=2 | chain=UIPickerTableViewWrapperCell>UIPickerTableView>UIView>UIPickerColumnView>UIView>UIKitPickerView missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedPicker]' passed (8.361 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=4 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedSlider]' passed (10.155 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=4 miss=4 decl=2 | chain=UIPickerTableViewWrapperCell>UIPickerTableView>UIView>UIPickerColumnView>UIView>_UIDatePickerView missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerDatePicker]' passed (8.464 seconds).
+UICTL info phase=0 y=0 ox=385 oy=0 hit=0 miss=8 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerFillerSwipePages]' passed (9.187 seconds).
+UICTL info phase=0 y=0 ox=385 oy=0 hit=4 miss=4 decl=0 | chain=UIPickerTableViewWrapperCell>UIPickerTableView>UIView>UIPickerColumnView>UIView>UIKitPickerView missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+UICTL measure wheelSwipe ox=385 pick=0
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerHorizontalSwipeOnTheWheelMeasure]' passed (9.295 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=4 miss=4 decl=2 | chain=UIPickerTableViewWrapperCell>UIPickerTableView>UIView>UIPickerColumnView>UIView>UIKitPickerView missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerPicker]' passed (8.503 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=1 miss=1 decl=1 | chain=UIPickerTableViewWrapperCell>UIPickerTableView>UIView>UIPickerColumnView>UIView>_UIDatePickerView missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainDatePicker]' passed (8.167 seconds).
+UICTL info phase=0 y=240 ox=0 oy=0 hit=0 miss=2 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainFillerDragScrolls]' passed (8.954 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=1 miss=1 decl=1 | chain=UIPickerTableViewWrapperCell>UIPickerTableView>UIView>UIPickerColumnView>UIView>UIKitPickerView missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainPicker]' passed (8.232 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=2 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<LazyView<ModifiedContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<PositionParityScreen, EventLogScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<RefreshScreen, ProfileScreen>, _ConditionalContent<BannerScreen, ZoomScreen>>, _ConditionalContent<_ConditionalContent<ImageScreen, CalibrateScreen>, _ConditionalContent<ResizeScreen, SheetScreen>>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<MixedTopologyScreen, MixedProbeScreen>, _ConditionalContent<ScrollDisabledScreen, ButtonDragScreen>>, _ConditionalContent<_ConditionalContent<UIKitPanPageScreen, UIKitPanPagerScreen>, _ConditionalContent<UIKitPanDetectScreen, ProofScreen>>>>, _EnvironmentKeyWritingModifier<Bool>>>, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainSlider]' passed (10.013 seconds).
+	 Executed 21 tests, with 0 failures (0 unexpected) in 198.151 (198.180) seconds
+Test Case '-[ZTronScrollViewDemoUITests.UIKitObserverUITests testButtonTapStillFires]' passed (8.116 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitObserverUITests testHideAndShowReinstalls]' passed (14.441 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitObserverUITests testPinchZoomsAroundCentroid]' passed (10.882 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitObserverUITests testPressAtRestSetsTrackingAtTouchDown]' passed (9.442 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitObserverUITests testSwipeScrollsAndLogsTouchDown]' passed (10.699 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitObserverUITests testTouchOutsideViewportIgnored]' passed (9.176 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitObserverUITests testTouchStopsDeceleration]' passed (11.816 seconds).
+	 Executed 8 tests, with 1 test skipped and 0 failures (0 unexpected) in 90.136 (90.145) seconds
+	 Executed 13 tests, with 13 tests skipped and 0 failures (0 unexpected) in 0.594 (0.600) seconds
+Test Case '-[ZTronScrollViewDemoUITests.ZoomUITests testButtonStillFires]' passed (8.051 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ZoomUITests testDoubleTapZoomsToMaxAndBack]' passed (12.754 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ZoomUITests testPanAfterZoomLeavesZoomReaderSilent]' passed (15.360 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ZoomUITests testPinchInKeepsCenterCell]' passed (11.055 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ZoomUITests testPinchInsideLimitsReleasesWithoutMotion]' passed (12.701 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ZoomUITests testPinchOutBouncesToMin]' passed (13.892 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ZoomUITests testPinchPastMaxBouncesToMax]' passed (12.250 seconds).
+	 Executed 7 tests, with 0 failures (0 unexpected) in 86.063 (86.067) seconds
+	 Executed 252 tests, with 32 tests skipped and 1 failure (0 unexpected) in 4159.683 (4160.022) seconds
+	 Executed 252 tests, with 32 tests skipped and 1 failure (0 unexpected) in 4159.683 (4160.025) seconds

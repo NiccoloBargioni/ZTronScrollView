@@ -1,0 +1,23 @@
+diff --git a/Demo/ZTronScrollViewDemo/ControlsScreen.swift b/Demo/ZTronScrollViewDemo/ControlsScreen.swift
+index aa12b39..0241fc9 100644
+--- a/Demo/ZTronScrollViewDemo/ControlsScreen.swift
++++ b/Demo/ZTronScrollViewDemo/ControlsScreen.swift
+@@ -34,5 +34,6 @@ struct ControlsScreen: View {
+             Text(stateInfo).font(.caption2).accessibilityIdentifier("stateInfo").accessibilityValue(stateInfo)
+         }
+         .padding(8)
++        .background(DiagProbe())
+     }
+ }
+diff --git a/Demo/ZTronScrollViewDemoUITests/PanUITests.swift b/Demo/ZTronScrollViewDemoUITests/PanUITests.swift
+index 5b65db8..8f4a88a 100644
+--- a/Demo/ZTronScrollViewDemoUITests/PanUITests.swift
++++ b/Demo/ZTronScrollViewDemoUITests/PanUITests.swift
+@@ -11,6 +11,7 @@ final class PanUITests: XCTestCase {
+         let app = XCUIApplication()
+         app.launchArguments = ["-ZTronScreen", screen] + (forced ? ["-ZTronForceAllFallbacks"] : [])
+             + (uikit ? ["-ZTronForceUIKitObserver"] : []) + (mode.map { ["-ZTronPanGestureMode", $0] } ?? [])
++            + (ProcessInfo.processInfo.environment["ZS_DIAG"] == "1" ? ["-ZTronDiag"] : [])
+         app.launch()
+         return app
+     }

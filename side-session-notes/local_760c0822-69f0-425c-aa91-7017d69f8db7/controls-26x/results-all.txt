@@ -1,0 +1,501 @@
+00:13:01 x270-preferred-native mode=preferred native=1 load=33.38 24.86 12.12 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.fXtZKE5gNe
+	 Executed 8 tests, with 2 failures (0 unexpected) in 89.262 (89.278) seconds
+   1 ZZExploreUITests testA_Hierarchy passed 9.053s
+   1 ZZExploreUITests testB_Stepper failed 8.409s
+   1 ZZExploreUITests testC_Segmented passed 20.294s
+   1 ZZExploreUITests testD_Compact passed 10.046s
+   1 ZZExploreUITests testE_Menu passed 11.372s
+   1 ZZExploreUITests testF_MenuPressDrag passed 10.102s
+   1 ZZExploreUITests testG_Color passed 8.631s
+   1 ZZExploreUITests testH_Wheel failed 11.355s
+   1 ZZExploreUITests.swift:124: error: -[ZTronScrollViewDemoUITests.ZZExploreUITests testH_Wheel] : Requested adjust to value '20' which is not one of the possible values January, February, March, April, May, June, July, August, September, October, November, December for the picker wheel "March" PickerW
+   1 ZZExploreUITests.swift:40: error: -[ZTronScrollViewDemoUITests.ZZExploreUITests testB_Stepper] : Failed to tap "Increment" Button: No matches found for Descendants matching type Button from input {(
+00:17:55 x270-preferred-native mode=preferred native=1 load=755.93 276.28 113.76 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.IVM6bqKnn7
+	 Executed 4 tests, with 2 failures (0 unexpected) in 85.036 (85.052) seconds
+   1 ZZExploreUITests testB_Stepper passed 24.241s
+   1 ZZExploreUITests testD_Compact failed 18.529s
+   1 ZZExploreUITests testG_Color passed 15.449s
+   1 ZZExploreUITests testH_Wheel failed 26.817s
+   1 ZZExploreUITests.swift:126: error: -[ZTronScrollViewDemoUITests.ZZExploreUITests testH_Wheel] : Requested adjust to value '20' which is not one of the possible values January, February, March, April, May, June, July, August, September, October, November, December for the picker wheel "March" PickerW
+   1 ZZExploreUITests.swift:78: error: -[ZTronScrollViewDemoUITests.ZZExploreUITests testD_Compact] : Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type DatePicker` -> `Elements matching predicate '"ctl.date.compact" IN identifiers'` -> `Descendan
+00:20:26 x270-preferred mode=preferred native=0 load=741.93 453.90 213.02 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.e8EI3lxuFC
+	 Executed 7 tests, with 2 failures (0 unexpected) in 135.281 (135.295) seconds
+   1 ZZExploreUITests testB_Stepper passed 23.466s
+   1 ZZExploreUITests testC_Segmented passed 15.239s
+   1 ZZExploreUITests testD_Compact failed 17.365s
+   1 ZZExploreUITests testE_Menu passed 12.685s
+   1 ZZExploreUITests testF_MenuPressDrag passed 22.158s
+   1 ZZExploreUITests testG_Color passed 16.613s
+   1 ZZExploreUITests testH_Wheel failed 27.755s
+   1 ZZExploreUITests.swift:126: error: -[ZTronScrollViewDemoUITests.ZZExploreUITests testH_Wheel] : Requested adjust to value '20' which is not one of the possible values January, February, March, April, May, June, July, August, September, October, November, December for the picker wheel "March" PickerW
+   1 ZZExploreUITests.swift:74: error: -[ZTronScrollViewDemoUITests.ZZExploreUITests testD_Compact] : Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type Button` -> `Elements matching predicate 'label CONTAINS "March" AND label CONTAINS "20"'`, giv
+00:24:55 x270-preferred-native mode=preferred native=1 load=98.40 285.24 207.15 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.mzhnsbLYB5
+   1     |                |- error: static property 'defaultValue' is not concurrency-safe because it is nonisolated global shared mutable state [#MutableGlobalVariable]
+   1 /Users/admin/Documents/ZTronScrollView/.claude/worktrees/competent-engelbart-ce0375/Demo/ZTronScrollViewDemo/UIKitControlsScreen.swift:81:16: error: static property 'defaultValue' is not concurrency-safe because it is nonisolated global shared mutable state [#MutableGlobalVariable]
+00:26:38 x270-preferred-native mode=preferred native=1 load=204.08 258.61 205.05 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.8YOjuQHD3h
+	 Executed 1 test, with 1 failure (0 unexpected) in 14.183 (14.189) seconds
+   1 ZZExploreUITests testG_Color failed 14.183s
+   1 ZZExploreUITests.swift:114: error: -[ZTronScrollViewDemoUITests.ZZExploreUITests testG_Color] : Failed to get matching snapshot: No matches found for Element at index 10 from input {(
+00:29:15 x270-preferred-native mode=preferred native=1 load=332.57 266.33 214.60 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.UQsNAYDAXX
+	 Executed 1 test, with 0 failures (0 unexpected) in 21.863 (21.908) seconds
+   1 ZZExploreUITests testG_Color passed 21.863s
+00:31:30 x270-preferred-native mode=preferred native=1 load=245.27 241.92 211.15 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.rtOFFquPoM
+	 Executed 1 test, with 0 failures (0 unexpected) in 19.876 (19.899) seconds
+   1 ZZExploreUITests testG_Color passed 19.876s
+00:35:21 n270-preferred-native mode=preferred native=1 load=87.89 176.35 190.13 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.WiikJvTNtn
+	 Executed 9 tests, with 0 failures (0 unexpected) in 93.279 (93.302) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 12.972s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 11.588s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 9.777s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 11.390s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 11.316s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 10.024s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 9.412s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 8.704s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 8.095s
+00:39:27 t270-preferred mode=preferred native=0 load=344.56 305.09 243.59 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.xu9Py2YdC9
+	 Executed 9 tests, with 7 failures (0 unexpected) in 115.905 (115.950) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor failed 23.141s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay failed 15.137s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 9.736s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 11.806s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments failed 10.673s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment failed 11.005s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats failed 13.785s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements failed 11.612s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel failed 9.010s
+   1 UIKitControlsUITests.swift:113: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerDragBetweenSegments] : XCTAssertEqual failed: ("Optional("0")") is not equal to ("Optional("2")") - dragging from segment One to Three selects Three
+   1 UIKitControlsUITests.swift:126: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testCompactDatePickerPicksADay] : XCTAssertTrue failed - a tap on the compact date picker opens the calendar
+   1 UIKitControlsUITests.swift:142: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel] : XCTAssertEqual failed: ("Optional(50)") is not equal to ("Optional(0)") - a wheel drag did not scroll the content (y=50)
+   1 UIKitControlsUITests.swift:175: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testColorPickerOpensAndReportsAColor] : XCTAssertTrue failed - a tap on the ColorPicker opens the picker
+   1 UIKitControlsUITests.swift:75: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testStepperTapIncrementsAndDecrements] : XCTAssertEqual failed: ("0") is not equal to ("1") - a tap on + increments
+   1 UIKitControlsUITests.swift:88: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testStepperPressAndHoldAutoRepeats] : XCTAssertGreaterThanOrEqual failed: ("0") is less than ("2") - holding + auto-repeats (a tap alone would give 1)
+   1 UIKitControlsUITests.swift:98: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerTapSelectsSegment] : XCTAssertEqual failed: ("Optional("0")") is not equal to ("Optional("1")") - tap on Two selects segment 1
+00:39:30 t270-forced mode=forced native=0 load=344.56 305.09 243.59 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.95NriFmam0
+	 Executed 9 tests, with 2 failures (0 unexpected) in 103.076 (103.086) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 15.988s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 11.219s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 10.234s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 12.618s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments failed 12.149s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 11.071s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 11.253s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 9.000s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel failed 9.545s
+   1 UIKitControlsUITests.swift:113: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerDragBetweenSegments] : XCTAssertEqual failed: ("Optional("0")") is not equal to ("Optional("2")") - dragging from segment One to Three selects Three
+   1 UIKitControlsUITests.swift:142: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel] : XCTAssertEqual failed: ("Optional(50)") is not equal to ("Optional(0)") - a wheel drag did not scroll the content (y=50)
+00:43:57 m260-preferred mode=preferred native=0 load=167.31 214.68 215.78 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.d3iZ4pTwKn
+	 Executed 9 tests, with 7 failures (0 unexpected) in 72.934 (72.952) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor failed 8.496s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay failed 12.256s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 7.136s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 7.806s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments failed 7.601s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment failed 6.997s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats failed 9.186s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements failed 7.096s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel failed 6.360s
+   1 <unknown>:0: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testColorPickerOpensAndReportsAColor] : Failed to tap "ctl.color" Button: No matches found for Elements matching predicate '"ctl.color" IN identifiers' from input {(
+   1 UIKitControlsUITests.swift:113: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerDragBetweenSegments] : XCTAssertEqual failed: ("Optional("0")") is not equal to ("Optional("2")") - dragging from segment One to Three selects Three
+   1 UIKitControlsUITests.swift:126: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testCompactDatePickerPicksADay] : XCTAssertTrue failed - a tap on the compact date picker opens the calendar
+   1 UIKitControlsUITests.swift:142: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel] : XCTAssertEqual failed: ("Optional(50)") is not equal to ("Optional(0)") - a wheel drag did not scroll the content (y=50)
+   1 UIKitControlsUITests.swift:75: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testStepperTapIncrementsAndDecrements] : XCTAssertEqual failed: ("0") is not equal to ("1") - a tap on + increments
+   1 UIKitControlsUITests.swift:88: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testStepperPressAndHoldAutoRepeats] : XCTAssertGreaterThanOrEqual failed: ("0") is less than ("2") - holding + auto-repeats (a tap alone would give 1)
+   1 UIKitControlsUITests.swift:98: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerTapSelectsSegment] : XCTAssertEqual failed: ("Optional("0")") is not equal to ("Optional("1")") - tap on Two selects segment 1
+00:50:03 m260-forced mode=forced native=0 load=72.25 137.62 178.31 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.VqdIs8xkWv
+   1 2026-10-21 00:50:03.449 xcodebuild[92890:13112679] [MT] IDELaunchReport: 3ceac36204d09240:3ceac36204d097c0:Launching ZTronScrollViewDemoUITests Finished with error: The operation couldn’t be completed. (Mach error -308 - (ipc/mig) server died)
+   1 2026-10-21 00:50:03.450 xcodebuild[92890:13112679] [MT] IDELaunchReport: 3ceac36204d09240:3ceac36204d09240: Finished with error: The operation couldn’t be completed. (Mach error -308 - (ipc/mig) server died)
+00:52:36 m265-preferred mode=preferred native=0 load=282.32 212.41 202.74 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.hCL76xLbVH
+	 Executed 9 tests, with 7 failures (0 unexpected) in 92.167 (92.176) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor failed 18.384s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay failed 12.258s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 7.775s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 8.941s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments failed 7.843s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment failed 8.370s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats failed 11.307s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements failed 9.587s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel failed 7.702s
+   1 UIKitControlsUITests.swift:113: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerDragBetweenSegments] : XCTAssertEqual failed: ("Optional("0")") is not equal to ("Optional("2")") - dragging from segment One to Three selects Three
+   1 UIKitControlsUITests.swift:126: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testCompactDatePickerPicksADay] : XCTAssertTrue failed - a tap on the compact date picker opens the calendar
+   1 UIKitControlsUITests.swift:142: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel] : XCTAssertEqual failed: ("Optional(50)") is not equal to ("Optional(0)") - a wheel drag did not scroll the content (y=50)
+   1 UIKitControlsUITests.swift:175: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testColorPickerOpensAndReportsAColor] : XCTAssertTrue failed - a tap on the ColorPicker opens the picker
+   1 UIKitControlsUITests.swift:75: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testStepperTapIncrementsAndDecrements] : XCTAssertEqual failed: ("0") is not equal to ("1") - a tap on + increments
+   1 UIKitControlsUITests.swift:88: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testStepperPressAndHoldAutoRepeats] : XCTAssertGreaterThanOrEqual failed: ("0") is less than ("2") - holding + auto-repeats (a tap alone would give 1)
+   1 UIKitControlsUITests.swift:98: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerTapSelectsSegment] : XCTAssertEqual failed: ("Optional("0")") is not equal to ("Optional("1")") - tap on Two selects segment 1
+00:53:27 m265-forced mode=forced native=0 load=140.34 185.83 193.54 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.RXtWRxHCxd
+	 Executed 9 tests, with 2 failures (0 unexpected) in 79.325 (79.334) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 14.755s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 9.623s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 8.306s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 9.814s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments failed 8.963s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 7.661s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 8.080s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 5.534s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel failed 6.589s
+   1 UIKitControlsUITests.swift:113: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerDragBetweenSegments] : XCTAssertEqual failed: ("Optional("0")") is not equal to ("Optional("2")") - dragging from segment One to Three selects Three
+   1 UIKitControlsUITests.swift:142: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel] : XCTAssertEqual failed: ("Optional(50)") is not equal to ("Optional(0)") - a wheel drag did not scroll the content (y=50)
+00:57:38 m185-forced mode=forced native=0 load=811.51 671.31 404.81 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.SBwPVJxgq3
+	 Executed 9 tests, with 3 failures (0 unexpected) in 180.043 (180.055) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor failed 14.377s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 18.620s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 9.170s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 9.179s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments failed 8.577s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 94.356s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 7.694s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 6.644s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel failed 11.424s
+   1 <unknown>:0: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testColorPickerOpensAndReportsAColor] : Failed to tap "ctl.color" Button: No matches found for Elements matching predicate '"ctl.color" IN identifiers' from input {(
+   1 UIKitControlsUITests.swift:113: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerDragBetweenSegments] : XCTAssertEqual failed: ("Optional("0")") is not equal to ("Optional("2")") - dragging from segment One to Three selects Three
+   1 UIKitControlsUITests.swift:142: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel] : XCTAssertEqual failed: ("Optional(50)") is not equal to ("Optional(0)") - a wheel drag did not scroll the content (y=50)
+01:00:08 m185-preferred mode=preferred native=0 load=583.52 587.37 410.52 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.S85PyyuakL
+	 Executed 9 tests, with 3 failures (0 unexpected) in 104.530 (104.541) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor failed 8.660s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 8.504s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 6.497s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 6.101s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments failed 18.536s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 16.423s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 24.425s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 8.045s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel failed 7.340s
+   1 <unknown>:0: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testColorPickerOpensAndReportsAColor] : Failed to tap "ctl.color" Button: No matches found for Elements matching predicate '"ctl.color" IN identifiers' from input {(
+   1 UIKitControlsUITests.swift:113: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerDragBetweenSegments] : XCTAssertEqual failed: ("Optional("0")") is not equal to ("Optional("2")") - dragging from segment One to Three selects Three
+   1 UIKitControlsUITests.swift:142: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel] : XCTAssertEqual failed: ("Optional(50)") is not equal to ("Optional(0)") - a wheel drag did not scroll the content (y=50)
+01:03:22 m175-preferred mode=preferred native=0 load=333.32 440.15 381.56 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.khlgtJqPCE
+	 Executed 9 tests, with 3 failures (0 unexpected) in 65.904 (65.914) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor failed 16.377s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 6.617s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 5.444s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 5.635s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments failed 7.062s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 4.986s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 7.683s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 6.366s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel failed 5.732s
+   1 UIKitControlsUITests.swift:113: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerDragBetweenSegments] : XCTAssertEqual failed: ("Optional("0")") is not equal to ("Optional("2")") - dragging from segment One to Three selects Three
+   1 UIKitControlsUITests.swift:142: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel] : XCTAssertEqual failed: ("Optional(1)") is not equal to ("Optional(0)") - a wheel drag did not scroll the content (y=1)
+   1 UIKitControlsUITests.swift:175: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testColorPickerOpensAndReportsAColor] : XCTAssertTrue failed - a tap on the ColorPicker opens the picker
+01:03:24 m175-forced mode=forced native=0 load=333.32 440.15 381.56 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.qTZSvafi5F
+	 Executed 9 tests, with 3 failures (0 unexpected) in 65.266 (65.274) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor failed 16.451s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 6.382s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 5.594s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 5.728s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments failed 7.032s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 4.945s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 7.152s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 6.183s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel failed 5.800s
+   1 UIKitControlsUITests.swift:113: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerDragBetweenSegments] : XCTAssertEqual failed: ("Optional("0")") is not equal to ("Optional("2")") - dragging from segment One to Three selects Three
+   1 UIKitControlsUITests.swift:142: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel] : XCTAssertEqual failed: ("Optional(1)") is not equal to ("Optional(0)") - a wheel drag did not scroll the content (y=1)
+   1 UIKitControlsUITests.swift:175: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testColorPickerOpensAndReportsAColor] : XCTAssertTrue failed - a tap on the ColorPicker opens the picker
+MATRIXDONE
+01:04:43 x175-preferred-native mode=preferred native=1 load=287.11 387.76 366.00 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.iym60LsnnV
+	 Executed 1 test, with 0 failures (0 unexpected) in 18.308 (18.311) seconds
+   1 ZZExploreUITests testG_Color passed 18.308s
+01:05:07 x185-preferred-native mode=preferred native=1 load=325.63 389.92 367.27 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.MrolP24snN
+	 Executed 1 test, with 1 failure (0 unexpected) in 10.134 (10.137) seconds
+   1 ZZExploreUITests testG_Color failed 10.134s
+   1 <unknown>:0: error: -[ZTronScrollViewDemoUITests.ZZExploreUITests testG_Color] : Failed to tap "ctl.color" Button: No matches found for Elements matching predicate '"ctl.color" IN identifiers' from input {(
+01:07:40 x175-forced mode=forced native=0 load=153.38 263.60 317.63 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.vc0ZptRckt
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.322 (5.339) seconds
+   1 ZZExploreUITests testG_Color passed 5.322s
+01:08:10 x185-preferred-native mode=preferred native=1 load=215.29 268.42 317.52 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.qx6MKUZwov
+	 Executed 1 test, with 0 failures (0 unexpected) in 9.626 (9.634) seconds
+   1 ZZExploreUITests testG_Color passed 9.626s
+01:10:27 c175-forced mode=forced native=0 load=206.55 216.03 287.39 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.JJz9SRHiv1
+	 Executed 1 test, with 1 failure (0 unexpected) in 15.730 (15.732) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor failed 15.730s
+   1 UIKitControlsUITests.swift:175: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testColorPickerOpensAndReportsAColor] : XCTAssertTrue failed - a tap on the ColorPicker opens the picker
+01:10:58 c185-forced mode=forced native=0 load=247.55 226.48 288.40 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.3Iq6bqYKoD
+	 Executed 1 test, with 1 failure (0 unexpected) in 16.966 (16.969) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor failed 16.966s
+   1 UIKitControlsUITests.swift:177: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testColorPickerOpensAndReportsAColor] : XCTAssertTrue failed - the picker has its opacity slider
+01:13:23 c175-forced mode=forced native=0 load=60.16 153.79 248.85 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.eaaubI2jxG
+	 Executed 3 tests, with 3 failures (0 unexpected) in 49.806 (49.811) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor failed 16.479s
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor failed 16.643s
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor failed 16.684s
+   3 UIKitControlsUITests.swift:178: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testColorPickerOpensAndReportsAColor] : XCTAssertTrue failed - a tap on the ColorPicker opens the picker
+01:15:44 diag-stepper-270-preferred load=128.01 135.39 225.99 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.O2ixmZHoL0 diag=/private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-competent-engelbart-ce0375/37cb43c2-d4c2-4e6b-94d0-75b8f5e3dbc4/scratchpad/diag-stepper-270-preferred.log
+	 Executed 1 test, with 1 failure (0 unexpected) in 13.242 (13.259) seconds
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements failed 13.242s
+   1 UIKitControlsUITests.swift:76: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testStepperTapIncrementsAndDecrements] : XCTAssertEqual failed: ("0") is not equal to ("1") - a tap on + increments
+01:17:32 diag-stepper-270-forced load=255.52 157.98 222.93 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.ugonX04Wbt diag=/private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-competent-engelbart-ce0375/37cb43c2-d4c2-4e6b-94d0-75b8f5e3dbc4/scratchpad/diag-stepper-270-forced.log
+	 Executed 1 test, with 0 failures (0 unexpected) in 10.545 (10.552) seconds
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 10.545s
+01:19:27 diag-segdrag-270-forced load=285.45 183.94 223.88 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.qrRpgfeDOA diag=/private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-competent-engelbart-ce0375/37cb43c2-d4c2-4e6b-94d0-75b8f5e3dbc4/scratchpad/diag-segdrag-270-forced.log
+	 Executed 1 test, with 1 failure (0 unexpected) in 10.883 (10.898) seconds
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments failed 10.883s
+   1 UIKitControlsUITests.swift:114: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerDragBetweenSegments] : XCTAssertEqual failed: ("Optional("0")") is not equal to ("Optional("2")") - dragging from segment One to Three selects Three
+01:20:52 diag-color-175-forced load=118.55 151.24 207.32 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.qWCpOFxVoH diag=/private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-competent-engelbart-ce0375/37cb43c2-d4c2-4e6b-94d0-75b8f5e3dbc4/scratchpad/diag-color-175-forced.log
+	 Executed 1 test, with 1 failure (0 unexpected) in 16.319 (16.322) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor failed 16.319s
+   1 UIKitControlsUITests.swift:179: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testColorPickerOpensAndReportsAColor] : XCTAssertTrue failed - a tap on the ColorPicker opens the picker
+01:22:08 c175-forced mode=forced native=0 load=220.62 163.66 206.23 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.QXCt6juQ9T
+	 Executed 1 test, with 1 failure (0 unexpected) in 16.857 (16.864) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor failed 16.857s
+   1 UIKitControlsUITests.swift:185: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testColorPickerOpensAndReportsAColor] : XCTAssertTrue failed - the sliders page has its red slider
+01:22:41 c185-forced mode=forced native=0 load=284.05 185.32 212.65 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.eO17KEPN7V
+	 Executed 1 test, with 1 failure (0 unexpected) in 17.523 (17.531) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor failed 17.523s
+   1 UIKitControlsUITests.swift:185: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testColorPickerOpensAndReportsAColor] : XCTAssertTrue failed - the sliders page has its red slider
+01:24:13 x175-preferred-native mode=preferred native=1 load=337.23 203.14 215.00 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.jNo3DR1UIz
+	 Executed 1 test, with 0 failures (0 unexpected) in 14.473 (14.476) seconds
+   1 ZZExploreUITests testG_Color passed 14.473s
+01:24:52 x185-preferred-native mode=preferred native=1 load=462.19 249.19 231.30 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.uehLLlZCBk
+	 Executed 1 test, with 0 failures (0 unexpected) in 20.550 (20.566) seconds
+   1 ZZExploreUITests testG_Color passed 20.550s
+01:26:29 c175-forced mode=forced native=0 load=292.41 235.42 227.02 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.0P2UVWewQm
+	 Executed 1 test, with 0 failures (0 unexpected) in 13.886 (13.889) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 13.886s
+01:26:57 c185-forced mode=forced native=0 load=358.53 255.57 234.53 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.HYLVFzsGbt
+	 Executed 1 test, with 0 failures (0 unexpected) in 15.269 (15.272) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 15.269s
+01:30:44 k270-preferred-native mode=preferred native=1 load=574.11 354.94 276.02 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.g97XljxhhJ
+	 Executed 2 tests, with 0 failures (0 unexpected) in 24.601 (24.627) seconds
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 15.054s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 9.547s
+01:31:02 k270-forced mode=forced native=0 load=486.99 346.44 274.37 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.EoM2sWfsJn
+	 Executed 2 tests, with 0 failures (0 unexpected) in 21.790 (21.812) seconds
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 13.322s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 8.468s
+01:35:58 b270-preferred mode=preferred native=0 load=293.02 378.82 309.68 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.C5JKuemV7b
+	 Executed 9 tests, with 5 failures (0 unexpected) in 112.466 (112.478) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor failed 25.245s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay failed 14.163s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 10.073s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 11.594s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 10.640s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment failed 9.419s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats failed 12.472s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements failed 10.488s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 8.371s
+   1 UIKitControlsUITests.swift:105: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerTapSelectsSegment] : XCTAssertEqual failed: ("Optional("0")") is not equal to ("Optional("1")") - tap on Two selects segment 1
+   1 UIKitControlsUITests.swift:134: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testCompactDatePickerPicksADay] : XCTAssertTrue failed - a tap on the compact date picker opens the calendar
+   1 UIKitControlsUITests.swift:191: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testColorPickerOpensAndReportsAColor] : XCTAssertTrue failed - a tap on the ColorPicker opens the picker
+   1 UIKitControlsUITests.swift:82: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testStepperTapIncrementsAndDecrements] : XCTAssertEqual failed: ("0") is not equal to ("1") - a tap on + increments
+   1 UIKitControlsUITests.swift:95: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testStepperPressAndHoldAutoRepeats] : XCTAssertGreaterThanOrEqual failed: ("0") is less than ("2") - holding + auto-repeats (a tap alone would give 1)
+01:37:52 b260-forced mode=forced native=0 load=57.16 265.10 273.57 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.1b8QjgxkBB
+   1 2026-10-21 01:37:52.479 xcodebuild[20426:13358421] [MT] IDELaunchReport: eebea1cb6183d300:eebea1cb60966540:Launching ZTronScrollViewDemoUITests Finished with error: The operation couldn’t be completed. (Mach error -308 - (ipc/mig) server died)
+   1 2026-10-21 01:37:52.480 xcodebuild[20426:13358421] [MT] IDELaunchReport: eebea1cb6183d300:eebea1cb6183d300: Finished with error: The operation couldn’t be completed. (Mach error -308 - (ipc/mig) server died)
+01:43:35 f270-preferred mode=preferred native=0 load=238.64 289.58 279.29 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.LQh8O89k5w
+	 Executed 9 tests, with 0 failures (0 unexpected) in 110.073 (110.135) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 21.849s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 12.776s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 10.858s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 11.535s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 11.680s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 11.143s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 11.648s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 8.667s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 9.918s
+01:43:36 f270-forced mode=forced native=0 load=238.64 289.58 279.29 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.RmUnq1uyce
+	 Executed 9 tests, with 0 failures (0 unexpected) in 109.691 (109.722) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 21.435s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 12.719s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 11.098s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 11.603s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 11.949s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 11.331s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 10.752s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 8.914s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 9.890s
+01:48:31 f265-forced mode=forced native=0 load=317.84 349.19 310.52 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.fHVnu4GyQw
+	 Executed 9 tests, with 0 failures (0 unexpected) in 83.532 (83.541) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 13.520s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 10.784s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 8.096s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 9.926s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 9.548s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 8.040s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 8.111s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 7.558s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 7.950s
+01:48:39 f265-preferred mode=preferred native=0 load=283.59 340.87 308.02 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.sfkZF0sR8U
+	 Executed 9 tests, with 0 failures (0 unexpected) in 80.072 (80.079) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 12.318s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 9.013s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 8.055s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 9.688s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 9.334s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 7.850s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 9.339s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 7.439s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 7.036s
+01:51:38 f185-preferred mode=preferred native=0 load=680.57 491.36 373.88 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.OePDrbfsX2
+	 Executed 9 tests, with 0 failures (0 unexpected) in 78.866 (78.877) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 23.210s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 9.619s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 6.384s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 6.238s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 7.876s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 5.332s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 7.564s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 6.565s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 6.078s
+01:53:14 f185-forced mode=forced native=0 load=374.15 443.61 368.01 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.lltE85Zdnd
+	 Executed 9 tests, with 0 failures (0 unexpected) in 177.336 (177.351) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 120.073s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 10.432s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 6.013s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 5.992s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 8.290s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 5.140s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 7.512s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 7.557s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 6.327s
+01:57:05 f175-preferred mode=preferred native=0 load=519.36 428.39 373.71 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.BRhafC8xGg
+	 Executed 9 tests, with 0 failures (0 unexpected) in 69.445 (69.453) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 18.213s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 6.406s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 5.373s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 5.561s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 7.184s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 4.979s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 7.406s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 6.859s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 7.463s
+01:57:09 f175-forced mode=forced native=0 load=501.47 426.19 373.26 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.DqCXtLdCRT
+	 Executed 9 tests, with 0 failures (0 unexpected) in 68.773 (68.790) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 17.120s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 6.256s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 5.515s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 5.541s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 7.233s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 4.947s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 8.299s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 7.284s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 6.577s
+MATRIXDONE
+01:59:13 f260-preferred mode=preferred native=0 load=196.42 351.18 351.54 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.TlnSdE8RsX
+	 Executed 9 tests, with 0 failures (0 unexpected) in 73.665 (73.682) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 12.161s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 9.557s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 7.470s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 8.340s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 8.209s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 7.511s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 7.616s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 6.393s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 6.407s
+02:01:14 f260-forced mode=forced native=0 load=208.25 316.30 338.13 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.JrMAFba02h
+	 Executed 9 tests, with 0 failures (0 unexpected) in 76.252 (76.259) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 11.641s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 11.637s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 8.516s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 8.026s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 8.186s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 7.667s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 7.649s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 6.613s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 6.317s
+AFTERDONE
+02:08:17 UNIT 270 load=686.60 950.21 611.11 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.XHIv5IWW12
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+** TEST SUCCEEDED **
+✔ Test run with 588 tests in 51 suites passed after 187.086 seconds.
+clone failed w270-preferred-native
+02:15:40 w185-preferred mode=preferred native=0 load=375.23 550.64 549.54 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.ZHJU5KyyQr
+	 Executed 1 test, with 0 failures (0 unexpected) in 9.218 (9.220) seconds
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 9.218s
+clone failed w270-preferred-native
+02:17:29 UNIT 175 load=82.61 394.47 488.58 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.oqDtvg09PC
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+** TEST SUCCEEDED **
+✔ Test run with 588 tests in 51 suites passed after 157.510 seconds.
+02:18:30 w270-preferred-native mode=preferred native=1 load=166.41 358.13 468.33 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.CFm7WK8JwG
+	 Executed 1 test, with 0 failures (0 unexpected) in 9.302 (9.305) seconds
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 9.302s
+02:38:42 FULL full-265-preferred load=4.23 25.77 158.25 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.jY2fBsiDhd
+	 Executed 95 tests, with 4 tests skipped and 0 failures (0 unexpected) in 1053.784 (1053.871) seconds
+CalibrateUITests testCalibrateNative skipped
+CalibrateUITests testCalibrateNativeShort skipped
+CalibrateUITests testCalibrateZTron skipped
+CalibrateUITests testCalibrateZTronShort skipped
+02:40:49 FULL full-270-preferred load=3.01 17.72 136.25 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.9qSe4VzTHh
+	 Executed 95 tests, with 5 tests skipped and 0 failures (0 unexpected) in 1224.069 (1224.165) seconds
+CalibrateUITests testCalibrateNative skipped
+CalibrateUITests testCalibrateNativeShort skipped
+CalibrateUITests testCalibrateZTron skipped
+CalibrateUITests testCalibrateZTronShort skipped
+UIKitObserverUITests testCancelProbe skipped
+02:42:54 e270-preferred mode=preferred native=0 load=415.14 144.02 168.10 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.sSsssUqJ9V
+	 Executed 1 test, with 0 failures (0 unexpected) in 9.475 (9.490) seconds
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 9.475s
+02:45:36 u270-uikit mode=uikit native=0 load=50.25 101.03 146.74 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.RaLXnv5IMV
+	 Executed 18 tests, with 0 failures (0 unexpected) in 193.184 (193.232) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 13.078s
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 17.585s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 11.231s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 11.702s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 9.196s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 9.251s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 10.431s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 10.519s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 11.510s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 16.892s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 10.749s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 9.921s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 9.319s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 9.334s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 8.121s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 8.210s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 8.065s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 8.071s
+02:47:37 g270-preferred mode=preferred native=0 load=405.74 190.88 174.16 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.kURiOSgmQz
+	 Executed 2 tests, with 0 failures (0 unexpected) in 20.778 (20.810) seconds
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 11.997s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 8.781s
+02:47:46 h270-preferred mode=preferred native=0 load=359.11 188.08 173.37 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.4WFpFGn8o6
+	 Executed 2 tests, with 1 failure (0 unexpected) in 24.117 (24.124) seconds
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 12.754s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel failed 11.364s
+   1 UIKitControlsUITests.swift:153: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel] : XCTAssertNotEqual failed: ("Optional("2026-03-15")") is equal to ("Optional("2026-03-15")") - dragging the month wheel up changes the date
+02:49:12 diag-stepper-270-fixed-preferred load=212.35 175.28 169.35 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.JHQiXO310P diag=/private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-competent-engelbart-ce0375/37cb43c2-d4c2-4e6b-94d0-75b8f5e3dbc4/scratchpad/diag-stepper-270-fixed-preferred.log
+	 Executed 1 test, with 0 failures (0 unexpected) in 8.722 (8.727) seconds
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 8.722s
+02:52:28 g2c70-preferred mode=preferred native=0 load=253.01 226.42 192.48 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.h83WYM2qyw
+	 Executed 9 tests, with 1 failure (0 unexpected) in 103.598 (103.606) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 18.513s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 11.708s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 9.987s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 11.517s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 11.581s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 11.253s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats failed 11.986s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 8.490s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 8.563s
+   1 UIKitControlsUITests.swift:98: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testStepperPressAndHoldAutoRepeats] : XCTAssertGreaterThanOrEqual failed: ("0") is less than ("2") - holding + auto-repeats (a tap alone would give 1)
+02:52:50 g2p70-preferred mode=preferred native=0 load=194.59 214.83 189.11 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.xmBTbwZtum
+	 Executed 9 tests, with 0 failures (0 unexpected) in 105.055 (105.068) seconds
+   1 PanUITests testButtonTapFires passed 8.678s
+   1 PanUITests testCatchDuringDecelerationDoesNotFireButton passed 13.282s
+   1 PanUITests testControlsUsable passed 13.274s
+   1 PanUITests testFlingThenRest passed 14.799s
+   1 PanUITests testPanStartingOnButtonScrollsWithoutFiring passed 10.678s
+   1 PanUITests testRubberBandAtTopReturns passed 11.267s
+   1 PanUITests testSliderDragWorksAgainAfterTheContentMoved passed 16.797s
+   1 PanUITests testSliderHorizontalDragMovesSliderNotScroller passed 7.770s
+   1 PanUITests testVerticalDragOnSliderScrolls passed 8.511s
+CTL slider 0.20000000298023224 -> 0.9423580169677734
+CTL slider-after-motion 0.9423580169677734
+CTL vertical-on-slider phase=0 y=140 slider=0.20000000298023224
+02:59:40 z265-preferred mode=preferred native=0 load=204.82 149.74 155.58 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.DNVNSQrpyu
+	 Executed 9 tests, with 0 failures (0 unexpected) in 71.700 (71.707) seconds
+   1 UIKitControlsUITests testColorPickerOpensAndReportsAColor passed 11.512s
+   1 UIKitControlsUITests testCompactDatePickerPicksADay passed 9.092s
+   1 UIKitControlsUITests testMenuPressDragReleasePicksAnItem passed 7.548s
+   1 UIKitControlsUITests testMenuTapPicksAnItem passed 8.954s
+   1 UIKitControlsUITests testSegmentedPickerDragBetweenSegments passed 8.411s
+   1 UIKitControlsUITests testSegmentedPickerTapSelectsSegment passed 7.600s
+   1 UIKitControlsUITests testStepperPressAndHoldAutoRepeats passed 6.701s
+   1 UIKitControlsUITests testStepperTapIncrementsAndDecrements passed 5.379s
+   1 UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel passed 6.504s
+03:01:23 UNIT 270b load=46.82 111.55 140.15 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.v7nbMZJgg0
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+** TEST SUCCEEDED **
+✔ Test run with 588 tests in 51 suites passed after 166.121 seconds.

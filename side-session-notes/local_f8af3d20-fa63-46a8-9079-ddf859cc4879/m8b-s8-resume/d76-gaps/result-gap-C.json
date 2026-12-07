@@ -1,0 +1,120 @@
+{
+ "gap": "C",
+ "outcome": "open",
+ "summary": "PART 2 (17.5 rest identity) is FIXED on every lane.\n- Cause: the geometry is identical and so is a redraw. The fault is the backing store Core Animation reuses after the density excursion (3 -> 3*s -> 3). This hits the layers the 1:1 test refuses: the 12-degree rotated text and the scaleEffect(0.75) text. Under the rotation that reused store composites 1/255 off in 2 px. A fresh store is identical.\n- Fix: contents = nil immediately before setNeedsDisplay when a refused layer is restored.\n- After release, groups A-E x 3 runs:\n  - 17.5: 0 px, 15/15, load 6-12. The design without the fix gives group E 2 px in 3/3.\n  - 27.0 preferred: 0 px, 15/15, load 5-167.\n  - 27.0 forced fallbacks: 0 px, 15/15, load 4-171.\n- No blank frame: render-free release videos (2 runs per lane, load 9.5-50) and a commit check (contents back 0.6-2.6 ms after the commit).\n\nPART 1 (cost) is NOT met for the paragraph, and that is proven impossible as A9 states it.\n- The engine's own visit + writes meet A9 everywhere: median 0.22-0.35 ms, p95 0.44-0.62 ms in normal pulls (0.79-1.02 fast).\n- The exception is the first pulled frame (the first raise):\n  - 17.5: 1.1-12.8 ms, median 3.8, over 4 ms in 15 of 33 runs.\n  - 27.0 p: median 1.7, over 4 ms in 8 of 189.\n  - 27.0 f: 0.7-3.6.\n- A one-time class-specific KVO warm-up at rest cuts the first raise to 0.29-1.25 ms (17.5), 0.16-0.54 (27.0 p) and 0.17-0.29 (27.0 f).\n- With the redraw included:\n  - Text header meets A9 on every lane. Max is 1.88-2.64 on 27.0 p and 1.08-2.28 on 27.0 f. On 17.5 it is 0.55-1.76 with the warm-up and 2.2-9.4 without it.\n  - Paragraph cannot: p95 2.7-3.8 ms at s 1.5 and 3.8-4.7 ms at s 2.5 on all three lanes.\n- The paragraph redraw is SwiftUI drawing crisp text at a new size every frame. Native SwiftUI animating the same text costs as much main-thread time:\n  - 27.0 p: native busy median 4.0-4.2 ms vs engine 3.8-4.0.\n  - 17.5: native 3.6-4.0 vs engine 3.9-4.2.\n- Quantized densities, a static bias, drawsAsynchronously and culling were all refuted: no p95 gain, lost crispness, or nothing to cull.\n- Stores: s^2 x rest, -1.3 to -0.1 %.\n- Memory: no engine-owned allocation survives the release. The footprint keeps CoreGraphics' glyph cache and allocator pages: 27.0 +0.25-0.9 MB, 17.5 +2.3-7.3 MB. A native animation of the same text leaves more: +2.8-3.4 / +8.2-8.6 MB.\n\nOPEN:\n- A pull-start dropped frame on 27.0 p for the s 1.5 paragraph: design 4 of 25 runs, engine off 0 of 23, probe-only 0 of 6. It lands before the engine's first raise, with equal main-thread busy.\n- Post-release memory, which is system caches.",
+ "recipe": "1. Restore of refused layers (the fix).\n- Record each layer the isOneToOne test refuses at its first raise (refused = design && f != 1 && !isOneToOne).\n- At every restore path (rest, dismantle, window removal, capability off), after restoring contentsScale and the recorded values, do layer.contents = nil, then layer.setNeedsDisplay(), in the same transaction.\n- This applies only to refused layers that draw through display: delegate set, contents a backing store or nil with needsDisplay.\n- 1:1 layers keep their contents object.\n- Scratch flag: -ZTronGapCRestoreNil 1.\n\n2. Class-specific warm-up (required for A9's max on 17.5).\n- Once per process, at rest and outside any animation, after the first inner probe reaches a window. The scratch version waited 0.5 s after didMoveToWindow.\n- Walk up from the inner probe within the header's own subtree, never to an ancestor that also contains the outer probe. The scratch climbed at most 4 ancestors and fewer than 400 layers, and found the layer 2 levels up within 8-9 layers in 60/60 runs on 27.0 p, 27.0 f and 17.5.\n- Take the first non-foreign SwiftUI drawn layer: the same isDrawn test as the visit.\n- Call observe(\\.contentsScale) on it and invalidate the observation immediately. No writes.\n- Scratch flag: -ZTronGapCWarm 2.\n\n3. Scope gate (scripts/check-uikit-scope.sh) allows `\\.contents\\s*=\\s*nil\\b` as the only form of a .contents write.\n\n4. A9 restated (the paragraph budget as written is impossible while A1 holds every frame):\n- (a) engine visit + writes p95 <= 2 ms and max <= 4 ms per pulled frame, the first pulled frame included (with the warm-up);\n- (b) the redraw it causes <= native SwiftUI's main-thread busy for the same text at pt*s (native-reference lane N15/N25, interleaved, >= 3 reps, load < 30);\n- (c) no extra dropped frames vs engine off, >= 20 pulls per config, fast and normal, load < 30, each drop attributed to its interval;\n- (d) stores <= s^2 x rest + 5 %;\n- (e) after release, no engine-owned live allocation (heap by type with MallocStackLogging), and footprint <= the native reference's after its animation.\n\nRejected (do not adopt): density quantization with hysteresis, static density bias, drawsAsynchronously, culling clipped layers, generic throwaway-layer KVO warm-up, a reassert redraw at rest, leaving refused layers alone.",
+ "approaches": [
+  {
+   "name": "Baseline cost of the design (forced-redraw timing)",
+   "mechanism": "FIX2 + -ZTronGapCCost 2. Each apply records its visit + writes and forces a display of every raised layer, so each pulled frame's redraw is timed. A busy meter (CFRunLoop observers + display link) runs alongside. Interleaved with engine off, normal (1 s) and fast (0.3 s) pulls.",
+   "results": "Per pulled frame, median / p95 / max (ms).\n- 27.0 p (3 reps, load 5-18): T 0.69-0.87 / 1.42-1.60 / 2.15-2.46; P15 2.32 / 3.13-3.60 / 3.68; P25 2.76-2.83 / 4.07-4.67 / 5.49-5.71.\n- 27.0 f (2 reps, load 5-12): T 1.20 / 1.58-1.70 / 1.88-2.44; P15 2.59 / 3.40-3.45 / 3.83-3.92; P25 2.74 / 3.84-4.08 / 5.16-5.61.\n- 17.5 (2 reps, load 6-7): T 0.93 / 1.30-1.40 / 4.30-9.41, where the max is the first raise; P15 2.51 / 3.19-3.24 / 4.75-5.33; P25 2.80 / 3.99-4.17 / 5.97-6.23.\n- Visit + writes alone: median 0.22-0.35, p95 0.44-0.62 (normal), 0.79-1.02 (fast).\n- First pulled frame: 27.0 p median 1.66 (189 runs, over 4 ms in 8); 27.0 f 0.74-3.61 (15); 17.5 1.09-12.77 (33 runs, median 3.83, over 4 ms in 15; load 5-149).",
+   "verdict": "Text header: meets A9 on 27.0 p and 27.0 f; on 17.5 it misses only through the first raise. Paragraph: misses p95 at s 1.5 and p95 + max at s 2.5 on every lane."
+  },
+  {
+   "name": "Class-specific KVO warm-up at rest",
+   "mechanism": "Once per process, 0.5 s after the inner probe reaches its window. Climb up to 4 ancestors from the probe and find the first SwiftUI drawn layer (found 2 levels up, 8-9 layers). Observe its contentsScale and invalidate at once; no writes. This creates the KVO subclass and does the first walk's one-time runtime work before the first pull.",
+   "results": "First raise and text-header max, without the warm-up -> with it.\n- 17.5, onD vs onD+warm, 3+3 reps at load 20-149 and 3+3 at load 7-16, plus 3+3 records-only at load 15-32:\n  - first raise 1.09-7.23 -> 0.29-1.25 ms (pooled: 33 runs median 3.83 vs 21 runs max 1.25);\n  - T max 2.23-7.57 -> 0.55-1.76;\n  - P15 max 3.93-5.08 -> 3.40-3.78;\n  - one-time 1.4-4.2 ms at rest.\n- 27.0 p, 3+3 reps at load 7-16 plus 5+5 records-only at load 7-185:\n  - first raise 0.86-1.97 -> 0.16-0.54, except one 17.6 inside a host stall at load 150;\n  - T max 2.45-3.09 -> 1.88-2.64;\n  - first-raise KVO 0.67 -> 0.04;\n  - one-time 1.3-4.3 ms.\n- 27.0 f, 3+3 reps at load 5-212:\n  - first raise 0.74-3.61 -> 0.17-0.29;\n  - T max 1.91-2.92 -> 1.08-2.28;\n  - one-time 1.1-8.6 ms (one 8.0 ms KVO).\n- Layer found in 60/60 runs, the fallback (15-16) layer structure included.\n- Pull-start drops on 27.0 p: 1 of 8 with vs 1-2 of 8 without.",
+   "verdict": "Works and is needed: the 17.5 text header meets A9's max only with it. Requires a section 5 rule change (a read-only walk at rest plus one observation of a layer the engine did not change). It must be scheduled outside animations."
+  },
+  {
+   "name": "Native reference (crisp text without the engine)",
+   "mechanism": "-ZTronGapCNativePara 1.5 / 2.5: the same paragraph in pure SwiftUI with its font animated from 15 to 15*s pt over 1 s, held, then back. Main-thread busy per animated frame, interleaved with the engine runs.",
+   "results": "Busy median / p95 (ms).\n- 27.0 p (3 reps, load 5-6): N15 4.03-4.05 / 5.58-5.61, N25 4.19-4.23 / 5.46-5.61. Engine: P15 3.78 / 4.98, P25 4.02 / 6.29. Off: 1.30-1.44 / 2.34-2.37.\n- 17.5 (2 reps, load 5-7): N15 3.57-3.64 / 4.64-4.87, N25 3.91-3.99 / 5.01-5.28. Engine: P15 4.00-4.05 / 4.95-5.07, P25 3.94-4.17 / 5.41-5.82.",
+   "verdict": "The paragraph's per-frame cost is the cost of crisp text itself. A9's p95 <= 2 ms for the paragraph is impossible while A1 holds in every frame; restate A9 against this reference."
+  },
+  {
+   "name": "Same-density redisplay (diagnostic)",
+   "mechanism": "-ZTronGapCDispTwice: after each timed display, display the raised layers again at the same density.",
+   "results": "27.0 p (normal and fast, 2 reps, load 5.4-19.2): the second display costs 0.51 (P25) and 0.25 (T) of the density-changing redraw; 0.44-0.57 and 0.21-0.26 across runs.",
+   "verdict": "Explains the cost. Half or more of the redraw is rasterizing glyphs at a new size; skipping same-density work cannot recover it."
+  },
+  {
+   "name": "Quantized density with hysteresis",
+   "mechanism": "-ZTronGapCQuant 0.25 / 0.5 / 1 / 2 %: write a new density only when s moves past a step, so fewer frames redraw.",
+   "results": "27.0 p (2 reps per step, normal and fast, load 6-12):\n- redraw frames 120 -> 105-113 / 95-109 / 65-97 / 37-73;\n- P25 p95 4.24 vs 4.20 / 4.21 / 4.55 / 5.00, so unchanged or worse.\nHeld look against a native glyph at that size: 0 of 13 glyphs identical; nearest-filter scale error x0.956-1.071 at 0.5 %; linear x1.14-1.46.",
+   "verdict": "Refuted: no p95 gain, and crispness is lost in the frames between steps (A1)."
+  },
+  {
+   "name": "Static density bias",
+   "mechanism": "-ZTronGapCBias: render at a fixed offset from 3*s, which is the look a quantized frame would have.",
+   "results": "27.0 p (pixel runs gated at load < 175): 0 of 13 glyphs identical to the native glyph at any bias.",
+   "verdict": "Refuted."
+  },
+  {
+   "name": "drawsAsynchronously on raised layers",
+   "mechanism": "-ZTronGapCAsync: set drawsAsynchronously on the raised layers so CA rasterizes off the main thread.",
+   "results": "27.0 p (2 reps, normal and fast, load 5-21): P25 busy 6.1-6.5 vs 4.0-4.2 ms median; 1-3 hitches per run vs 0; +2.3-3.0 MB.",
+   "verdict": "Refuted: costs more main-thread time and hitches. It is also outside the allowed writes."
+  },
+  {
+   "name": "Cull clipped or off-screen layers",
+   "mechanism": "-ZTronGapCCull (+CullMargin): skip raising layers whose window frame lies outside the header clip or the screen.",
+   "results": "27.0 p (P25 normal, 2 reps, load 123-171): culled 0 of 486 applies; visit + writes 0.19 vs 0.24 ms median; busy within noise.",
+   "verdict": "Nothing to skip. Every raised layer of these headers is visible."
+  },
+  {
+   "name": "Generic KVO warm-up",
+   "mechanism": "-ZTronGapCWarm 1: observe a throwaway CALayer once at launch.",
+   "results": "27.0 p (8 + 8 runs, load 5-160): first-raise KVO median 0.74 vs 0.74 ms. The throwaway observation itself costs 0.07-0.28 ms.",
+   "verdict": "Refuted. The cost is class-specific (the KVO subclass of SwiftUI's drawing-layer class)."
+  },
+  {
+   "name": "Probe-only (probes + tick, engine inactive)",
+   "mechanism": "x-config: the probes and the tick are attached, no density writes.",
+   "results": "27.0 p P15 normal (6 runs, load 8-41): pull-start drops 0 of 6 (design 4 of 25, off 0 of 23); busy +0.5 ms per pulled frame vs off.",
+   "verdict": "The probes do not cause the 27.0 p pull-start drop. Their cost is small."
+  },
+  {
+   "name": "Memory after release: attribution",
+   "mechanism": "phys_footprint at rest / hold / after. vmmap regions, heap by type with MallocStackLogging, malloc_zone_pressure_relief (-ZTronGapCRelief).",
+   "results": "- 27.0 p (cost lanes, load 5-18): P25 +0.4-0.9 MB after release, T -0.1 to +0.2; live heap +1.1 MB, all CoreGraphics glyph cache (CGGlyphBitmapCreate 739 KB, CGGlyphBuilderLockBitmaps 351 KB); engine off 0.\n- 27.0 f (load 5-12): T +0.25, P15 +0.39-0.47, P25 +0.69-0.72.\n- 17.5 (load 5-7): T +2.3-2.6, P15 +4.1-5.1, P25 +6.0-7.3, flat for 30 s; live heap +1.09 MB glyph cache; pressure relief returns 2.6-3.0 MB (P25) and 0.2-0.9 (T).\n- Native animation leaves +2.8-3.4 (27.0) / +8.2-8.6 MB (17.5).",
+   "verdict": "No engine retention. The remainder is system caches and dirty allocator pages; no allowed write avoids it short of not rasterizing at the new size. Open until checked under memory pressure on a real 15/16 runtime."
+  },
+  {
+   "name": "17.5 restore: reassert (a second redraw at rest)",
+   "mechanism": "-ZTronGapCRestoreMode reassert: redisplay the refused layers again 0.1 s after the restore, at the same scale.",
+   "results": "17.5, group E after release vs unpatched: 2, 2, 1 px at 1/255 (3 runs, load 10.6-18).",
+   "verdict": "Refuted: a later redraw into the reused store keeps the difference."
+  },
+  {
+   "name": "17.5 restore: redraw without a density change (diagnostic)",
+   "mechanism": "-ZTronGapCRefusedMode redraw1: refused layers are redrawn at their own density (no 3*s excursion) at the first raise and at the restore.",
+   "results": "17.5, group E after release: 0 px in 3/3 (load 6.9-8.4).",
+   "verdict": "Diagnostic: a redraw alone is identical, so the density excursion is what changes the store."
+  },
+  {
+   "name": "17.5: leave refused layers alone",
+   "mechanism": "-ZTronGapCLeaveRefused: never raise layers the 1:1 test refuses.",
+   "results": "- 17.5, group E after release: 0 px in 3/3.\n- Held blur index (lower is crisper; load 6-8):\n  - leave-alone: rot 0.361 (s 1.25) / 0.363 (s 1.5), sc 0.265 / 0.281;\n  - design: rot 0.288 / 0.228, sc 0.208 / 0.166;\n  - native reference: rot 0.288 / 0.226, sc 0.203 / 0.184.",
+   "verdict": "Refuted: rotated and scaled text loses crispness (D69's blur) while held."
+  },
+  {
+   "name": "17.5 restore: fresh store (the fix)",
+   "mechanism": "-ZTronGapCRestoreNil 1: at the restore, contents = nil then setNeedsDisplay on the layers refused at their first raise, in the same transaction.",
+   "results": "Groups A-E x 3 runs after release, against an unpatched base:\n- 17.5: 0 px in 15/15 (load 5.8-12.3); the design without the fix gives E 2 px in 3/3.\n- 27.0 p: 0 px in 15/15 (load 5.4-167).\n- 27.0 f: 0 px in 15/15 (load 4.0-171).\nNo blank frame:\n- render-free release videos identical to the design's: 27.0 p and f 2 runs each at load 9.5-13; 17.5 2 runs at load 37-50;\n- 17.5 commit check: contents set and needsDisplay clear 0.6-2.6 ms after the commit.",
+   "verdict": "Fix. Adopt, with the rule-text change for the contents = nil write."
+  }
+ ],
+ "designDelta": "Section 4 (Mechanism)\n- 4.4: keep raising refused layers. Their filters are kept and their density is raised. Add the measured reason: raised refused text matches native text at the magnified size (blur 0.288 vs 0.288 at s 1.25, 0.228 vs 0.226 at s 1.5). Left alone it shows D69's blur (0.361 / 0.363).\n- 4.5: add the required Warm-up. Once per process, at rest, after the inner probe reaches a window and outside any animation:\n  - walk up from the inner probe within the header's own subtree, never to an ancestor that also contains the outer probe;\n  - observe contentsScale on the first SwiftUI drawn layer found;\n  - invalidate the observation at once and write nothing.\n  - Measured numbers: as in the recipe.\n- 4.6: a layer refused by the 1:1 test at its first raise gets contents = nil immediately before setNeedsDisplay, in the same transaction. This applies to every restore path. Record the cause: the store reused after the 3*s excursion composites 1/255 off under rotation on 17.5.\n- 4.8: the scope gate allows `\\.contents\\s*=\\s*nil\\b` only.\n- 4.10: replace with the measured split.\n  - Engine visit + writes: median 0.2-0.35 ms, p95 <= 0.62, max <= 3.1 after the first raise. First raise is 0.16-1.25 ms with the warm-up and up to 12.8 ms on 17.5 without it.\n  - Redraw: this is SwiftUI's own text drawing at 3*s. Totals per pulled frame:\n    - text header: p95 1.0-1.9, max 1.1-3.1;\n    - paragraph: p95 2.7-3.8 at s 1.5 and 3.8-4.7 at s 2.5.\n  - Native reference busy is equal to or above the engine's.\n  - Stores are s^2 x rest, -1.3 to -0.1 %.\n  - Memory while pulled grows with s^2. After release, only glyph cache and allocator pages remain: 27.0 +0.25-0.9 MB, 17.5 +2.3-7.3 MB.\n\nSection 5 (rule text must change)\n- 5.2 \"Allowed there\": add contents = nil immediately before setNeedsDisplay at the restore of a layer the 1:1 test refused.\n- 5.2: also add a one-time read-only walk at rest from the inner probe within the header's subtree, plus one contentsScale observation, immediately invalidated, on one SwiftUI drawn layer it finds. Today's text allows observation only on the layers the engine changed.\n- 5.3: the scope gate's property list adds contents = nil, and only that value.\n\nSection 7 (Acceptance)\n- A2: add \"17.5 group E (rotationEffect 12 degrees and scaleEffect 0.75 text) after release: 0 px\".\n- A2: add \"the release video shows the header's text in every frame of the restore\".\n- A9: restate as (a)-(e) in the recipe. As written today it is impossible for the paragraph while A1 holds.\n\nSection 8 (Tests)\n- Hosted test for the rotated and 0.75-scaled Text in the header:\n  - while held: raised, with linear filters;\n  - right after the restore: contents nil and needsDisplay set;\n  - after the next commit: contents non-nil.\n  - A 1:1 text layer keeps its contents object through the restore.\n- Hosted warm-up test:\n  - exactly one observation is made and invalidated, and none is left;\n  - no writes at rest;\n  - the walk never reaches an ancestor of the outer probe;\n  - it is skipped while an animation runs.\n- Scope-gate fixture: `.contents = nil` passes, `.contents = image` fails.\n\nSection 10 (real iOS 15.0 / 16.0 checklist), add:\n- Group A-E after-release identity: design vs fix vs off, 3 runs each.\n- Release video, every frame.\n- Warm-up found and its one-time cost.\n- Cost lane T/P15/P25/N15/N25, interleaved:\n  - visit + writes, forced redraw, busy vs native;\n  - pooled dropped frames;\n  - first raise with and without the warm-up;\n  - memory after release with heap by type and pressure relief.",
+ "ruleTextChanges": true,
+ "otherProbes": "",
+ "preexisting": [
+  "27.0 forced fallbacks, extras group D: home-indicator rows 861-866 pt differ between two unpatched runs (6452 px, up to 124/255; the adaptive luminance of the home indicator). The same happens on 17.5 at rows 839-844 pt. Excluded from every identity check.",
+  "Seam-lab pull-start frame without the engine on 27.0 preferred: 10-21 ms main-thread busy (median 13.7, over 17 ms in 3 of 23 off runs). Frames also drop with the engine off: 27.0 forced, first 4 frames, off 2 of 4 runs; 27.0 p T off 1 of 6; P25 off 1 of 17 (loads 5-18).",
+  "A native SwiftUI font animation of the paragraph leaves +2.8-3.4 MB (27.0 p) and +8.2-8.6 MB (17.5) of footprint after it ends (CoreGraphics glyph cache plus allocator pages; cost lanes, load 5-7).",
+  "Host stalls of 100-700 ms during load spikes from other sessions (e.g. 219 ms and 405 ms frames in 27.0 p runs with lost frames, at 1-min load up to 150-510). These runs are excluded from per-frame maxima and reported with their loads."
+ ],
+ "patchPath": "/Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-gaps/gap-C.patch",
+ "reportPath": "/Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-gaps/gap-C.md",
+ "realOSCheck": "On the M1 lane (iOS 15.0 and 16.0 simulators, Xcode 26.x), apply gap-C.patch to 72ca7fc and check:\n\n1. Extras groups A-E after release, 3 runs each: design without the fix, design with -ZTronGapCRestoreNil 1, and engine off.\n   - Must be 0 px with the fix.\n   - Also record whether 15/16 show the 1/255 difference at all with the design.\n2. Render-free release video, every frame, plus -ZTronGapCNilCheck 1.\n   - The rotated and scaled words are present in every frame.\n   - Contents come back right after the commit.\n3. Held look of the refused layers (gcrot blur index) vs the native reference at s 1.25 and 1.5.\n4. Warm-up (-ZTronGapCWarm 2) on the real 15/16 layer tree.\n   - Is a drawn layer found (27.0 forced found it in 9 of 9)?\n   - Its one-time cost.\n   - The first raise with and without it.\n   - Whether the climb stays inside the header's subtree.\n5. Cost lane: T, P15, P25, N15, N25; normal and fast; >= 3 interleaved reps at load < 30. Measure:\n   - visit + writes per pulled frame;\n   - forced redraw;\n   - busy vs native;\n   - pooled dropped frames, >= 20 pulls per config;\n   - restore frame;\n   - stores ratio;\n   - memory after release, with heap by type and malloc pressure relief.\n6. A physical A11/A12 device for absolute cost. Estimated:\n   - paragraph at s 2.5: p95 10-14 ms;\n   - first raise: 3-38 ms without the warm-up;\n   - warm-up: 3-25 ms one-time.",
+ "risks": [
+  "contents = nil would blank any layer whose contents its owner set itself. It is limited to refused layers that draw through display, in the same transaction as their setNeedsDisplay. Release videos show no blank frame on 27.0 p, 27.0 f and 17.5; 15/16 are unverified.",
+  "Core Animation's backing-store reuse is undocumented and may change in a future OS. The fresh-store restore stays correct either way.",
+  "The warm-up runs once at rest. It costs 1.1-8.6 ms here (about 3-25 ms on an A11), so it drops a frame if it lands in an appearance animation such as a push or a sheet. It must be scheduled outside animations. The scratch version climbed up to 4 ancestors from the probe; the design's version must stay inside the header's own subtree. That bound was not measured.",
+  "On A11/A12, paragraph headers at deep pulls will have frames near or over 16.7 ms, as native SwiftUI does when animating that text.",
+  "The 27.0 p pull-start dropped frame (P15 normal: design 4/25 vs off 0/23) is unresolved. It occurs before the engine's first raise, with equal main-thread busy; it could be render-server side or chance (Fisher p about 0.05-0.1).",
+  "Memory after release persists until memory pressure: up to +7.3 MB footprint on 17.5 for the paragraph at s 2.5.",
+  "The restore frame redraws every raised layer at once. It costs 3.2-5.2 ms busy on 17.5, the same as the engine-off frame, but a long paragraph on an A11 may drop that frame.",
+  "Without the warm-up, KVO outliers of 5-16 ms at the first raise occur in a few percent of processes (27.0 p: over 4 ms in 8 of 189 runs)."
+ ]
+}

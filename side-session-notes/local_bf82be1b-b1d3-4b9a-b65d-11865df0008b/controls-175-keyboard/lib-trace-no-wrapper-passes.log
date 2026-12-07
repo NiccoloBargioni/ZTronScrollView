@@ -1,0 +1,21 @@
+773.048 [lib] TransformHost.body blocked=false phase=idle tracking=false dragging=false offset=(0.0, 0.0) resizeOpen=false
+773.077 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 261.6666666666667, 377.0, 360.00000000000006)
+773.103 [lib] applyViewport size (0.0, 0.0) -> (377.0, 360.0) safe EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) -> EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) adjInset EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) -> EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) resizeOpen=false
+773.104 === launch ===
+773.104 [lib] TransformHost.body blocked=false phase=idle tracking=false dragging=false offset=(0.0, 0.0) resizeOpen=false
+773.145 [lib] TransformHost.body blocked=false phase=idle tracking=false dragging=false offset=(0.0, 0.0) resizeOpen=false
+774.938 [lib] writePhase idle -> tracking resizeOpen=false motion=false tx=false
+774.938 [lib] TransformHost.body blocked=false phase=tracking tracking=true dragging=false offset=(0.0, 0.0) resizeOpen=false
+774.939 [lib] writePhase tracking -> interacting resizeOpen=false motion=false tx=false
+774.939 [lib] writePhase interacting -> idle resizeOpen=false motion=false tx=false
+774.939 [lib] TransformHost.body blocked=false phase=idle tracking=false dragging=false offset=(0.0, 0.0) resizeOpen=false
+775.752 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 262.0, 377.0, 360.0)
+776.487 BEGIN editing tf=7b8e6ef91c48b62 chain=UITextField@7b8e6ef91c48b62 < PlatformViewHost<PlatformViewRepresentableAdaptor<PlatformTextFieldAdaptor>>@cf6b29d37101a180 < _UIInheritedView@c041d7cb5a71d985 < _UIHostingView<ModifiedContent<AnyView, RootModifier>>@6da1d6c391fc1190 < UIDropShadowView@a51323874299e7e5 < UITransitionView@3635862976ce1832 < UIWindow@890f081c61fc5554
+776.929 KB UIKeyboardWillShowNotification
+776.937 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 94.00000000000001, 377.0, 360.0)
+776.971 KB UIKeyboardDidShowNotification
+776.972 KB UIKeyboardWillShowNotification
+776.972 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 111.00000000000001, 377.0, 360.0)
+777.474 KB UIKeyboardDidShowNotification
+777.559 KB UIKeyboardWillShowNotification
+777.560 KB UIKeyboardDidShowNotification

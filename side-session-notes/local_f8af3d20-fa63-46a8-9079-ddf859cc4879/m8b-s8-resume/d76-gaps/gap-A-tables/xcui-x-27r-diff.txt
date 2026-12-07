@@ -1,0 +1,12 @@
+f27r1-bh60-des vs off: DIFFER 2 lines
+    >                                   Other, 0x, {{-53.4, 116.0}, {0.0, 0.0}}
+    >                                   Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+f27r1-bh60-repE vs off: IDENTICAL (      40 lines)
+f27r2-bh60-des vs off: DIFFER 2 lines
+    >                                   Other, 0x, {{-53.4, 116.0}, {0.0, 0.0}}
+    >                                   Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+f27r2-bh60-repE vs off: IDENTICAL (      40 lines)
+f27r3-bh60-des vs off: DIFFER 2 lines
+    >                                   Other, 0x, {{-53.4, 116.0}, {0.0, 0.0}}
+    >                                   Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+f27r3-bh60-repE vs off: IDENTICAL (      40 lines)

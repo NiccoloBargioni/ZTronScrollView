@@ -1,0 +1,113 @@
+== 27 run 1 load 9.76 48.41 62.47
+** TEST SUCCEEDED **
+R2|native|bodies 17|entered 17|reruns 0|containerBodies 0|windowChanges 0|layoutPasses 0|host flushes 0 reports 0|reports 0|flushes 0|transforms 0|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|place-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 12|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 87.7|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|placeNoMeasure-preferred|bodies 29|entered 29|reruns 0|containerBodies 3|windowChanges 3|layoutPasses 6|host flushes 0 reports 0|reports 0|flushes 0|transforms 0|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|direct-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 12|host flushes 1 reports 39|reports 20|flushes 3|transforms 0|actions 29|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|guides-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 12|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 58.7|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|frame-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 12|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 439.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|fallback-forcedFallback|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 0|host flushes 1 reports 39|reports 20|flushes 3|transforms 29|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|timing-native|median µs 5599|p90 µs 6770|action µs per step 0.0|windowChanges 0|actions 0
+R2|timing-place|median µs 8800|p90 µs 10523|action µs per step 20.2|windowChanges 80|actions 750
+R2|timing-placeNoMeasure|median µs 7386|p90 µs 8443|action µs per step 0.0|windowChanges 80|actions 0
+R2|timing-direct|median µs 8177|p90 µs 9456|action µs per step 0.0|windowChanges 80|actions 750
+R2|timing-fallback|median µs 9134|p90 µs 12887|action µs per step 0.0|windowChanges 80|actions 0
+== 27 run 2 load 6.74 42.29 59.49
+** TEST SUCCEEDED **
+R2|native|bodies 17|entered 17|reruns 0|containerBodies 0|windowChanges 0|layoutPasses 0|host flushes 0 reports 0|reports 0|flushes 0|transforms 0|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|place-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 12|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 54.5|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|placeNoMeasure-preferred|bodies 29|entered 29|reruns 0|containerBodies 3|windowChanges 3|layoutPasses 6|host flushes 0 reports 0|reports 0|flushes 0|transforms 0|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|direct-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 12|host flushes 1 reports 39|reports 20|flushes 3|transforms 0|actions 29|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|guides-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 12|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 85.9|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|frame-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 12|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 69.2|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|fallback-forcedFallback|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 0|host flushes 1 reports 39|reports 20|flushes 3|transforms 29|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|timing-native|median µs 5632|p90 µs 6707|action µs per step 0.0|windowChanges 0|actions 0
+R2|timing-place|median µs 8840|p90 µs 10255|action µs per step 18.5|windowChanges 80|actions 750
+R2|timing-placeNoMeasure|median µs 8552|p90 µs 11212|action µs per step 0.0|windowChanges 80|actions 0
+R2|timing-direct|median µs 8211|p90 µs 10687|action µs per step 0.0|windowChanges 80|actions 750
+R2|timing-fallback|median µs 8562|p90 µs 11224|action µs per step 0.0|windowChanges 80|actions 0
+== 27 run 3 load 4.56 36.72 56.55
+** TEST SUCCEEDED **
+R2|native|bodies 17|entered 17|reruns 0|containerBodies 0|windowChanges 0|layoutPasses 0|host flushes 0 reports 0|reports 0|flushes 0|transforms 0|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|place-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 12|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 93.3|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|placeNoMeasure-preferred|bodies 29|entered 29|reruns 0|containerBodies 3|windowChanges 3|layoutPasses 6|host flushes 0 reports 0|reports 0|flushes 0|transforms 0|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|direct-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 12|host flushes 1 reports 39|reports 20|flushes 3|transforms 0|actions 29|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|guides-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 12|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 106.2|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|frame-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 12|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 107.6|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|fallback-forcedFallback|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 0|host flushes 1 reports 39|reports 20|flushes 3|transforms 29|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|timing-native|median µs 5789|p90 µs 7717|action µs per step 0.0|windowChanges 0|actions 0
+R2|timing-place|median µs 8410|p90 µs 9603|action µs per step 19.8|windowChanges 80|actions 750
+R2|timing-placeNoMeasure|median µs 7353|p90 µs 8338|action µs per step 0.0|windowChanges 80|actions 0
+R2|timing-direct|median µs 7400|p90 µs 8283|action µs per step 0.0|windowChanges 80|actions 750
+R2|timing-fallback|median µs 8184|p90 µs 9505|action µs per step 0.0|windowChanges 80|actions 0
+== 27 run 4 load 3.82 32.02 53.80
+** TEST SUCCEEDED **
+R2|native|bodies 17|entered 17|reruns 0|containerBodies 0|windowChanges 0|layoutPasses 0|host flushes 0 reports 0|reports 0|flushes 0|transforms 0|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|place-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 12|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 86.5|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|placeNoMeasure-preferred|bodies 29|entered 29|reruns 0|containerBodies 3|windowChanges 3|layoutPasses 6|host flushes 0 reports 0|reports 0|flushes 0|transforms 0|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|direct-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 12|host flushes 1 reports 39|reports 20|flushes 3|transforms 0|actions 29|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|guides-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 12|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 59.7|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|frame-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 12|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 92.6|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|fallback-forcedFallback|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 0|host flushes 1 reports 39|reports 20|flushes 3|transforms 29|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|timing-native|median µs 5888|p90 µs 7099|action µs per step 0.0|windowChanges 0|actions 0
+R2|timing-place|median µs 8508|p90 µs 9637|action µs per step 18.6|windowChanges 80|actions 750
+R2|timing-placeNoMeasure|median µs 7394|p90 µs 8271|action µs per step 0.0|windowChanges 80|actions 0
+R2|timing-direct|median µs 7086|p90 µs 7980|action µs per step 0.0|windowChanges 80|actions 750
+R2|timing-fallback|median µs 8034|p90 µs 10410|action µs per step 0.0|windowChanges 80|actions 0
+== 175 run 1 load 37.18 37.87 54.48
+** TEST SUCCEEDED **
+R2|native|bodies 17|entered 17|reruns 0|containerBodies 0|windowChanges 0|layoutPasses 0|host flushes 0 reports 0|reports 0|flushes 0|transforms 0|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|place-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 88|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 36.9|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|placeNoMeasure-preferred|bodies 29|entered 29|reruns 0|containerBodies 3|windowChanges 3|layoutPasses 52|host flushes 0 reports 0|reports 0|flushes 0|transforms 0|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|direct-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 88|host flushes 1 reports 39|reports 20|flushes 3|transforms 0|actions 29|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|guides-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 88|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 51.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|frame-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 88|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 41.2|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|fallback-forcedFallback|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 0|host flushes 1 reports 39|reports 20|flushes 3|transforms 29|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|timing-native|median µs 2412|p90 µs 4618|action µs per step 0.0|windowChanges 0|actions 0
+R2|timing-place|median µs 4780|p90 µs 6085|action µs per step 12.4|windowChanges 80|actions 750
+R2|timing-placeNoMeasure|median µs 3991|p90 µs 4702|action µs per step 0.0|windowChanges 80|actions 0
+R2|timing-direct|median µs 3838|p90 µs 5805|action µs per step 0.0|windowChanges 80|actions 750
+R2|timing-fallback|median µs 3843|p90 µs 5310|action µs per step 0.0|windowChanges 80|actions 0
+== 175 run 2 load 19.95 33.35 52.06
+** TEST SUCCEEDED **
+R2|native|bodies 17|entered 17|reruns 0|containerBodies 0|windowChanges 0|layoutPasses 0|host flushes 0 reports 0|reports 0|flushes 0|transforms 0|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|place-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 88|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 38.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|placeNoMeasure-preferred|bodies 29|entered 29|reruns 0|containerBodies 3|windowChanges 3|layoutPasses 52|host flushes 0 reports 0|reports 0|flushes 0|transforms 0|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|direct-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 88|host flushes 1 reports 39|reports 20|flushes 3|transforms 0|actions 29|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|guides-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 88|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 110.8|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|frame-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 88|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 106.5|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|fallback-forcedFallback|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 0|host flushes 1 reports 39|reports 20|flushes 3|transforms 29|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|timing-native|median µs 5901|p90 µs 8031|action µs per step 0.0|windowChanges 0|actions 0
+R2|timing-place|median µs 11068|p90 µs 13940|action µs per step 20.1|windowChanges 80|actions 750
+R2|timing-placeNoMeasure|median µs 10068|p90 µs 11625|action µs per step 0.0|windowChanges 80|actions 0
+R2|timing-direct|median µs 9819|p90 µs 13257|action µs per step 0.0|windowChanges 80|actions 750
+R2|timing-fallback|median µs 10343|p90 µs 12565|action µs per step 0.0|windowChanges 80|actions 0
+== 175 run 3 load 14.76 30.00 49.86
+** TEST SUCCEEDED **
+R2|native|bodies 17|entered 17|reruns 0|containerBodies 0|windowChanges 0|layoutPasses 0|host flushes 0 reports 0|reports 0|flushes 0|transforms 0|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|place-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 88|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 121.7|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|placeNoMeasure-preferred|bodies 29|entered 29|reruns 0|containerBodies 3|windowChanges 3|layoutPasses 52|host flushes 0 reports 0|reports 0|flushes 0|transforms 0|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|direct-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 88|host flushes 1 reports 39|reports 20|flushes 3|transforms 0|actions 29|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|guides-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 88|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 76.7|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|frame-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 88|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 41.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|fallback-forcedFallback|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 0|host flushes 1 reports 39|reports 20|flushes 3|transforms 29|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|timing-native|median µs 6057|p90 µs 7864|action µs per step 0.0|windowChanges 0|actions 0
+R2|timing-place|median µs 11019|p90 µs 12572|action µs per step 22.8|windowChanges 80|actions 750
+R2|timing-placeNoMeasure|median µs 11116|p90 µs 14082|action µs per step 0.0|windowChanges 80|actions 0
+R2|timing-direct|median µs 11873|p90 µs 14122|action µs per step 0.0|windowChanges 80|actions 750
+R2|timing-fallback|median µs 12397|p90 µs 14471|action µs per step 0.0|windowChanges 80|actions 0
+== 175 run 4 load 9.38 26.51 47.56
+** TEST SUCCEEDED **
+R2|native|bodies 17|entered 17|reruns 0|containerBodies 0|windowChanges 0|layoutPasses 0|host flushes 0 reports 0|reports 0|flushes 0|transforms 0|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|place-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 88|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 167.6|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|placeNoMeasure-preferred|bodies 29|entered 29|reruns 0|containerBodies 3|windowChanges 3|layoutPasses 52|host flushes 0 reports 0|reports 0|flushes 0|transforms 0|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|direct-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 88|host flushes 1 reports 39|reports 20|flushes 3|transforms 0|actions 29|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|guides-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 88|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 161.5|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|frame-preferred|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 88|host flushes 1 reports 39|reports 20|flushes 3|transforms 33|actions 29|actionMicros 161.7|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|fallback-forcedFallback|bodies 29|entered 29|reruns 0|containerBodies 6|windowChanges 3|layoutPasses 0|host flushes 1 reports 39|reports 20|flushes 3|transforms 29|actions 0|actionMicros 0.0|steady transforms 0 actions 0 bodies 0 windowChanges 0
+R2|timing-native|median µs 5836|p90 µs 7290|action µs per step 0.0|windowChanges 0|actions 0
+R2|timing-place|median µs 13975|p90 µs 16138|action µs per step 35.3|windowChanges 80|actions 750
+R2|timing-placeNoMeasure|median µs 10900|p90 µs 13015|action µs per step 0.0|windowChanges 80|actions 0
+R2|timing-direct|median µs 10130|p90 µs 11719|action µs per step 0.0|windowChanges 80|actions 750
+R2|timing-fallback|median µs 12662|p90 µs 15113|action µs per step 0.0|windowChanges 80|actions 0
+DONE

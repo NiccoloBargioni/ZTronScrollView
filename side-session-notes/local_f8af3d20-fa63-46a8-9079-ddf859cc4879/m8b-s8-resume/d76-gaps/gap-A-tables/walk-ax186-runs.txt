@@ -1,0 +1,15 @@
+p-rest-off 08:03:06 load-start 82.97 37.06 54.10 load-end 106.27 43.58 56.21 dumps=2 t4.5 elements=8 nodes=13 voiceOver=0 t6.5 elements=8 nodes=13 voiceOver=0 
+p-rest-des 08:03:16 load-start 106.27 43.58 56.21 load-end 123.18 49.40 58.14 dumps=2 t4.5 elements=8 nodes=15 voiceOver=0 t6.5 elements=8 nodes=15 voiceOver=0 
+p-rest-repE 08:03:26 load-start 123.18 49.40 58.14 load-end 110.89 49.21 57.97 dumps=2 t4.5 elements=8 nodes=13 voiceOver=0 t6.5 elements=8 nodes=13 voiceOver=0 
+p-rest-obs 08:03:36 load-start 110.89 49.21 57.97 load-end 100.53 49.00 57.79 dumps=2 t4.5 elements=8 nodes=14 voiceOver=0 t6.5 elements=8 nodes=14 voiceOver=0 
+p-rest-obsrepE 08:03:47 load-start 100.53 49.00 57.79 load-end 88.22 48.06 57.36 dumps=2 t4.5 elements=8 nodes=13 voiceOver=0 t6.5 elements=8 nodes=13 voiceOver=0 
+p-rest-bgE 08:03:58 load-start 88.22 48.06 57.36 load-end 77.53 47.10 56.91 dumps=2 t4.5 elements=7 nodes=12 voiceOver=0 t6.5 elements=7 nodes=12 voiceOver=0 
+p-rest-allE 08:04:07 load-start 77.53 47.10 56.91 load-end 67.54 45.97 56.39 dumps=2 t4.5 elements=7 nodes=12 voiceOver=0 t6.5 elements=7 nodes=12 voiceOver=0 
+p-h60-off 08:04:17 load-start 67.54 45.97 56.39 load-end 58.90 44.83 55.86 dumps=2 t4.5 elements=10 nodes=15 voiceOver=0 t6.5 elements=10 nodes=15 voiceOver=0 
+p-h60-des 08:04:27 load-start 58.90 44.83 55.86 load-end 51.85 43.78 55.36 dumps=2 t4.5 elements=10 nodes=17 voiceOver=0 t6.5 elements=10 nodes=17 voiceOver=0 
+p-h60-repE 08:04:37 load-start 51.85 43.78 55.36 load-end 45.89 42.77 54.87 dumps=2 t4.5 elements=10 nodes=15 voiceOver=0 t6.5 elements=10 nodes=15 voiceOver=0 
+p-h60-obs 08:04:47 load-start 45.89 42.77 54.87 load-end 40.58 41.74 54.36 dumps=2 t4.5 elements=10 nodes=16 voiceOver=0 t6.5 elements=10 nodes=16 voiceOver=0 
+p-h60-obsrepE 08:04:57 load-start 40.58 41.74 54.36 load-end 36.89 40.92 53.92 dumps=2 t4.5 elements=10 nodes=15 voiceOver=0 t6.5 elements=10 nodes=15 voiceOver=0 
+p-h60-bgE 08:05:07 load-start 36.89 40.92 53.92 load-end 34.48 40.26 53.54 dumps=2 t4.5 elements=9 nodes=14 voiceOver=0 t6.5 elements=9 nodes=14 voiceOver=0 
+p-h60-allE 08:05:17 load-start 34.48 40.26 53.54 load-end 42.37 41.78 53.92 dumps=2 t4.5 elements=9 nodes=14 voiceOver=0 t6.5 elements=9 nodes=14 voiceOver=0 
+AXSMOKE DONE 08:05:17

@@ -1,0 +1,121 @@
+diff --git a/Demo/ZTronScrollViewDemoUITests/HeaderUITests.swift b/Demo/ZTronScrollViewDemoUITests/HeaderUITests.swift
+index 110576d..0c76b62 100644
+--- a/Demo/ZTronScrollViewDemoUITests/HeaderUITests.swift
++++ b/Demo/ZTronScrollViewDemoUITests/HeaderUITests.swift
+@@ -206,6 +206,27 @@ final class HeaderUITests: XCTestCase {
+         assertNoBodies(i, "button")
+     }
+ 
++    /// D11 header gate (its hit-testing half sits above the header's layer group, `HeaderHitGate`, d76 cost2-F): a tap on
++    /// the header's button while the content bounces back from a pull (no finger, `.decelerating` / `.animating`) catches
++    /// the motion and does not fire the button; at rest the same spot fires it. `ZS_HEADER_EXTRA` (space-separated launch
++    /// arguments) is the sensitivity hook for scratch builds.
++    func testHeaderButtonCatchDuringBounceDoesNotFire() {
++        let extra = ProcessInfo.processInfo.environment["ZS_HEADER_EXTRA"].map { $0.split(separator: " ").map(String.init) } ?? []
++        let app = launch("banner", ["-ZTronHeaderSize", "fixed"] + extra)
++        let button = element(app, "header.button")
++        XCTAssertTrue(button.waitForExistence(timeout: 3))
++        let spot = button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
++        drag(app, from: (0.5, 0.35), to: (0.5, 0.95), hold: 0, velocity: .fast)
++        spot.tap()
++        Thread.sleep(forTimeInterval: 1.5)
++        XCTAssertEqual(info(app, "catch").double("taps"), 0, "a tap that catches the bounce-back does not fire the header's button")
++        spot.tap()
++        Thread.sleep(forTimeInterval: 0.3)
++        let i = info(app, "rest")
++        XCTAssertEqual(i.double("taps"), 1, "at rest the same spot fires it")
++        assertNoBodies(i, "catch")
++    }
++
+     // MARK: slideBehind (D68)
+ 
+     /// The `header.` identifiers VoiceOver reaches, in VoiceOver's order (the demo's `VoiceOverTree`, read on Info into
+diff --git a/Sources/ZTronScrollView/Render/ContentTransform.swift b/Sources/ZTronScrollView/Render/ContentTransform.swift
+index 6c72c44..6ca6371 100644
+--- a/Sources/ZTronScrollView/Render/ContentTransform.swift
++++ b/Sources/ZTronScrollView/Render/ContentTransform.swift
+@@ -236,8 +236,9 @@ struct TransformHost: ViewModifier {
+ /// every frame of a scroll or zoom: every control in the content was laid out again on every frame, and a control in a
+ /// content-integral overlay placed the overlay `Layout` (and measured its `.ideal` overlays) on every frame (27.0 under
+ /// host load: 42–67 placements in a pinch, bound 2; hosted on 27.0: one per frame; 17.5: none; open item 17). One `Bool`, no
+-/// padding: equal and byte-identical while unchanged (D43). The header's controls have their own gate on `.phase`
+-/// (`HeaderInteractionGate`).
++/// padding: equal and byte-identical while unchanged (D43). The header's controls have their own gate: two leaves
++/// on `.phase`, `.disabled` on the header content (`HeaderInteractionGate`) and hit-testing above the header's layer
++/// group (`HeaderHitGate`), so a phase edge never re-configures the header's drawn layers (27.0).
+ struct ContentInteractionGate: ViewModifier {
+     let blocked: Bool
+ 
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+index 89aa63c..fd6fdef 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+@@ -798,20 +798,36 @@ struct HeaderLayerGroup: ViewModifier {
+     }
+ }
+ 
+-/// The content's hit-testing gate (D11) for the header, in its own leaf on `.phase` (so the frame leaf never wakes on a
++/// The content's interaction gate (D11) for the header, in its own leaf on `.phase` (so the frame leaf never wakes on a
+ /// phase edge): no press while the content moves without a finger or while a drag is recognized; a drag that starts on
+-/// a header button scrolls.
++/// a header button scrolls. This leaf holds the `.disabled` half (on the header content only: the background and the
++/// fade never see it); the hit-testing half is `HeaderHitGate`, outside the frame leaf.
+ struct HeaderInteractionGate: ViewModifier {
+     let state: ZTronScrollState
+     @StateObject private var relay = ChannelRelay()
+ 
+     func body(content: Content) -> some View {
+         if let storage = state.storage as? ChannelStorage { relay.subscribe(to: [.phase], of: storage) }
+-        let storage = state.storage
+-        let blocked = (storage.phase == .decelerating || storage.phase == .animating) && !storage.isTracking || storage.isDragging
+-        return content
+-            .allowsHitTesting(!blocked)
+-            .disabled(blocked)
++        return content.disabled(HeaderHitGate.blocked(state.storage))
++    }
++}
++
++/// The hit-testing half of the header's gate (D11), in its own leaf on `.phase`, applied OUTSIDE the frame leaf
++/// (`HeaderSlotReader`, above the header's layer group). Inside the group, the flip at every motion start and end made
++/// SwiftUI re-configure the header's drawn layers (27.0: `contentsScale` reset and a redraw of every header text, twice
++/// per motion, d76 cost2-F). Above the group only the group changes. Same hit area: everything under it besides the
++/// header content (background, fade, probes) is never hit-testable.
++struct HeaderHitGate: ViewModifier {
++    let state: ZTronScrollState
++    @StateObject private var relay = ChannelRelay()
++
++    @MainActor static func blocked(_ storage: any StateStorage) -> Bool {
++        (storage.phase == .decelerating || storage.phase == .animating) && !storage.isTracking || storage.isDragging
++    }
++
++    func body(content: Content) -> some View {
++        if let storage = state.storage as? ChannelStorage { relay.subscribe(to: [.phase], of: storage) }
++        return content.allowsHitTesting(!Self.blocked(state.storage))
+     }
+ }
+ 
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift
+index 406f077..eecfd43 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift
+@@ -37,6 +37,7 @@ struct HeaderHost: View {
+             .background(HeaderBackgroundView(background: spec.background, copy: built))
+             .modifier(HeaderSlotReader(state: state, size: spec.size, overflow: spec.overflow, fade: spec.fade,
+                                        stretchContent: spec.stretchContent))
++            .modifier(HeaderHitGate(state: state))          // above the layer group: no header redraw on a phase edge
+             .accessibilityElement(children: .contain)
+             .accessibilitySortPriority(1)                // "precedes the content": announced before it
+     }
+diff --git a/docs/design/M8b-header-behaviors.md b/docs/design/M8b-header-behaviors.md
+index 868f844..62ffb3e 100644
+--- a/docs/design/M8b-header-behaviors.md
++++ b/docs/design/M8b-header-behaviors.md
+@@ -162,7 +162,7 @@ Fade blend (D70), per frame, on the visible band `u ∈ [0, 1]` (`u = 0` the hea
+ - Hit-testing: the content layer is above the header, but the content's hit area is its own drawn frame (the transform is a
+   `GeometryEffect`, applied to hit-testing; `ContentLayoutHost`'s box, the overlay host and the gates add no hit area), so touches
+   in the uncovered band `[top0 − k·c, top0 + R − c]` fall through to the header in the background; a drag that starts there
+-  scrolls (the pan is on the container). Covered parts are unreachable, as they are hidden. `HeaderInteractionGate` and the
++  scrolls (the pan is on the container). Covered parts are unreachable, as they are hidden. `HeaderInteractionGate` (`.disabled`), `HeaderHitGate` (hit-testing, above the layer group) and the
+   `visible` gate (`h_v > 0.5`) apply unchanged. VERIFY on 27.0 / 17.5 / forced with the demo's `taps` counter (§5).
+ - Content background requirement + remedy: the content must paint its own background where it covers the header (a `List` row
+   with a clear background shows the header through the text). Library remedy, cheap and structural: `.slideBehind(parallax:,

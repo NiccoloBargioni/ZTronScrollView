@@ -1,0 +1,410 @@
+diff --git a/Demo/ZTronScrollViewDemo/ControlsScreen.swift b/Demo/ZTronScrollViewDemo/ControlsScreen.swift
+index aa12b39..4d3d50d 100644
+--- a/Demo/ZTronScrollViewDemo/ControlsScreen.swift
++++ b/Demo/ZTronScrollViewDemo/ControlsScreen.swift
+@@ -20,16 +20,66 @@ struct ControlsContent: View {
+     }
+ }
+ 
++// EXPERIMENT: a STATIC lock applied by the app inside the scroll view content (which mechanism blocks which control).
++struct StaticLockContent: View {
++    let mode: String
++    @ViewBuilder var body: some View {
++        switch mode {
++        case "hit": ControlsContent().allowsHitTesting(false)
++        case "disabled": ControlsContent().disabled(true)
++        case "mask": ControlsContent().simultaneousGesture(DragGesture(minimumDistance: .greatestFiniteMagnitude), including: .none)
++        case "maskhit": ControlsContent().allowsHitTesting(false).simultaneousGesture(DragGesture(minimumDistance: .greatestFiniteMagnitude), including: .none)
++        case "shield": ControlsContent().overlay(Color.clear.contentShape(Rectangle()).onTapGesture {})
++        case "eater": ControlsContent().contentShape(Rectangle()).highPriorityGesture(DragGesture(minimumDistance: 0))
++        case "eatertap": ControlsContent().contentShape(Rectangle()).highPriorityGesture(TapGesture())
++        case "eaterhit": ControlsContent().allowsHitTesting(false).contentShape(Rectangle()).highPriorityGesture(DragGesture(minimumDistance: 0))
++        case "exclusive": ControlsContent().contentShape(Rectangle()).gesture(DragGesture(minimumDistance: 0))
++        default: ControlsContent()
++        }
++    }
++}
++
+ struct ControlsScreen: View {
+     @State private var state = ZTronScrollState()
+     @State private var stateInfo = ""
++    @State private var tall = false
++
++    // EXPERIMENT: an app-level effect wrapper around the scroll view
++    private var wrap: String {
++        let a = ProcessInfo.processInfo.arguments
++        if let i = a.firstIndex(of: "-ZTronControlsWrap"), i + 1 < a.count { return a[i + 1] }
++        return "none"
++    }
++    private var staticLock: String {
++        let a = ProcessInfo.processInfo.arguments
++        if let i = a.firstIndex(of: "-ZTronStaticLock"), i + 1 < a.count { return a[i + 1] }
++        return "none"
++    }
++    @ViewBuilder private var scroller: some View {
++        let sv = ZTronScrollView(.vertical, state: state) { StaticLockContent(mode: staticLock) }
++        switch wrap {
++        case "offset": sv.offset(x: 0, y: 0)
++        case "scale": sv.scaleEffect(1)
++        case "rotation": sv.rotationEffect(.zero)
++        case "opacity": sv.opacity(1)
++        case "compositing": sv.compositingGroup()
++        case "native": ScrollView { ControlsContent() }
++        default: sv
++        }
++    }
+ 
+     var body: some View {
+         VStack(spacing: 6) {
+-            Button("Info") { stateInfo = "phase=\(state.phase.rawValue) y=\(Int(state.contentOffset.y))" }
+-                .accessibilityIdentifier("Info")
+-            ZTronScrollView(.vertical, state: state) { ControlsContent() }
+-                .frame(height: 360)
++            HStack {
++                Button("Info") { stateInfo = "phase=\(state.phase.rawValue) y=\(Int(state.contentOffset.y))" }
++                    .accessibilityIdentifier("Info")
++                Button("Animate") { state.setContentOffset(CGPoint(x: 0, y: 120), animated: true) }
++                    .accessibilityIdentifier("Animate")
++                Button("Resize") { withAnimation(.linear(duration: 4)) { tall.toggle() } }
++                    .accessibilityIdentifier("Resize")
++            }
++            scroller
++                .frame(height: tall ? 460 : 360)
+                 .border(Color.gray)
+             Text(stateInfo).font(.caption2).accessibilityIdentifier("stateInfo").accessibilityValue(stateInfo)
+         }
+diff --git a/Demo/ZTronScrollViewDemoUITests/PanUITests.swift b/Demo/ZTronScrollViewDemoUITests/PanUITests.swift
+index 78e5401..6750df9 100644
+--- a/Demo/ZTronScrollViewDemoUITests/PanUITests.swift
++++ b/Demo/ZTronScrollViewDemoUITests/PanUITests.swift
+@@ -7,10 +7,14 @@ final class PanUITests: XCTestCase {
+ 
+     override func setUp() { continueAfterFailure = false }
+ 
+-    private func launch(_ screen: String) -> XCUIApplication {
++    private func launch(_ screen: String, wrap: String? = nil, extra: [String] = []) -> XCUIApplication {
+         let app = XCUIApplication()
++        let env = ProcessInfo.processInfo.environment
+         app.launchArguments = ["-ZTronScreen", screen] + (forced ? ["-ZTronForceAllFallbacks"] : [])
+             + (uikit ? ["-ZTronForceUIKitObserver"] : []) + (mode.map { ["-ZTronPanGestureMode", $0] } ?? [])
++            + ((wrap ?? env["ZS_CTL_WRAP"]).map { ["-ZTronControlsWrap", $0] } ?? [])
++            + (env["ZS_GATE"].map { ["-ZTronGateExp", $0] } ?? [])   // EXPERIMENT
++            + (extra)   // EXPERIMENT
+         app.launch()
+         return app
+     }
+@@ -98,6 +102,24 @@ final class PanUITests: XCTestCase {
+         XCTAssertEqual(k.counters["content.body"], 0)
+     }
+ 
++    /// EXPERIMENT: catch a fling that did NOT start on a Button (the gap between two rows), so only the catching tap can fire one.
++    func testZZCatchFromGapDoesNotFireButton() {
++        let app = launch("pan"); reset(app)
++        let frame = scroller(app).frame
++        let r1 = app.buttons["row.3"].frame, r2 = app.buttons["row.4"].frame
++        let gapY = (r1.maxY + r2.minY) / 2
++        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: gapY))
++        let end = point(app, frame: frame, 0.5, 0.15)
++        print("ZZ gap y=\(gapY) rows \(r1.maxY) \(r2.minY)")
++        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
++        point(app, frame: frame, 0.5, 0.5).tap()
++        Thread.sleep(forTimeInterval: 0.5)
++        let i = info(app)
++        print("ZZ gap catch: fired=\(i.counters["button.fired"] ?? -1) catch=\(i.counters["pan.catch"] ?? -1) y=\(i.y)")
++        XCTAssertEqual(i.counters["button.fired"], 0, "the catching tap must not fire a button (the fling did not start on one)")
++        XCTAssertEqual(i.counters["pan.catch"], 1, "the tap caught the motion")
++    }
++
+     func testButtonTapFires() {
+         let app = launch("pan"); reset(app)
+         app.buttons["row.1"].tap()
+@@ -156,6 +178,107 @@ final class PanUITests: XCTestCase {
+         XCTAssertTrue(s.contains("phase=0"), "the keyboard left the scroll view idle: \(s)")
+     }
+ 
++    /// EXPERIMENT: does a drag on the scroll view resign a focused text field?
++    func testZZDragWhileFocusedKeepsKeyboard() {
++        let app = launch("controls")
++        let field = app.textFields["ctl.text"]
++        field.tap()
++        field.typeText("a")
++        Thread.sleep(forTimeInterval: 1.0)
++        let a = app.staticTexts["Filler 1"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
++        a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: 0, dy: -60)), withVelocity: .slow, thenHoldForDuration: 0.2)
++        Thread.sleep(forTimeInterval: 1.5)
++        print("ZZ drag keyboards after drag: \(app.keyboards.count)")
++        field.typeText("b")
++        XCTAssertEqual(field.value as? String, "ab", "a drag keeps the focused field")
++    }
++
++    /// EXPERIMENT: a fling (the deceleration blocks the content) keeps the focus.
++    func testZZFlingWhileFocusedKeepsKeyboard() {
++        let app = launch("controls")
++        let field = app.textFields["ctl.text"]
++        field.tap()
++        field.typeText("a")
++        Thread.sleep(forTimeInterval: 1.0)
++        let a = app.staticTexts["Filler 1"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
++        a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: 0, dy: -120)), withVelocity: .fast, thenHoldForDuration: 0)
++        Thread.sleep(forTimeInterval: 0.3)
++        print("ZZ fling keyboards during deceleration: \(app.keyboards.count)")
++        Thread.sleep(forTimeInterval: 3.0)
++        print("ZZ fling keyboards after rest: \(app.keyboards.count)")
++        XCTAssertEqual(app.keyboards.count, 1, "a fling keeps the keyboard")
++    }
++
++    /// EXPERIMENT: a programmatic animated scroll (phase .animating) keeps the focus.
++    func testZZAnimatedScrollWhileFocusedKeepsKeyboard() {
++        let app = launch("controls")
++        let field = app.textFields["ctl.text"]
++        field.tap()
++        field.typeText("a")
++        Thread.sleep(forTimeInterval: 1.0)
++        app.buttons["Animate"].tap()
++        Thread.sleep(forTimeInterval: 0.15)
++        print("ZZ animate keyboards during animation: \(app.keyboards.count)")
++        Thread.sleep(forTimeInterval: 2.0)
++        print("ZZ animate keyboards after rest: \(app.keyboards.count)")
++        field.typeText("b")
++        XCTAssertEqual(field.value as? String, "ab", "an animated scroll keeps the focused field")
++    }
++
++    /// EXPERIMENT: a tap on UIKit-backed controls while the content is locked (a slow resize keeps phase .animating) is blocked.
++    func testZZTapOnUIKitControlsDuringResizeAnimationIsBlocked() {
++        let app = launch("controls")
++        let toggleFrame = app.switches["ctl.toggle"].frame
++        let fieldFrame = app.textFields["ctl.text"].frame
++        func tap(_ f: CGRect, _ nx: CGFloat) {
++            app.coordinate(withNormalizedOffset: .zero)
++                .withOffset(CGVector(dx: f.minX + f.width * nx, dy: f.midY)).tap()
++        }
++        let t0 = Date()
++        app.buttons["Resize"].tap()
++        Thread.sleep(forTimeInterval: 0.3)
++        tap(fieldFrame, 0.5)
++        let t1 = Date().timeIntervalSince(t0)
++        tap(toggleFrame, 0.93)
++        let t2 = Date().timeIntervalSince(t0)
++        print("ZZ locked taps at \(t1) \(t2) s after the resize tap")
++        Thread.sleep(forTimeInterval: 0.3)
++        let toggleValue = app.switches["ctl.toggle"].value as? String ?? "?"
++        let keyboards = app.keyboards.count
++        print("ZZ locked: toggle=\(toggleValue) keyboards=\(keyboards)")
++        XCTAssertEqual(toggleValue, "0", "a tap on the Toggle while the content is locked does nothing")
++        XCTAssertEqual(keyboards, 0, "a tap on the TextField while the content is locked does not focus it")
++        Thread.sleep(forTimeInterval: 4.5)
++        tap(app.switches["ctl.toggle"].frame, 0.93)   // the layout moved with the taller scroll view: read the frame again
++        XCTAssertEqual(app.switches["ctl.toggle"].value as? String, "1", "unlocked again")
++    }
++
++    /// EXPERIMENT: which mechanism, applied statically by the app inside the content, blocks which control.
++    private func staticLockProbe(_ mode: String) {
++        let app = launch("controls", extra: ["-ZTronStaticLock", mode])
++        let btn = app.buttons["ctl.button"].frame
++        let tog = app.switches["ctl.toggle"].frame
++        let fld = app.textFields["ctl.text"].frame
++        func tap(_ f: CGRect, _ nx: CGFloat) {
++            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.minX + f.width * nx, dy: f.midY)).tap()
++        }
++        tap(btn, 0.5); Thread.sleep(forTimeInterval: 0.3)
++        tap(tog, 0.93); Thread.sleep(forTimeInterval: 0.3)
++        tap(fld, 0.5); Thread.sleep(forTimeInterval: 0.8)
++        let label = app.buttons.matching(identifier: "ctl.button").firstMatch.label
++        print("ZZ static \(mode): button=\(label) toggle=\(app.switches["ctl.toggle"].value as? String ?? "?") keyboards=\(app.keyboards.count)")
++    }
++    func testZZStatic_none() { staticLockProbe("none") }
++    func testZZStatic_hit() { staticLockProbe("hit") }
++    func testZZStatic_disabled() { staticLockProbe("disabled") }
++    func testZZStatic_mask() { staticLockProbe("mask") }
++    func testZZStatic_maskhit() { staticLockProbe("maskhit") }
++    func testZZStatic_shield() { staticLockProbe("shield") }
++    func testZZStatic_eater() { staticLockProbe("eater") }
++    func testZZStatic_eatertap() { staticLockProbe("eatertap") }
++    func testZZStatic_eaterhit() { staticLockProbe("eaterhit") }
++    func testZZStatic_exclusive() { staticLockProbe("exclusive") }
++
+     func testVerticalDragOnSliderScrolls() {
+         let app = launch("controls")
+         let slider = app.sliders["ctl.slider"]
+diff --git a/Sources/ZTronScrollView/Gesture/PanCoordinator.swift b/Sources/ZTronScrollView/Gesture/PanCoordinator.swift
+index d88504b..55e133f 100644
+--- a/Sources/ZTronScrollView/Gesture/PanCoordinator.swift
++++ b/Sources/ZTronScrollView/Gesture/PanCoordinator.swift
+@@ -285,7 +285,7 @@ final class PanCoordinator: ObservableObject {
+                 #if DEBUG
+                 ZTronRenderCounters.increment("pan.catch")
+                 #endif
+-                state.interrupt(); state.catchLocksContent = true; caughtUndecided = true
++                state.catchLocksContent = true; state.interrupt(); caughtUndecided = true
+             case .beginTracking: state.beginTracking()
+             case .beginDragging:
+                 // willBeginDragging (and the hit-test gate) wait for the first real movement: a drag that moves
+@@ -337,7 +337,7 @@ final class PanCoordinator: ObservableObject {
+                     owner = .container
+                 }
+                 caughtUndecided = false
+-                if owner == .container { state.catchLocksContent = false }
++                if owner == .container { state.releaseCatchLock() }
+                 queue.insert(contentsOf: session.decided(owner, env: env), at: 0)
+             }
+         }
+@@ -420,7 +420,7 @@ final class PanCoordinator: ObservableObject {
+             #endif
+             switch fx {
+             case .catchMotion:
+-                state.interrupt(); state.catchLocksContent = true
++                state.catchLocksContent = true; state.interrupt()
+             case .beginZooming:
+                 if isSequenceActive { pinchOwnedPan = true }
+                 // Two fingers are zoom intent: an undecided pan is ours (the pinch never calls the arbiter).
+diff --git a/Sources/ZTronScrollView/Gesture/PanGestureAdapter.swift b/Sources/ZTronScrollView/Gesture/PanGestureAdapter.swift
+index e9cfe41..6ed440f 100644
+--- a/Sources/ZTronScrollView/Gesture/PanGestureAdapter.swift
++++ b/Sources/ZTronScrollView/Gesture/PanGestureAdapter.swift
+@@ -3,7 +3,7 @@ import ScrollArbitration
+ 
+ /// How the pan and the observer attach to the viewport. The default is chosen empirically per OS (design §8).
+ enum PanGestureMode: String {
+-    case gesture, simultaneous, high
++    case gesture, simultaneous, high, splitHigh, splitGesture
+ 
+     /// DEBUG launch argument `-ZTronPanGestureMode <gesture|simultaneous|high>`.
+     static var current: PanGestureMode {
+@@ -135,6 +135,10 @@ struct GestureAttach<P: Gesture>: ViewModifier {
+                 content.gesture(observer.simultaneously(with: pan), name: n)
+             case (.high, let observer?):
+                 content.highPriorityGesture(observer.simultaneously(with: pan), name: n)
++            case (.splitHigh, let observer?):
++                content.simultaneousGesture(observer, name: n).highPriorityGesture(pan, name: n)
++            case (.splitGesture, let observer?):
++                content.simultaneousGesture(observer, name: n).gesture(pan, name: n)
+             case (_, nil):
+                 content.simultaneousGesture(pan, name: n)
+             }
+@@ -147,6 +151,10 @@ struct GestureAttach<P: Gesture>: ViewModifier {
+                 content.gesture(observer.simultaneously(with: pan))
+             case (.high, let observer?):
+                 content.highPriorityGesture(observer.simultaneously(with: pan))
++            case (.splitHigh, let observer?):
++                content.simultaneousGesture(observer, including: observerEnabled ? .all : .subviews).highPriorityGesture(pan)
++            case (.splitGesture, let observer?):
++                content.simultaneousGesture(observer, including: observerEnabled ? .all : .subviews).gesture(pan)
+             case (_, nil):
+                 content.simultaneousGesture(pan)
+             }
+diff --git a/Sources/ZTronScrollView/Render/ContentTransform.swift b/Sources/ZTronScrollView/Render/ContentTransform.swift
+index cda7bd7..176da45 100644
+--- a/Sources/ZTronScrollView/Render/ContentTransform.swift
++++ b/Sources/ZTronScrollView/Render/ContentTransform.swift
+@@ -198,17 +198,71 @@ struct TransformHost: ViewModifier {
+         // Content is not hit-testable while it moves without a finger (a catching touch must not fire a Button) or
+         // while a drag is recognized (a Button under the finger is cancelled instead of firing on lift).
+         // A leaf modifier change on the placeholder: content bodies are not re-evaluated.
+-        let blocked = (storage.phase == .decelerating || storage.phase == .animating) && !storage.isTracking || storage.isDragging
+-        return content
+-            .allowsHitTesting(!blocked)
+-            .disabled(blocked)
++        let blocked0 = (storage.phase == .decelerating || storage.phase == .animating) && !storage.isTracking || storage.isDragging
++        // EXPERIMENT (temporary, not for commit): -ZTronGateExp <variant>
++        let exp = GateExp.name
++        let held = exp.hasPrefix("hold") && state.catchLocksContent
++        let nowUp = ProcessInfo.processInfo.systemUptime
++        let graceLeft = 0.15 - (nowUp - state.catchReleasedAt)
++        let heldH2 = exp.hasPrefix("h2") && (state.catchLocksContent || graceLeft > 0)
++        if exp.hasPrefix("h2"), !state.catchLocksContent, graceLeft > 0 {
++            DispatchQueue.main.asyncAfter(deadline: .now() + graceLeft + 0.01) { [relay] in relay.objectWillChange.send() }
++        }
++        let blocked = blocked0 || held
++        let hitOffH2 = blocked0 || heldH2
++        let gated: AnyView
++        switch exp {
++        case "h1dis": gated = AnyView(content.allowsHitTesting(!blocked0).disabled(storage.isDragging))
++        case "h2": gated = AnyView(content.allowsHitTesting(!hitOffH2))
++        case "h2dis": gated = AnyView(content.allowsHitTesting(!hitOffH2).disabled(storage.isDragging))
++        case "h2mask": gated = AnyView(content.allowsHitTesting(!hitOffH2).simultaneousGesture(DragGesture(minimumDistance: .greatestFiniteMagnitude), including: storage.isDragging ? .none : .subviews))
++        case "holdhit": gated = AnyView(content.allowsHitTesting(!blocked))
++        case "holdmaskhit": gated = AnyView(content.allowsHitTesting(!blocked).simultaneousGesture(TapGesture(count: 99), including: blocked ? .none : .subviews))
++        case "holdleaf": gated = AnyView(content)
++        case "hit", "leafhit", "eater": gated = AnyView(content.allowsHitTesting(!blocked))
++        case "eaterhit": gated = AnyView(content.allowsHitTesting(!blocked).disabled(blocked))
++        case "eaterdis": gated = AnyView(content.allowsHitTesting(!blocked))
++        case "dis": gated = AnyView(content.disabled(blocked))
++        case "leaf", "leaftap": gated = AnyView(content)
++        case "mask", "leafmask": gated = AnyView(content.simultaneousGesture(TapGesture(count: 99), including: blocked ? .none : .subviews))
++        case "maskhit": gated = AnyView(content.allowsHitTesting(!blocked).simultaneousGesture(TapGesture(count: 99), including: blocked ? .none : .subviews))
++        default: gated = AnyView(content.allowsHitTesting(!blocked).disabled(blocked))
++        }
++        let leaf: AnyView
++        switch exp {
++        case "holdleaf": leaf = AnyView(Color.clear.contentShape(Rectangle()).onTapGesture {}.allowsHitTesting(blocked).accessibilityHidden(true))
++        case "leaf", "leafhit", "leafmask": leaf = AnyView(Color.clear.contentShape(Rectangle()).allowsHitTesting(blocked).accessibilityHidden(true))
++        case "leaftap": leaf = AnyView(Color.clear.contentShape(Rectangle()).onTapGesture {}.allowsHitTesting(blocked).accessibilityHidden(true))
++        default: leaf = AnyView(EmptyView())
++        }
++        let base = gated
+             .modifier(ContentTransform(offset: offset, scale: scale, insets: metrics.adjustedContentInset,
+                                        commit: metrics.resize, limits: state.zoomLimits, alignment: state.contentAlignment,
+                                        paging: state.isPagingEnabled ? axes : [], probe: state.probe))
+             .modifier(CompletionObserver(state: state))
++            .overlay(leaf)
++        switch exp {
++        case "eater", "eaterhit":
++            // a zero-distance HIGH-PRIORITY drag over the viewport while locked: it takes a new touch before the content's gestures
++            return AnyView(base.contentShape(Rectangle())
++                .highPriorityGesture(DragGesture(minimumDistance: 0), including: blocked ? .gesture : .subviews))
++        case "eaterdis":
++            return AnyView(base.contentShape(Rectangle())
++                .highPriorityGesture(DragGesture(minimumDistance: 0), including: blocked0 ? .gesture : .subviews))
++        default:
++            return AnyView(base)
++        }
+     }
+ }
+ 
++enum GateExp {
++    static let name: String = {
++        let a = ProcessInfo.processInfo.arguments
++        if let i = a.firstIndex(of: "-ZTronGateExp"), i + 1 < a.count { return a[i + 1] }
++        return "base"
++    }()
++}
++
+ /// Transaction completion -> `finishTransactionMotion` (17+). 15-16 rely on the 2-frame settle detector.
+ struct CompletionObserver: ViewModifier {
+     let state: ZTronScrollState
+diff --git a/Sources/ZTronScrollView/State/ZTronScrollState.swift b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+index 2d03936..563df3e 100644
+--- a/Sources/ZTronScrollView/State/ZTronScrollState.swift
++++ b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+@@ -1218,6 +1218,13 @@ public final class ZTronScrollState {
+     /// A touch caught a moving scroll view: content stays non-hit-testable until that touch ends, so its lift cannot
+     /// fire a Button. Read by `TransformHost`, which re-renders on the phase change that always accompanies it.
+     var catchLocksContent = false
++    /// EXPERIMENT: when `catchLocksContent` last went from true to false (system uptime).
++    var catchReleasedAt: TimeInterval = -100
++    func releaseCatchLock() {
++        guard catchLocksContent else { return }
++        catchLocksContent = false
++        catchReleasedAt = ProcessInfo.processInfo.systemUptime
++    }
+ 
+     func beginTracking() {
+         beginIntervention()
+@@ -1241,7 +1248,7 @@ public final class ZTronScrollState {
+ 
+     /// Sequence over without a deceleration (tap, ignored sequence, released at rest). No delegate.
+     func endTracking() {
+-        catchLocksContent = false
++        releaseCatchLock()
+         batch {
+             storage.isTracking = false
+             storage.isDragging = false
+@@ -1271,7 +1278,7 @@ public final class ZTronScrollState {
+     /// `willBeginDecelerating`. Settles with a pixel snap, `didEndDecelerating`, phase `.idle`. The target channel is
+     /// left alone (it equals the presentation) so the transform host sees one write per tick, never a jump to the end.
+     func beginDeceleration(x: AxisMotion, y: AxisMotion, at time: TimeInterval, displayScale: CGFloat? = nil) {
+-        catchLocksContent = false
++        releaseCatchLock()
+         holdingPhase {
+             batch {
+                 cancelMotion()

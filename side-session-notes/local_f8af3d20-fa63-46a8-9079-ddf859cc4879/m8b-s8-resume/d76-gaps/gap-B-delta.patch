@@ -1,0 +1,209 @@
+diff -ruN a/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift b/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift
+--- a/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift	2026-11-04 03:12:44
++++ b/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift	2026-11-04 01:48:30
+@@ -94,6 +94,12 @@
+     static let csf: Bool = arg("-ZTronSpikeRasterCSF") == "1"
+     /// `-ZTronSpikeRasterYMode normal|none|remA|remB` (Q2 diagnosis of the vertical phase).
+     static let ymode: String = arg("-ZTronSpikeRasterYMode") ?? "normal"
++    /// gap-B (text phase outliers, scratch): `-ZTronGapBTie <w>`: the tie-bias window in px (default 0.05; 0.5 = always ¼ px).
++    static let tieWindow: CGFloat = arg("-ZTronGapBTie").flatMap { Double($0) }.map { CGFloat($0) } ?? 0.05
++    /// gap-B: `-ZTronGapBShift <px>`: an extra `contentsRect` x shift of the store, in store pixels (h1: snapping experiments).
++    static let gapBShift: CGFloat = arg("-ZTronGapBShift").flatMap { Double($0) }.map { CGFloat($0) } ?? 0
++    /// gap-B: `-ZTronGapBRound 1`: each drawn layer's density rounded so that `bounds.width × density` is whole pixels.
++    static let gapBRound: Bool = arg("-ZTronGapBRound") == "1"
+     static var probeOn: Bool { mode != "off" }
+     static var active: Bool { mode == "exact" || mode == "fixed" || mode == "quant" }
+ 
+@@ -191,6 +197,8 @@
+     private var applying = false
+     private var observations: [ObjectIdentifier: NSKeyValueObservation] = [:]
+     private var lastDensity: CGFloat = 0
++    /// gap-B `-ZTronGapBRound 1`: each raised layer's own target density (the KVO re-applies it).
++    private var layerTarget: [ObjectIdentifier: CGFloat] = [:]
+     /// Each raised layer's state before the first raise (restored at rest).
+     private var originalState: [ObjectIdentifier: (scale: CGFloat, mag: CALayerContentsFilter, min: CALayerContentsFilter, rect: CGRect)] = [:]
+ 
+@@ -211,11 +219,12 @@
+         observations[ObjectIdentifier(layer)] = layer.observe(\.contentsScale, options: [.old, .new]) { [weak self] observed, change in
+             nonisolated(unsafe) let layer = observed
+             MainActor.assumeIsolated {
+-                guard let self, !self.applying, self.factor != 1, let new = change.newValue, abs(new - self.lastDensity) > 0.000_1 else { return }
++                guard let self, !self.applying, self.factor != 1, let new = change.newValue,
++                      abs(new - (self.layerTarget[ObjectIdentifier(layer)] ?? self.lastDensity)) > 0.000_1 else { return }
+                 print(String(format: "RASTER kvo reset t=%.4f %.3f -> %.3f (ours %.3f)", CACurrentMediaTime(), change.oldValue ?? -1, new, self.lastDensity))
+                 if SpikeRaster.kvo == "fix" {
+                     self.applying = true
+-                    layer.contentsScale = self.lastDensity
++                    layer.contentsScale = self.layerTarget[ObjectIdentifier(layer)] ?? self.lastDensity
+                     layer.setNeedsDisplay()
+                     self.applying = false
+                     self.probe?.setNeedsLayout()
+@@ -316,7 +325,9 @@
+                 self.originalState[lid] = (layer.contentsScale, layer.magnificationFilter, layer.minificationFilter, layer.contentsRect)
+             }
+             let before = f == 1 ? self.originalState.removeValue(forKey: lid) : nil
+-            let density = before?.scale ?? density
++            let density = before?.scale ?? (SpikeRaster.gapBRound && f != 1 && layer.bounds.width > 0
++                ? (layer.bounds.width * density).rounded(.up) / layer.bounds.width : density)
++            if f != 1 { self.layerTarget[lid] = density } else { self.layerTarget[lid] = nil }
+             drawn += 1
+             if abs(layer.contentsScale - density) > 0.000_1 || SpikeRaster.how == "self" && self.drawnAt[ObjectIdentifier(layer)] != density {
+                 if SpikeRaster.views, let view = layer.delegate as? UIView, !(view is HeaderRasterProbeView) {
+@@ -342,8 +353,10 @@
+                 // d76:verify R2: the store's density vs the layer's on-screen scale (convert against the window's layer).
+                 let b = layer.bounds, r = layer.convert(b, to: window.layer)
+                 if b.width > 0, b.height > 0 {
+-                    print(String(format: "VERIFY ratio %@ t=%.4f s=%.5f sx/d=%.6f sy/d=%.6f w=%.2f y=%.2f", origin, CACurrentMediaTime(), f, r.width / b.width * native / density,
+-                                 r.height / b.height * native / density, b.width, r.minY))
++                    let px = r.minX * native, py = r.minY * native
++                    print(String(format: "VERIFY ratio %@ t=%.4f s=%.5f sx/d=%.6f sy/d=%.6f w=%.2f y=%.2f x=%.4f fx=%.4f fy=%.4f d=%.5f cr=(%.5f,%.5f) mag=%@", origin, CACurrentMediaTime(), f, r.width / b.width * native / density,
++                                 r.height / b.height * native / density, b.width, r.minY, r.minX, px - px.rounded(.down), py - py.rounded(.down), density,
++                                 layer.contentsRect.minX, layer.contentsRect.minY, layer.magnificationFilter.rawValue))
+                 }
+             }
+             if SpikeRaster.design && f != 1 && !oneToOne {
+@@ -438,6 +451,7 @@
+         touched.removeAllObjects()
+         unwatchAll()
+         observations.removeAll()
++        layerTarget.removeAll()
+         factor = 1
+         if SpikeRaster.log { print("RASTER restore \(reason) n=\(layers.count)") }
+     }
+@@ -474,7 +488,7 @@
+         func shift(_ v: CGFloat) -> CGFloat {
+             let px = v * native
+             let phase = px - px.rounded(.down)
+-            if SpikeRaster.snapMode == "tie" { return abs(phase - 0.5) < 0.05 ? 0.25 : 0 }
++            if SpikeRaster.snapMode == "tie" { return abs(phase - 0.5) < SpikeRaster.tieWindow ? 0.25 : 0 }
+             return phase <= 0.5 ? phase : phase - 1   // > 0: crop left (content moves left); < 0: moves right
+         }
+         let wPx = max(1, (layer.bounds.width * density).rounded(.up))
+@@ -495,7 +509,7 @@
+             let v = SpikeRaster.ymode == "remA" ? o.y * native + r : o.y * native - r
+             let ph = v - v.rounded(.down); sy = ph <= 0.5 ? ph : ph - 1
+         }
+-        return CGRect(x: shift(o.x) / wPx, y: ySign * sy / hPx, width: 1, height: 1)
++        return CGRect(x: (shift(o.x) + SpikeRaster.gapBShift) / wPx, y: ySign * sy / hPx, width: 1, height: 1)
+     }
+ 
+     /// The scale a layer is drawn at relative to the container (product of the transforms' x scales up to `root`).
+diff -ruN a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+--- a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift	2026-11-04 03:12:44
++++ b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift	2026-11-04 02:12:52
+@@ -1,5 +1,7 @@
+ import SwiftUI
+ import ZTronScrollView
++import UIKit
++import CoreText
+ 
+ // M8b-3 R5: the seam lab (`-ZTronScreen seamlab`). A full-screen scaling-header scroll view drawn in pure colors so a
+ // screen recording can be classified per pixel (scripts/seam/analyze.py): pure blue background (also behind the
+@@ -231,6 +233,7 @@
+         .overlay(alignment: .topLeading) { if SeamLab.info { SeamLabInfo(state: state) } }
+         .task {
+             Spike28Lab.start()
++            GapBFont.info()
+             VerifyLab.start()
+             if let pt = Spike28Lab.arg("-ZTronSpikePull").flatMap(Double.init) {
+                 // d76:uikit: -ZTronSpikePullDelay / -ZTronSpikePullDur / -ZTronSpikePullHold (defaults 1 / 1 / 2 s)
+@@ -679,8 +682,67 @@
+     }
+ 
+     private func text(_ s: String) -> some View {
+-        Text(s).font(VerifyLab.style ? .title2.bold() : .system(size: SeamLab.textSize, weight: .bold))
++        // gap-B `-ZTronGapBLead <pt>`: a zero-width leading character kerned by <pt>, so the glyph run moves by a sub-pixel
++        // amount inside its own text layer (the phase sweep of the text-phase outliers; native and engine alike).
++        // (U+2009 THIN SPACE: a zero-width U+200B drops its kerning; `-ZTronGapBLeadChar 200A` picks another space.)
++        let lead = String(UnicodeScalar(UInt32(Spike28Lab.arg("-ZTronGapBLeadChar") ?? "2009", radix: 16) ?? 0x2009).map(Character.init) ?? " ")
++        let run: Text = Spike28Lab.arg("-ZTronGapBLead").flatMap(Double.init).map { Text(lead).kerning(CGFloat($0)) + Text(s) } ?? Text(s)
++        return run.font(VerifyLab.style ? .title2.bold() : GapBFont.font(size: SeamLab.textSize))
+             .foregroundColor(VerifyLab.primary ? .primary : .black).multilineTextAlignment(.center)
+             .padding(.horizontal, 16)
++    }
++}
++
++
++/// gap-B (text phase outliers, scratch): `-ZTronGapBOpsz <pt>`: the header text's bold system font of the seam lab's size with
++/// its optical size pinned to <pt> (`kCTFontOpticalSizeAttribute`, public CoreText): native text at the magnified size drawn
++/// with the RESTING design (the reference `.keepTextMagnified` must match). `-ZTronGapBFontInfo 1` prints the system font's
++/// variation axes, values and line widths at 24, 27.84 and the pinned size.
++@MainActor enum GapBFont {
++    static func font(size: CGFloat) -> Font {
++        // `-ZTronGapBFontName <PostScript name>`: a font without size-specific designs (control: native at 24 s pt and the
++        // resting glyph magnified are then the same design).
++        if let name = Spike28Lab.arg("-ZTronGapBFontName") { return Font(CTFontCreateWithName(name as CFString, size, nil)) }
++        guard let o = Spike28Lab.arg("-ZTronGapBOpsz").flatMap(Double.init) else { return .system(size: size, weight: .bold) }
++        return Font(pinned(size: size, opsz: CGFloat(o)))
++    }
++
++    static func pinned(size: CGFloat, opsz: CGFloat?) -> CTFont {
++        let base = UIFont.systemFont(ofSize: size, weight: .bold)
++        guard let opsz else { return base as CTFont }
++        let d = base.fontDescriptor.addingAttributes([UIFontDescriptor.AttributeName(rawValue: kCTFontOpticalSizeAttribute as String): NSNumber(value: Double(opsz))])
++        return UIFont(descriptor: d, size: size) as CTFont
++    }
++
++    static func info() {
++        guard Spike28Lab.arg("-ZTronGapBFontInfo") == "1" else { return }
++        if let name = Spike28Lab.arg("-ZTronGapBFontName") {
++            for size in [CGFloat(24), 27.84] {
++                let f = CTFontCreateWithName(name as CFString, size, nil)
++                let axes = (CTFontCopyVariationAxes(f) as? [[String: Any]])?.count ?? 0
++                let line = CTLineCreateWithAttributedString(NSAttributedString(string: "Stretch Aa 0123", attributes: [.font: f as UIFont]))
++                print("GAPB named font \(name) -> \(CTFontCopyPostScriptName(f)) size=\(size) axes=\(axes) width/size*24=\(String(format: "%.4f", CTLineGetTypographicBounds(line, nil, nil, nil) / size * 24))")
++            }
++        }
++        let text = "Stretch Aa 0123"
++        for (size, opsz) in [(CGFloat(24), CGFloat?.none), (27.84, nil), (27.84, 24), (24, 27.84), (28.8, nil), (28.8, 24), (30, nil), (30, 24)] {
++            let f = pinned(size: size, opsz: opsz)
++            let axes = (CTFontCopyVariationAxes(f) as? [[String: Any]])?.map { a in
++                "\((a[kCTFontVariationAxisNameKey as String] as? String) ?? "?")[\((a[kCTFontVariationAxisIdentifierKey as String] as? NSNumber)?.uint32Value ?? 0)] \((a[kCTFontVariationAxisMinimumValueKey as String] as? NSNumber)?.doubleValue ?? 0)...\((a[kCTFontVariationAxisMaximumValueKey as String] as? NSNumber)?.doubleValue ?? 0)"
++            } ?? []
++            let vars = (CTFontCopyVariation(f) as? [NSNumber: NSNumber])?.map { "\($0.key.uint32Value)=\($0.value.doubleValue)" }.sorted() ?? []
++            let opt = CTFontDescriptorCopyAttribute(CTFontCopyFontDescriptor(f), kCTFontOpticalSizeAttribute).map { "\($0)" } ?? "-"
++            let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: f as UIFont]))
++            let w = CTLineGetTypographicBounds(line, nil, nil, nil)
++            var adv: [String] = []
++            for run in (CTLineGetGlyphRuns(line) as? [CTRun]) ?? [] {
++                let n = CTRunGetGlyphCount(run)
++                var pos = [CGPoint](repeating: .zero, count: n)
++                CTRunGetPositions(run, CFRange(location: 0, length: n), &pos)
++                adv += pos.map { String(format: "%.3f", $0.x / size * 24) }
++            }
++            _ = 0
++            print("GAPB font size=\(size) opsz=\(opsz.map { "\($0)" } ?? "auto") name=\(CTFontCopyPostScriptName(f)) opt=\(opt) width=\(String(format: "%.4f", w)) w/size*24=\(String(format: "%.4f", w / size * 24)) axes=\(axes) vars=\(vars) pos24=\(adv.joined(separator: ","))")
++        }
+     }
+ }
+diff -ruN a/Demo/ZTronScrollViewDemo/VerifyLab.swift b/Demo/ZTronScrollViewDemo/VerifyLab.swift
+--- a/Demo/ZTronScrollViewDemo/VerifyLab.swift	2026-11-04 03:12:44
++++ b/Demo/ZTronScrollViewDemo/VerifyLab.swift	2026-11-04 01:48:43
+@@ -124,6 +124,8 @@
+         var maxSx = 1.0, qminMag = 9.0, qmaxMag = 0.0, nMag = 0, qminAll = 9.0, qmaxAll = 0.0, nAll = 0
+         var worstY = -1.0, worstQ = 1.0
+         var qminPlat = 9.0, qmaxPlat = 0.0, nPlat = 0, platY = -1.0
++        // gap-B: the on-screen pixel origin (presentation tree) of the largest magnified drawn layer (the header text).
++        var txArea = 0.0, txPx = -1.0, tyPx = -1.0, txSx = 1.0
+         func walk(_ p: CALayer) {
+             if p.isHidden || p.opacity < 0.01 { return }
+             if p.delegate != nil, let c = p.contents, CFGetTypeID(c as CFTypeRef) != CGImage.typeID, p.contentsGravity != .resize,
+@@ -137,6 +139,9 @@
+                     if sx > 1.001 {
+                         nMag += 1; maxSx = max(maxSx, sx); qminMag = min(qminMag, q); qmaxMag = max(qmaxMag, q)
+                     }
++                    if Double(o.width * o.height) > txArea {
++                        txArea = Double(o.width * o.height); txPx = Double(o.minX * native); tyPx = Double(o.minY * native); txSx = sx
++                    }
+                     if abs(q - 1) > abs(worstQ - 1) { worstQ = q; worstY = Double(o.midY) }
+                 }
+             }
+@@ -174,7 +179,7 @@
+         let line = String(format: "VF t=%.4f maxSx=%.4f qminMag=%.4f qmaxMag=%.4f nMag=%d qminAll=%.4f qmaxAll=%.4f nAll=%d worstQ=%.4f worstY=%.1f\n",
+                           l.timestamp, maxSx, nMag > 0 ? qminMag : 1, nMag > 0 ? qmaxMag : 1, nMag, nAll > 0 ? qminAll : 1,
+                           nAll > 0 ? qmaxAll : 1, nAll, worstQ, worstY)
+-            .replacingOccurrences(of: "\n", with: String(format: " qminPlat=%.4f qmaxPlat=%.4f nPlat=%d platY=%.1f\n", nPlat > 0 ? qminPlat : 1, nPlat > 0 ? qmaxPlat : 1, nPlat, platY))
++            .replacingOccurrences(of: "\n", with: String(format: " qminPlat=%.4f qmaxPlat=%.4f nPlat=%d platY=%.1f txPx=%.4f tyPx=%.4f txSx=%.5f\n", nPlat > 0 ? qminPlat : 1, nPlat > 0 ? qmaxPlat : 1, nPlat, platY, txPx, tyPx, txSx))
+         out?.write(line.data(using: .utf8)!)
+         if l.timestamp >= end {
+             l.invalidate(); link = nil

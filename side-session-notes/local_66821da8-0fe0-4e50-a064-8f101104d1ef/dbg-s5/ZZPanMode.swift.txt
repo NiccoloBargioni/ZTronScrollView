@@ -1,0 +1,7 @@
+import Foundation
+
+/// TEMPORARY (DBG-s5, experiment tree only): `TEST_RUNNER_ZS_PAN_MODE=<mode>` reaches every UI test class.
+let zsPanModeArgs: [String] = {
+    guard let m = ProcessInfo.processInfo.environment["ZS_PAN_MODE"], !m.isEmpty else { return [] }
+    return ["-ZTronPanGestureMode", m]
+}()

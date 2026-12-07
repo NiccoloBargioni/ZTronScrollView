@@ -1,0 +1,90 @@
+From e8c567480539c6fcd82e17f95385de65399aadad Mon Sep 17 00:00:00 2001
+From: = <niccolo.dellarocca@gmail.com>
+Date: Tue, 20 Oct 2026 15:11:35 +0200
+Subject: [PATCH 1/3] DBG-s2: PositionTicket is a background leaf, not a
+ wrapper of the container (iOS 17.5: the keyboard's layout was interpolated,
+ the resize watch went .animating, TransformHost disabled the focused
+ TextField and UIKit resigned it); PanUITests.testControlsUsable 5/5 on 17.5 +
+ 27.0 both paths, new testFocusedTextFieldKeepsKeyboardThroughAvoidance (3/3
+ red without the fix on 17.5); unit 547/547 on 27.0 + 17.5
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ .../ZTronScrollViewDemoUITests/PanUITests.swift | 17 +++++++++++++++++
+ .../Position/PositionDriver.swift               | 14 +++++++++++++-
+ Sources/ZTronScrollView/ZTronScrollView.swift   |  2 +-
+ 3 files changed, 31 insertions(+), 2 deletions(-)
+
+diff --git a/Demo/ZTronScrollViewDemoUITests/PanUITests.swift b/Demo/ZTronScrollViewDemoUITests/PanUITests.swift
+index ed74b84..2acec73 100644
+--- a/Demo/ZTronScrollViewDemoUITests/PanUITests.swift
++++ b/Demo/ZTronScrollViewDemoUITests/PanUITests.swift
+@@ -138,6 +138,23 @@ final class PanUITests: XCTestCase {
+         field.typeText("a"); XCTAssertEqual(field.value as? String, "a", "text field takes input")
+     }
+ 
++    /// Regression (M6 s3, iOS 17.5): a focused TextField inside the scroll view keeps the keyboard while the layout avoids it.
++    /// The position ticket wrapped the container in a `GeometryEffect`, SwiftUI interpolated the avoidance, the viewport observer
++    /// read the keyboard inset before the frame had moved, the resize watch reported `.animating` and the blocked content was
++    /// disabled, which made UIKit resign the field. The pause lets the avoidance and the watch finish before the second input.
++    func testFocusedTextFieldKeepsKeyboardThroughAvoidance() {
++        let app = launch("controls")
++        let field = app.textFields["ctl.text"]
++        field.tap()
++        field.typeText("a")
++        Thread.sleep(forTimeInterval: 1.5)
++        field.typeText("b")
++        XCTAssertEqual(field.value as? String, "ab", "the field keeps focus through the keyboard avoidance")
++        app.buttons["Info"].tap()
++        let s = app.staticTexts["stateInfo"].value as? String ?? ""
++        XCTAssertTrue(s.contains("phase=0"), "the keyboard left the scroll view idle: \(s)")
++    }
++
+     func testVerticalDragOnSliderScrolls() {
+         let app = launch("controls")
+         let slider = app.sliders["ctl.slider"]
+diff --git a/Sources/ZTronScrollView/Position/PositionDriver.swift b/Sources/ZTronScrollView/Position/PositionDriver.swift
+index 8cc9ff8..75850f0 100644
+--- a/Sources/ZTronScrollView/Position/PositionDriver.swift
++++ b/Sources/ZTronScrollView/Position/PositionDriver.swift
+@@ -263,7 +263,8 @@ extension TargetRegistry {
+ 
+ /// An animatable that changes with every new position request, so that an update made inside `withAnimation` evaluates the
+ /// transaction at the container (`.transaction` runs only for animating descendants) and the driver can take the animation.
+-/// It draws nothing; its `body` runs a few times during the animation, which is nothing next to a scroll.
++/// It draws nothing; its `body` runs a few times during the animation, which is nothing next to a scroll. Apply it through
++/// ``PositionTicketLeaf``, never to the container or to anything that holds the content.
+ struct PositionTicket: GeometryEffect {
+     var ticket: Double
+     var animatableData: Double {
+@@ -272,3 +273,14 @@ struct PositionTicket: GeometryEffect {
+     }
+     func effectValue(size: CGSize) -> ProjectionTransform { ProjectionTransform() }
+ }
++
++/// ``PositionTicket`` on a clear leaf in the container's background. As a wrapper of the container, even with a ticket that
++/// never changed, it made SwiftUI on iOS 17.5 interpolate the layout under it in the keyboard's transaction: the first frame
++/// paired the new keyboard inset with the old frame (the viewport observer read 360 pt + a 230 pt inset), the resize watch
++/// reported `.animating`, `TransformHost` blocked its content (`allowsHitTesting(false)`), UIKit disabled user interaction on
++/// the focused `TextField` and it resigned (`PanUITests.testControlsUsable`, M6 s3). The leaf sees the same transaction and
++/// moves nothing but itself.
++struct PositionTicketLeaf: View {
++    let ticket: Double
++    var body: some View { Color.clear.modifier(PositionTicket(ticket: ticket)).allowsHitTesting(false) }
++}
+diff --git a/Sources/ZTronScrollView/ZTronScrollView.swift b/Sources/ZTronScrollView/ZTronScrollView.swift
+index 340be58..b998267 100644
+--- a/Sources/ZTronScrollView/ZTronScrollView.swift
++++ b/Sources/ZTronScrollView/ZTronScrollView.swift
+@@ -145,7 +145,7 @@ struct ScrollContainer<Content: View>: View {
+                                         nestedPolicy: nestedPolicy))
+             .modifier(ObserverRegistration(state: state, boxes: observerBoxes))
+             .onAppear { state.zoomLimits = effectiveLimits }
+-            .modifier(PositionTicket(ticket: ticket))
++            .background(PositionTicketLeaf(ticket: ticket))   // a leaf, never a wrapper of the container
+             .transaction { state.positionDriver.noteTransaction($0) }
+             .onAppear { state.positionDriver.receive(position) }
+             .onChangeCompat(of: position) { state.positionDriver.receive($0) }
+-- 
+2.54.0 (Apple Git-157)
+

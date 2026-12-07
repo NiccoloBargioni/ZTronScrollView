@@ -1,0 +1,9 @@
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Demo/ZTronScrollViewDemoUITests/ShortCollapseUITests.swift:546: error: -[ZTronScrollViewDemoUITests.ShortCollapseUITests testT20ScrollToBottomCollapses] : XCTAssertEqual failed: ("Optional(2)") is not equal to ("Optional(0)") - T20: header.builder 0
+Test Case '-[ZTronScrollViewDemoUITests.ShortCollapseUITests testT20ScrollToBottomCollapses]' failed (9.647 seconds).
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Demo/ZTronScrollViewDemoUITests/ShortCollapseUITests.swift:274: error: -[ZTronScrollViewDemoUITests.ShortCollapseUITests testT8AddRowsWhileCollapsed] : XCTAssertEqual failed: ("Optional(6)") is not equal to ("Optional(0)") - T8: header.builder 0
+Test Case '-[ZTronScrollViewDemoUITests.ShortCollapseUITests testT8AddRowsWhileCollapsed]' failed (23.087 seconds).
+	 Executed 20 tests, with 2 failures (0 unexpected) in 653.767 (653.782) seconds
+	 Executed 20 tests, with 2 failures (0 unexpected) in 653.767 (653.783) seconds
+	 Executed 20 tests, with 2 failures (0 unexpected) in 653.767 (653.784) seconds
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.4DiRnxPsj5

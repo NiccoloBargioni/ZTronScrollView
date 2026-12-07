@@ -1,0 +1,23 @@
+{
+ "udid": "0E117E99-D35A-4935-AD3C-D217790A1F93",
+ "name": "i29-17",
+ "deviceType": "iPhone-15-Pro",
+ "runtime": "iOS-17-5",
+ "scale": 3,
+ "test": "rotate",
+ "launchArgs": [
+  "-ZTronHeaderSize",
+  "fixed",
+  "-ZTronSeamStart",
+  "half",
+  "-ZTronHeaderBehavior",
+  "preserve",
+  "-ZTronSeamCollapse",
+  "slideBehind",
+  "-ZTronSeamBlend",
+  "difference",
+  "-ZTronSpikeOuter",
+  "1"
+ ],
+ "forced": false
+}

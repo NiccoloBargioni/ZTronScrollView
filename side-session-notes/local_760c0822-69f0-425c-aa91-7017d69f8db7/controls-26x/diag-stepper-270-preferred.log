@@ -1,0 +1,12 @@
+  -0.000 probe in window; os=27.0
+   0.333 control found UIStepper#5934 frame=(288.0, 144.0, 94.0, 32.0) recognizers=[]
+   0.340 control found UISegmentedControl#9860 frame=(20.0, 190.0, 362.0, 32.0) recognizers=["_UIPointerInteractionHoverGestureRecognizer", "_UIPointerInteractionHoverGestureRecognizer", "_UIPointerInteractionPressGestureRecognizer"]
+   0.341 control found UIDatePicker#5589 frame=(262.0, 235.0, 120.0, 34.333333333333314) recognizers=[]
+   0.341 control found _UIDatePickerIOSCompactView#2564 frame=(262.0, 235.0, 120.0, 34.333333333333314) recognizers=["UIPanGestureRecognizer"]
+   0.341 control found UIButton#5302 frame=(262.0, 235.0, 120.0, 34.333333333333314) recognizers=["UITapGestureRecognizer", "_UIFocusSelectObserverGestureRecognizer"]
+   0.341 control found HostingUIButton#7999 frame=(179.66666666666666, 283.3333333333333, 43.0, 20.333333333333314) recognizers=["UITapGestureRecognizer", "_UIFocusSelectObserverGestureRecognizer", "_UITouchDownGestureRecognizer", "_UISimplePressGestureRecognizer", "_UIRelationshipGestureRecognizer", "_UIRelationshipGestureRecognizer"]
+   0.341 control found UIColorWell#2957 frame=(354.0, 317.66666666666663, 28.0, 28.0) recognizers=["_UIDragAddItemsGesture", "_UIDragLiftGestureRecognizer", "_UIRelationshipGestureRecognizer", "_UIRelationshipGestureRecognizer", "_UIDragLiftPointerWithEarlyStartGestureRecognizer", "_UIRelationshipGestureRecognizer", "_UIRelationshipGestureRecognizer"]
+   0.341 control found UIButton#8289 frame=(359.0, 322.66666666666663, 18.0, 18.0) recognizers=["UITapGestureRecognizer", "_UIFocusSelectObserverGestureRecognizer"]
+   0.341 control found UIDatePicker#8886 frame=(41.0, 359.66666666666663, 320.0, 216.0) recognizers=[]
+   2.967 WIN touch began (358,160) hitView=UIStepper phase=0 grs=[UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte], UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte], UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte]]
+   3.010 WIN touch ended (358,160) hitView=nil phase=3 grs=[UIKitResponderGestureRecognizer[st=1 c=true v=_UIHostingView<ModifiedConte], UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte], UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte]]

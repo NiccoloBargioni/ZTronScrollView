@@ -1,0 +1,733 @@
+diff --git a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+index bd12ff4..c61cac4 100644
+--- a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
++++ b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+@@ -191,7 +191,12 @@ struct SeamLabScreen: View {
+                             // One transaction: the size change and the scroll command together.
+                             withAnimation(.easeInOut(duration: 1.2)) { narrow.toggle(); toggleScroll(animated: false) }
+                         } else {
+-                            withAnimation(SeamLab.resizeAnimation) { narrow.toggle(); retargetHeight = nil }
++                            if SeamLab.instant {
++                                narrow.toggle(); retargetHeight = nil      // SPIKE (item 27): an instant resize
++                                NSLog("ZSPK %.4f LAB instant resize narrow=%d", ProcessInfo.processInfo.systemUptime, narrow ? 1 : 0)
++                            } else {
++                                withAnimation(SeamLab.resizeAnimation) { narrow.toggle(); retargetHeight = nil }
++                            }
+                             if let delay = SeamLab.retarget, let eps = SeamLab.retargetNear, narrow {
+                                 Task { @MainActor in
+                                     try? await Task.sleep(nanoseconds: UInt64(max(0, delay) * 1_000_000_000))
+@@ -242,9 +247,11 @@ struct SeamLabScreen: View {
+                 try? await Task.sleep(nanoseconds: 300_000_000)
+             }
+             state.beginRefreshing(edge: edge)
++            NSLog("ZSPK %.4f LAB begin", ProcessInfo.processInfo.systemUptime)
+             guard let end = SeamLab.holdEnd else { return }
+             try? await Task.sleep(nanoseconds: UInt64(end * 1_000_000_000))
+             state.endRefreshing(edge: edge)
++            NSLog("ZSPK %.4f LAB end", ProcessInfo.processInfo.systemUptime)
+         }
+     }
+ }
+@@ -281,6 +288,7 @@ extension SeamLabScreen {
+                 // R1-RC1-1: the built-in `.system` indicator (L 60) with `holdOffset` ho.
+                 return view.refresher(style: .system, overlay: SeamLab.holdOverlay,
+                                       configuration: ZTronRefreshConfiguration(indicatorHeight: 60, holdOffset: ho,
++                                                                               resetAnimation: SeamLab.holdReset,
+                                                                                allowedEdges: Edge.Set(SeamLab.holdEdge))) {
+                     try? await Task.sleep(nanoseconds: 1_000_000_000_000)
+                 }
+@@ -289,13 +297,14 @@ extension SeamLabScreen {
+             // `-ZTronSeamHoldEdge` names (open item 19), in the gap or floating (`-ZTronSeamHoldOverlay 1`).
+             return view.refresher(refreshView: { _ in Color.white.frame(width: 20, height: 20) },
+                                   overlay: SeamLab.holdOverlay,
+-                                  configuration: ZTronRefreshConfiguration(allowedEdges: Edge.Set(SeamLab.holdEdge))) {
++                                  configuration: ZTronRefreshConfiguration(resetAnimation: SeamLab.holdReset,
++                                                                           allowedEdges: Edge.Set(SeamLab.holdEdge))) {
+                 try? await Task.sleep(nanoseconds: 1_000_000_000_000)
+             }
+         }
+         guard let seconds = SeamLab.refreshSeconds else { return view }
+         // Trigger at 60 pt: the 220 pt drag of testPull crosses it under the rubber band and fires while pulling.
+-        return view.refresher(style: .system, configuration: ZTronRefreshConfiguration(triggerDistance: 60)) {
++        return view.refresher(style: .system, configuration: ZTronRefreshConfiguration(triggerDistance: SeamLab.refreshTrigger)) {
+             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+         }
+     }
+@@ -356,6 +365,14 @@ extension SeamLab {
+     /// `-ZTronSeamRetarget <s>` (vretarget): `seam.width` toggles the size back `s` seconds later, while the first change
+     /// is in flight (a toggle tapped twice quickly; SwiftUI composes the two animations additively).
+     static var retarget: Double? { Double(HeaderDemo.argument("-ZTronSeamRetarget", "")) }
++    /// SPIKE: `-ZTronSeamInstant 1` (seam.width resizes without animation), `-ZTronSeamHoldReset <s>` (the hold's
++    /// resetAnimation is an easeOut of s seconds), `-ZTronSeamRefreshTrigger <T>` (the -ZTronSeamRefresh refresher's trigger).
++    static var instant: Bool { HeaderDemo.argument("-ZTronSeamInstant", "0") == "1" }
++    static var holdReset: ZTronScrollAnimation? {
++        guard let s = Double(HeaderDemo.argument("-ZTronSeamHoldReset", "")) else { return .swiftUI(.easeOut(duration: 0.3)) }
++        return .swiftUI(.easeOut(duration: s))
++    }
++    static var refreshTrigger: CGFloat { CGFloat(Double(HeaderDemo.argument("-ZTronSeamRefreshTrigger", "60")) ?? 60) }
+     /// `-ZTronSeamHold 1`: a held refresh (white probe indicator) from 0.8 s after launch.
+     static var hold: Bool { HeaderDemo.argument("-ZTronSeamHold", "0") == "1" }
+     /// `-ZTronSeamSticky 1`: a white bar in a bottom-aligned overlay of the header content (a sticky overlay).
+diff --git a/Sources/ZTronScrollView/Gesture/PanCoordinator.swift b/Sources/ZTronScrollView/Gesture/PanCoordinator.swift
+index d907cec..4247821 100644
+--- a/Sources/ZTronScrollView/Gesture/PanCoordinator.swift
++++ b/Sources/ZTronScrollView/Gesture/PanCoordinator.swift
+@@ -162,6 +162,7 @@ final class PanCoordinator: ObservableObject {
+         }
+         env.viewport = m.viewportSize
+         env.isMovingWithoutFinger = (state.phase == .decelerating || state.phase == .animating) && !state.isTracking
++            || (!state.isTracking && state.spikeDrawnAway() != nil)
+         env.interruptedVelocity = state.lastInterruptedVelocity
+         // Toward a nested container that cannot take the swipe (NESTED §3, R7's `.ztronScrollDisabled` on the
+         // outer): no arbiter for this touch, we behave as if alone. An external (pager) arbiter is always asked.
+@@ -249,7 +250,24 @@ final class PanCoordinator: ObservableObject {
+             tracker.add(CGPoint(x: start.x + translation.width, y: start.y + translation.height), at: time)
+         }
+         // The catch's interrupt() changes what the recognition sample must read.
+-        if effects.contains(.catchMotion) { apply(effects, env: env); effects = []; env = environment() }
++        if SpikeFlags.pin, let i = effects.firstIndex(of: .catchMotion) {
++            // SPIKE (item 33, 17.x): the synthesized touch-down's catch and the recognition sample in one call: the
++            // drag's baseline was taken before the catch moved the presentation; rebase it on the caught presentation.
++            let head = Array(effects[...i])
++            var tail = Array(effects[(i + 1)...])
++            apply(head, env: env)
++            env = environment()
++            if case .dragging = session.phase {
++                session.rebase(presentation: env.presentationOffset, translation: lastPanTranslation, env: env)
++                tail = tail.map { e in
++                    if case .setOffset = e { return .setOffset(env.presentationOffset) }
++                    return e
++                }
++                SpikeFlags.note("REBASE at \(env.presentationOffset.y)")
++            }
++            apply(tail, env: env)
++            effects = []
++        } else if effects.contains(.catchMotion) { apply(effects, env: env); effects = []; env = environment() }
+         apply(effects, env: env)
+         // The converted lift was both the drag's end and the last finger up: the session is over, as after a real
+         // `.dragEnded` + `.touchesEnded` pair.
+@@ -390,6 +408,7 @@ final class PanCoordinator: ObservableObject {
+         e.presentationOffset = s.presentationOffset
+         e.geometry = makeZoomGeometry()
+         e.isMovingWithoutFinger = (state.phase == .decelerating || state.phase == .animating) && !state.isTracking
++            || (!state.isTracking && state.spikeDrawnAway() != nil)
+         if case .dragging = session.phase { e.panDragActive = true }
+         let pan = environment()
+         e.bouncesX = pan.bouncesX
+diff --git a/Sources/ZTronScrollView/Refresh/RefreshCoordinator.swift b/Sources/ZTronScrollView/Refresh/RefreshCoordinator.swift
+index ddccfdc..d18a5bf 100644
+--- a/Sources/ZTronScrollView/Refresh/RefreshCoordinator.swift
++++ b/Sources/ZTronScrollView/Refresh/RefreshCoordinator.swift
+@@ -278,6 +278,7 @@ final class RefreshCoordinator: ObservableObject {
+         // transaction, so the indicator's drawing is animated by the same curve as the content's.
+         if case let .swiftUI(animation)? = configuration?.resetAnimation, effects.contains(.clearHold(atLift: false, animated: true)),
+            effects.contains(where: { if case .retract(.some) = $0 { return true } else { return false } }) {
++            state.spikeNoteClear()
+             withAnimation(animation) { perform(effects, edge: edge, configuration: configuration) }
+         } else {
+             perform(effects, edge: edge, configuration: configuration)
+@@ -408,6 +409,7 @@ final class RefreshCoordinator: ObservableObject {
+         }
+         switch animation {
+         case let .swiftUI(a):
++            state.spikeNoteClear()
+             withAnimation(a) { state.setRefreshHold(inset, followsOffset: true) }
+         case .uikit:
+             state.setRefreshHold(inset, followsOffset: false)
+diff --git a/Sources/ZTronScrollView/Refresh/RefreshEngine.swift b/Sources/ZTronScrollView/Refresh/RefreshEngine.swift
+index 9d47c63..ce5f8d5 100644
+--- a/Sources/ZTronScrollView/Refresh/RefreshEngine.swift
++++ b/Sources/ZTronScrollView/Refresh/RefreshEngine.swift
+@@ -96,6 +96,10 @@ struct RefreshEngine: Equatable {
+     /// `UIRefreshControl` keeps a refresh that ends mid-drag on screen until the touch ends (S9: "animate back to rest
+     /// unless the user is tracking"); the speed of the pull must not decide whether the indicator is held.
+     private var returnedUnderFinger = false
++    /// SPIKE (item 32): a re-grab of a `.spinner` retraction keeps the spinner look (the coordinator's retraction stays
++    /// `.spinner`) until this pull fires (the refreshing look takes over), is let go (it retracts as a spinner again) or
++    /// ends without a pull.
++    private var carried: RetractLook?
+ 
+     init(config: ZTronRefreshConfiguration, edge: Edge, overlay: Bool = false) {
+         self.config = config
+@@ -168,10 +172,14 @@ struct RefreshEngine: Equatable {
+                     // Not (or no longer) pulling: back to rest without a trigger.
+                     phase = .idle
+                     reset(&fx)
++                    dropCarried(&fx)
+                 }
+                 return
+             }
+-            if case .retracting = phase { phase = .idle; fx.append(.retract(nil)) }      // a new pull takes over
++            if case let .retracting(look, _) = phase {                                   // a new pull takes over
++                phase = .idle
++                if SpikeFlags.look, look == .spinner { carried = .spinner } else { fx.append(.retract(nil)) }
++            }
+             sequenceActive = true
+             let p = progress(for: i.pull)
+             if phase == .idle { phase = .pulling; setMode(.pulling, animated: false, &fx) }
+@@ -198,7 +206,10 @@ struct RefreshEngine: Equatable {
+         case .idle, .pulling, .armed, .retracting:
+             // The lift is a position too: a crossing between two samples still counts, a pull below the trigger disarms.
+             if i.enabled, !cancelled, i.pull > 0, progress(for: i.pull) >= 1, !firedThisPull {
+-                if case .retracting = phase { phase = .idle; fx.append(.retract(nil)) }
++                if case let .retracting(look, _) = phase {
++                    phase = .idle
++                    if SpikeFlags.look, look == .spinner { carried = .spinner } else { fx.append(.retract(nil)) }
++                }
+                 sequenceActive = true
+                 setProgress(1, &fx)
+                 fire(i, &fx)
+@@ -223,6 +234,7 @@ struct RefreshEngine: Equatable {
+         case .pulling, .armed:
+             phase = .idle
+             reset(&fx)
++            dropCarried(&fx)
+         case .triggered:
+             endTouchWhileTriggered(i, reveal: true, &fx)
+         case let .finishing(until):
+@@ -259,6 +271,7 @@ struct RefreshEngine: Equatable {
+ 
+     private mutating func cancel(_ fx: inout [Effect]) {
+         if case .retracting = phase { fx.append(.retract(nil)) }
++        dropCarried(&fx)
+         phase = .idle
+         firedThisPull = false
+         sequenceActive = false
+@@ -280,6 +293,7 @@ struct RefreshEngine: Equatable {
+         phase = .triggered
+         setProgress(1, &fx)                                       // stays 1 while refreshing
+         setMode(.refreshing, animated: true, &fx)
++        dropCarried(&fx)
+         fx.append(.trigger)
+         fx.append(.announce("Refreshing"))
+     }
+@@ -344,9 +358,19 @@ struct RefreshEngine: Equatable {
+         guard i.enabled, i.pull > Self.retractedPull else {
+             phase = .idle
+             reset(&fx)
++            dropCarried(&fx)
+             return
+         }
+-        retract(.pull, i, &fx)
++        let look = carried ?? .pull
++        carried = nil
++        retract(look, i, &fx)
++    }
++
++    /// SPIKE (item 32): the carried spinner look ends with this pull.
++    private mutating func dropCarried(_ fx: inout [Effect]) {
++        guard carried != nil else { return }
++        carried = nil
++        fx.append(.retract(nil))
+     }
+ 
+     /// The indicator stays while the content comes back: not refreshing any more, `progress` following the pull.
+diff --git a/Sources/ZTronScrollView/Refresh/RefreshIndicators.swift b/Sources/ZTronScrollView/Refresh/RefreshIndicators.swift
+index bfe4a98..a19be22 100644
+--- a/Sources/ZTronScrollView/Refresh/RefreshIndicators.swift
++++ b/Sources/ZTronScrollView/Refresh/RefreshIndicators.swift
+@@ -84,7 +84,7 @@ enum RefreshIndicatorMath {
+             guard refreshing || pull > 0 else { return nil }
+             let s = pull
+             let H = max(0, hold ?? L)
+-            if refreshing, style == .system {
++            if style == .system, refreshing || (SpikeFlags.look && s > 0) {
+                 // R1-RC1-1: the 20 pt spinner is centred in the band, as in the gap (`s/2`), up to `L` (then `[0, L]`
+                 // as above: the same place once the band is `L` long, so a refresh triggered by a pull starts there).
+                 // On the far end a hold shorter than `L/2 + 10` (40 at the default L 60) cut it at the band's start, and
+@@ -96,18 +96,18 @@ enum RefreshIndicatorMath {
+             } else {
+                 center = min(s, L) - L / 2
+             }
+-            opacity = refreshing ? 1 : Double(L > 0 ? min(1, p / L) : 1)
++            opacity = refreshing ? 1 : Double(L > 0 ? min(1, SpikeFlags.look ? max(p / L, dragPosition) : p / L) : 1)
+             box = (s - max(s, L, H), s)
+             visible = (0, p)
+             region = (0, max(s, along))
+         } else if overlay {
+             // Floats over the content: slides in from outside the base with the pull, sits at L when refreshing.
+-            center = -L / 2 + (refreshing ? L : min(p, L))
++            center = -L / 2 + (refreshing ? L : (SpikeFlags.look && L > 0 ? L * min(1, max(p / L, dragPosition)) : min(p, L)))
+             // To the viewport's far edge, and never shorter than the indicator: a base beyond the viewport (a `.stretch`
+             // band below the landscape screen) keeps the indicator, off-screen, where a rotation's interpolation finds it
+             // (open item 18). Past the far edge the container's clip bounds the drawing anyway.
+             let clipEnd = max(0, along - b, center + L / 2)
+-            opacity = refreshing ? 1 : Double(L > 0 ? min(1, p / L) : 1)
++            opacity = refreshing ? 1 : Double(L > 0 ? min(1, SpikeFlags.look ? max(p / L, dragPosition) : p / L) : 1)
+             guard clipEnd > 0, center + L / 2 > 0, center - L / 2 < clipEnd else { return nil }
+             box = (0, clipEnd)
+             visible = box
+@@ -183,7 +183,7 @@ extension RefreshIndicatorMath {
+     /// as in the gap). An overlay's retraction (and the band's `.default` one) has the pull's look.
+     static func holdsPlacement(mode: ZTronRefreshState.Mode, retract: RefreshEngine.RetractLook?, overlay: Bool, band: Bool,
+                                style: ZTronRefreshStyle) -> Bool {
+-        mode == .refreshing || (retract == .spinner && (!overlay || (band && style == .system)))
++        mode == .refreshing || (retract == .spinner && (!overlay || (band && (style == .system || SpikeFlags.look))))
+     }
+ }
+ 
+@@ -341,9 +341,10 @@ struct RefreshEdgeIndicator: View {
+     @StateObject private var reveal = RefreshResizeReveal()
+     /// Whether this frame's base move follows an app-animated inset change (`RefreshBaseFollow`).
+     @StateObject private var follow = RefreshBaseFollow()
++    @StateObject private var catchFollow = SpikeCatchFollow()
+ 
+     var body: some View {
+-        let built = built, reveal = reveal
++        let built = built, reveal = reveal, catchFollow = catchFollow
+         return ChromeLeaf(state, channels: [.offset, .metrics]) { sample in
+             let m = sample.metrics
+             // While an app-driven animated resize is open (M8b-s6), `m` is the committed geometry and the content is drawn
+@@ -353,6 +354,7 @@ struct RefreshEdgeIndicator: View {
+             // moves the placement to the presented geometry at the drawn size.
+             let open = m.resize.isOpen
+             let target = open ? state.peek : nil
++            let _ = SpikeFlags.note("LF off \(String(format: "%.2f", sample.offset.y)) ph \(sample.phase) mode \(refresh.mode) ret \(String(describing: retract)) dp \(String(format: "%.3f", refresh.dragPosition)) aci \(String(format: "%.1f", m.adjustedContentInset.top)) hold \(String(format: "%.1f", m.refreshHold.top))")
+             let pull = RefreshMath.signedPull(edge: edge, offset: target?.targetOffset ?? sample.offset,
+                                               zoom: target?.targetZoom ?? sample.zoom, metrics: m,
+                                               alignment: state.contentAlignment)
+@@ -388,8 +390,10 @@ struct RefreshEdgeIndicator: View {
+                 viewport: m.viewportSize, base: base, useGeometryGroup: state.usesGeometryGroup,
+                 hasHeader: state.headerSpec != nil || m.header != nil, custom: spec.indicator != nil,
+                 resize: m.resize, baseFollowsInset: edge != .top || HeaderMath.refreshTop(m)?.overlay != false, draw: draw,
+-                reveal: reveal.look(open: open, visible: visible, animating: sample.phase == .animating),
+-                baseAnimation: baseAnimation))
++                reveal: SpikeFlags.behind ? .shown : reveal.look(open: open, visible: visible, animating: sample.phase == .animating),
++                baseAnimation: baseAnimation, modelPull: pull, catchSeq: state.spikeCatchSeq,
++                clearSeq: state.spikeClearSeq, catchFollow: catchFollow))
++            .transaction { t in SpikeFlags.note("TXL a \(t.animation != nil ? 1 : 0) d \(t.disablesAnimations ? 1 : 0) pull \(String(format: "%.2f", pull))") }
+         }
+     }
+ 
+@@ -613,6 +617,11 @@ private nonisolated struct RefreshPlacementEffect: ViewModifier, Animatable {
+ 
+     /// The animation of an app-animated inset change this frame's base move follows (`RefreshBaseFollow`), else nil.
+     let baseAnimation: Animation?
++    // SPIKE (item 33): the pull as written (not interpolated), and the catch latch.
++    var modelPull: CGFloat = 0
++    var catchSeq = 0
++    var clearSeq = 0
++    var catchFollow: SpikeCatchFollow? = nil
+ 
+     var animatableData: CGFloat {
+         get { pull }
+@@ -645,12 +654,15 @@ private nonisolated struct RefreshPlacementEffect: ViewModifier, Animatable {
+     }
+ 
+     @MainActor func body(content: Content) -> some View {
++        let pull = SpikeFlags.catchDrawn && !SpikeFlags.noFollow ? (catchFollow?.pull(interpolated: self.pull, model: modelPull, catchSeq: catchSeq,
++                                                               clearSeq: clearSeq) ?? self.pull) : self.pull
+         let placement = RefreshIndicatorMath.placement(
+             edge: edge, style: style, overlay: overlay, band: band, refreshing: refreshing, dragPosition: refresh.dragPosition,
+             pull: pull, length: length, viewport: viewport, base: base, hold: hold)
+         #if DEBUG
+         let _ = RefreshTrace.leaf(edge: edge, pull: pull, refresh: refresh, retract: retract, placement: placement)
+         #endif
++        let _ = SpikeFlags.note("RP pull \(String(format: "%.2f", pull)) ref \(refreshing ? 1 : 0) far \(String(format: "%.2f", placement?.box.maxY ?? -1)) fr \(String(format: "%.2f-%.2f", placement?.frame.minY ?? -1, placement?.frame.maxY ?? -1)) clip \(String(format: "%.2f-%.2f", placement?.clip.minY ?? -1, placement?.clip.maxY ?? -1)) op \(String(format: "%.2f", placement?.opacity ?? -1))")
+         ZStack(alignment: .topLeading) {
+             if let placement {
+                 // One group decision, latched at the boxes' first frame, for both groups and D66's gate.
+@@ -958,6 +970,7 @@ enum RefreshTrace {
+ 
+     static func event(_ text: String) {
+         ZTronRenderCounters.event("rf " + text)
++        SpikeFlags.note("EV " + text)
+     }
+ 
+     static func f(_ v: CGFloat) -> String { String(format: "%.1f", v) }
+@@ -1019,3 +1032,16 @@ extension View {
+         }
+     }
+ }
++
++// SPIKE (item 33): after a catch of a SwiftUI-drawn animation (the state adopted the drawn offset, the content's effect drops
++// its residual at the catch's unanimated write), the indicator draws the pull as written until its own interpolation has
++// run out (the interpolated value meets the written one); a later SwiftUI-animated clear starts interpolating again.
++final class SpikeCatchFollow: ObservableObject, @unchecked Sendable {
++    private var endedFor = -1
++    func pull(interpolated: CGFloat, model: CGFloat, catchSeq: Int, clearSeq: Int) -> CGFloat {
++        guard catchSeq > clearSeq, endedFor != catchSeq else { return interpolated }
++        if abs(interpolated - model) < 0.01 { endedFor = catchSeq; return interpolated }
++        SpikeFlags.note("FOLLOW model \(String(format: "%.2f", model)) interp \(String(format: "%.2f", interpolated))")
++        return model
++    }
++}
+diff --git a/Sources/ZTronScrollView/Refresh/SpikeFlags.swift b/Sources/ZTronScrollView/Refresh/SpikeFlags.swift
+new file mode 100644
+index 0000000..ee8003b
+--- /dev/null
++++ b/Sources/ZTronScrollView/Refresh/SpikeFlags.swift
+@@ -0,0 +1,56 @@
++import Foundation
++
++// SCRATCH SPIKE (designer refresh-27-31-32-33): launch-argument switches, read once. Never committed.
++enum SpikeFlags {
++    /// Items 31 / 32: the band's `.system` pull look centred, its opacity reaching 1 at the trigger, the band's retraction
++    /// kept for every style, and the spinner look carried through a re-grab (engine).
++    static let look = UserDefaults.standard.bool(forKey: "ZTronSpikeLook")
++    /// Item 27: on the path without a layer group, the gap's indicators drawn behind the content (D66's reveal off).
++    static let behind = UserDefaults.standard.bool(forKey: "ZTronSpikeBehind")
++    /// Item 33: NSLog of the content transform and the indicator's placement per evaluation.
++    static let log = UserDefaults.standard.bool(forKey: "ZTronSpikeLog")
++    /// Item 33: a touch while SwiftUI draws the content away from the model catches it where it is DRAWN (probe), and
++    /// the indicator draws the model pull after such a catch until its own SwiftUI interpolation has run out.
++    static let catchDrawn = UserDefaults.standard.bool(forKey: "ZTronSpikeCatch")
++    /// Item 33 (17.x): the drag rebased after a catch applied in the synthesized touch-down, and the content transform
++    /// drawing the model (not SwiftUI's interpolation) after a drawn catch until that interpolation reaches the model.
++    static let pin = UserDefaults.standard.bool(forKey: "ZTronSpikePin")
++    /// Item 33 (17.x): the indicator keeps its own interpolation after a catch (no leaf latch).
++    static let noFollow = UserDefaults.standard.bool(forKey: "ZTronSpikeNoFollow")
++
++    static func note(_ s: @autoclosure () -> String) {
++        guard log else { return }
++        NSLog("ZSPK %.4f %@", ProcessInfo.processInfo.systemUptime, s())
++    }
++}
++
++/// SPIKE (item 33, `-ZTronSpikePin`): the content transform's pin after a drawn catch, ended once SwiftUI's interpolation
++/// reaches the model (any thread: the effect may be evaluated off the main thread).
++final class SpikePinLatch: @unchecked Sendable {
++    private let lock = NSLock()
++    private var ended = -1
++    func isEnded(_ seq: Int) -> Bool { lock.lock(); defer { lock.unlock() }; return ended == seq }
++    func end(_ seq: Int) { lock.lock(); ended = seq; lock.unlock() }
++}
++
++/// SPIKE (item 33, header): one latch per header effect (1 stretch, 2 clip, 3 translation, 4 slot, 5 fallback frame).
++final class SpikeKeyedLatch: @unchecked Sendable {
++    private let lock = NSLock()
++    private var ended: [Int: Int] = [:]
++    func isEnded(_ seq: Int, _ key: Int) -> Bool { lock.lock(); defer { lock.unlock() }; return ended[key] == seq }
++    func end(_ seq: Int, _ key: Int) { lock.lock(); ended[key] = seq; lock.unlock() }
++}
++
++/// SPIKE (item 33, header): the header offset the state holds while a catch pin is open.
++struct SpikeHeaderPin: Equatable {
++    let seq: Int
++    let model: CGFloat
++    let latch: SpikeKeyedLatch
++    static func == (a: Self, b: Self) -> Bool { a.seq == b.seq && a.model == b.model && a.latch === b.latch }
++    func resolve(_ interp: CGFloat, key: Int) -> CGFloat {
++        if latch.isEnded(seq, key) { return interp }
++        if abs(interp - model) <= 0.01 { latch.end(seq, key); SpikeFlags.note("HPIN end \(key)"); return interp }
++        SpikeFlags.note("HPIN \(key) model \(model) interp \(interp)")
++        return model
++    }
++}
+diff --git a/Sources/ZTronScrollView/Render/ContentTransform.swift b/Sources/ZTronScrollView/Render/ContentTransform.swift
+index 38357c8..a6dd2bc 100644
+--- a/Sources/ZTronScrollView/Render/ContentTransform.swift
++++ b/Sources/ZTronScrollView/Render/ContentTransform.swift
+@@ -44,6 +44,10 @@ struct ContentTransform: GeometryEffect {
+     let alignment: UnitPoint
+     let paging: Axis.Set
+     let probe: PresentationBox?
++    // SPIKE (item 33, -ZTronSpikePin): the model's values, drawn instead of SwiftUI's interpolation after a drawn catch.
++    var spikePin: TransformVector? = nil
++    var spikePinSeq = 0
++    var spikePinLatch: SpikePinLatch? = nil
+ 
+     var animatableData: TransformVector {
+         get { TransformVector(ox: offset.x, oy: offset.y, s: scale, top: insets.top, leading: insets.leading,
+@@ -93,8 +97,27 @@ struct ContentTransform: GeometryEffect {
+     }
+ 
+     func effectValue(size: CGSize) -> ProjectionTransform {
++        var me = self
++        if let p = spikePin, let latch = spikePinLatch, !latch.isEnded(spikePinSeq) {
++            let i = animatableData
++            if abs(i.ox - p.ox) < 0.01, abs(i.oy - p.oy) < 0.01, abs(i.s - p.s) < 1e-5, abs(i.top - p.top) < 0.01,
++               abs(i.leading - p.leading) < 0.01, abs(i.bottom - p.bottom) < 0.01, abs(i.trailing - p.trailing) < 0.01 {
++                latch.end(spikePinSeq)
++                SpikeFlags.note("PIN end oy \(String(format: "%.2f", i.oy))")
++            } else {
++                SpikeFlags.note("PIN oy \(String(format: "%.2f", p.oy)) interp \(String(format: "%.2f", i.oy)) it \(String(format: "%.2f", p.top)) interp \(String(format: "%.2f", i.top))")
++                me.animatableData = p
++            }
++        }
++        return me.spikeEffectValue(size: size)
++    }
++
++    private func spikeEffectValue(size: CGSize) -> ProjectionTransform {
+         let r = resolved(size: size)
+         probe?.record(r.offset, r.scale, size: size)
++        if SpikeFlags.log, Thread.isMainThread {
++            SpikeFlags.note("CT oy \(String(format: "%.2f", offset.y)) roy \(String(format: "%.2f", r.offset.y)) it \(String(format: "%.2f", insets.top)) ct \(String(format: "%.2f", commit.current.insets.top)) pl \(isPlainFrame(size: size) ? 1 : 0) h \(String(format: "%.1f", size.height))")
++        }
+         #if DEBUG
+         if Thread.isMainThread {
+             let open = commit.isOpen
+@@ -205,7 +228,15 @@ struct TransformHost: ViewModifier {
+             .modifier(ContentInteractionGate(blocked: blocked))
+             .modifier(ContentTransform(offset: offset, scale: scale, insets: metrics.adjustedContentInset,
+                                        commit: metrics.resize, limits: state.zoomLimits, alignment: state.contentAlignment,
+-                                       paging: state.isPagingEnabled ? axes : [], probe: state.probe))
++                                       paging: state.isPagingEnabled ? axes : [], probe: state.probe,
++                                       spikePin: SpikeFlags.pin && state.spikeCatchSeq > state.spikeClearSeq
++                                           ? TransformVector(ox: offset.x, oy: offset.y, s: scale,
++                                                             top: metrics.adjustedContentInset.top,
++                                                             leading: metrics.adjustedContentInset.leading,
++                                                             bottom: metrics.adjustedContentInset.bottom,
++                                                             trailing: metrics.adjustedContentInset.trailing) : nil,
++                                       spikePinSeq: state.spikeCatchSeq, spikePinLatch: state.spikePinLatch))
++            .transaction { t in SpikeFlags.note("TXC a \(t.animation != nil ? 1 : 0) d \(t.disablesAnimations ? 1 : 0) oy \(String(format: "%.2f", offset.y))") }
+             .modifier(CompletionObserver(state: state))
+     }
+ }
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+index deb94a3..9a37798 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+@@ -72,6 +72,9 @@ struct HeaderFrameModifier: ViewModifier {
+                                   tracksPull: HeaderFadeMath.tracksPull(fade))
+         if live.followsOffset { reporter.heldOffset = live.offset }
+         live.natural = state.headerNatural
++        if SpikeFlags.pin, state.spikeCatchSeq > state.spikeClearSeq, live.followsOffset {
++            live.spikePin = SpikeHeaderPin(seq: state.spikeCatchSeq, model: live.offset, latch: state.spikeHeaderLatch)
++        }
+         return live
+     }
+ 
+@@ -159,7 +162,7 @@ nonisolated struct HeaderStretchEffect: GeometryEffect {
+     }
+ 
+     func effectValue(size: CGSize) -> ProjectionTransform {
+-        ProjectionTransform(Self.transform(size: size, stretch: live.stretch))
++        ProjectionTransform(Self.transform(size: size, stretch: live.spikePinned(1).stretch))
+     }
+ 
+     /// `translate(W/2, 0) · scale(s) · translate(−W/2, 0)`: x ↦ W/2 + s · (x − W/2), y ↦ s · y.
+@@ -183,7 +186,7 @@ nonisolated struct HeaderStretchClip: Shape {
+     }
+ 
+     func path(in rect: CGRect) -> Path {
+-        Path(Self.rect(in: rect, stretch: live.stretch))
++        Path(Self.rect(in: rect, stretch: live.spikePinned(2).stretch))
+     }
+ 
+     static func rect(in rect: CGRect, stretch: CGFloat) -> CGRect {
+@@ -207,7 +210,7 @@ nonisolated struct HeaderTranslation: GeometryEffect {
+     }
+ 
+     func effectValue(size: CGSize) -> ProjectionTransform {
+-        ProjectionTransform(CGAffineTransform(translationX: 0, y: Self.translation(live, layoutHeight: size.height)))
++        ProjectionTransform(CGAffineTransform(translationX: 0, y: Self.translation(live.spikePinned(3), layoutHeight: size.height)))
+     }
+ 
+     /// `t_g + t_c`: the pull translation and the collapse translation of a stack laid out at `layoutHeight`.
+@@ -243,6 +246,13 @@ struct HeaderSlotLayout: Layout {
+     }
+ 
+     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
++        if live.spikePin != nil {
++            var me = self
++            me.live = live.spikePinned(4)
++            me.live.spikePin = nil
++            me.placeSubviews(in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
++            return
++        }
+         let h = height(at: bounds.width, slot: bounds.height, subviews)
+         // `.slideBehind` (D68): up by `k · p · h` of this pass's own `h` (`R(W, H)`), as the 15 path's `HeaderTranslation`.
+         let y = bounds.minY + HeaderTranslation.translation(live, layoutHeight: h)
+@@ -293,7 +303,7 @@ nonisolated struct HeaderFallbackFrame: ViewModifier, Animatable {
+     }
+ 
+     @MainActor func body(content: Content) -> some View {
+-        let plan = HeaderFallbackPlan(live)
++        let plan = HeaderFallbackPlan(live.spikePinned(5))
+         let state = state
+         return content
+             .fixedSize(horizontal: false, vertical: plan.fitRest)
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderMath.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderMath.swift
+index df768c5..8627a6f 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderMath.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderMath.swift
+@@ -54,6 +54,13 @@ struct HeaderLiveInput: Equatable {
+     var tracksPull = false
+ 
+     var layoutDriven: Bool { metrics?.vertical == true }
++    /// SPIKE (item 33): the catch pin (the model header offset while SwiftUI's residual decays).
++    var spikePin: SpikeHeaderPin? = nil
++    func spikePinned(_ key: Int) -> HeaderLiveInput {
++        guard let pin = spikePin else { return self }
++        let o = pin.resolve(offset, key: key)
++        return o == offset ? self : at(offset: o)
++    }
+ 
+     /// The input without the fade's pull (`pull`, `tracksPull`): what the slot, the frames and the effects read, so a
+     /// tracked pull never re-lays the header out.
+diff --git a/Sources/ZTronScrollView/State/ZTronScrollState.swift b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+index 71aea72..f4bb42f 100644
+--- a/Sources/ZTronScrollView/State/ZTronScrollState.swift
++++ b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+@@ -1437,7 +1437,35 @@ public final class ZTronScrollState {
+     /// UIKit `stopScrollingAndZooming()` / touch during motion: target := presentation, no jump.
+     public func stopScrollingAndZooming() { interrupt() }
+ 
++    // SPIKE (item 33)
++    var spikeCatchSeq = 0
++    let spikePinLatch = SpikePinLatch()
++    let spikeHeaderLatch = SpikeKeyedLatch()
++    var spikeClearSeq = 0
++    private var spikeSeq = 0
++    func spikeNoteClear() { spikeSeq += 1; spikeClearSeq = spikeSeq }
++    /// Where SwiftUI draws the content while it animates it away from the model (the D39 hold clear): the probe's frame.
++    func spikeDrawnAway() -> (offset: CGPoint, zoom: CGFloat)? {
++        guard SpikeFlags.catchDrawn, motion == nil, transactionToken == nil, !storage.isTracking,
++              let d = probe.pending else { return nil }
++        let s = storage.snapshot()
++        let vp = s.metrics.viewportSize
++        guard !s.metrics.resize.isOpen, abs(d.size.width - vp.width) <= 1, abs(d.size.height - vp.height) <= 1,
++              abs(d.zoom - s.presentationZoom) < 1e-4,
++              hypot(d.offset.x - s.presentationOffset.x, d.offset.y - s.presentationOffset.y) > 0.5 else { return nil }
++        return (d.offset, d.zoom)
++    }
++
+     func interrupt() {
++        if let d = spikeDrawnAway() {
++            batch {
++                spikeSeq += 1; spikeCatchSeq = spikeSeq
++                SpikeFlags.note("CATCH drawn \(d.offset.y) model \(storage.snapshot().presentationOffset.y)")
++                lastInterruptedVelocity = .zero
++                unanimated { writeBoth(offset: d.offset, zoom: d.zoom) }
++            }
++            return
++        }
+         batch {
+             let wasMoving = motion != nil || transactionToken != nil
+             if let m = motion {
+diff --git a/Sources/ZTronScrollView/ZTronScrollView.swift b/Sources/ZTronScrollView/ZTronScrollView.swift
+index fa5fec0..fa9ee11 100644
+--- a/Sources/ZTronScrollView/ZTronScrollView.swift
++++ b/Sources/ZTronScrollView/ZTronScrollView.swift
+@@ -130,6 +130,8 @@ struct ScrollContainer<Content: View>: View {
+         // already depends on `envConfig`); it rides on the cold spec, so a change goes through `headerSpecChanged()`.
+         let sizing = header?.sizing(pull: config.headerPull ?? envConfig.headerPull ?? .openGap)
+         state.headerSpec = sizing
++        // SPIKE (item 27): on the path without layer groups and without a header, the refresh indicators behind the content.
++        let behind = SpikeFlags.behind && !state.usesGeometryGroup && header == nil
+         return content
+             // `.slideBehind(backdrop:)` (D68): the color behind the content, in content space (under the transform and the
+             // content-integral overlays: it moves with the content and covers exactly its rect, so a `.slideBehind` header
+@@ -151,6 +153,12 @@ struct ScrollContainer<Content: View>: View {
+             .modifier(TransformHost(state: state, axes: axes, hasHeader: header != nil))
+             .modifier(NamedSpaceModifier(name: "ztronScroll.viewport", useNew: state.usesNamedCoordinateSpace))
+             .ignoresSafeArea(.all, edges: edges)
++            .background(Group {
++                if behind {
++                    RefreshOverlay(state: state, pan: coordinator, axes: axes, member: config.refreshers)
++                        .ignoresSafeArea(.all, edges: edges)
++                }
++            })
+             // A `.slideBehind` header (D68): the same slot as the overlay below (same frame, same layout pass, same safe-area
+             // handling), BEHIND the content, which slides over it. Touches in the band the content leaves uncovered reach
+             // it (the content's hit area is its own drawn frame). Both slots are always attached; `HeaderOverlay` shows
+@@ -176,8 +184,12 @@ struct ScrollContainer<Content: View>: View {
+                     .ignoresSafeArea(.keyboard, edges: .bottom)
+             }
+             // Above the header (z-order contract), in the viewport's own frame again, so their metric coordinates hold.
+-            .overlay(RefreshOverlay(state: state, pan: coordinator, axes: axes, member: config.refreshers)
+-                .ignoresSafeArea(.all, edges: edges))   // refresh indicators (M8b)
++            .overlay(Group {
++                if !behind {
++                    RefreshOverlay(state: state, pan: coordinator, axes: axes, member: config.refreshers)
++                        .ignoresSafeArea(.all, edges: edges)
++                }
++            })   // refresh indicators (M8b)
+             .overlay(ScrollIndicatorsOverlay(state: state, member: chrome)
+                 .ignoresSafeArea(.all, edges: edges))   // chrome leaves: the viewport's own frame (M8)
+             .modifier(ViewportObserver(state: state, edges: edges))
+diff --git a/scripts/seam/mybaseline.sh b/scripts/seam/mybaseline.sh
+new file mode 100755
+index 0000000..67e76e4
+--- /dev/null
++++ b/scripts/seam/mybaseline.sh
+@@ -0,0 +1,88 @@
++#!/bin/bash
++# M8b-3 R5 seam lab: runs a list of scenarios through scripts/seam/measure.sh, one after the other, on one simulator.
++#
++# usage: scripts/seam/baseline.sh <udid> <out-root> <scenario>...
++#   scenario = <size>-<start>-<behavior>-<test>[-<extra>...], test = rotate | rotatel (from landscape) | width | pull | scroll | snap | kbrotate | fling, extras (any order):
++#              forced (the forced-fallback lane), capped | refit (-ZTronHeaderOverflow), ambient | glass | color | view
++#              (-ZTronHeaderBackground), marker (-ZTronSeamMarker 1: a cyan row at content y 320), refresh (-ZTronSeamRefresh 2.5:
++#              a refresher whose action holds 2.5 s, with pull: the refresh hold and its end), band (-ZTronSeamScrollBand 0.5:
++#              seam.scroll stops half way into the band), combo (band + -ZTronSeamWidthThenScroll 0.5, with width: a
++#              scroll command 0.5 s into the width animation closes the open resize inside its transaction), together
++#              (band + -ZTronSeamWidthWithScroll 1: the size change and the scroll in one withAnimation), height<digits> (with width:
++#              -ZTronSeamAnimateHeight 0.<digits>, the scroll view's height animates top-pinned instead of its width; height04 = 0.4), hold (-ZTronSeamHold 1: a held refresh from launch, white probe indicator),
++#              sticky (-ZTronSeamSticky 1: a white bar in a bottom-aligned overlay of the header), opengap | follow (D65,
++#              -ZTronSeamPull openGap | followContent: where a .preserve pull's gap opens; analyze with --open-gap for opengap
++#              pulls, see analyze.py); e.g. fixed-rest-preserve-rotate, aspect-half-preserve-width,
++#              aspect-rest-preserve-rotate-capped-forced, fixed-rest-preserve-pull; each lands in <out-root>/<scenario>/.
++# env: ZS_SEAM_DD (derived data, see measure.sh), ZS_SEAM_INSET (adds -ZTronSeamInset <pt>).
++root="$(cd "$(dirname "$0")/../.." && pwd)"
++udid="${1:?udid}"; out="${2:?out-root}"; shift 2
++for sc in "$@"; do
++  IFS=- read -r size start behavior test rest <<<"$sc"
++  extra=()
++  for x in ${rest//-/ }; do
++    case "$x" in
++      forced) extra+=(--forced) ;;
++      capped|refit|uncapped|capped[0-9]*) extra+=(-ZTronHeaderOverflow "$x") ;;   # capped25 = .capped(fraction: 0.25) (D64)
++      ambient|glass|color|view) extra+=(-ZTronHeaderBackground "$x") ;;
++      opengap) extra+=(-ZTronSeamPull openGap) ;;          # D65: the .preserve pull opens the gap below the still header (the default)
++      follow) extra+=(-ZTronSeamPull followContent) ;;     # D65: the .preserve header follows the content (D61), the gap above it
++      marker) extra+=(-ZTronSeamMarker 1) ;;
++      horizontal) extra+=(-ZTronSeamAxis horizontal) ;;   # a horizontal scroll view: the header is a banner (review d16)
++      grow) extra+=(-ZTronSeamFitGrow 1) ;;   # with width + fit: seam.width animates the header's content 16:9 <-> 4:3 (review d16)
++      height[0-9]*) extra+=(-ZTronSeamAnimateHeight "0.${x#height0}") ;;   # with width: seam.width animates the HEIGHT to 0.<digits> (height04 = 0.4, height025 = 0.25), top-pinned (M8b-s6)
++      refresh) extra+=(-ZTronSeamRefresh 2.5) ;;
++      hold) extra+=(-ZTronSeamHold 1) ;;       # a held refresh from 0.8 s (white 20 pt probe indicator; scripts/seam/probe.py) (M8b-s6)
++      noheader) extra+=(-ZTronSeamNoHeader 1) ;;   # no scaling header (open item 19: the hold's gap leaves the screen in a rotation)
++      htop|hbottom|hleading|htrailing) extra+=(-ZTronSeamHoldEdge "${x#h}") ;;   # with hold: the held refresher's edge (an end edge scrolls there first)
++      hoverlay) extra+=(-ZTronSeamHoldOverlay 1) ;;   # with hold: overlay placement (the indicator floats over the content)
++      hsys[0-9]*) extra+=(-ZTronSeamHoldSystem "${x#hsys}") ;;   # with hold: the built-in .system indicator (L 60), holdOffset <digits> (R1-RC1-1; spinner.py)
++      hend*) v="${x#hend}"; extra+=(-ZTronSeamHoldEnd "${v//p/.}") ;;   # with hold: endRefreshing <s> s after the hold began (hend1p5 = 1.5; the hold opens ~3 s before the first fling)
++      sticky) extra+=(-ZTronSeamSticky 1) ;;   # a white 120 x 16 pt bar in an .overlay(alignment: .bottom) of the header (probe.py) (M8b-s6)
++      vbottom) extra+=(-ZTronSeamBottomPinned 1) ;;   # with height<digits>: bottom-pinned, the TOP inset goes 62 -> 0 (M8b-s6 close)
++      vboth) extra+=(-ZTronSeamBoth 1) ;;             # with height<digits>: the width animates to 60 % too
++      vspring) extra+=(-ZTronSeamSpring 1) ;;         # seam.width animates with .spring(response: 0.55, dampingFraction: 0.5)
++      vretarget) extra+=(-ZTronSeamRetarget 0.5) ;;   # seam.width toggles back 0.5 s into the change (additive retarget)
++      vland) extra+=(-ZTronSeamLandscape 1) ;;        # with width: in landscape
++      near[0-9]*) extra+=(-ZTronSeamRetarget 0.5 -ZTronSeamRetargetNear "${x#near}") ;;   # with height<digits>: 0.5 s in, retarget to the DRAWN height + <digits> pt (core check)
++      kbfake) extra+=(-ZTronSeamFakeKeyboard 150) ;;  # with width: seam.width toggles a 150 pt bottom .safeAreaInset, easeInOut 1.2 s (core check; a bottom hold: insetgap.py)
++      kbreal) extra+=(-ZTronSeamKeyboard 1) ;;        # with width / kbrotate: seam.width toggles the system keyboard (D64)
++      slide) extra+=(-ZTronSeamCollapse slideBehind) ;;      # D68: collapse .slideBehind (parallax 0.5): the header slides behind the content
++      slide0|slide1) extra+=(-ZTronSeamCollapse "slideBehind:${x#slide}") ;;   # D68: parallax 0 (still) / 1 (with the content)
++      slidek*) v="${x#slidek}"; extra+=(-ZTronSeamCollapse "slideBehind:${v//p/.}") ;;   # slidek0p25 = parallax 0.25
++      fdown) extra+=(-ZTronSeamFlingFirst down) ;;          # with fling: the first fling goes down
++      fv[0-9]*) extra+=(-ZTronSeamFlingVel "${x#fv}") ;;    # with fling: the first fling's speed (pt/s, default 1500)
++      fb[0-9]*) extra+=(-ZTronSeamFlingBack "${x#fb}") ;;   # with fling: the second fling's speed (default 3000)
++      fd[0-9]*) extra+=(-ZTronSeamFlingDrag "${x#fd}") ;;   # with fling: the drag length (pt, default 80)
++      ruler) extra+=(-ZTronSeamRuler 1) ;;   # D68: white position marks in the header (its top is clipped at the scroll view's frame as it slides up)
++      fade) extra+=(-ZTronSeamFade split) ;;     # D70: a white split fade (rest from 0.5, collapse from 0, no pull fade); read with the fade tracker, not analyze.py
++      fade1) extra+=(-ZTronSeamFade single) ;;   # D70: .linear(to: white, from: 0.5) in every state
++      fade2) extra+=(-ZTronSeamFade split2) ;;   # D70: the split with a black collapse state (two colours)
++      longpull) extra+=(-ZTronSeamPullDrag 450) ;;   # D70: with pull, a 450 pt drag (the pull passes R / 2)
++      appbanner) extra+=(-ZTronSeamAppBanner 1) ;;
++      spikelook) extra+=(-ZTronSpikeLook 1) ;;       # SPIKE items 31/32
++      spikebehind) extra+=(-ZTronSpikeBehind 1) ;;   # SPIKE item 27
++      spikelog) extra+=(-ZTronSpikeLog 1) ;;         # SPIKE item 33: NSLog
++      spikecatch) extra+=(-ZTronSpikeCatch 1) ;;     # SPIKE item 33: catch at the drawn offset
++      spikepin) extra+=(-ZTronSpikePin 1) ;;         # SPIKE item 33 (17.x): rebase + content pin
++      spikenofollow) extra+=(-ZTronSpikeNoFollow 1) ;;   # SPIKE item 33 (17.x): no leaf latch
++      hreset*) v="${x#hreset}"; extra+=(-ZTronSeamHoldReset "${v//p/.}") ;;   # the hold's resetAnimation easeOut <s>
++      rtrig[0-9]*) extra+=(-ZTronSeamRefreshTrigger "${x#rtrig}") ;;          # with refresh: the trigger distance
++      instant) extra+=(-ZTronSeamInstant 1) ;;       # seam.width without animation   # D69: the user's setup (NavigationView + GeometryReader, .aspectRatio(16/9, min: 0), a red aspect-fit Image)
++      info) extra+=(-ZTronSeamInfo 2) ;;              # diagnostics only (draws the state line over the lab): DEBUG event log
++      band) extra+=(-ZTronSeamScrollBand 0.5) ;;
++      combo) extra+=(-ZTronSeamScrollBand 0.5 -ZTronSeamWidthThenScroll 0.5) ;;
++      together) extra+=(-ZTronSeamScrollBand 0.5 -ZTronSeamWidthWithScroll 1) ;;
++      *) echo "unknown scenario extra '$x' in $sc" >&2 ;;
++    esac
++  done
++  [ -n "${ZS_SEAM_INSET:-}" ] && extra+=(-ZTronSeamInset "$ZS_SEAM_INSET")
++  # D65: an .openGap pull is measured against the pull, a rotation / resize during its hold against the hold's gap.
++  analyze=""
++  if [ "$behavior" = "preserve" ] && [[ "-$rest-" == *-opengap-* ]]; then
++    case "$test" in pull) analyze="--open-gap pull" ;; rotate|width) [[ "-$rest-" == *-hold-* ]] && analyze="--open-gap hold" ;; esac
++  fi
++  echo "=== $sc"
++  ZS_SEAM_ANALYZE_ARGS="$analyze" "$root/scripts/seam/measure.sh" "$udid" "$test" "$out/$sc" -- -ZTronHeaderSize "$size" -ZTronSeamStart "$start" \
++    -ZTronHeaderBehavior "$behavior" "${extra[@]}" 2>&1 | grep -E '^\{|^segment|^openGap|Executed|TEST (SUCCEEDED|FAILED)|hung|warning: the test'
++done

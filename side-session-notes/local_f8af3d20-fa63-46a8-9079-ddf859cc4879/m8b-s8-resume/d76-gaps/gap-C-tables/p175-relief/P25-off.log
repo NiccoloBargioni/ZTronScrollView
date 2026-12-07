@@ -1,0 +1,6 @@
+VERIFY mem t=1.5 footprint=17.81 MB
+SPIKE28 pull start t=87391.4011
+SPIKE28 release start t=87393.5344
+VERIFY mem t=8.0 footprint=18.69 MB
+VERIFY relief t=9.0 before=18.69 MB released=0.00 MB after=18.99 MB
+dev.ztron.ZTronScrollViewDemo: 82670

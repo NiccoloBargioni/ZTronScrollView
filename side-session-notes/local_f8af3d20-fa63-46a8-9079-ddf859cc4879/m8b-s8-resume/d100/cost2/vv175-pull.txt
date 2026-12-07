@@ -1,0 +1,114 @@
+lane c175: 442 runs kept
+AX states seen: [('start=46', 'end=47', 'vo=0'), ('start=47', 'end=47', 'vo=0')]
+ctop-c vs ctop-b n: 17 pairs [FULL] maxload 12.1 void - drops 0 vs 0
+   med  10/17 p=0.315 4.08 vs 3.95 (+3 %) FAIL
+   p95   6/17 p=0.928 6.70 vs 6.61 (+1 %) FAIL
+   stL  13/17 p=0.025 med 4.47 vs 3.58 p95 18.86 vs 4.86 FAIL
+cfol-c vs cfol-b n: 17 pairs [FULL] maxload 12.9 void - drops 0 vs 0
+   med   5/17 p=0.975 4.12 vs 4.27 (-3 %) PASS
+   p95   8/17 p=0.685 6.55 vs 6.66 (-2 %) PASS
+   stL   5/17 p=0.975 med 4.07 vs 4.35 p95 4.42 vs 5.55 PASS
+cfolst-c vs cfolst-b n: 17 pairs [FULL] maxload 15.0 void - drops 0 vs 0
+   med   8/17 p=0.685 4.08 vs 4.12 (-1 %) PASS
+   p95   5/17 p=0.975 7.27 vs 7.17 (+1 %) FAIL
+   stL  12/17 p=0.072 med 3.78 vs 3.29 p95 5.74 vs 4.51 FAIL
+slide-c vs slide-b n: 17 pairs [FULL] maxload 17.8 void - drops 0 vs 0
+   med   8/17 p=0.685 4.03 vs 4.03 (-0 %) PASS
+   p95   9/17 p=0.500 6.84 vs 6.81 (+0 %) FAIL
+   stL  10/17 p=0.315 med 4.13 vs 3.77 p95 6.28 vs 4.56 FAIL
+long-c vs long-b n: 17 pairs [FULL] maxload 22.7 void - drops 0 vs 0
+   med  12/17 p=0.072 4.30 vs 4.17 (+3 %) FAIL
+   p95  11/17 p=0.166 7.55 vs 7.23 (+4 %) FAIL
+   stL   3/17 p=0.999 med 6.20 vs 6.57 p95 9.46 vs 7.32 FAIL
+ctop-c vs longtop-b n: 17 pairs [FULL] maxload 24.2 void - drops 0 vs 0
+   med   8/17 p=0.685 4.08 vs 4.24 (-4 %) PASS
+   p95   7/17 p=0.834 6.70 vs 7.22 (-7 %) PASS
+   stL   3/17 p=0.999 med 4.47 vs 6.39 p95 18.86 vs 9.06 FAIL
+ctop-c vs nat-list n: 17 pairs [FULL] maxload 27.2 void - drops 0 vs 0
+   med  17/17 p=0.000 4.08 vs 2.39 (+71 %) FAIL
+   p95  15/17 p=0.001 6.70 vs 4.89 (+37 %) FAIL
+   stL   6/17 p=0.928 med 4.47 vs 5.13 p95 18.86 vs 9.64 FAIL
+cfol-c vs nat-list n: 17 pairs [FULL] maxload 27.2 void - drops 0 vs 0
+   med  17/17 p=0.000 4.12 vs 2.39 (+72 %) FAIL
+   p95  16/17 p=0.000 6.55 vs 4.89 (+34 %) FAIL
+   stL   5/17 p=0.975 med 4.07 vs 5.13 p95 4.42 vs 9.64 PASS
+cfolst-c vs nat-list n: 17 pairs [FULL] maxload 27.2 void - drops 0 vs 0
+   med  17/17 p=0.000 4.08 vs 2.39 (+70 %) FAIL
+   p95  17/17 p=0.000 7.27 vs 4.89 (+49 %) FAIL
+   stL   4/17 p=0.994 med 3.78 vs 5.13 p95 5.74 vs 9.64 PASS
+slide-c vs nat-list n: 17 pairs [FULL] maxload 27.2 void - drops 0 vs 0
+   med  16/17 p=0.000 4.03 vs 2.39 (+68 %) FAIL
+   p95  16/17 p=0.000 6.84 vs 4.89 (+40 %) FAIL
+   stL   8/17 p=0.685 med 4.13 vs 5.13 p95 6.28 vs 9.64 PASS
+ctop-c vs nat-scroll n: 17 pairs [FULL] maxload 11.3 void - drops 0 vs 0
+   med  17/17 p=0.000 4.08 vs 1.47 (+179 %) FAIL
+   p95  17/17 p=0.000 6.70 vs 2.26 (+196 %) FAIL
+   stL  17/17 p=0.000 med 4.47 vs 1.46 p95 18.86 vs 2.44 FAIL
+cfol-c vs nat-scroll n: 17 pairs [FULL] maxload 12.1 void - drops 0 vs 0
+   med  17/17 p=0.000 4.12 vs 1.47 (+182 %) FAIL
+   p95  17/17 p=0.000 6.55 vs 2.26 (+190 %) FAIL
+   stL  17/17 p=0.000 med 4.07 vs 1.46 p95 4.42 vs 2.44 FAIL
+cfolst-c vs nat-scroll n: 17 pairs [FULL] maxload 13.3 void - drops 0 vs 0
+   med  17/17 p=0.000 4.08 vs 1.47 (+178 %) FAIL
+   p95  17/17 p=0.000 7.27 vs 2.26 (+222 %) FAIL
+   stL  17/17 p=0.000 med 3.78 vs 1.46 p95 5.74 vs 2.44 FAIL
+slide-c vs nat-scroll n: 17 pairs [FULL] maxload 16.0 void - drops 0 vs 0
+   med  17/17 p=0.000 4.03 vs 1.47 (+175 %) FAIL
+   p95  17/17 p=0.000 6.84 vs 2.26 (+203 %) FAIL
+   stL  17/17 p=0.000 med 4.13 vs 1.46 p95 6.28 vs 2.44 FAIL
+ctop-c vs ctop-b f: 17 pairs [FULL] maxload 28.1 void - drops 0 vs 0
+   med   6/17 p=0.928 1.95 vs 1.72 (+13 %) FAIL
+   p95   5/17 p=0.975 5.00 vs 5.84 (-14 %) PASS
+   stL  12/17 p=0.072 med 3.41 vs 3.26 p95 4.04 vs 4.67 FAIL
+cfol-c vs cfol-b f: 17 pairs [FULL] maxload 25.8 void - drops 0 vs 0
+   med   8/17 p=0.685 2.17 vs 2.11 (+3 %) FAIL
+   p95   7/17 p=0.834 5.65 vs 5.42 (+4 %) FAIL
+   stL   6/17 p=0.928 med 3.24 vs 3.31 p95 3.58 vs 3.92 PASS
+cfolst-c vs cfolst-b f: 17 pairs [FULL] maxload 29.5 void - drops 0 vs 0
+   med   8/17 p=0.685 1.98 vs 1.74 (+14 %) FAIL
+   p95   5/17 p=0.975 5.14 vs 5.81 (-12 %) PASS
+   stL  12/17 p=0.072 med 3.11 vs 2.94 p95 3.43 vs 3.84 FAIL
+slide-c vs slide-b f: 17 pairs [FULL] maxload 27.5 void - drops 0 vs 0
+   med   6/17 p=0.928 1.81 vs 1.89 (-4 %) PASS
+   p95  10/17 p=0.315 5.77 vs 5.23 (+10 %) FAIL
+   stL  12/17 p=0.072 med 3.51 vs 3.33 p95 4.92 vs 5.01 FAIL
+long-c vs long-b f: 17 pairs [FULL] maxload 29.3 void - drops 0 vs 0
+   med   8/17 p=0.685 2.30 vs 2.35 (-2 %) PASS
+   p95   7/17 p=0.834 5.90 vs 5.89 (+0 %) FAIL
+   stL   6/17 p=0.928 med 5.71 vs 5.82 p95 6.23 vs 6.56 PASS
+ctop-c vs longtop-b f: 17 pairs [FULL] maxload 26.2 void - drops 0 vs 0
+   med   3/17 p=0.999 1.95 vs 2.27 (-14 %) PASS
+   p95   3/17 p=0.999 5.00 vs 6.29 (-20 %) PASS
+   stL   0/17 p=1.000 med 3.41 vs 5.52 p95 4.04 vs 11.24 PASS
+ctop-c vs nat-list f: 17 pairs [FULL] maxload 16.5 void - drops 0 vs 0
+   med   6/17 p=0.928 1.95 vs 1.98 (-1 %) PASS
+   p95  12/17 p=0.072 5.00 vs 4.44 (+13 %) FAIL
+   stL   4/17 p=0.994 med 3.41 vs 4.21 p95 4.04 vs 4.84 PASS
+cfol-c vs nat-list f: 17 pairs [FULL] maxload 25.8 void - drops 0 vs 0
+   med   9/17 p=0.500 2.17 vs 1.98 (+10 %) FAIL
+   p95  15/17 p=0.001 5.65 vs 4.44 (+27 %) FAIL
+   stL   2/17 p=1.000 med 3.24 vs 4.21 p95 3.58 vs 4.84 PASS
+cfolst-c vs nat-list f: 17 pairs [FULL] maxload 21.1 void - drops 0 vs 0
+   med   8/17 p=0.685 1.98 vs 1.98 (+0 %) FAIL
+   p95  13/17 p=0.025 5.14 vs 4.44 (+16 %) FAIL
+   stL   1/17 p=1.000 med 3.11 vs 4.21 p95 3.43 vs 4.84 PASS
+slide-c vs nat-list f: 17 pairs [FULL] maxload 27.5 void - drops 0 vs 0
+   med   6/17 p=0.928 1.81 vs 1.98 (-8 %) PASS
+   p95  15/17 p=0.001 5.77 vs 4.44 (+30 %) FAIL
+   stL   5/17 p=0.975 med 3.51 vs 4.21 p95 4.92 vs 4.84 FAIL
+ctop-c vs nat-scroll f: 17 pairs [FULL] maxload 14.5 void - drops 0 vs 0
+   med  16/17 p=0.000 1.95 vs 1.15 (+70 %) FAIL
+   p95  16/17 p=0.000 5.00 vs 2.19 (+129 %) FAIL
+   stL  17/17 p=0.000 med 3.41 vs 1.24 p95 4.04 vs 1.50 FAIL
+cfol-c vs nat-scroll f: 17 pairs [FULL] maxload 25.8 void - drops 0 vs 0
+   med  16/17 p=0.000 2.17 vs 1.15 (+89 %) FAIL
+   p95  17/17 p=0.000 5.65 vs 2.19 (+158 %) FAIL
+   stL  17/17 p=0.000 med 3.24 vs 1.24 p95 3.58 vs 1.50 FAIL
+cfolst-c vs nat-scroll f: 17 pairs [FULL] maxload 21.1 void - drops 0 vs 0
+   med  17/17 p=0.000 1.98 vs 1.15 (+72 %) FAIL
+   p95  17/17 p=0.000 5.14 vs 2.19 (+135 %) FAIL
+   stL  17/17 p=0.000 med 3.11 vs 1.24 p95 3.43 vs 1.50 FAIL
+slide-c vs nat-scroll f: 17 pairs [FULL] maxload 27.5 void - drops 0 vs 0
+   med  16/17 p=0.000 1.81 vs 1.15 (+57 %) FAIL
+   p95  16/17 p=0.000 5.77 vs 2.19 (+164 %) FAIL
+   stL  17/17 p=0.000 med 3.51 vs 1.24 p95 4.92 vs 1.50 FAIL

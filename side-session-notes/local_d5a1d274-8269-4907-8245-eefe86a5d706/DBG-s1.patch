@@ -1,0 +1,127 @@
+diff --git a/Sources/ZTronScrollView/Gesture/CatchObserver.swift b/Sources/ZTronScrollView/Gesture/CatchObserver.swift
+index 35c951d..06264c9 100644
+--- a/Sources/ZTronScrollView/Gesture/CatchObserver.swift
++++ b/Sources/ZTronScrollView/Gesture/CatchObserver.swift
+@@ -11,14 +11,6 @@ final class CatchObserverState: @unchecked Sendable {   // touched on the main t
+     var panStart: CGPoint?
+ }
+ 
+-enum CatchObserver {
+-    /// Whether the 18+ observer is used (S3 capability fallback: forced fallbacks use the drag).
+-    static var usesSpatial: Bool {
+-        if #available(iOS 18, *) { return ZTronAvailability.isAvailable(.spatialEvents) }
+-        return false
+-    }
+-}
+-
+ enum DragCatchGesture {
+     @MainActor
+     static func gesture(observer: CatchObserverState, send: @escaping @MainActor (PanEvent) -> Void) -> some Gesture {
+diff --git a/Sources/ZTronScrollView/Gesture/PanCoordinator.swift b/Sources/ZTronScrollView/Gesture/PanCoordinator.swift
+index 11fae19..294e497 100644
+--- a/Sources/ZTronScrollView/Gesture/PanCoordinator.swift
++++ b/Sources/ZTronScrollView/Gesture/PanCoordinator.swift
+@@ -54,9 +54,9 @@ final class PanCoordinator: ObservableObject {
+     init(state: ZTronScrollState, axes: Axis.Set) {
+         self.state = state
+         self.axes = axes
+-        if ZTronAvailability.isAvailable(.spatialEvents) {
++        if state.usesSpatialEvents {
+             pinch.centroidSource = .spatial
+-        } else if ZTronAvailability.isAvailable(.magnifyGesture) {
++        } else if state.usesMagnifyGesture {
+             pinch.centroidSource = .startLocationPlusDrag
+         } else {
+             pinch.centroidSource = .dragOnly
+diff --git a/Sources/ZTronScrollView/Gesture/PanGestureAdapter.swift b/Sources/ZTronScrollView/Gesture/PanGestureAdapter.swift
+index 03a05b2..408723c 100644
+--- a/Sources/ZTronScrollView/Gesture/PanGestureAdapter.swift
++++ b/Sources/ZTronScrollView/Gesture/PanGestureAdapter.swift
+@@ -57,7 +57,7 @@ struct PanGestureAdapter: ViewModifier {
+             coordinator.handle(event)
+             if case .touchesEnded = event { arming.touchEnded() }
+         }
+-        let gated = !CatchObserver.usesSpatial
++        let gated = !coordinator.state.usesSpatialEvents
+         let obs = observer
+         let tap = doubleTap.map { PinchGestureAdapter.doubleTap(coordinator: coordinator, observer: obs, config: $0) }
+         return content
+@@ -79,7 +79,7 @@ struct PanGestureAdapter: ViewModifier {
+                     send(.dragChanged(translation: v.translation, startLocation: v.startLocation,
+                                       time: v.time.timeIntervalSinceReferenceDate))
+                     // 15-17 centroid estimate follows the drag (spatial events carry the true centroid on 18+).
+-                    if !CatchObserver.usesSpatial, PinchGestureAdapter.dragFollow, coordinator.isPinching {
++                    if !coordinator.state.usesSpatialEvents, PinchGestureAdapter.dragFollow, coordinator.isPinching {
+                         coordinator.handlePinch(.panTranslation(v.translation, time: v.time.timeIntervalSinceReferenceDate))
+                     }
+                 }
+@@ -100,7 +100,7 @@ struct PanGestureAdapter: ViewModifier {
+ 
+     private func observerGestureBox(send: @escaping @MainActor (PanEvent) -> Void) -> AnyGesture<Void> {
+         let obs = observer
+-        if #available(iOS 18, *), CatchObserver.usesSpatial {
++        if #available(iOS 18, *), coordinator.state.usesSpatialEvents {
+             let now: @Sendable () -> TimeInterval = { Date().timeIntervalSinceReferenceDate }
+             let c = coordinator
+             return AnyGesture(SpatialCatchGesture.gesture(
+diff --git a/Sources/ZTronScrollView/Gesture/PinchGestureAdapter.swift b/Sources/ZTronScrollView/Gesture/PinchGestureAdapter.swift
+index 20d7e29..7ac3c76 100644
+--- a/Sources/ZTronScrollView/Gesture/PinchGestureAdapter.swift
++++ b/Sources/ZTronScrollView/Gesture/PinchGestureAdapter.swift
+@@ -16,7 +16,7 @@ enum PinchGestureAdapter {
+ 
+     @MainActor
+     static func gesture(coordinator: PanCoordinator, observer: CatchObserverState) -> AnyGesture<Void> {
+-        let spatial = CatchObserver.usesSpatial
++        let spatial = coordinator.state.usesSpatialEvents
+         let began = Began()
+         let onChange: @MainActor (CGFloat, CGPoint?) -> Void = { [coordinator] magnification, start in
+             let now = Date().timeIntervalSinceReferenceDate
+@@ -41,7 +41,7 @@ enum PinchGestureAdapter {
+             // session without effects.
+             coordinator.handlePinch(.ended(time: now))
+         }
+-        if #available(iOS 17, *), ZTronAvailability.isAvailable(.magnifyGesture) {
++        if #available(iOS 17, *), coordinator.state.usesMagnifyGesture {
+             return AnyGesture(MagnifyGesture()
+                 .onChanged { v in MainActor.assumeIsolated { onChange(v.magnification, v.startLocation) } }
+                 .onEnded { _ in MainActor.assumeIsolated { onEnd() } }
+diff --git a/Sources/ZTronScrollView/Render/ContentTransform.swift b/Sources/ZTronScrollView/Render/ContentTransform.swift
+index 4f7f006..cda7bd7 100644
+--- a/Sources/ZTronScrollView/Render/ContentTransform.swift
++++ b/Sources/ZTronScrollView/Render/ContentTransform.swift
+@@ -215,7 +215,7 @@ struct CompletionObserver: ViewModifier {
+ 
+     @ViewBuilder
+     func body(content: Content) -> some View {
+-        if ZTronAvailability.isAvailable(.animationCompletion), #available(iOS 17, *) {
++        if state.usesAnimationCompletion, #available(iOS 17, *) {
+             content.transaction { t in
+                 guard t.animation != nil, !t.disablesAnimations, let token = MainActor.assumeIsolated({ state.activeTransactionToken })
+                 else { return }
+diff --git a/Sources/ZTronScrollView/State/ZTronScrollState.swift b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+index 7b9d051..0bc26ab 100644
+--- a/Sources/ZTronScrollView/State/ZTronScrollState.swift
++++ b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+@@ -10,6 +10,11 @@ public final class ZTronScrollState {
+     let usesLayoutProtocol: Bool
+     let usesNamedCoordinateSpace: Bool
+     let usesGeometryChange: Bool
++    /// Gesture and completion paths, fixed here like the render paths (R6): a body that read the switch would flip
++    /// branch when it re-evaluates under another forced set and rebuild the content (DBG-s1).
++    let usesSpatialEvents: Bool
++    let usesMagnifyGesture: Bool
++    let usesAnimationCompletion: Bool
+     let probe = PresentationBox()
+ 
+     public weak var delegate: (any ZTronScrollViewDelegate)?
+@@ -144,6 +150,9 @@ public final class ZTronScrollState {
+         usesLayoutProtocol = ZTronAvailability.isAvailable(.layoutProtocol)
+         usesNamedCoordinateSpace = ZTronAvailability.isAvailable(.namedCoordinateSpace)
+         usesGeometryChange = ZTronAvailability.isAvailable(.geometryChange)
++        usesSpatialEvents = ZTronAvailability.isAvailable(.spatialEvents)
++        usesMagnifyGesture = ZTronAvailability.isAvailable(.magnifyGesture)
++        usesAnimationCompletion = ZTronAvailability.isAvailable(.animationCompletion)
+         targets = TargetRegistry(usesGeometryChange: usesGeometryChange)
+         targets.state = self
+         targetRegistry = targets

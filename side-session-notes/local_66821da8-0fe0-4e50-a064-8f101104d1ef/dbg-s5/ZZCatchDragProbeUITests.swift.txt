@@ -1,0 +1,47 @@
+import XCTest
+
+/// TEMPORARY probe (DBG-s5, not committed): a fling, then a touch that lands while it decelerates and drags on (catch + drag).
+final class ZZCatchDragProbeUITests: XCTestCase {
+    private var forced: Bool { ProcessInfo.processInfo.environment["ZS_DEMO_FORCED"] == "1" }
+    private var modes: [String] {
+        (ProcessInfo.processInfo.environment["ZS_PROBE_MODES"] ?? "simultaneous adaptive").split(separator: " ").map(String.init)
+    }
+    private var runs: Int { Int(ProcessInfo.processInfo.environment["ZS_PROBE_RUNS"] ?? "") ?? 4 }
+    override func setUp() { continueAfterFailure = true }
+
+    private func snapshot(_ app: XCUIApplication) -> String {
+        app.buttons["Snapshot"].tap()
+        Thread.sleep(forTimeInterval: 0.4)
+        var out: [String] = []
+        for k in ["pan.catch", "pan.movingAtEvent", "pan.ev.down", "pan.ev.drag", "pan.ev.dragEnd", "pan.ev.up", "pan.ev.cancel"] {
+            out.append("\(k.replacingOccurrences(of: "pan.", with: ""))=\(app.staticTexts["counter.\(k)"].value as? String ?? "?")")
+        }
+        let s = app.staticTexts["stateInfo"].value as? String ?? "?"
+        let y = s.components(separatedBy: " ").first { $0.hasPrefix("y=") } ?? "y=?"
+        return "\(y) \(out.joined(separator: " "))"
+    }
+
+    func testCatchThenDrag() {
+        for m in modes {
+            for run in 0..<runs {
+                let app = XCUIApplication()
+                app.launchArguments = ["-ZTronScreen", "pan", "-ZTronPanGestureMode", m] + (forced ? ["-ZTronForceAllFallbacks"] : [])
+                app.launch()
+                app.buttons["Reset"].tap()
+                Thread.sleep(forTimeInterval: 0.8)
+                let sc = app.otherElements["scroller"]
+                func at(_ y: CGFloat) -> XCUICoordinate { sc.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y)) }
+                at(0.85).press(forDuration: 0.05, thenDragTo: at(0.15), withVelocity: .fast, thenHoldForDuration: 0)
+                let afterFling = snapshot(app)           // read while it may still be moving
+                Thread.sleep(forTimeInterval: 0.4)
+                at(0.9).press(forDuration: 0.05, thenDragTo: at(0.5), withVelocity: .default, thenHoldForDuration: 0.3)
+                Thread.sleep(forTimeInterval: 0.3)
+                let afterCatchDrag = snapshot(app)
+                Thread.sleep(forTimeInterval: 3.0)
+                let settled = snapshot(app)
+                print("CATCHDRAG \(forced ? "forced" : "preferred") mode=\(m) run=\(run) | fling: \(afterFling) | catch+drag: \(afterCatchDrag) | settled: \(settled)")
+                app.terminate()
+            }
+        }
+    }
+}

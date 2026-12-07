@@ -1,0 +1,9 @@
+	 Executed 4 tests, with 0 failures (0 unexpected) in 109.464 (109.470) seconds
+	 Executed 20 tests, with 0 failures (0 unexpected) in 367.640 (367.656) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 76.044 (76.052) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 73.774 (73.781) seconds
+	 Executed 38 tests, with 0 failures (0 unexpected) in 626.922 (626.963) seconds
+	 Executed 38 tests, with 0 failures (0 unexpected) in 626.922 (626.965) seconds
+** TEST SUCCEEDED **
+exit=0 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.AEUqYyGCKe
+rc=0

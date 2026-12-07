@@ -1,0 +1,22 @@
+2026-11-16 14:25:22.383 appintentsmetadataprocessor[57958:8886691] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.006) seconds
+✘ Test theSlotsHoldPointersOnly() recorded an issue at HeaderSlotInputBeforeTests.swift:20:9: Expectation failed: MemoryLayout<HeaderHost>.size == 2 * word
+✘ Test theSlotsHoldPointersOnly() recorded an issue at HeaderSlotInputBeforeTests.swift:21:9: Expectation failed: MemoryLayout.offset(of: \HeaderOverlay.behind) == 2 * word
+✘ Test theSlotsHoldPointersOnly() recorded an issue at HeaderSlotInputBeforeTests.swift:22:9: Expectation failed: MemoryLayout<HeaderOverlay>.size == 2 * word + 1
+​✘ Test theSlotsHoldPointersOnly() failed after 2.888 seconds with 3 issues.
+✘ Test anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) recorded an issue with 2 arguments path → preferred, collapse → ZTronHeaderCollapseBehavior(kind: ZTronScrollView.ZTronHeaderCollapseBehavior.Kind.compress, backdrop: nil, requestedParallax: nil) at HeaderSlotInputBeforeTests.swift:96:9: Expectation failed: ZTronRenderCounters.value("header.builder") == 0
+✘ Test anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) recorded an issue with 2 arguments path → preferred, collapse → ZTronHeaderCollapseBehavior(kind: ZTronScrollView.ZTronHeaderCollapseBehavior.Kind.compress, backdrop: nil, requestedParallax: nil) at HeaderSlotInputBeforeTests.swift:97:9: Expectation failed: counts.bodies == bodies
+✘ Test anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) recorded an issue with 2 arguments path → preferred, collapse → ZTronHeaderCollapseBehavior(kind: ZTronScrollView.ZTronHeaderCollapseBehavior.Kind.slideBehind(parallax: 1.0), backdrop: nil, requestedParallax: nil) at HeaderSlotInputBeforeTests.swift:96:9: Expectation failed: ZTronRenderCounters.value("header.builder") == 0
+✘ Test anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) recorded an issue with 2 arguments path → preferred, collapse → ZTronHeaderCollapseBehavior(kind: ZTronScrollView.ZTronHeaderCollapseBehavior.Kind.slideBehind(parallax: 1.0), backdrop: nil, requestedParallax: nil) at HeaderSlotInputBeforeTests.swift:97:9: Expectation failed: counts.bodies == bodies
+✘ Test anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) recorded an issue with 2 arguments path → forcedFallback, collapse → ZTronHeaderCollapseBehavior(kind: ZTronScrollView.ZTronHeaderCollapseBehavior.Kind.compress, backdrop: nil, requestedParallax: nil) at HeaderSlotInputBeforeTests.swift:97:9: Expectation failed: counts.bodies == bodies
+✘ Test anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) recorded an issue with 2 arguments path → forcedFallback, collapse → ZTronHeaderCollapseBehavior(kind: ZTronScrollView.ZTronHeaderCollapseBehavior.Kind.slideBehind(parallax: 1.0), backdrop: nil, requestedParallax: nil) at HeaderSlotInputBeforeTests.swift:97:9: Expectation failed: counts.bodies == bodies
+​✘ Test anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) with 4 test cases failed after 7.886 seconds with 6 issues.
+✘ Suite HeaderSlotInputBeforeTests failed after 10.816 seconds with 9 issues.
+✘ Test aRuntimeChangeIsColdAndDrawnAtOnce(path:) recorded an issue with 1 argument path → preferred at HeaderPullBehaviorTests.swift:163:9: Expectation failed: counts.bodies == bodies
+✘ Test aRuntimeChangeIsColdAndDrawnAtOnce(path:) recorded an issue with 1 argument path → forcedFallback at HeaderPullBehaviorTests.swift:163:9: Expectation failed: counts.bodies == bodies
+​✘ Test aRuntimeChangeIsColdAndDrawnAtOnce(path:) with 2 test cases failed after 2.862 seconds with 2 issues.
+✘ Suite HeaderPullBehaviorTests failed after 14.057 seconds with 2 issues.
+✘ Test run with 6 tests in 2 suites failed after 14.068 seconds with 11 issues.
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.9LBaB5z0SS

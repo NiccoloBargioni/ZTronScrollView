@@ -1,0 +1,33 @@
+WAITLOCK 21:14:23
+LOCKED 21:14:23
+DEVICE E2B5B172-DD21-479D-8E5C-BAEE0FFC7CF6
+RUN snap-compress-top 21:14:44
+END snap-compress-top rc 0 21:17:47
+RUN snap-compress-follows 21:17:47
+END snap-compress-follows rc 0 21:18:41
+RUN snap-compress-pinned 21:18:41
+END snap-compress-pinned rc 0 21:19:29
+RUN snap-compress-follows-stretch 21:19:29
+END snap-compress-follows-stretch rc 0 21:20:12
+RUN snap-slide1-top 21:20:12
+END snap-slide1-top rc 0 21:21:46
+RUN snap-slide05-follows 21:21:46
+END snap-slide05-follows rc 0 21:22:35
+RUN scroll-follows-band 21:22:35
+END scroll-follows-band rc 0 21:23:22
+RUN drag-compress-follows 21:23:22
+END drag-compress-follows rc 0 21:24:06
+RUN drag-compress-follows-stretch 21:24:06
+END drag-compress-follows-stretch rc 0 21:24:51
+RUN drag-compress-top 21:24:51
+END drag-compress-top rc 0 21:25:45
+RUN fling-compress-top 21:25:45
+END fling-compress-top rc 0 21:26:23
+RUN rows-follows-collapsed 21:26:23
+END rows-follows-collapsed rc 0 21:26:57
+RUN hold-follows-collapsed 21:26:57
+END hold-follows-collapsed rc 0 21:27:29
+RUN scroll-follows-kink 21:27:29
+END scroll-follows-kink rc 0 21:28:11
+DONE
+RELEASED 21:28:14

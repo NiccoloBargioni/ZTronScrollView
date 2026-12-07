@@ -1,0 +1,6 @@
+13:26:31 u175 preferred start (HEAD b091ab1)
+13:48:33 u175 preferred done rc=65
+13:48:33 u175 forced start (HEAD b091ab1)
+14:12:27 u175 forced done rc=65
+14:19:26 u175 forced2 start on private clone 175a 80676CA7 (clone of 7279872B, iPhone 15 Pro 17.5), HEAD b091ab1; first forced attempt disturbed at 13:54:07 by a foreign UI run (runner killed during ProofUITests.testWithAnimationScroll)
+14:31:17 u175 forced2 done rc=65

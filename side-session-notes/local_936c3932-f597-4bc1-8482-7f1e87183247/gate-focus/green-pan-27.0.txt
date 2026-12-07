@@ -1,0 +1,2 @@
+19:27:14 pan-270 preferred gate=base pan=default wrap=none rc=0 passed=16 failed=0 skipped=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.zslU5U4VPc
+head: illegal line count -- 0

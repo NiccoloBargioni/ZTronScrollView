@@ -1,0 +1,138 @@
+import XCTest
+
+/// TEMPORARY exploration (not committed).
+final class ZZExploreUITests: XCTestCase {
+    static let out = "/private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-competent-engelbart-ce0375/37cb43c2-d4c2-4e6b-94d0-75b8f5e3dbc4/scratchpad/explore.log"
+    private var forced: Bool { ProcessInfo.processInfo.environment["ZS_DEMO_FORCED"] == "1" }
+    private var native: Bool { ProcessInfo.processInfo.environment["ZS_NATIVE"] == "1" }
+    override func setUp() { continueAfterFailure = true }
+
+    func log(_ s: String) {
+        let line = "[\(UIDevice.current.systemVersion) \(native ? "native" : "ztron") \(forced ? "forced" : "pref")] " + s + "\n"
+        if let h = FileHandle(forWritingAtPath: Self.out) { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); try? h.close() }
+        else { FileManager.default.createFile(atPath: Self.out, contents: line.data(using: .utf8)) }
+    }
+
+    func launch() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ZTronScreen", "uikitControls"] + (forced ? ["-ZTronForceAllFallbacks"] : []) + (native ? ["-ZTronNativeScroll"] : [])
+        app.launch()
+        return app
+    }
+
+    func values(_ app: XCUIApplication) -> String {
+        app.buttons["Info"].tap()
+        Thread.sleep(forTimeInterval: 0.3)
+        return (app.staticTexts["values"].value as? String ?? "?") + " | " + (app.staticTexts["stateInfo"].value as? String ?? "?")
+    }
+
+    func testA_Hierarchy() {
+        let app = launch()
+        Thread.sleep(forTimeInterval: 1)
+        log("HIERARCHY\n" + app.debugDescription)
+        log("values: " + values(app))
+    }
+
+    func testB_Stepper() {
+        let app = launch()
+        let inc = app.buttons["ctl.stepper-Increment"], dec = app.buttons["ctl.stepper-Decrement"]
+        log("stepper inc exists=\(inc.exists) frame=\(inc.frame) dec=\(dec.exists)")
+        inc.tap()
+        log("after tap inc: " + values(app))
+        inc.press(forDuration: 2.0)
+        log("after hold inc 2s: " + values(app))
+        dec.tap()
+        log("after tap dec: " + values(app))
+        dec.press(forDuration: 2.0)
+        log("after hold dec 2s: " + values(app))
+    }
+
+    func testC_Segmented() {
+        let app = launch()
+        let seg = app.segmentedControls["ctl.segmented"]
+        log("segmented exists=\(seg.exists) frame=\(seg.frame) buttons=\(seg.buttons.allElementsBoundByIndex.map { "\($0.label)@\($0.frame)" })")
+        seg.buttons["Two"].tap()
+        log("after tap Two: " + values(app))
+        let f = seg.frame
+        func p(_ x: CGFloat) -> XCUICoordinate { app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.minX + f.width * x, dy: f.midY)) }
+        p(1.0/6).press(forDuration: 0.05, thenDragTo: p(5.0/6))
+        log("after drag One->Three (from the 1st segment centre): " + values(app))
+        p(0.5).press(forDuration: 0.05, thenDragTo: p(1.0/6))
+        log("after drag from Two(0.5) -> One: " + values(app))
+        p(1.0/6).press(forDuration: 0.05, thenDragTo: p(0.5))
+        log("after drag from One(selected) -> Two: " + values(app))
+        p(0.5).press(forDuration: 0.3, thenDragTo: p(5.0/6))
+        log("after drag from Two(selected) slow -> Three: " + values(app))
+    }
+
+    func testD_Compact() {
+        let app = launch()
+        let dp = app.datePickers["ctl.date.compact"]
+        dp.tap()
+        Thread.sleep(forTimeInterval: 1)
+        let day = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "March", "20")).firstMatch
+        log("day20 exists=\(day.exists) label=\(day.label) hittable=\(day.isHittable)")
+        day.tap()
+        Thread.sleep(forTimeInterval: 1)
+        log("after day tap: " + values(app))
+        log("popover still open? day exists=\(day.exists) compact value=\(dp.buttons.firstMatch.value ?? "") other=\(dp.otherElements.firstMatch.value ?? "")")
+        if day.exists { app.buttons["Info"].tap(); Thread.sleep(forTimeInterval: 0.5); log("after Info tap (dismiss?): day exists=\(day.exists)") }
+    }
+
+    func testE_Menu() {
+        let app = launch()
+        let m = app.buttons["ctl.menu"]
+        log("menu exists=\(m.exists) frame=\(m.frame) label=\(m.label)")
+        m.tap()
+        Thread.sleep(forTimeInterval: 1)
+        log("AFTER MENU TAP\n" + app.debugDescription)
+        let b = app.buttons["Beta"]
+        log("Beta exists=\(b.exists) hittable=\(b.isHittable)")
+        if b.exists { b.tap() }
+        Thread.sleep(forTimeInterval: 0.5)
+        log("after Beta: " + values(app))
+    }
+
+    func testF_MenuPressDrag() {
+        let app = launch()
+        let m = app.buttons["ctl.menu"]
+        let a = m.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        a.press(forDuration: 0.6, thenDragTo: a.withOffset(CGVector(dx: 0, dy: 60)), withVelocity: .slow, thenHoldForDuration: 0.4)
+        Thread.sleep(forTimeInterval: 0.8)
+        log("after menu press-drag-release (+60pt): " + values(app))
+        log("menu still open? Beta exists=\(app.buttons["Beta"].exists)\n" + app.debugDescription)
+    }
+
+    func testG_Color() {
+        let app = launch()
+        let row = app.descendants(matching: .any).matching(identifier: "ctl.color").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let picker = app.otherElements["UIColorPicker"]
+        row.tap()
+        if !picker.waitForExistence(timeout: 4) { row.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).tap() }
+        XCTAssertTrue(picker.waitForExistence(timeout: 12))
+        let modes = picker.segmentedControls.firstMatch
+        log("modes exists=\(modes.exists) buttons=\(modes.buttons.allElementsBoundByIndex.map { $0.label })")
+        modes.buttons.element(boundBy: 2).tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        log("sliders: " + app.sliders.allElementsBoundByIndex.map { "id=\($0.identifier) label=\($0.label) value=\($0.value ?? "") frame=\($0.frame) hittable=\($0.isHittable)" }.joined(separator: " | "))
+        log("COLOR HIERARCHY SLIDERS\n" + app.debugDescription)
+    }
+
+    func testH_Wheel() {
+        let app = launch()
+        let w = app.datePickers["ctl.date.wheel"]
+        log("wheel exists=\(w.exists) frame=\(w.frame) wheels=\(w.pickerWheels.allElementsBoundByIndex.map { "\($0.label)=\($0.value ?? "")@\($0.frame)" })")
+        let day = w.pickerWheels.element(boundBy: 1)
+        let a = day.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: 0, dy: -60)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        Thread.sleep(forTimeInterval: 1)
+        log("after wheel drag up 60pt on the middle wheel: " + values(app))
+        a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: 0, dy: 60)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        Thread.sleep(forTimeInterval: 1)
+        log("after wheel drag down 60pt: " + values(app))
+        day.adjust(toPickerWheelValue: "20")
+        Thread.sleep(forTimeInterval: 1)
+        log("after adjust(toPickerWheelValue: 20): " + values(app))
+    }
+}

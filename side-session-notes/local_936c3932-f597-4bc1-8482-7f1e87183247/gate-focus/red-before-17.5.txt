@@ -1,0 +1,7 @@
+19:32:53 before-175 preferred gate=base pan=default wrap=none rc=65 passed=11 failed=5 skipped=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.I62ESoaidP
+   FAILED:    1 -[ZTronScrollViewDemoUITests.PanUITests testAnimatedScrollKeepsFocusedTextField]
+   FAILED:    1 -[ZTronScrollViewDemoUITests.PanUITests testDragKeepsFocusedTextField]
+   FAILED:    1 -[ZTronScrollViewDemoUITests.PanUITests testFlingKeepsFocusedTextField]
+   FAILED:    1 -[ZTronScrollViewDemoUITests.PanUITests testFocusedTextFieldKeepsKeyboardInRotationEffectWrapper]
+   FAILED:    1 -[ZTronScrollViewDemoUITests.PanUITests testFocusedTextFieldKeepsKeyboardInScaleEffectWrapper]
+head: illegal line count -- 0

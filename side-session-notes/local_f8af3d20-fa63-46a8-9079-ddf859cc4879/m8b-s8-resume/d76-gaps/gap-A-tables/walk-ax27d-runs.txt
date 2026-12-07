@@ -1,0 +1,15 @@
+off 00:28:45 load-start 120.14 161.19 227.05 load-end 110.76 158.56 225.73 dumps=1 t4.5 elements=10 nodes=15 voiceOver=0 
+vc 00:28:53 load-start 110.76 158.56 225.73 load-end 94.94 153.60 223.19 dumps=1 t4.5 elements=10 nodes=17 voiceOver=0 
+one 00:29:02 load-start 94.94 153.60 223.19 load-end 81.20 148.73 220.65 dumps=1 t4.5 elements=10 nodes=16 voiceOver=0 
+ign 00:29:11 load-start 81.20 148.73 220.65 load-end 79.50 146.07 218.86 dumps=1 t4.5 elements=12 nodes=17 voiceOver=0 
+wrapIgh 00:29:20 load-start 79.50 146.07 218.86 load-end 95.96 148.38 219.24 dumps=1 t4.5 elements=12 nodes=17 voiceOver=0 
+wrapRepE 00:29:30 load-start 95.96 148.38 219.24 load-end 147.58 157.69 221.72 dumps=1 t4.5 elements=10 nodes=15 voiceOver=0 
+wrapRepEH 00:29:40 load-start 162.91 160.70 222.41 load-end 177.01 163.66 223.09 dumps=1 t4.5 elements=12 nodes=17 voiceOver=0 
+noflags 00:29:52 load-start 189.98 166.57 223.77 load-end 190.59 167.43 223.40 dumps=1 t4.5 elements=10 nodes=17 voiceOver=0 
+hosthid 00:30:03 load-start 190.59 167.43 223.40 load-end 197.13 169.67 223.55 dumps=1 t4.5 elements=10 nodes=17 voiceOver=0 
+uihid,hosthid 00:30:13 load-start 197.13 169.67 223.55 load-end 184.63 167.94 222.31 dumps=1 t4.5 elements=10 nodes=17 voiceOver=0 
+repE,noflags 00:30:23 load-start 184.63 167.94 222.31 load-end 170.70 165.52 220.81 dumps=1 t4.5 elements=10 nodes=15 voiceOver=0 
+vc,repE 00:30:33 load-start 170.70 165.52 220.81 load-end 153.83 162.07 218.95 dumps=1 t4.5 elements=10 nodes=15 voiceOver=0 
+one,repE 00:30:42 load-start 153.83 162.07 218.95 load-end 142.59 159.43 217.34 dumps=1 t4.5 elements=10 nodes=15 voiceOver=0 
+bgEmpty 00:30:52 load-start 142.59 159.43 217.34 load-end 127.27 155.59 215.31 dumps=1 t4.5 elements=9 nodes=14 voiceOver=0 
+bgEmptyRepE 00:31:01 load-start 127.27 155.59 215.31 load-end 116.46 152.35 213.46 dumps=1 t4.5 elements=9 nodes=14 voiceOver=0 

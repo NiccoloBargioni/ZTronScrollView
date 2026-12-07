@@ -1,0 +1,195 @@
+17:35:06 e1-185-preferred mode=preferred pass=0 fail=3 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.7YtpWoT0a8
+   3 CTL slider 0.20000000298023224 -> 0.20000000298023224
+17:35:41 e1-185-forced mode=forced pass=0 fail=3 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.L9IPPyJ2W3
+   3 CTL slider 0.20000000298023224 -> 0.20000000298023224
+17:36:28 e1-185-uikit mode=uikit pass=0 fail=3 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.su7cqXk0Xs
+   3 CTL slider 0.20000000298023224 -> 0.9575664401054382
+17:38:34 e2-185-pref-mode-gesture mode=preferred pass=0 fail=3 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.Qvq6FkDKkZ
+   3 CTL slider 0.20000000298023224 -> 0.20000000298023224
+17:39:05 e2-185-pref-mode-high mode=preferred pass=0 fail=3 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.DbvnJO8ajr
+   3 CTL slider 0.20000000298023224 -> 0.20000000298023224
+17:40:26 d1-185-pref-diag mode=preferred pass=0 fail=1 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.aRxO1qq2Hz
+   1 CTL slider 0.20000000298023224 -> 0.20000000298023224
+17:41:13 d2-185-uikit-diag mode=uikit pass=0 fail=1 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.taYUziZXAs
+   1 CTL slider 0.20000000298023224 -> 0.9575664401054382
+17:42:18 d3-185-preferred-diag mode=preferred pass=0 fail=1 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.OxBUpaypJ2
+   1 CTL slider 0.20000000298023224 -> 0.20000000298023224
+17:42:44 d3-185-uikit-diag mode=uikit pass=0 fail=1 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.pETfmZm3uP
+   1 CTL slider 0.20000000298023224 -> 0.9575664401054382
+17:45:22 m-180-preferred mode=preferred pass=0 fail=2 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.b0CDjIDXwb
+   2 CTL slider 0.20000000298023224 -> 0.20000000298023224
+17:46:17 m-182-preferred mode=preferred pass=0 fail=2 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.P5q8in2P8E
+   2 CTL slider 0.20000000298023224 -> 0.20000000298023224
+17:47:15 m-184-preferred mode=preferred pass=0 fail=2 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.ZrbJsPG6zt
+   2 CTL slider 0.20000000298023224 -> 0.20000000298023224
+17:47:59 m-186-preferred mode=preferred pass=0 fail=2 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.WqSwKRXB72
+   2 CTL slider 0.20000000298023224 -> 0.20000000298023224
+17:49:01 m-260-preferred mode=preferred pass=2 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.dJeU60IrtP
+   2 CTL slider 0.20000000298023224 -> 0.9343166351318359
+17:49:51 m-265-preferred mode=preferred pass=2 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.C22tls5NLG
+   2 CTL slider 0.20000000298023224 -> 0.9343166351318359
+17:51:46 m-270-preferred mode=preferred pass=1 fail=1 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.1VdoJeXwkB
+   1 CTL slider 0.20000000298023224 -> 0.9437881112098694
+17:52:37 m-175-preferred mode=preferred pass=0 fail=2 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.sd818nRmNJ
+   2 CTL slider 0.20000000298023224 -> 0.9575664401054382
+17:57:35 f1-185-preferred mode=preferred pass=0 fail=3 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.rKZR1Yt3gj
+   3 CTL slider 0.20000000298023224 -> 0.9575664401054382
+17:58:40 f1-185-forced mode=forced pass=0 fail=3 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.PGW8HeHTZd
+   3 CTL slider 0.20000000298023224 -> 0.9575664401054382
+18:01:23 f2-185-pan-preferred mode=preferred pass=6 fail=1 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.xsxjh8WMFm
+   1 CTL slider 0.20000000298023224 -> 0.9575664401054382
+   1 CTL vertical-on-slider phase=0 y=140 slider=0.20000000298023224
+18:02:47 f2-185-pan-forced mode=forced pass=6 fail=1 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.Yq28SkfFlg
+   1 CTL slider 0.20000000298023224 -> 0.9575664401054382
+   1 CTL vertical-on-slider phase=0 y=140 slider=0.20000000298023224
+18:04:44 g1-185-testSliderHorizontalDragMovesSliderNotScroller-preferred mode=preferred pass=2 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.OPgP13g929
+18:05:48 g1-185-testSliderDragWorksAgainAfterTheContentMoved-preferred mode=preferred pass=2 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.lQBmM5LlAE
+   2 CTL slider-after-motion 0.9575664401054382
+18:06:29 r1-185-testSliderHorizontalDragMovesSliderNotScroller-preferred mode=preferred pass=0 fail=2 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.7x5XDhjxAr
+   2 PanUITests testSliderHorizontalDragMovesSliderNotScroller] : XCTAssertGreaterThan failed: ("0.20000000298023224") is not greater than ("0.6") - horizontal drag moves the slider
+18:07:54 r1-185-testSliderDragWorksAgainAfterTheContentMoved-preferred mode=preferred pass=0 fail=2 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.6pbInB8zgd
+   2 CTL slider-after-motion 0.20000000298023224
+   2 PanUITests testSliderDragWorksAgainAfterTheContentMoved] : XCTAssertGreaterThan failed: ("0.20000000298023224") is not greater than ("0.6") - the slider works again once the content has stopped
+18:09:34 g1-185-testSliderHorizontalDragMovesSliderNotScroller-forced mode=forced pass=2 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.R71Dlr2NsV
+18:10:31 r1-185-testSliderHorizontalDragMovesSliderNotScroller-forced mode=forced pass=0 fail=2 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.uLt0MC6EjX
+   2 PanUITests testSliderHorizontalDragMovesSliderNotScroller] : XCTAssertGreaterThan failed: ("0.20000000298023224") is not greater than ("0.6") - horizontal drag moves the slider
+18:11:59 g1-185-testSliderDragWorksAgainAfterTheContentMoved-forced mode=forced pass=2 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.kaGz9wvxVC
+   2 CTL slider-after-motion 0.9575664401054382
+18:13:05 r1-185-testSliderDragWorksAgainAfterTheContentMoved-forced mode=forced pass=0 fail=2 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.eaeM7XMEy1
+   2 CTL slider-after-motion 0.20000000298023224
+   2 PanUITests testSliderDragWorksAgainAfterTheContentMoved] : XCTAssertGreaterThan failed: ("0.20000000298023224") is not greater than ("0.6") - the slider works again once the content has stopped
+18:14:15 FULL base-185-preferred mode=preferred log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.uM58MP0yCD
+	 Executed 84 tests, with 4 tests skipped and 2 failures (0 unexpected) in 1082.937 (1083.065) seconds
+	 Executed 84 tests, with 4 tests skipped and 2 failures (0 unexpected) in 1082.937 (1083.129) seconds
+  CalibrateUITests testCalibrateNativeShort]' skipped (0.086 seconds).
+  CalibrateUITests testCalibrateNative]' skipped (0.483 seconds).
+  CalibrateUITests testCalibrateZTronShort]' skipped (0.433 seconds).
+  CalibrateUITests testCalibrateZTron]' skipped (0.210 seconds).
+  PagerUITests testPagerArbitration]' failed (25.591 seconds).
+  PanUITests testControlsUsable]' failed (4.614 seconds).
+18:16:24 FULL base-185-forced mode=forced log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.3h57L7Rnv8
+	 Executed 84 tests, with 4 tests skipped and 3 failures (0 unexpected) in 1043.820 (1043.895) seconds
+	 Executed 84 tests, with 4 tests skipped and 3 failures (0 unexpected) in 1043.820 (1043.896) seconds
+  CalibrateUITests testCalibrateNativeShort]' skipped (0.055 seconds).
+  CalibrateUITests testCalibrateNative]' skipped (0.252 seconds).
+  CalibrateUITests testCalibrateZTronShort]' skipped (0.065 seconds).
+  CalibrateUITests testCalibrateZTron]' skipped (0.111 seconds).
+  PagerUITests testPagerArbitration]' failed (25.467 seconds).
+  PanUITests testControlsUsable]' failed (4.594 seconds).
+  ProofUITests testNoClockTicksAtRest]' failed (6.801 seconds).
+18:19:46 n1-185-native-scrollview mode=preferred pass=3 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.WegmW3pScL
+   3 CTL slider 0.20000000298023224 -> 0.9575664401054382
+18:35:20 FULL fix-185-preferred mode=preferred log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.XvTaRojDLc
+	 Executed 86 tests, with 4 tests skipped and 1 failure (0 unexpected) in 1008.282 (1008.389) seconds
+	 Executed 86 tests, with 4 tests skipped and 1 failure (0 unexpected) in 1008.282 (1008.418) seconds
+  CalibrateUITests testCalibrateNativeShort]' skipped (0.530 seconds).
+  CalibrateUITests testCalibrateNative]' skipped (0.808 seconds).
+  CalibrateUITests testCalibrateZTronShort]' skipped (0.198 seconds).
+  CalibrateUITests testCalibrateZTron]' skipped (0.171 seconds).
+  PanUITests testControlsUsable]' failed (9.130 seconds).
+18:36:09 FULL fix-185-forced mode=forced log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.u4VXtUBywR
+	 Executed 86 tests, with 4 tests skipped and 2 failures (0 unexpected) in 1055.574 (1055.654) seconds
+	 Executed 86 tests, with 4 tests skipped and 2 failures (0 unexpected) in 1055.574 (1055.656) seconds
+  CalibrateUITests testCalibrateNativeShort]' skipped (1.412 seconds).
+  CalibrateUITests testCalibrateNative]' skipped (0.902 seconds).
+  CalibrateUITests testCalibrateZTronShort]' skipped (0.614 seconds).
+  CalibrateUITests testCalibrateZTron]' skipped (3.493 seconds).
+  PanUITests testControlsUsable]' failed (12.267 seconds).
+  TargetsUITests testNativeAndZTronTargetVelocityUnits]' failed (16.792 seconds).
+18:38:47 v1-185-base-forced mode=forced pass=6 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.JMSRo7d2sQ
+18:39:15 v1-185-fixed-forced mode=forced pass=6 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.ElSUjyWdwj
+18:45:14 UNIT unit-175 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.gp7p5MVTh4
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.019) seconds
+** TEST SUCCEEDED **
+✔ Test run with 587 tests in 51 suites passed after 160.471 seconds.
+18:45:30 UNIT unit-185 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.OW9epSou3U
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+** TEST SUCCEEDED **
+✔ Test run with 587 tests in 51 suites passed after 165.172 seconds.
+18:46:17 UNIT unit-270 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.URNXc4i7xb
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+** TEST SUCCEEDED **
+✔ Test run with 587 tests in 51 suites passed after 194.029 seconds.
+18:49:48 c1-175-PanUITests-preferred mode=preferred pass=8 fail=1 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.GOifBabmzd
+   1 CTL slider 0.20000000298023224 -> 0.9575664401054382
+   1 CTL slider-after-motion 0.9575664401054382
+   1 CTL vertical-on-slider phase=0 y=140 slider=0.20000000298023224
+   1 PanUITests testControlsUsable] : Failed to synthesize event: Neither element nor any descendant has keyboard focus. Event dispatch snapshot: TextField, {{20.0, 356.0}, {353.0, 34.0}}, identifier: 'ctl.text', placeholderValue: 'Text', value: Text
+18:51:31 b1-185-both-pan-preferred mode=preferred pass=10 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.A5rVjUiN0D
+   1 CTL slider 0.20000000298023224 -> 0.9575664401054382
+   1 CTL slider-after-motion 0.9575664401054382
+   1 CTL vertical-on-slider phase=0 y=140 slider=0.20000000298023224
+18:51:58 c1-175-PanUITests-forced mode=forced pass=8 fail=1 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.OJ8xj5VP1S
+   1 CTL slider 0.20000000298023224 -> 0.9575664401054382
+   1 CTL slider-after-motion 0.9575664401054382
+   1 CTL vertical-on-slider phase=0 y=140 slider=0.20000000298023224
+   1 PanUITests testControlsUsable] : Failed to synthesize event: Neither element nor any descendant has keyboard focus. Event dispatch snapshot: TextField, {{20.0, 356.0}, {353.0, 34.0}}, identifier: 'ctl.text', placeholderValue: 'Text', value: Text
+18:52:45 c1-175-PagerUITests-preferred mode=preferred pass=1 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.HwFGHDY94X
+18:53:35 c1-175-PagerUITests-forced mode=forced pass=1 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.OTRd9ygdcw
+18:54:44 b1-185-both-pan-forced mode=forced pass=10 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.fBltkM0x7d
+   1 CTL slider 0.20000000298023224 -> 0.9575664401054382
+   1 CTL slider-after-motion 0.9575664401054382
+   1 CTL vertical-on-slider phase=0 y=140 slider=0.20000000298023224
+18:57:29 p1-175-OLDpager-pref mode=preferred pass=0 fail=3 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.yomYcBXd5U
+   1 /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-nifty-dubinsky-277c66/c09224b1-dfc7-4493-9d2b-64c2ae10a05b/scratchpad/wt-base/Demo/ZTronScrollViewDemoUITests/PagerUITests.swift:10: error: -[ZTronScrollViewDemoUITests.PagerUITests testP
+   2 /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-nifty-dubinsky-277c66/c09224b1-dfc7-4493-9d2b-64c2ae10a05b/scratchpad/wt-base/Demo/ZTronScrollViewDemoUITests/PagerUITests.swift:69: error: -[ZTronScrollViewDemoUITests.PagerUITests testP
+18:59:53 p1-175-NEWpager-pref mode=preferred pass=3 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.MYOosvEjbM
+19:01:53 p1-175-NEWpager-forced mode=forced pass=3 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.HxHIqkRNF5
+19:03:14 m2-180-testSliderHorizontalDragMovesSliderNotScroller-preferred mode=preferred pass=2 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.5Zxnrzvma1
+19:04:26 m2-182-testSliderHorizontalDragMovesSliderNotScroller-preferred mode=preferred pass=2 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.90oSXkCAUb
+19:05:27 m2-184-testSliderHorizontalDragMovesSliderNotScroller-preferred mode=preferred pass=2 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.eQH9mkvEe6
+19:06:20 m2-186-testSliderHorizontalDragMovesSliderNotScroller-preferred mode=preferred pass=2 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.SqXLzOxSLB
+19:08:47 m2-270promax-testPagerArbitration-preferred mode=preferred pass=2 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.6A6Orjzu3B
+19:10:43 FULL fix-270-forced mode=forced log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.A4ksuAgMVF
+	 Executed 86 tests, with 5 tests skipped and 1 failure (0 unexpected) in 1334.582 (1334.757) seconds
+	 Executed 86 tests, with 5 tests skipped and 1 failure (0 unexpected) in 1334.582 (1334.759) seconds
+  CalibrateUITests testCalibrateNativeShort]' skipped (0.048 seconds).
+  CalibrateUITests testCalibrateNative]' skipped (1.192 seconds).
+  CalibrateUITests testCalibrateZTronShort]' skipped (0.036 seconds).
+  CalibrateUITests testCalibrateZTron]' skipped (0.044 seconds).
+  ProofUITests testNoClockTicksAtRest]' failed (13.118 seconds).
+  UIKitObserverUITests testCancelProbe]' skipped (18.863 seconds).
+19:13:54 t1-270-fixed-forced mode=forced pass=4 fail=2 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.2XbXrdRMNe
+   2 /Users/admin/Documents/ZTronScrollView/.claude/worktrees/nifty-dubinsky-277c66/Demo/ZTronScrollViewDemoUITests/ProofUITests.swift:83: error: -[ZTronScrollViewDemoUITests.ProofUITests testNoClockTicksAtRest] : XCTAssertEqual failed: ("Optional(2)") is not equal
+19:14:26 t1-270-base-forced mode=forced pass=5 fail=1 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.LVP48ZtSMB
+   1 /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-nifty-dubinsky-277c66/c09224b1-dfc7-4493-9d2b-64c2ae10a05b/scratchpad/wt-base/Demo/ZTronScrollViewDemoUITests/ProofUITests.swift:83: error: -[ZTronScrollViewDemoUITests.ProofUITests testN
+19:16:56 u1-185-uikit-PanUITests mode=uikit pass=8 fail=1 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.OuWQujp0A5
+   1 CTL slider 0.20000000298023224 -> 0.9575664401054382
+   1 CTL slider-after-motion 0.9575664401054382
+   1 CTL vertical-on-slider phase=0 y=140 slider=0.20000000298023224
+   1 PanUITests testControlsUsable] : Failed to synthesize event: Neither element nor any descendant has keyboard focus. Event dispatch snapshot: TextField, {{20.0, 356.0}, {353.0, 34.0}}, identifier: 'ctl.text', placeholderValue: 'Text', value: Text
+19:18:51 u1-185-uikit-ZoomUITests mode=uikit pass=7 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.J5fgtlSzou
+19:22:58 x1-265-Pan-preferred mode=preferred pass=9 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.haejRcHlha
+   1 CTL slider 0.20000000298023224 -> 0.9343166351318359
+   1 CTL slider-after-motion 0.9430681467056274
+   1 CTL vertical-on-slider phase=0 y=140 slider=0.20000000298023224
+19:25:35 x1-265-Pan-forced mode=forced pass=9 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.QXpYC2Dllj
+   1 CTL slider 0.20000000298023224 -> 0.9343166351318359
+   1 CTL slider-after-motion 0.9323616623878479
+   1 CTL vertical-on-slider phase=0 y=140 slider=0.20000000298023224
+19:40:51 FULL fix-270-preferred mode=preferred log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.aa1vh9uNlV
+	 Executed 86 tests, with 5 tests skipped and 0 failures (0 unexpected) in 1188.792 (1188.875) seconds
+	 Executed 86 tests, with 5 tests skipped and 0 failures (0 unexpected) in 1188.792 (1188.876) seconds
+  CalibrateUITests testCalibrateNativeShort]' skipped (0.039 seconds).
+  CalibrateUITests testCalibrateNative]' skipped (0.156 seconds).
+  CalibrateUITests testCalibrateZTronShort]' skipped (0.045 seconds).
+  CalibrateUITests testCalibrateZTron]' skipped (0.045 seconds).
+  UIKitObserverUITests testCancelProbe]' skipped (14.775 seconds).
+19:42:44 b2-185-both-controls-preferred mode=preferred pass=5 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.nXwUpxgoT6
+   5 CTL slider 0.20000000298023224 -> 0.9575664401054382
+19:43:41 t2-270-quiet-fixed-forced mode=forced pass=6 fail=2 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.Upm2GWxsLB
+   2 /Users/admin/Documents/ZTronScrollView/.claude/worktrees/nifty-dubinsky-277c66/Demo/ZTronScrollViewDemoUITests/ProofUITests.swift:83: error: -[ZTronScrollViewDemoUITests.ProofUITests testNoClockTicksAtRest] : XCTAssertEqual failed: ("Optional(2)") is not equal
+19:43:52 b2-185-both-controls-forced mode=forced pass=5 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.5w3SfpXehz
+   5 CTL slider 0.20000000298023224 -> 0.9575664401054382
+19:45:49 t2-270-quiet-base-forced mode=forced pass=8 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.sSPQwNoZMh
+19:47:55 t3-r1-base mode=forced pass=6 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.v7ychYd9hM
+19:49:25 t3-r1-fixed mode=forced pass=6 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.OFNNgtGadw
+19:50:50 t3-r2-base mode=forced pass=6 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.1yFD4c3Crp
+19:52:44 t3-r2-fixed mode=forced pass=4 fail=2 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.cQAd19DfoX
+   2 /Users/admin/Documents/ZTronScrollView/.claude/worktrees/nifty-dubinsky-277c66/Demo/ZTronScrollViewDemoUITests/ProofUITests.swift:83: error: -[ZTronScrollViewDemoUITests.ProofUITests testNoClockTicksAtRest] : XCTAssertEqual failed: ("Optional(2)") is not equal
+19:55:20 t3-r3-base mode=forced pass=4 fail=2 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.O0pWlw9NFH
+   2 /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-nifty-dubinsky-277c66/c09224b1-dfc7-4493-9d2b-64c2ae10a05b/scratchpad/wt-base/Demo/ZTronScrollViewDemoUITests/ProofUITests.swift:83: error: -[ZTronScrollViewDemoUITests.ProofUITests testN
+19:57:23 t3-r3-fixed mode=forced pass=6 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.1LdcxDhcmM
+19:59:23 t3-r4-base mode=forced pass=4 fail=2 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.4tfYaTVGve
+   2 /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-nifty-dubinsky-277c66/c09224b1-dfc7-4493-9d2b-64c2ae10a05b/scratchpad/wt-base/Demo/ZTronScrollViewDemoUITests/ProofUITests.swift:83: error: -[ZTronScrollViewDemoUITests.ProofUITests testN
+20:01:09 t3-r4-fixed mode=forced pass=6 fail=0 builderr=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.chUscXBhIM

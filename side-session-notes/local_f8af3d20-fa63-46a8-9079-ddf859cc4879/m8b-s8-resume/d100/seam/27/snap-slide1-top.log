@@ -1,0 +1,11 @@
+device d100-seam-27 iPhone-18-Pro iOS-27-0 scale 3
+	 Executed 1 test, with 0 failures (0 unexpected) in 11.662 (11.664) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 11.662 (11.665) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 11.662 (11.666) seconds
+** TEST SUCCEEDED **
+exit=0 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.QiUdm1aUCo
+{"frames": 259, "measuredFrames": 126, "transitionFrames": 72, "seamFrames": 123, "unattributedFrames": 0, "headerOnlyFrames": {"content": 0, "edge": 0}, "ambiguousFrames": 0, "splitFrames": 0, "rejectedFrames": 0, "maxGapMinContentOffscreen": null, "maxGap": 0.167, "maxGapFrame": 143, "maxOverlap": 0.333, "maxOverlapFrame": 185, "maxLatMis": null, "maxLatMisMin": null, "restSeam": {"median": 0.0, "min": 0.0, "max": 0.0, "count": 31}, "firstRestSeam": {"median": 0.0, "min": 0.0, "max": 0.0, "count": 31}, "hdrJumpFraction": null, "hdrBotJumpFraction": null, "contentTopJumpFraction": 0.1}
+rest {"frames": [111, 141], "count": 31, "seamMedian": 0.0, "seamMin": 0.0, "seamMax": 0.0, "hdrMedian": 240.0, "headerOnly": {"content": 0, "edge": 0}, "maxGapMinContentOffscreen": null}
+rest {"frames": [189, 190], "count": 2, "seamMedian": null, "seamMin": null, "seamMax": null, "hdrMedian": null, "headerOnly": {"content": 0, "edge": 0}, "maxGapMinContentOffscreen": null}
+segment {"frames": [142, 188], "count": 47, "maxGap": 0.167, "maxOverlap": 0.333, "maxOverlapFrame": 185, "maxLatMis": null, "maxLatMisMin": null, "headerOnly": {"content": 0, "edge": 0}, "ambiguousFrames": 0, "rejectedFrames": 0, "maxGapMinContentOffscreen": null} hdrJump null hdrBotJump null contentTopJump {"from": -135.0, "to": -375.0, "totalChange": -240.0, "maxStep": 24.0, "atFrame": 147, "unmeasured": 0, "partial": false, "fraction": 0.1, "fractionPerVsync": 0.1}
+segment {"frames": [191, 236], "count": 46, "maxGap": 0.167, "maxOverlap": 0.0, "maxOverlapFrame": null, "maxLatMis": null, "maxLatMisMin": null, "headerOnly": {"content": 0, "edge": 0}, "ambiguousFrames": 0, "rejectedFrames": 0, "maxGapMinContentOffscreen": null} hdrJump null hdrBotJump null contentTopJump null

@@ -1,0 +1,18 @@
+rest                       rot 223x81 core 3227 part 1163 blur 0.360 | sc 201x81 core 2869 part 800 blur 0.279
+off-h60                    rot 278x102 core 5032 part 1815 blur 0.361 | sc 251x102 core 4510 part 1194 blur 0.265
+cand-h60                   rot 278x102 core 5032 part 1815 blur 0.361 | sc 251x102 core 4510 part 1194 blur 0.265
+des-h60                    rot 279x102 core 5191 part 1497 blur 0.288 | sc 251x102 core 4628 part 964 blur 0.208
+ref125                     rot 279x103 core 5191 part 1495 blur 0.288 | sc 251x103 core 4637 part 941 blur 0.203
+off-h120                   rot 334x123 core 7248 part 2629 blur 0.363 | sc 302x123 core 6450 part 1810 blur 0.281
+cand-h120                  rot 334x123 core 7248 part 2629 blur 0.363 | sc 302x123 core 6450 part 1810 blur 0.281
+des-h120                   rot 335x122 core 7683 part 1750 blur 0.228 | sc 302x122 core 6779 part 1123 blur 0.166
+ref15                      rot 335x123 core 7686 part 1740 blur 0.226 | sc 301x123 core 6781 part 1246 blur 0.184
+off-h60 05:11:01 load0 8.13 load1 8.12 attempt 1
+des-h60 05:11:09 load0 8.27 load1 7.85 attempt 1
+cand-h60 05:11:16 load0 7.85 load1 7.54 attempt 1
+off-h120 05:11:24 load0 7.41 load1 7.06 attempt 1
+des-h120 05:11:31 load0 7.06 load1 6.66 attempt 1
+cand-h120 05:11:39 load0 6.44 load1 6.41 attempt 1
+ref125 05:11:45 load0 6.41 load1 6.53 attempt 1
+ref15 05:11:51 load0 6.53 load1 6.41 attempt 1
+rest 05:11:58 load0 6.30 load1 5.95 attempt 1

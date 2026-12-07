@@ -1,0 +1,72 @@
+h60 (s 1.25) des widths 1.282 1.296 1.483 1.527 | des=refo glyphs (13, 13, 0, 0) | D69/des x1.552 x1.540 x1.550 x1.574
+  b-0.02-linear-h60      x1.368 x1.300 x1.384 x1.356 | glyphs = des (0, 13, 28910, 255)
+  b-0.01-linear-h60      x1.355 x1.333 x1.368 x1.339 | glyphs = des (0, 13, 24951, 255)
+  b-0.005-linear-h60     x1.378 x1.429 x1.417 x1.437 | glyphs = des (0, 13, 21803, 255)
+  b-0.0025-linear-h60    x1.372 x1.422 x1.414 x1.438 | glyphs = des (0, 13, 28176, 255)
+  b0.0025-linear-h60     x1.234 x1.182 x1.257 x1.250 | glyphs = des (0, 13, 14861, 255)
+  b0.005-linear-h60      x1.257 x1.140 x1.251 x1.222 | glyphs = des (0, 13, 18241, 255)
+  b0.01-linear-h60       x1.314 x1.231 x1.333 x1.302 | glyphs = des (0, 13, 18536, 255)
+  b0.02-linear-h60       x1.268 x1.277 x1.323 x1.321 | glyphs = des (0, 13, 25816, 255)
+  b-0.02-nearest-h60     x1.047 x0.967 x1.020 x0.985 | glyphs = des (0, 13, 14506, 255)
+  b-0.01-nearest-h60     x1.112 x1.005 x1.058 x0.996 | glyphs = des (0, 13, 19560, 255)
+  b-0.005-nearest-h60    x1.071 x0.994 x1.045 x0.994 | glyphs = des (0, 13, 25322, 255)
+  b-0.0025-nearest-h60   x1.037 x0.994 x1.024 x0.995 | glyphs = des (0, 13, 11282, 255)
+  b0.0025-nearest-h60    x0.973 x1.001 x0.986 x0.995 | glyphs = des (0, 13, 10849, 255)
+  b0.005-nearest-h60     x0.956 x1.010 x0.980 x0.995 | glyphs = des (0, 13, 20511, 255)
+  b0.01-nearest-h60      x0.950 x0.968 x0.969 x0.972 | glyphs = des (0, 13, 18829, 255)
+  b0.02-nearest-h60      x0.970 x0.982 x0.984 x0.978 | glyphs = des (0, 13, 11262, 255)
+h120 (s 1.50) des widths 1.378 1.295 1.530 1.505 | des=refo glyphs (13, 13, 0, 0) | D69/des x1.656 x1.763 x1.775 x1.862
+  b-0.02-linear-h120     x1.289 x1.243 x1.335 x1.338 | glyphs = des (0, 13, 38308, 255)
+  b-0.01-linear-h120     x1.237 x1.307 x1.307 x1.369 | glyphs = des (0, 13, 45376, 255)
+  b-0.005-linear-h120    x1.230 x1.299 x1.292 x1.359 | glyphs = des (0, 13, 49439, 255)
+  b-0.0025-linear-h120   x1.233 x1.428 x1.347 x1.458 | glyphs = des (0, 13, 46478, 255)
+  b0.0025-linear-h120    x1.255 x1.421 x1.348 x1.456 | glyphs = des (0, 13, 43871, 255)
+  b0.005-linear-h120     x1.225 x1.271 x1.275 x1.338 | glyphs = des (0, 13, 31267, 255)
+  b0.01-linear-h120      x1.225 x1.273 x1.291 x1.336 | glyphs = des (0, 13, 49251, 255)
+  b0.02-linear-h120      x1.232 x1.173 x1.290 x1.291 | glyphs = des (0, 13, 40400, 255)
+  b-0.02-nearest-h120    x1.052 x1.023 x1.023 x1.009 | glyphs = des (0, 13, 26217, 255)
+  b-0.01-nearest-h120    x0.958 x1.039 x0.992 x1.024 | glyphs = des (0, 13, 36962, 255)
+  b-0.005-nearest-h120   x1.032 x1.056 x1.005 x1.025 | glyphs = des (0, 13, 44649, 255)
+  b-0.0025-nearest-h120  x1.003 x1.006 x0.990 x1.006 | glyphs = des (0, 13, 40454, 255)
+  b0.0025-nearest-h120   x0.994 x0.986 x0.987 x0.992 | glyphs = des (0, 13, 24461, 255)
+  b0.005-nearest-h120    x0.970 x0.981 x0.975 x0.993 | glyphs = des (0, 13, 34943, 255)
+  b0.01-nearest-h120     x0.942 x0.972 x0.963 x0.985 | glyphs = des (0, 13, 16431, 255)
+  b0.02-nearest-h120     x1.004 x0.901 x0.994 x0.949 | glyphs = des (0, 13, 40846, 255)
+refo-h60 04:06:26 load0 4.89 load1 4.74 attempt 1
+off-h60 04:06:33 load0 6.28 load1 6.02 attempt 1
+des-h60 04:06:40 load0 6.02 load1 5.86 attempt 1
+b-0.02-nearest-h60 04:06:48 load0 6.19 load1 5.93 attempt 1
+b-0.02-linear-h60 04:06:55 load0 5.93 load1 5.94 attempt 1
+b-0.01-nearest-h60 04:07:03 load0 5.78 load1 5.72 attempt 1
+b-0.01-linear-h60 04:07:10 load0 5.72 load1 5.74 attempt 1
+b-0.005-nearest-h60 04:07:18 load0 5.60 load1 5.55 attempt 1
+b-0.005-linear-h60 04:07:25 load0 5.55 load1 5.75 attempt 1
+b-0.0025-nearest-h60 04:07:32 load0 5.75 load1 5.64 attempt 1
+b-0.0025-linear-h60 04:07:40 load0 5.64 load1 5.43 attempt 1
+b0.0025-nearest-h60 04:07:47 load0 5.43 load1 5.13 attempt 1
+b0.0025-linear-h60 04:07:55 load0 5.13 load1 5.12 attempt 1
+b0.005-nearest-h60 04:08:02 load0 5.12 load1 5.33 attempt 1
+b0.005-linear-h60 04:08:09 load0 5.33 load1 5.06 attempt 1
+b0.01-nearest-h60 04:08:17 load0 5.06 load1 5.42 attempt 1
+b0.01-linear-h60 04:08:24 load0 5.42 load1 5.15 attempt 1
+b0.02-nearest-h60 04:08:32 load0 5.15 load1 4.74 attempt 1
+b0.02-linear-h60 04:08:39 load0 4.74 load1 4.60 attempt 1
+refo-h120 04:08:46 load0 4.60 load1 4.40 attempt 1
+off-h120 04:08:53 load0 4.36 load1 4.33 attempt 1
+des-h120 04:09:00 load0 4.33 load1 4.39 attempt 1
+b-0.02-nearest-h120 04:09:08 load0 4.76 load1 4.62 attempt 1
+b-0.02-linear-h120 04:09:15 load0 4.62 load1 4.73 attempt 1
+b-0.01-nearest-h120 04:09:23 load0 4.73 load1 4.84 attempt 1
+b-0.01-linear-h120 04:09:30 load0 4.84 load1 4.69 attempt 1
+b-0.005-nearest-h120 04:09:38 load0 4.69 load1 4.81 attempt 1
+b-0.005-linear-h120 04:09:45 load0 4.81 load1 4.66 attempt 1
+b-0.0025-nearest-h120 04:09:52 load0 4.66 load1 4.87 attempt 1
+b-0.0025-linear-h120 04:10:00 load0 4.87 load1 4.96 attempt 1
+b0.0025-nearest-h120 04:10:07 load0 4.96 load1 6.07 attempt 1
+b0.0025-linear-h120 04:10:15 load0 6.07 load1 5.74 attempt 1
+b0.005-nearest-h120 04:10:22 load0 5.74 load1 5.56 attempt 1
+b0.005-linear-h120 04:10:29 load0 5.56 load1 5.27 attempt 1
+b0.01-nearest-h120 04:10:37 load0 5.27 load1 6.45 attempt 1
+b0.01-linear-h120 04:10:44 load0 6.45 load1 6.18 attempt 1
+b0.02-nearest-h120 04:10:52 load0 6.18 load1 5.76 attempt 1
+b0.02-linear-h120 04:10:59 load0 5.76 load1 5.70 attempt 1

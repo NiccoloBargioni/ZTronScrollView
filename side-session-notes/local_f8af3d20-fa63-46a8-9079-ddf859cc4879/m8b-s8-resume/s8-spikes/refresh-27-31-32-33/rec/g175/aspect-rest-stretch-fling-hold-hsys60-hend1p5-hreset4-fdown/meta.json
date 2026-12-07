@@ -1,0 +1,27 @@
+{
+ "udid": "FCD09A97-323D-4F9F-BC1F-B6B8785EABD4",
+ "name": "rf27-31-175",
+ "deviceType": "iPhone-15-Pro",
+ "runtime": "iOS-17-5",
+ "scale": 3,
+ "test": "fling",
+ "launchArgs": [
+  "-ZTronHeaderSize",
+  "aspect",
+  "-ZTronSeamStart",
+  "rest",
+  "-ZTronHeaderBehavior",
+  "stretch",
+  "-ZTronSeamHold",
+  "1",
+  "-ZTronSeamHoldSystem",
+  "60",
+  "-ZTronSeamHoldEnd",
+  "1.5",
+  "-ZTronSeamHoldReset",
+  "4",
+  "-ZTronSeamFlingFirst",
+  "down"
+ ],
+ "forced": false
+}

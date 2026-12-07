@@ -1,0 +1,13 @@
+/private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/wt-base/Sources/ZTronScrollView/Observation/ScrollObservers.swift:259:34: warning: capture of non-Sendable type 'T.Type' in an isolated closure [#SendableMetatypes]
+    |                                  `- warning: capture of non-Sendable type 'T.Type' in an isolated closure [#SendableMetatypes]
+/private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/wt-base/Sources/ZTronScrollView/Render/ViewportSpaces.swift:61:44: warning: call to main actor-isolated instance method 'metrics(size:safe:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+   |                                            `- warning: call to main actor-isolated instance method 'metrics(size:safe:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+2026-11-07 12:24:30.548 appintentsmetadataprocessor[48998:20770819] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.004) seconds
+✘ Test flippingTheFlagCostsTheContentNothingBeyondAnyEnvironmentKey(path:) recorded an issue with 1 argument path → preferred at SheetYieldTests.swift:402:9: Expectation failed: flag.bodies <= other.bodies
+​✘ Test flippingTheFlagCostsTheContentNothingBeyondAnyEnvironmentKey(path:) with 2 test cases failed after 4.285 seconds with 1 issue.
+✘ Suite SheetYieldTests failed after 4.291 seconds with 1 issue.
+✘ Test run with 1 test in 1 suite failed after 4.292 seconds with 1 issue.
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.wiSOmY8ffD

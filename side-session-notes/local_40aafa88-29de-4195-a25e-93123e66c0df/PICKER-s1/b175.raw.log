@@ -1,0 +1,614 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project ZTronScrollViewDemo.xcodeproj -scheme ZTronScrollViewDemo -destination "platform=iOS Simulator,id=75CAC4F8-0386-4D79-A1C6-03DD003BEDA3" -derivedDataPath /private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default -collect-test-diagnostics never "-only-testing:ZTronScrollViewDemoUITests/UIKitControlsUITests/testWheelDatePickerTurnsTheMonthWheel" "-only-testing:ZTronScrollViewDemoUITests/UIKitControlsUITests/testCompactDatePickerDragMeasure" "-only-testing:ZTronScrollViewDemoUITests/UIKitControlsUITests/testWheelsPlainDatePicker" "-only-testing:ZTronScrollViewDemoUITests/UIKitControlsUITests/testWheelsPlainPicker" "-only-testing:ZTronScrollViewDemoUITests/UIKitControlsUITests/testWheelsPlainSlider" "-only-testing:ZTronScrollViewDemoUITests/UIKitControlsUITests/testWheelsNestedDatePicker" "-only-testing:ZTronScrollViewDemoUITests/UIKitControlsUITests/testWheelsNestedPicker" "-only-testing:ZTronScrollViewDemoUITests/UIKitControlsUITests/testWheelsNestedSlider" "-only-testing:ZTronScrollViewDemoUITests/UIKitControlsUITests/testWheelsPagerDatePicker" "-only-testing:ZTronScrollViewDemoUITests/UIKitControlsUITests/testWheelsPagerPicker" "-only-testing:ZTronScrollViewDemoUITests/UIKitControlsUITests/testWheelsPagerHorizontalSwipeOnTheWheelMeasure" "-only-testing:ZTronScrollViewDemoUITests/UIKitControlsUITests/testWheelsPlainFillerDragScrolls" "-only-testing:ZTronScrollViewDemoUITests/UIKitControlsUITests/testWheelsPagerFillerSwipePages"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  ZTronScrollView: /Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d @ local
+  ScrollArbitration: /Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Packages/ScrollArbitration @ local
+  ZTronScrollPhysics: /Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Packages/ZTronScrollPhysics @ local
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (8 targets)
+    Target 'ZTronScrollViewDemoUITests' in project 'ZTronScrollViewDemo'
+        ➜ Explicit dependency on target 'ZTronScrollViewDemo' in project 'ZTronScrollViewDemo'
+    Target 'ZTronScrollViewDemo' in project 'ZTronScrollViewDemo'
+        ➜ Explicit dependency on target 'ZTronScrollView-product' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ZTronScrollView-product' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollView' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ZTronScrollView' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ScrollArbitration-product' in project 'ScrollArbitration'
+        ➜ Explicit dependency on target 'ScrollArbitration' in project 'ScrollArbitration'
+    Target 'ScrollArbitration' in project 'ScrollArbitration' (no dependencies)
+    Target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics' in project 'ZTronScrollPhysics'
+    Target 'ZTronScrollPhysics' in project 'ZTronScrollPhysics' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Demo/ZTronScrollViewDemo/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+Build description signature: 6e5e1e8bfdf7326f78403c5716032705
+Build description path: /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/XCBuildData/6e5e1e8bfdf7326f78403c5716032705.xcbuilddata
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/SDKStatCaches.noindex/iphonesimulator27.0-24A430-8dc58220667be655e1bcc261a7455254.sdkstatcache
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Demo/ZTronScrollViewDemo.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -o /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/SDKStatCaches.noindex/iphonesimulator27.0-24A430-8dc58220667be655e1bcc261a7455254.sdkstatcache
+
+CompileAssetCatalogVariant thinned /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app /Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Demo/ZTronScrollViewDemo/Assets.xcassets (in target 'ZTronScrollViewDemo' from project 'ZTronScrollViewDemo')
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Demo
+    /Applications/Xcode.app/Contents/Developer/usr/bin/actool /Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Demo/ZTronScrollViewDemo/Assets.xcassets --compile /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_dependencies_thinned --output-partial-info-plist /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_generated_info.plist_thinned --compress-pngs --enable-on-demand-resources YES --filter-for-thinning-device-configuration iPhone16,1 --filter-for-device-os-version 17.5 --development-region en --target-device iphone --minimum-deployment-target 15.0 --platform iphonesimulator
+/* com.apple.actool.compilation-results */
+/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_generated_info.plist_thinned
+/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_output/thinned/Assets.car
+
+
+LinkAssetCatalog /Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Demo/ZTronScrollViewDemo/Assets.xcassets (in target 'ZTronScrollViewDemo' from project 'ZTronScrollViewDemo')
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Demo
+    builtin-linkAssetCatalog --thinned /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_output/thinned --thinned-dependencies /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_generated_info.plist_thinned --unthinned /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_output/unthinned --unthinned-dependencies /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_generated_info.plist_unthinned --output /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app --plist-output /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_generated_info.plist
+note: Emplaced /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/Assets.car (in target 'ZTronScrollViewDemo' from project 'ZTronScrollViewDemo')
+
+ProcessInfoPlistFile /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/Info.plist /Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Demo/Info.plist (in target 'ZTronScrollViewDemo' from project 'ZTronScrollViewDemo')
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Demo
+    builtin-infoPlistUtility /Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Demo/Info.plist -producttype com.apple.product-type.application -genpkginfo /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_generated_info.plist -o /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/Info.plist
+
+CopySwiftLibs /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app (in target 'ZTronScrollViewDemo' from project 'ZTronScrollViewDemo')
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Demo
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/ZTronScrollViewDemo.debug.dylib --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/Frameworks --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/PlugIns --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/SystemExtensions --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/Extensions --platform iphonesimulator --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+Ignoring --strip-bitcode because --sign was not passed
+
+ProcessInfoPlistFile /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/Info.plist /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemoUITests.build/empty-ZTronScrollViewDemoUITests.plist (in target 'ZTronScrollViewDemoUITests' from project 'ZTronScrollViewDemo')
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Demo
+    builtin-infoPlistUtility /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemoUITests.build/empty-ZTronScrollViewDemoUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemoUITests.build/ProductTypeInfoPlistAdditions.plist -o /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/Info.plist
+
+CopySwiftLibs /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest (in target 'ZTronScrollViewDemoUITests' from project 'ZTronScrollViewDemo')
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Demo
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/ZTronScrollViewDemoUITests --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/Frameworks --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/PlugIns --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/SystemExtensions --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/Extensions --platform iphonesimulator --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemoUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+Ignoring --strip-bitcode because --sign was not passed
+
+PruneExplicitPrecompiledModules /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+2026-11-04 01:25:23.472851+0100 ZTronScrollViewDemoUITests-Runner[73327:5316421] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-11-04 01:25:24.475.
+Test Suite 'ZTronScrollViewDemoUITests.xctest' started at 2026-11-04 01:25:24.475.
+Test Suite 'UIKitControlsUITests' started at 2026-11-04 01:25:24.476.
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testCompactDatePickerDragMeasure]' started.
+    t =     0.00s Start Test at 2026-11-04 01:25:24.476
+    t =     0.22s Set Up
+    t =     0.22s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.22s     Launch dev.ztron.ZTronScrollViewDemo
+2026-11-04 01:25:24.910 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-04 01:25:24.910 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     0.89s         Setting up automation session
+    t =     1.29s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     2.65s Waiting 5.0s for "ctl.date.compact" DatePicker to exist
+    t =     3.68s     Checking `Expect predicate `existsNoRetry == 1` for object "ctl.date.compact" DatePicker`
+    t =     3.69s         Checking existence of `"ctl.date.compact" DatePicker`
+    t =     3.78s Press "ctl.date.compact" DatePicker[0.50, 0.50] for 0.1 seconds, then drag to "ctl.date.compact" DatePicker[0.50, 0.50] -> (0.0, -120.0) with velocity of 250.00 pixels per second, and then hold for 0.3 seconds 
+    t =     3.78s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     3.78s     Find the "ctl.date.compact" DatePicker
+    t =     3.81s     Check for interrupting elements affecting "ctl.date.compact" DatePicker
+    t =     3.83s     Synthesize event
+    t =     3.83s         Find the "ctl.date.compact" DatePicker
+    t =     3.85s         Find the "ctl.date.compact" DatePicker
+    t =     3.87s         Find the "ctl.date.compact" DatePicker
+    t =     3.89s         Find the "ctl.date.compact" DatePicker
+    t =     3.91s         Find the "ctl.date.compact" DatePicker
+    t =     5.11s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.12s Tap "Info" Button
+    t =     5.12s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.13s     Find the "Info" Button
+    t =     5.15s     Check for interrupting elements affecting "Info" Button
+    t =     5.17s     Synthesize event
+    t =     5.47s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.79s Find the "stateInfo" StaticText
+    t =     5.83s Find the "pickerChain" StaticText
+UICTL info phase=0 y=110 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+UICTL measure compactDrag y=110
+    t =     5.85s Find the "values" StaticText
+    t =     5.87s Tear Down
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testCompactDatePickerDragMeasure]' passed (6.142 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel]' started.
+    t =     0.00s Start Test at 2026-11-04 01:25:30.619
+    t =     0.03s Set Up
+    t =     0.04s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.04s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.04s         Terminate dev.ztron.ZTronScrollViewDemo:73350
+2026-11-04 01:25:31.714 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-04 01:25:31.714 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.31s         Setting up automation session
+    t =     1.61s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     2.89s Waiting 5.0s for PickerWheel (First Match) to exist
+    t =     3.92s     Checking `Expect predicate `existsNoRetry == 1` for object PickerWheel (First Match)`
+    t =     3.92s         Checking existence of `PickerWheel (First Match)`
+    t =     3.97s Press PickerWheel (First Match)[0.50, 0.50] for 0.1 seconds, then drag to PickerWheel (First Match)[0.50, 0.50] -> (0.0, -60.0) with velocity of 250.00 pixels per second, and then hold for 0.3 seconds 
+    t =     3.97s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     3.97s     Find the PickerWheel (First Match)
+    t =     4.00s     Check for interrupting elements affecting "March" PickerWheel
+    t =     4.02s     Synthesize event
+    t =     4.02s         Find the "March" PickerWheel
+    t =     4.04s         Find the "March" PickerWheel
+    t =     4.06s         Find the "March" PickerWheel
+    t =     4.07s         Find the "March" PickerWheel
+    t =     4.09s         Find the "March" PickerWheel
+    t =     4.95s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.98s Find the "values" StaticText
+UICTL preferred [(key: "color", value: "FF3B30"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "pick", value: "0"), (key: "segment", value: "0"), (key: "slider", value: "0"), (key: "stepper", value: "0"), (key: "wheel", value: "2026-05-15")]
+    t =     5.00s Tap "Info" Button
+    t =     5.00s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.01s     Find the "Info" Button
+    t =     5.03s     Check for interrupting elements affecting "Info" Button
+    t =     5.04s     Synthesize event
+    t =     5.33s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.64s Find the "stateInfo" StaticText
+    t =     5.67s Find the "pickerChain" StaticText
+UICTL info phase=0 y=1 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+XCTExpectFailure: matcher accepted Assertion Failure at UIKitControlsUITests.swift:195: XCTAssertEqual failed: ("Optional(1)") is not equal to ("Optional(0)") - a wheel drag did not scroll the content (y=1)
+UIKitControlsUITests.swift:195: Expected failure in -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel]: XCTAssertEqual failed: ("Optional(1)") is not equal to ("Optional(0)") - a wheel drag did not scroll the content (y=1)Reason: (required fix, open item 37 (D84): below 26 a drag that starts on the wheel also scrolls the content (y = 50 on 18.x, 1 on 17.5); the wheel must absorb it as in a native ScrollView)
+    t =     5.78s Tear Down
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel]' passed (6.013 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedDatePicker]' started.
+    t =     0.00s Start Test at 2026-11-04 01:25:36.632
+    t =     0.03s Set Up
+    t =     0.03s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.03s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.03s         Terminate dev.ztron.ZTronScrollViewDemo:73375
+2026-11-04 01:25:37.710 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-04 01:25:37.710 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.29s         Setting up automation session
+    t =     1.61s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     2.84s Waiting 5.0s for PickerWheel (First Match) to exist
+    t =     3.88s     Checking `Expect predicate `existsNoRetry == 1` for object PickerWheel (First Match)`
+    t =     3.88s         Checking existence of `PickerWheel (First Match)`
+    t =     3.95s Press PickerWheel (First Match)[0.50, 0.50] for 0.1 seconds, then drag to PickerWheel (First Match)[0.50, 0.50] -> (0.0, -60.0) with velocity of 250.00 pixels per second, and then hold for 0.3 seconds 
+    t =     3.95s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     3.96s     Find the PickerWheel (First Match)
+    t =     3.97s     Check for interrupting elements affecting "March" PickerWheel
+    t =     4.02s     Synthesize event
+    t =     4.02s         Find the "March" PickerWheel
+    t =     4.04s         Find the "March" PickerWheel
+    t =     4.05s         Find the "March" PickerWheel
+    t =     4.07s         Find the "March" PickerWheel
+    t =     4.08s         Find the "March" PickerWheel
+    t =     4.93s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.98s Find the "values" StaticText
+UICTL preferred [(key: "color", value: "FF3B30"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "pick", value: "0"), (key: "segment", value: "0"), (key: "slider", value: "0"), (key: "stepper", value: "0"), (key: "wheel", value: "2026-05-15")]
+    t =     5.04s Tap "Info" Button
+    t =     5.04s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.04s     Find the "Info" Button
+    t =     5.07s     Check for interrupting elements affecting "Info" Button
+    t =     5.09s     Synthesize event
+    t =     5.39s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.70s Find the "stateInfo" StaticText
+    t =     5.74s Find the "pickerChain" StaticText
+UICTL info phase=0 y=1 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+XCTExpectFailure: matcher accepted Assertion Failure at UIKitControlsUITests.swift:236: XCTAssertEqual failed: ("Optional("1")") is not equal to ("Optional("0")") - a month wheel drag did not scroll the content
+UIKitControlsUITests.swift:236: Expected failure in -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedDatePicker]: XCTAssertEqual failed: ("Optional("1")") is not equal to ("Optional("0")") - a month wheel drag did not scroll the contentReason: (required fix, open item 38 (D84): a month wheel drag in the nested topology must not scroll (as in a native ScrollView))
+    t =     5.77s Tear Down
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedDatePicker]' passed (5.992 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedPicker]' started.
+    t =     0.00s Start Test at 2026-11-04 01:25:42.625
+    t =     0.03s Set Up
+    t =     0.03s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.03s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.03s         Terminate dev.ztron.ZTronScrollViewDemo:73406
+2026-11-04 01:25:43.714 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-04 01:25:43.714 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.30s         Setting up automation session
+    t =     1.59s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     2.83s Waiting 5.0s for "ctl.picker.wheel" Any to exist
+    t =     3.87s     Checking `Expect predicate `existsNoRetry == 1` for object "ctl.picker.wheel" Any`
+    t =     3.87s         Checking existence of `"ctl.picker.wheel" Any`
+    t =     3.91s Press "ctl.picker.wheel" Any[0.50, 0.50] for 0.1 seconds, then drag to "ctl.picker.wheel" Any[0.50, 0.50] -> (0.0, -60.0) with velocity of 250.00 pixels per second, and then hold for 0.3 seconds 
+    t =     3.91s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     3.91s     Find the "ctl.picker.wheel" Any
+    t =     3.93s     Check for interrupting elements affecting "ctl.picker.wheel" Picker
+    t =     3.98s     Synthesize event
+    t =     3.98s         Find the "ctl.picker.wheel" Picker
+    t =     4.00s         Find the "ctl.picker.wheel" Picker
+    t =     4.01s         Find the "ctl.picker.wheel" Picker
+    t =     4.03s         Find the "ctl.picker.wheel" Picker
+    t =     4.05s         Find the "ctl.picker.wheel" Picker
+    t =     4.89s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.93s Find the "values" StaticText
+UICTL preferred [(key: "color", value: "FF3B30"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "pick", value: "2"), (key: "segment", value: "0"), (key: "slider", value: "0"), (key: "stepper", value: "0"), (key: "wheel", value: "2026-03-15")]
+    t =     4.99s Tap "Info" Button
+    t =     4.99s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.99s     Find the "Info" Button
+    t =     5.02s     Check for interrupting elements affecting "Info" Button
+    t =     5.05s     Synthesize event
+    t =     5.34s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.66s Find the "stateInfo" StaticText
+    t =     5.70s Find the "pickerChain" StaticText
+UICTL info phase=0 y=1 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+XCTExpectFailure: matcher accepted Assertion Failure at UIKitControlsUITests.swift:246: XCTAssertEqual failed: ("Optional("1")") is not equal to ("Optional("0")") - a wheel picker drag did not scroll the content
+UIKitControlsUITests.swift:246: Expected failure in -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedPicker]: XCTAssertEqual failed: ("Optional("1")") is not equal to ("Optional("0")") - a wheel picker drag did not scroll the contentReason: (required fix, open item 38 (D84): a wheel picker drag in the nested topology must not scroll (as in a native ScrollView))
+    t =     5.73s Tear Down
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedPicker]' passed (5.949 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedSlider]' started.
+    t =     0.00s Start Test at 2026-11-04 01:25:48.575
+    t =     0.03s Set Up
+    t =     0.03s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.04s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.04s         Terminate dev.ztron.ZTronScrollViewDemo:73420
+2026-11-04 01:25:49.675 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-04 01:25:49.675 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.31s         Setting up automation session
+    t =     1.59s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     2.78s Waiting 5.0s for "ctl.slider" Any to exist
+    t =     3.81s     Checking `Expect predicate `existsNoRetry == 1` for object "ctl.slider" Any`
+    t =     3.81s         Checking existence of `"ctl.slider" Any`
+    t =     3.86s Press "ctl.slider" Any[0.10, 0.50] for 0.1 seconds, then drag to "ctl.slider" Any[0.80, 0.50] with velocity of 250.00 pixels per second, and then hold for 0.2 seconds 
+    t =     3.86s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     3.86s     Find the "ctl.slider" Any
+    t =     3.88s     Check for interrupting elements affecting "ctl.slider" Slider
+    t =     3.95s     Synthesize event
+    t =     3.95s         Find the "ctl.slider" Slider
+    t =     3.97s         Find the "ctl.slider" Slider
+    t =     3.98s         Find the "ctl.slider" Slider
+    t =     4.00s         Find the "ctl.slider" Slider
+    t =     4.02s         Find the "ctl.slider" Slider
+    t =     5.51s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.52s Find the "values" StaticText
+UICTL preferred [(key: "color", value: "FF3B30"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "pick", value: "0"), (key: "segment", value: "0"), (key: "slider", value: "76"), (key: "stepper", value: "0"), (key: "wheel", value: "2026-03-15")]
+    t =     5.57s Tap "Info" Button
+    t =     5.57s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.57s     Find the "Info" Button
+    t =     5.60s     Check for interrupting elements affecting "Info" Button
+    t =     5.62s     Synthesize event
+    t =     5.92s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.23s Find the "stateInfo" StaticText
+    t =     6.27s Find the "pickerChain" StaticText
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+    t =     6.30s Tear Down
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedSlider]' passed (6.554 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerDatePicker]' started.
+    t =     0.00s Start Test at 2026-11-04 01:25:55.132
+    t =     0.03s Set Up
+    t =     0.03s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.03s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.03s         Terminate dev.ztron.ZTronScrollViewDemo:73442
+2026-11-04 01:25:56.224 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-04 01:25:56.224 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.30s         Setting up automation session
+    t =     1.57s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     2.78s Waiting 5.0s for PickerWheel (First Match) to exist
+    t =     3.80s     Checking `Expect predicate `existsNoRetry == 1` for object PickerWheel (First Match)`
+    t =     3.81s         Checking existence of `PickerWheel (First Match)`
+    t =     3.90s Press PickerWheel (First Match)[0.50, 0.50] for 0.1 seconds, then drag to PickerWheel (First Match)[0.50, 0.50] -> (0.0, -60.0) with velocity of 250.00 pixels per second, and then hold for 0.3 seconds 
+    t =     3.90s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     3.90s     Find the PickerWheel (First Match)
+    t =     3.92s     Check for interrupting elements affecting "March" PickerWheel
+    t =     3.98s     Synthesize event
+    t =     3.98s         Find the "March" PickerWheel
+    t =     4.00s         Find the "March" PickerWheel
+    t =     4.02s         Find the "March" PickerWheel
+    t =     4.04s         Find the "March" PickerWheel
+    t =     4.06s         Find the "March" PickerWheel
+    t =     4.91s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.98s Find the "values" StaticText
+UICTL preferred [(key: "color", value: "FF3B30"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "pick", value: "0"), (key: "segment", value: "0"), (key: "slider", value: "0"), (key: "stepper", value: "0"), (key: "wheel", value: "2026-05-15")]
+    t =     5.09s Tap "Info" Button
+    t =     5.09s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.10s     Find the "Info" Button
+    t =     5.18s     Check for interrupting elements affecting "Info" Button
+    t =     5.23s     Synthesize event
+    t =     5.54s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.85s Find the "stateInfo" StaticText
+    t =     5.91s Find the "pickerChain" StaticText
+UICTL info phase=0 y=1 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+XCTExpectFailure: matcher accepted Assertion Failure at UIKitControlsUITests.swift:236: XCTAssertEqual failed: ("Optional("1")") is not equal to ("Optional("0")") - a month wheel drag did not scroll the content
+UIKitControlsUITests.swift:236: Expected failure in -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerDatePicker]: XCTAssertEqual failed: ("Optional("1")") is not equal to ("Optional("0")") - a month wheel drag did not scroll the contentReason: (required fix, open item 38 (D84): a month wheel drag in the pager topology must not scroll (as in a native ScrollView))
+    t =     5.95s Tear Down
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerDatePicker]' passed (6.189 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerFillerSwipePages]' started.
+    t =     0.00s Start Test at 2026-11-04 01:26:01.323
+    t =     0.04s Set Up
+    t =     0.04s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.04s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.04s         Terminate dev.ztron.ZTronScrollViewDemo:73471
+2026-11-04 01:26:02.437 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-04 01:26:02.437 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.32s         Setting up automation session
+    t =     1.64s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     2.88s Waiting 5.0s for "Filler 1" StaticText to exist
+    t =     3.91s     Checking `Expect predicate `existsNoRetry == 1` for object "Filler 1" StaticText`
+    t =     3.91s         Checking existence of `"Filler 1" StaticText`
+    t =     4.03s Press "Filler 1" StaticText[0.50, 0.50] for 0.1 seconds, then drag to "Filler 1" StaticText[0.50, 0.50] -> (-220.0, 0.0) with velocity of 750.00 pixels per second, and then hold for 0.0 seconds 
+    t =     4.03s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.04s     Find the "Filler 1" StaticText
+    t =     4.07s     Check for interrupting elements affecting "Filler 1" StaticText
+    t =     4.10s     Synthesize event
+    t =     4.10s         Find the "Filler 1" StaticText
+    t =     4.13s         Find the "Filler 1" StaticText
+    t =     4.17s         Find the "Filler 1" StaticText
+    t =     4.20s         Find the "Filler 1" StaticText
+    t =     4.23s         Find the "Filler 1" StaticText
+    t =     4.85s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.86s Tap "Info" Button
+    t =     5.86s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.86s     Find the "Info" Button
+    t =     5.91s     Check for interrupting elements affecting "Info" Button
+    t =     5.94s     Synthesize event
+    t =     6.23s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.55s Find the "stateInfo" StaticText
+    t =     6.61s Find the "pickerChain" StaticText
+UICTL info phase=0 y=0 ox=376 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+    t =     6.65s Tear Down
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerFillerSwipePages]' passed (6.870 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerHorizontalSwipeOnTheWheelMeasure]' started.
+    t =     0.00s Start Test at 2026-11-04 01:26:08.193
+    t =     0.04s Set Up
+    t =     0.04s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.04s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.04s         Terminate dev.ztron.ZTronScrollViewDemo:73484
+2026-11-04 01:26:09.288 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-04 01:26:09.288 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.30s         Setting up automation session
+    t =     1.54s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     2.75s Waiting 5.0s for "ctl.picker.wheel" Any to exist
+    t =     3.77s     Checking `Expect predicate `existsNoRetry == 1` for object "ctl.picker.wheel" Any`
+    t =     3.77s         Checking existence of `"ctl.picker.wheel" Any`
+    t =     3.86s Press "ctl.picker.wheel" Any[0.80, 0.50] for 0.1 seconds, then drag to "ctl.picker.wheel" Any[0.80, 0.50] -> (-220.0, 0.0) with velocity of 750.00 pixels per second, and then hold for 0.0 seconds 
+    t =     3.86s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     3.86s     Find the "ctl.picker.wheel" Any
+    t =     3.87s     Check for interrupting elements affecting "ctl.picker.wheel" Picker
+    t =     3.94s     Synthesize event
+    t =     3.94s         Find the "ctl.picker.wheel" Picker
+    t =     3.95s         Find the "ctl.picker.wheel" Picker
+    t =     3.97s         Find the "ctl.picker.wheel" Picker
+    t =     3.98s         Find the "ctl.picker.wheel" Picker
+    t =     4.00s         Find the "ctl.picker.wheel" Picker
+    t =     4.60s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.61s Tap "Info" Button
+    t =     5.61s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.62s     Find the "Info" Button
+    t =     5.65s     Check for interrupting elements affecting "Info" Button
+    t =     5.68s     Synthesize event
+    t =     5.98s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.28s Find the "stateInfo" StaticText
+    t =     6.32s Find the "pickerChain" StaticText
+UICTL info phase=0 y=0 ox=376 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+    t =     6.35s Find the "values" StaticText
+UICTL measure wheelSwipe ox=376 pick=0
+    t =     6.38s Tear Down
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerHorizontalSwipeOnTheWheelMeasure]' passed (6.621 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerPicker]' started.
+    t =     0.00s Start Test at 2026-11-04 01:26:14.814
+    t =     0.03s Set Up
+    t =     0.04s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.04s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.04s         Terminate dev.ztron.ZTronScrollViewDemo:73515
+2026-11-04 01:26:15.910 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-04 01:26:15.910 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.31s         Setting up automation session
+    t =     1.62s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     2.90s Waiting 5.0s for "ctl.picker.wheel" Any to exist
+    t =     3.92s     Checking `Expect predicate `existsNoRetry == 1` for object "ctl.picker.wheel" Any`
+    t =     3.92s         Checking existence of `"ctl.picker.wheel" Any`
+    t =     4.01s Press "ctl.picker.wheel" Any[0.50, 0.50] for 0.1 seconds, then drag to "ctl.picker.wheel" Any[0.50, 0.50] -> (0.0, -60.0) with velocity of 250.00 pixels per second, and then hold for 0.3 seconds 
+    t =     4.01s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.01s     Find the "ctl.picker.wheel" Any
+    t =     4.03s     Check for interrupting elements affecting "ctl.picker.wheel" Picker
+    t =     4.14s     Synthesize event
+    t =     4.14s         Find the "ctl.picker.wheel" Picker
+    t =     4.16s         Find the "ctl.picker.wheel" Picker
+    t =     4.17s         Find the "ctl.picker.wheel" Picker
+    t =     4.19s         Find the "ctl.picker.wheel" Picker
+    t =     4.21s         Find the "ctl.picker.wheel" Picker
+    t =     5.06s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.09s Find the "values" StaticText
+UICTL preferred [(key: "color", value: "FF3B30"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "pick", value: "2"), (key: "segment", value: "0"), (key: "slider", value: "0"), (key: "stepper", value: "0"), (key: "wheel", value: "2026-03-15")]
+    t =     5.15s Tap "Info" Button
+    t =     5.15s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.15s     Find the "Info" Button
+    t =     5.18s     Check for interrupting elements affecting "Info" Button
+    t =     5.20s     Synthesize event
+    t =     5.49s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.80s Find the "stateInfo" StaticText
+    t =     5.85s Find the "pickerChain" StaticText
+UICTL info phase=0 y=1 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+XCTExpectFailure: matcher accepted Assertion Failure at UIKitControlsUITests.swift:246: XCTAssertEqual failed: ("Optional("1")") is not equal to ("Optional("0")") - a wheel picker drag did not scroll the content
+UIKitControlsUITests.swift:246: Expected failure in -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerPicker]: XCTAssertEqual failed: ("Optional("1")") is not equal to ("Optional("0")") - a wheel picker drag did not scroll the contentReason: (required fix, open item 38 (D84): a wheel picker drag in the pager topology must not scroll (as in a native ScrollView))
+    t =     5.88s Tear Down
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerPicker]' passed (6.111 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainDatePicker]' started.
+    t =     0.00s Start Test at 2026-11-04 01:26:20.926
+    t =     0.03s Set Up
+    t =     0.03s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.03s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.03s         Terminate dev.ztron.ZTronScrollViewDemo:73534
+2026-11-04 01:26:22.034 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-04 01:26:22.034 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.32s         Setting up automation session
+    t =     1.66s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     2.87s Waiting 5.0s for PickerWheel (First Match) to exist
+    t =     3.88s     Checking `Expect predicate `existsNoRetry == 1` for object PickerWheel (First Match)`
+    t =     3.89s         Checking existence of `PickerWheel (First Match)`
+    t =     3.93s Press PickerWheel (First Match)[0.50, 0.50] for 0.1 seconds, then drag to PickerWheel (First Match)[0.50, 0.50] -> (0.0, -60.0) with velocity of 250.00 pixels per second, and then hold for 0.3 seconds 
+    t =     3.93s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     3.94s     Find the PickerWheel (First Match)
+    t =     3.95s     Check for interrupting elements affecting "March" PickerWheel
+    t =     4.00s     Synthesize event
+    t =     4.00s         Find the "March" PickerWheel
+    t =     4.02s         Find the "March" PickerWheel
+    t =     4.03s         Find the "March" PickerWheel
+    t =     4.04s         Find the "March" PickerWheel
+    t =     4.16s         Find the "March" PickerWheel
+    t =     5.01s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.05s Find the "values" StaticText
+UICTL preferred [(key: "color", value: "FF3B30"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "pick", value: "0"), (key: "segment", value: "0"), (key: "slider", value: "0"), (key: "stepper", value: "0"), (key: "wheel", value: "2026-05-15")]
+    t =     5.11s Tap "Info" Button
+    t =     5.11s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.11s     Find the "Info" Button
+    t =     5.13s     Check for interrupting elements affecting "Info" Button
+    t =     5.16s     Synthesize event
+    t =     5.45s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.76s Find the "stateInfo" StaticText
+    t =     5.78s Find the "pickerChain" StaticText
+UICTL info phase=0 y=1 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+XCTExpectFailure: matcher accepted Assertion Failure at UIKitControlsUITests.swift:236: XCTAssertEqual failed: ("Optional("1")") is not equal to ("Optional("0")") - a month wheel drag did not scroll the content
+UIKitControlsUITests.swift:236: Expected failure in -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainDatePicker]: XCTAssertEqual failed: ("Optional("1")") is not equal to ("Optional("0")") - a month wheel drag did not scroll the contentReason: (required fix, open item 37 (D84): a month wheel drag in the plain topology must not scroll (as in a native ScrollView))
+    t =     5.80s Tear Down
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainDatePicker]' passed (6.032 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainFillerDragScrolls]' started.
+    t =     0.00s Start Test at 2026-11-04 01:26:26.958
+    t =     0.02s Set Up
+    t =     0.02s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.02s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.02s         Terminate dev.ztron.ZTronScrollViewDemo:73552
+2026-11-04 01:26:28.036 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-04 01:26:28.037 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.29s         Setting up automation session
+    t =     1.57s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     2.78s Waiting 5.0s for "Filler 1" StaticText to exist
+    t =     3.79s     Checking `Expect predicate `existsNoRetry == 1` for object "Filler 1" StaticText`
+    t =     3.79s         Checking existence of `"Filler 1" StaticText`
+    t =     3.89s Press "Filler 1" StaticText[0.50, 0.50] for 0.1 seconds, then drag to "Filler 1" StaticText[0.50, 0.50] -> (0.0, -250.0) with velocity of 250.00 pixels per second, and then hold for 0.3 seconds 
+    t =     3.89s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     3.89s     Find the "Filler 1" StaticText
+    t =     3.91s     Check for interrupting elements affecting "Filler 1" StaticText
+    t =     3.94s     Synthesize event
+    t =     3.94s         Find the "Filler 1" StaticText
+    t =     3.96s         Find the "Filler 1" StaticText
+    t =     3.99s         Find the "Filler 1" StaticText
+    t =     4.01s         Find the "Filler 1" StaticText
+    t =     4.04s         Find the "Filler 1" StaticText
+    t =     5.65s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.66s Tap "Info" Button
+    t =     5.67s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.67s     Find the "Info" Button
+    t =     5.71s     Check for interrupting elements affecting "Info" Button
+    t =     5.73s     Synthesize event
+    t =     5.75s         Scroll element to visible
+    t =     5.75s         Find the "Info" Button
+    t =     5.79s         Computed hit point {-1, -1} after scrolling to visible
+    t =     6.07s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.39s Find the "stateInfo" StaticText
+    t =     6.46s Find the "pickerChain" StaticText
+UICTL info phase=0 y=240 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+    t =     6.48s Tear Down
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainFillerDragScrolls]' passed (6.719 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainPicker]' started.
+    t =     0.00s Start Test at 2026-11-04 01:26:33.677
+    t =     0.04s Set Up
+    t =     0.04s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.04s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.04s         Terminate dev.ztron.ZTronScrollViewDemo:73574
+2026-11-04 01:26:34.777 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-04 01:26:34.777 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.31s         Setting up automation session
+    t =     1.56s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     2.74s Waiting 5.0s for "ctl.picker.wheel" Any to exist
+    t =     3.77s     Checking `Expect predicate `existsNoRetry == 1` for object "ctl.picker.wheel" Any`
+    t =     3.78s         Checking existence of `"ctl.picker.wheel" Any`
+    t =     3.83s Press "ctl.picker.wheel" Any[0.50, 0.50] for 0.1 seconds, then drag to "ctl.picker.wheel" Any[0.50, 0.50] -> (0.0, -60.0) with velocity of 250.00 pixels per second, and then hold for 0.3 seconds 
+    t =     3.83s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     3.84s     Find the "ctl.picker.wheel" Any
+    t =     3.85s     Check for interrupting elements affecting "ctl.picker.wheel" Picker
+    t =     3.90s     Synthesize event
+    t =     3.91s         Find the "ctl.picker.wheel" Picker
+    t =     3.92s         Find the "ctl.picker.wheel" Picker
+    t =     3.93s         Find the "ctl.picker.wheel" Picker
+    t =     3.95s         Find the "ctl.picker.wheel" Picker
+    t =     3.96s         Find the "ctl.picker.wheel" Picker
+    t =     4.81s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.81s Find the "values" StaticText
+UICTL preferred [(key: "color", value: "FF3B30"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "pick", value: "2"), (key: "segment", value: "0"), (key: "slider", value: "0"), (key: "stepper", value: "0"), (key: "wheel", value: "2026-03-15")]
+    t =     4.86s Tap "Info" Button
+    t =     4.86s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.86s     Find the "Info" Button
+    t =     4.88s     Check for interrupting elements affecting "Info" Button
+    t =     4.91s     Synthesize event
+    t =     5.20s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.52s Find the "stateInfo" StaticText
+    t =     5.57s Find the "pickerChain" StaticText
+UICTL info phase=0 y=1 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+XCTExpectFailure: matcher accepted Assertion Failure at UIKitControlsUITests.swift:246: XCTAssertEqual failed: ("Optional("1")") is not equal to ("Optional("0")") - a wheel picker drag did not scroll the content
+UIKitControlsUITests.swift:246: Expected failure in -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainPicker]: XCTAssertEqual failed: ("Optional("1")") is not equal to ("Optional("0")") - a wheel picker drag did not scroll the contentReason: (required fix, open item 37 (D84): a wheel picker drag in the plain topology must not scroll (as in a native ScrollView))
+    t =     5.60s Tear Down
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainPicker]' passed (5.813 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainSlider]' started.
+    t =     0.00s Start Test at 2026-11-04 01:26:39.490
+    t =     0.03s Set Up
+    t =     0.04s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.04s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.04s         Terminate dev.ztron.ZTronScrollViewDemo:73586
+2026-11-04 01:26:40.618 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-04 01:26:40.618 xcodebuild[73225:5315302] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.33s         Setting up automation session
+    t =     1.58s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     2.76s Waiting 5.0s for "ctl.slider" Any to exist
+    t =     3.78s     Checking `Expect predicate `existsNoRetry == 1` for object "ctl.slider" Any`
+    t =     3.78s         Checking existence of `"ctl.slider" Any`
+    t =     3.85s Press "ctl.slider" Any[0.10, 0.50] for 0.1 seconds, then drag to "ctl.slider" Any[0.80, 0.50] with velocity of 250.00 pixels per second, and then hold for 0.2 seconds 
+    t =     3.85s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     3.85s     Find the "ctl.slider" Any
+    t =     3.87s     Check for interrupting elements affecting "ctl.slider" Slider
+    t =     3.92s     Synthesize event
+    t =     3.92s         Find the "ctl.slider" Slider
+    t =     3.93s         Find the "ctl.slider" Slider
+    t =     3.95s         Find the "ctl.slider" Slider
+    t =     3.96s         Find the "ctl.slider" Slider
+    t =     3.98s         Find the "ctl.slider" Slider
+    t =     5.48s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.49s Find the "values" StaticText
+UICTL preferred [(key: "color", value: "FF3B30"), (key: "colorChanges", value: "0"), (key: "compact", value: "2026-03-15"), (key: "menu", value: "none"), (key: "pick", value: "0"), (key: "segment", value: "0"), (key: "slider", value: "76"), (key: "stepper", value: "0"), (key: "wheel", value: "2026-03-15")]
+    t =     5.56s Tap "Info" Button
+    t =     5.56s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.56s     Find the "Info" Button
+    t =     5.58s     Check for interrupting elements affecting "Info" Button
+    t =     5.60s     Synthesize event
+    t =     5.90s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.21s Find the "stateInfo" StaticText
+    t =     6.25s Find the "pickerChain" StaticText
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+    t =     6.27s Tear Down
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainSlider]' passed (6.490 seconds).
+Test Suite 'UIKitControlsUITests' passed at 2026-11-04 01:26:45.980.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 81.493 (81.505) seconds
+Test Suite 'ZTronScrollViewDemoUITests.xctest' passed at 2026-11-04 01:26:45.981.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 81.493 (81.505) seconds
+Test Suite 'Selected tests' passed at 2026-11-04 01:26:45.981.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 81.493 (81.506) seconds
+2026-11-04 01:26:46.330 xcodebuild[73225:5315302] [MT] IDETestOperationsObserverDebug: 86.568 elapsed -- Testing started completed.
+2026-11-04 01:26:46.330 xcodebuild[73225:5315302] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-11-04 01:26:46.330 xcodebuild[73225:5315302] [MT] IDETestOperationsObserverDebug: 86.568 sec, +86.568 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-gallant-rubin-fc758d/49a4885d-bb15-468d-9ba1-6d1e1e5413a9/scratchpad/dd-default/Logs/Test/Test-ZTronScrollViewDemo-2026.11.04_01-25-16-+0100.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

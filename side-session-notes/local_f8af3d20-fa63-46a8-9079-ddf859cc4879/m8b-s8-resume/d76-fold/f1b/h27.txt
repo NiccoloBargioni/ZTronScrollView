@@ -1,0 +1,16 @@
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+✘ Test anAppearTimeAmbientScrollMovesTheHeaderWithTheContent(path:) recorded an issue with 1 argument path → preferred at FirstUseWarmTests.swift:71:9: Expectation failed: phase == .animating
+✘ Test anAppearTimeAmbientScrollMovesTheHeaderWithTheContent(path:) recorded an issue with 1 argument path → preferred at FirstUseWarmTests.swift:74:13: Expectation failed: abs(last - end) > 20
+✘ Test anAppearTimeAmbientScrollMovesTheHeaderWithTheContent(path:) recorded an issue with 1 argument path → forcedFallback at FirstUseWarmTests.swift:71:9: Expectation failed: phase == .animating
+✘ Test anAppearTimeAmbientScrollMovesTheHeaderWithTheContent(path:) recorded an issue with 1 argument path → forcedFallback at FirstUseWarmTests.swift:74:13: Expectation failed: abs(last - end) > 20
+​✘ Test anAppearTimeAmbientScrollMovesTheHeaderWithTheContent(path:) with 2 test cases failed after 6.101 seconds with 4 issues.
+✘ Suite FirstUseWarmTests failed after 11.301 seconds with 4 issues.
+✘ Test aStretchHoldKeepsTheScaleAcrossAnAnimatedWidthChange(path:content:) recorded an issue with 2 arguments path → preferred, content → .keepTextSize at HeaderStretchScaleTests.swift:318:9: Expectation failed: samples >= 10 && worst < 1
+✘ Test aStretchHoldKeepsTheScaleAcrossAnAnimatedWidthChange(path:content:) recorded an issue with 2 arguments path → preferred, content → .keepTextSize at HeaderStretchScaleTests.swift:319:9: Expectation failed: lateral < 1
+​✘ Test aStretchHoldKeepsTheScaleAcrossAnAnimatedWidthChange(path:content:) with 4 test cases failed after 10.446 seconds with 2 issues.
+✘ Suite HeaderStretchScaleTests failed after 34.838 seconds with 2 issues.
+✘ Test run with 9 tests in 2 suites failed after 34.839 seconds with 6 issues.
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.99soFU1BO0
+rc=65

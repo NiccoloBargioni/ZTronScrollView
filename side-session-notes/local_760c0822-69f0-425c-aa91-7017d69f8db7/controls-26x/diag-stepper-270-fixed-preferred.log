@@ -1,0 +1,30 @@
+   0.000 probe in window; os=27.0
+   0.271 control found UIStepper#2185 frame=(306.0, 150.0, 94.0, 32.0) recognizers=[]
+   0.276 control found UISegmentedControl#7150 frame=(20.0, 196.0, 380.0, 32.0) recognizers=["_UIPointerInteractionHoverGestureRecognizer", "_UIPointerInteractionHoverGestureRecognizer", "_UIPointerInteractionPressGestureRecognizer"]
+   0.276 control found UIDatePicker#3587 frame=(280.0, 241.0, 120.0, 34.333333333333314) recognizers=[]
+   0.276 control found _UIDatePickerIOSCompactView#9000 frame=(280.0, 241.0, 120.0, 34.333333333333314) recognizers=["UIPanGestureRecognizer"]
+   0.276 control found UIButton#7381 frame=(280.0, 241.0, 120.0, 34.333333333333314) recognizers=["UITapGestureRecognizer", "_UIFocusSelectObserverGestureRecognizer"]
+   0.276 control found HostingUIButton#2873 frame=(188.66666666666666, 289.3333333333333, 43.0, 20.333333333333314) recognizers=["UITapGestureRecognizer", "_UIFocusSelectObserverGestureRecognizer", "_UITouchDownGestureRecognizer", "_UISimplePressGestureRecognizer", "_UIRelationshipGestureRecognizer", "_UIRelationshipGestureRecognizer"]
+   0.276 control found UIColorWell#3191 frame=(372.0, 323.66666666666663, 28.0, 28.0) recognizers=["_UIDragAddItemsGesture", "_UIDragLiftGestureRecognizer", "_UIRelationshipGestureRecognizer", "_UIRelationshipGestureRecognizer", "_UIDragLiftPointerWithEarlyStartGestureRecognizer", "_UIRelationshipGestureRecognizer", "_UIRelationshipGestureRecognizer"]
+   0.276 control found UIButton#5204 frame=(377.0, 328.66666666666663, 18.0, 18.0) recognizers=["UITapGestureRecognizer", "_UIFocusSelectObserverGestureRecognizer"]
+   0.277 control found UIDatePicker#3873 frame=(50.0, 365.66666666666663, 320.0, 216.0) recognizers=[]
+   2.746 WIN touch began (376,166) hitView=UIStepper phase=0 grs=[UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte], UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte], UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte]]
+   2.757 CTRL UIStepper#2185 event touchDown tracking=true
+   2.795 WIN touch ended (376,166) hitView=UIStepper phase=3 grs=[UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte], UIKitResponderGestureRecognizer[st=5 c=true v=_UIHostingView<ModifiedConte]]
+   2.798 CTRL UIStepper#2185 event valueChanged tracking=true
+   2.798 CTRL UIStepper#2185 event primary tracking=true
+   2.799 CTRL UIStepper#2185 event upInside tracking=false
+   3.163 WIN touch began (376,166) hitView=UIStepper phase=0 grs=[UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte], UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte], UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte]]
+   3.164 CTRL UIStepper#2185 event touchDown tracking=true
+   3.229 WIN touch ended (376,166) hitView=UIStepper phase=3 grs=[UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte], UIKitResponderGestureRecognizer[st=5 c=true v=_UIHostingView<ModifiedConte]]
+   3.229 CTRL UIStepper#2185 event valueChanged tracking=true
+   3.229 CTRL UIStepper#2185 event primary tracking=true
+   3.229 CTRL UIStepper#2185 event upInside tracking=false
+   3.613 WIN touch began (329,166) hitView=UIStepper phase=0 grs=[UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte], UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte], UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte]]
+   3.615 CTRL UIStepper#2185 event touchDown tracking=true
+   3.679 WIN touch ended (329,166) hitView=UIStepper phase=3 grs=[UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte], UIKitResponderGestureRecognizer[st=5 c=true v=_UIHostingView<ModifiedConte]]
+   3.679 CTRL UIStepper#2185 event valueChanged tracking=true
+   3.679 CTRL UIStepper#2185 event primary tracking=true
+   3.679 CTRL UIStepper#2185 event upInside tracking=false
+   4.032 WIN touch began (210,86) hitView=_UIHostingView<ModifiedContent<LazyView<_ConditionalContent<_ConditionalContent<_ConditionalContent<_ConditionalContent<PanScreen, ControlsScreen>, _ConditionalContent<UIKitControlsScreen, PagerScreen>>, _ConditionalContent<_ConditionalContent<NestedPagerScreen, TargetsScreen>, _ConditionalContent<EventLogScreen, RefreshScreen>>>, _ConditionalContent<_ConditionalContent<_ConditionalContent<ZoomScreen, ImageScreen>, _ConditionalContent<CalibrateScreen, ResizeScreen>>, ProofScreen>>>, RootModifier>> phase=0 grs=[UIKitResponderGestureRecognizer[st=1 c=true v=_UIHostingView<ModifiedConte], UIKitResponderGestureRecognizer[st=0 c=true v=_UIHostingView<ModifiedConte]]
+   4.095 WIN touch ended (210,86) hitView=nil phase=3 grs=[UIKitResponderGestureRecognizer[st=3 c=true v=_UIHostingView<ModifiedConte]]

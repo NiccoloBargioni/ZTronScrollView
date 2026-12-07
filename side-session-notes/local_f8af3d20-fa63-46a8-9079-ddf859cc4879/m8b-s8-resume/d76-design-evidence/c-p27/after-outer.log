@@ -1,0 +1,5 @@
+SPIKE28 pull start t=17039.1289
+RASTER kvo reset t=17040.1694 4.500 -> 3.000 (ours 4.500)
+SPIKE28 release start t=17042.3088
+RASTER kvo reset t=17042.3195 4.500 -> 3.000 (ours 4.500)
+dev.ztron.ZTronScrollViewDemo: 29075

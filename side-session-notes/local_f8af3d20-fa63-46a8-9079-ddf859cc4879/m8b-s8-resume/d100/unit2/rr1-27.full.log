@@ -1,0 +1,302 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -scheme ZTronScrollView -destination id=F98C19A6-5241-4D5F-BD5B-AE03540CEBEE -derivedDataPath /private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix "-only-testing:ZTronScrollViewTests/HeaderFittingScrollHostedTests"
+
+Resolve Package Graph
+2026-11-16 14:48:29.372 xcodebuild[70119:8987177] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+
+
+Resolved source packages:
+  ZTronScrollView: /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix
+  ScrollArbitration: /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix/Packages/ScrollArbitration @ local
+  ZTronScrollPhysics: /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix/Packages/ZTronScrollPhysics @ local
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (7 targets)
+    Target 'ZTronScrollView-product' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollView' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ZTronScrollViewTests-product' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollView' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ZTronScrollView' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ScrollArbitration-product' in project 'ScrollArbitration'
+        ➜ Explicit dependency on target 'ScrollArbitration' in project 'ScrollArbitration'
+    Target 'ScrollArbitration' in project 'ScrollArbitration' (no dependencies)
+    Target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics' in project 'ZTronScrollPhysics'
+    Target 'ZTronScrollPhysics' in project 'ZTronScrollPhysics' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: f169aecade3eadcffa8e080392b363de
+Build description path: /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/XCBuildData/f169aecade3eadcffa8e080392b363de.xcbuilddata
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/SDKStatCaches.noindex/iphonesimulator27.0-24A430-e829b21a6f8c9b70876ba0858053c0448dc58220667be655e1bcc261a7455254.sdkstatcache
+    cd /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix/.swiftpm/xcode
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -o /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/SDKStatCaches.noindex/iphonesimulator27.0-24A430-e829b21a6f8c9b70876ba0858053c0448dc58220667be655e1bcc261a7455254.sdkstatcache
+
+ProcessInfoPlistFile /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/Info.plist /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/ZTronScrollView.build/Debug-iphonesimulator/ZTronScrollViewTests-p.build/empty-ZTronScrollViewTests.plist (in target 'ZTronScrollViewTests-product' from project 'ZTronScrollView')
+    cd /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix
+    builtin-infoPlistUtility /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/ZTronScrollView.build/Debug-iphonesimulator/ZTronScrollViewTests-p.build/empty-ZTronScrollViewTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/Info.plist
+
+CopySwiftLibs /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest (in target 'ZTronScrollViewTests-product' from project 'ZTronScrollView')
+    cd /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/ZTronScrollViewTests --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/Frameworks --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/PlugIns --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/SystemExtensions --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.KlmJ6m/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/ZTronScrollView.build/Debug-iphonesimulator/ZTronScrollViewTests-p.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+PruneExplicitPrecompiledModules /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+Test Suite 'Selected tests' started at 2026-11-16 14:48:47.122.
+Test Suite 'ZTronScrollViewTests.xctest' started at 2026-11-16 14:48:47.123.
+Test Suite 'ZTronScrollViewTests.xctest' passed at 2026-11-16 14:48:47.123.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-11-16 14:48:47.123.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+◇ Test run started.
+↳ Testing Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite HeaderFittingScrollHostedTests started.
+◇ Test aFullCollapseAndBackNeverReRunsABody(path:cell:) started.
+◇ Test case passing 2 arguments path → preferred, cell → .compressTop to aFullCollapseAndBackNeverReRunsABody(path:cell:) started.
+D100 S4 preferred compressTop worst seam frame 37 at t+1.636 (band 2.900...5.076): 149.8/149.7 148.4/148.3 144.6/144.7 143.5/143.3 140.4/140.3 139.5/139.7 137.0/137.0
+D100 S4 preferred compressTop: bodies 0, builder 0; seam -0.16...0.17 over 376 frames
+​◇ Test case passing 2 arguments path → preferred, cell → .compressFollows to aFullCollapseAndBackNeverReRunsABody(path:cell:) started.
+D100 S4 preferred compressFollows worst seam frame 10 at t+0.293 (band 2.719...4.920): 365.9/366.0 359.1/359.0 359.1/359.0 352.2/352.3 352.2/352.3 345.3/345.3 345.3/345.3
+D100 S4 preferred compressFollows: bodies 0, builder 0; seam -0.17...0.17 over 397 frames
+​◇ Test case passing 2 arguments path → preferred, cell → .followsStretch to aFullCollapseAndBackNeverReRunsABody(path:cell:) started.
+D100 S4 preferred followsStretch worst seam frame 32 at t+0.867 (band 2.533...4.620): 228.3/228.3 221.4/221.3 221.4/221.3 214.5/214.7 214.5/214.7 214.5/214.7 214.5/214.7
+D100 S4 preferred followsStretch: bodies 0, builder 0; seam -0.17...0.15 over 397 frames
+​◇ Test case passing 2 arguments path → preferred, cell → .slideTop to aFullCollapseAndBackNeverReRunsABody(path:cell:) started.
+D100 S4 preferred slideTop worst seam frame 66 at t+1.457 (band 2.305...4.384): 62.9/182.3 62.7/182.3 62.6/182.3 62.0/182.0 62.0/182.0 62.0/182.0 62.0/182.0
+D100 S4 preferred slideTop: bodies 0, builder 0; seam -120.00...0.00 over 405 frames
+​◇ Test case passing 2 arguments path → forcedFallback, cell → .compressTop to aFullCollapseAndBackNeverReRunsABody(path:cell:) started.
+D100 S4 forcedFallback compressTop worst seam frame 73 at t+1.263 (band 2.258...4.311): 128.6/128.7 128.2/128.3 127.9/128.0 127.5/127.7 127.4/127.3 127.2/127.3 127.0/127.0
+D100 S4 forcedFallback compressTop: bodies 0, builder 0; seam -0.16...0.16 over 435 frames
+​◇ Test case passing 2 arguments path → forcedFallback, cell → .compressFollows to aFullCollapseAndBackNeverReRunsABody(path:cell:) started.
+D100 S4 forcedFallback compressFollows worst seam frame 33 at t+0.586 (band 2.251...4.301): 235.2/235.0 228.3/228.3 221.4/221.3 214.5/214.7 214.5/214.7 214.5/214.7 214.5/214.7
+D100 S4 forcedFallback compressFollows: bodies 0, builder 0; seam -0.17...0.17 over 437 frames
+​◇ Test case passing 2 arguments path → forcedFallback, cell → .followsStretch to aFullCollapseAndBackNeverReRunsABody(path:cell:) started.
+D100 S4 forcedFallback followsStretch worst seam frame 32 at t+0.577 (band 2.266...4.324): 235.2/235.0 228.3/228.3 221.4/221.3 214.5/214.7 214.5/214.7 214.5/214.7 214.5/214.7
+D100 S4 forcedFallback followsStretch: bodies 0, builder 0; seam -0.17...0.16 over 433 frames
+​◇ Test case passing 2 arguments path → forcedFallback, cell → .slideTop to aFullCollapseAndBackNeverReRunsABody(path:cell:) started.
+D100 S4 forcedFallback slideTop worst seam frame 82 at t+1.410 (band 2.240...4.277): 62.7/182.4 62.6/182.3 62.5/182.3 62.0/182.0 62.0/182.0 62.0/182.0 62.0/182.0
+D100 S4 forcedFallback slideTop: bodies 0, builder 0; seam -120.00...0.00 over 434 frames
+​✔ Test aFullCollapseAndBackNeverReRunsABody(path:cell:) with 8 test cases passed after 89.422 seconds.
+◇ Test controlTheFirstDragOnOverflowingBounceContentKeepsTheSeam(path:) started.
+◇ Test case passing 1 argument path → preferred to controlTheFirstDragOnOverflowingBounceContentKeepsTheSeam(path:) started.
+D100 control preferred: first frames 298.0/302.0 294.0/294.0 290.0/290.0 286.0/286.0; seam -4.00...0.17 over 197 frames; o′ 0.0
+━ Test controlTheFirstDragOnOverflowingBounceContentKeepsTheSeam(path:) recorded a known issue with 1 argument path → preferred at HeaderFittingScrollHostedTests.swift:161:17: Expectation failed: seamsWithin(xs)
+↳ preferred: seam -4.00...0.17 over 197 frames
+↳ pre-existing (not D100): the first frame of the first drag after hosting draws the header one frame ahead of the content on the preferred path
+↳ seamsWithin(xs) → false
+↳   xs → ()
+​◇ Test case passing 1 argument path → forcedFallback to controlTheFirstDragOnOverflowingBounceContentKeepsTheSeam(path:) started.
+D100 control forcedFallback: first frames 298.0/298.0 294.0/294.0 290.0/290.0 286.0/286.0; seam -0.17...0.17 over 197 frames; o′ 0.0
+​━ Test controlTheFirstDragOnOverflowingBounceContentKeepsTheSeam(path:) with 2 test cases passed after 8.608 seconds with 1 known issue.
+◇ Test theSeamHoldsThroughTheLiftKinkInEveryAnimation(path:lift:) started.
+◇ Test case passing 2 arguments path → preferred, lift → .preserve to theSeamHoldsThroughTheLiftKinkInEveryAnimation(path:lift:) started.
+D100 kink preferred preserve clock collapse: content 421.0 -> 126.0 (change 295.0, range 295.0): 49 moving frames, 30 in 0.5 s, max step 19.63 pt = 0.067; seam -0.16...0.17 over 73 frames
+D100 kink preferred preserve swiftUI expand: content 126.0 -> 421.0 (change 295.0, range 295.0): 36 moving frames, 30 in 0.5 s, max step 14.10 pt = 0.048; seam -0.17...0.15 over 73 frames
+D100 kink preferred preserve swiftUI collapse: content 421.0 -> 126.0 (change 295.0, range 295.0): 36 moving frames, 31 in 0.5 s, max step 14.10 pt = 0.048; seam -0.17...0.15 over 73 frames
+D100 kink preferred preserve clock expand: content 126.0 -> 421.0 (change 295.0, range 295.0): 49 moving frames, 30 in 0.5 s, max step 29.25 pt = 0.099; seam -0.16...0.16 over 73 frames
+​◇ Test case passing 2 arguments path → preferred, lift → .magnified to theSeamHoldsThroughTheLiftKinkInEveryAnimation(path:lift:) started.
+D100 kink preferred magnified clock collapse: content 421.0 -> 126.0 (change 295.0, range 295.0): 49 moving frames, 31 in 0.5 s, max step 19.63 pt = 0.067; seam -0.17...0.17 over 73 frames
+D100 kink preferred magnified swiftUI expand: content 126.0 -> 421.0 (change 295.0, range 295.0): 36 moving frames, 30 in 0.5 s, max step 14.10 pt = 0.048; seam -0.17...0.13 over 72 frames
+D100 kink preferred magnified swiftUI collapse: content 421.0 -> 126.0 (change 295.0, range 295.0): 36 moving frames, 30 in 0.5 s, max step 14.10 pt = 0.048; seam -0.17...0.13 over 73 frames
+D100 kink preferred magnified clock expand: content 126.0 -> 421.0 (change 295.0, range 295.0): 48 moving frames, 30 in 0.5 s, max step 29.47 pt = 0.100; seam -0.16...0.14 over 73 frames
+​◇ Test case passing 2 arguments path → preferred, lift → .textSize to theSeamHoldsThroughTheLiftKinkInEveryAnimation(path:lift:) started.
+D100 kink preferred textSize clock collapse: content 421.0 -> 126.0 (change 295.0, range 295.0): 45 moving frames, 28 in 0.5 s, max step 29.47 pt = 0.100; seam -0.16...0.16 over 70 frames
+D100 kink preferred textSize swiftUI expand: content 126.0 -> 421.0 (change 295.0, range 295.0): 36 moving frames, 30 in 0.5 s, max step 14.10 pt = 0.048; seam -0.17...0.15 over 72 frames
+D100 kink preferred textSize swiftUI collapse: content 421.0 -> 126.0 (change 295.0, range 295.0): 36 moving frames, 30 in 0.5 s, max step 14.10 pt = 0.048; seam -0.17...0.15 over 73 frames
+D100 kink preferred textSize clock expand: content 126.0 -> 421.0 (change 295.0, range 295.0): 49 moving frames, 31 in 0.5 s, max step 29.27 pt = 0.099; seam -0.16...0.16 over 72 frames
+​◇ Test case passing 2 arguments path → forcedFallback, lift → .preserve to theSeamHoldsThroughTheLiftKinkInEveryAnimation(path:lift:) started.
+D100 kink forcedFallback preserve clock collapse: content 421.0 -> 126.0 (change 295.0, range 295.0): 49 moving frames, 30 in 0.5 s, max step 29.48 pt = 0.100; seam -0.16...0.16 over 73 frames
+D100 kink forcedFallback preserve swiftUI expand: content 126.0 -> 421.0 (change 295.0, range 295.0): 34 moving frames, 29 in 0.5 s, max step 22.61 pt = 0.077; seam -0.17...0.13 over 71 frames
+D100 kink forcedFallback preserve swiftUI collapse: content 421.0 -> 126.0 (change 295.0, range 295.0): 35 moving frames, 30 in 0.5 s, max step 28.27 pt = 0.096; seam -0.15...0.13 over 73 frames
+D100 kink forcedFallback preserve clock expand: content 126.0 -> 421.0 (change 295.0, range 295.0): 48 moving frames, 31 in 0.5 s, max step 29.27 pt = 0.099; seam -0.15...0.14 over 73 frames
+​◇ Test case passing 2 arguments path → forcedFallback, lift → .magnified to theSeamHoldsThroughTheLiftKinkInEveryAnimation(path:lift:) started.
+D100 kink forcedFallback magnified clock collapse: content 421.0 -> 126.0 (change 295.0, range 295.0): 43 moving frames, 26 in 0.5 s, max step 32.16 pt = 0.109; seam -0.16...0.16 over 68 frames
+D100 kink forcedFallback magnified swiftUI expand: content 126.0 -> 421.0 (change 295.0, range 295.0): 34 moving frames, 28 in 0.5 s, max step 17.96 pt = 0.061; seam -0.17...0.13 over 68 frames
+D100 kink forcedFallback magnified swiftUI collapse: content 421.0 -> 126.0 (change 295.0, range 295.0): 35 moving frames, 29 in 0.5 s, max step 28.53 pt = 0.097; seam -0.17...0.13 over 72 frames
+D100 kink forcedFallback magnified clock expand: content 126.0 -> 421.0 (change 295.0, range 295.0): 47 moving frames, 31 in 0.5 s, max step 29.47 pt = 0.100; seam -0.15...0.15 over 73 frames
+​◇ Test case passing 2 arguments path → forcedFallback, lift → .textSize to theSeamHoldsThroughTheLiftKinkInEveryAnimation(path:lift:) started.
+D100 kink forcedFallback textSize clock collapse: content 421.0 -> 126.0 (change 295.0, range 295.0): 49 moving frames, 30 in 0.5 s, max step 29.27 pt = 0.099; seam -0.17...0.17 over 73 frames
+D100 kink forcedFallback textSize swiftUI expand: content 126.0 -> 421.0 (change 295.0, range 295.0): 36 moving frames, 31 in 0.5 s, max step 14.10 pt = 0.048; seam -0.17...0.15 over 73 frames
+D100 kink forcedFallback textSize swiftUI collapse: content 421.0 -> 126.0 (change 295.0, range 295.0): 36 moving frames, 30 in 0.5 s, max step 14.10 pt = 0.048; seam -0.17...0.15 over 73 frames
+D100 kink forcedFallback textSize clock expand: content 126.0 -> 421.0 (change 295.0, range 295.0): 47 moving frames, 30 in 0.5 s, max step 20.26 pt = 0.069; seam -0.16...0.16 over 55 frames
+​✔ Test theSeamHoldsThroughTheLiftKinkInEveryAnimation(path:lift:) with 6 test cases passed after 35.345 seconds.
+◇ Test theSlowPathKeepsTheCollapsedPicture(path:kind:) started.
+◇ Test case passing 2 arguments path → preferred, kind → .topWidth to theSlowPathKeepsTheCollapsedPicture(path:kind:) started.
+D100 slow preferred topAligned width on: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 67 frames
+D100 slow preferred topAligned width off: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 67 frames
+​◇ Test case passing 2 arguments path → preferred, kind → .topInset to theSlowPathKeepsTheCollapsedPicture(path:kind:) started.
+D100 slow preferred topAligned inset on: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 68 frames
+D100 slow preferred topAligned inset off: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 67 frames
+​◇ Test case passing 2 arguments path → preferred, kind → .followsWidth to theSlowPathKeepsTheCollapsedPicture(path:kind:) started.
+D100 slow preferred headerFollows width on: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 67 frames
+D100 slow preferred headerFollows width off: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 67 frames
+​◇ Test case passing 2 arguments path → preferred, kind → .followsInset to theSlowPathKeepsTheCollapsedPicture(path:kind:) started.
+D100 slow preferred headerFollows inset on: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.3): 28 moving frames, 24 in 0.5 s, max step 0.25 pt = 0.000; seam -0.17...0.17 over 67 frames
+D100 slow preferred headerFollows inset off: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.3): 28 moving frames, 24 in 0.5 s, max step 0.25 pt = 0.000; seam -0.17...0.17 over 67 frames
+​◇ Test case passing 2 arguments path → forcedFallback, kind → .topWidth to theSlowPathKeepsTheCollapsedPicture(path:kind:) started.
+D100 slow forcedFallback topAligned width on: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 67 frames
+D100 slow forcedFallback topAligned width off: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 67 frames
+​◇ Test case passing 2 arguments path → forcedFallback, kind → .topInset to theSlowPathKeepsTheCollapsedPicture(path:kind:) started.
+D100 slow forcedFallback topAligned inset on: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 67 frames
+D100 slow forcedFallback topAligned inset off: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 68 frames
+​◇ Test case passing 2 arguments path → forcedFallback, kind → .followsWidth to theSlowPathKeepsTheCollapsedPicture(path:kind:) started.
+D100 slow forcedFallback headerFollows width on: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 67 frames
+D100 slow forcedFallback headerFollows width off: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 67 frames
+​◇ Test case passing 2 arguments path → forcedFallback, kind → .followsInset to theSlowPathKeepsTheCollapsedPicture(path:kind:) started.
+D100 slow forcedFallback headerFollows inset on: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 65 frames
+D100 slow forcedFallback headerFollows inset off: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 67 frames
+​✔ Test theSlowPathKeepsTheCollapsedPicture(path:kind:) with 8 test cases passed after 29.066 seconds.
+◇ Test endRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+◇ Test case passing 2 arguments path → preferred, kind → .topSwiftUI to endRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+D100 endRefreshing preferred topAligned swiftUI: E 176.0 -> 176.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 74 frames
+​◇ Test case passing 2 arguments path → preferred, kind → .topUIKit to endRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+D100 endRefreshing preferred topAligned uikit: E 176.0 -> 176.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 74 frames
+​◇ Test case passing 2 arguments path → preferred, kind → .followsSwiftUI to endRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+D100 endRefreshing preferred headerFollows swiftUI: E 265.0 -> 295.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.3): 18 moving frames, 18 in 0.5 s, max step 0.29 pt = 0.000; seam -0.14...0.16 over 73 frames
+​◇ Test case passing 2 arguments path → preferred, kind → .followsUIKit to endRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+D100 endRefreshing preferred headerFollows uikit: E 265.0 -> 295.0; content 126.0 -> 156.0 (change 30.0, range 30.0): 1 moving frames, 1 in 0.5 s, max step 30.00 pt = 1.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...30.00 over 74 frames
+✘ Test endRefreshingWhileCollapsedMovesNothing(path:kind:) recorded an issue with 2 arguments path → preferred, kind → .followsUIKit at HeaderFittingScrollHostedTests.swift:284:9: Expectation failed: c.range < 0.5 && h.range < 0.5
+↳ preferred headerFollows uikit: content 126.0 -> 156.0 (change 30.0, range 30.0): 1 moving frames, 1 in 0.5 s, max step 30.00 pt = 1.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000
+↳ c.range < 0.5 && h.range < 0.5 → false
+↳   c.range < 0.5 → false
+↳   h.range < 0.5 → <not evaluated>
+✘ Test endRefreshingWhileCollapsedMovesNothing(path:kind:) recorded an issue with 2 arguments path → preferred, kind → .followsUIKit at HeaderFittingScrollHostedTests.swift:285:9: Expectation failed: seamsWithin(xs)
+↳ preferred headerFollows uikit: seam 0.00...30.00 over 74 frames
+↳ seamsWithin(xs) → false
+↳   xs → ()
+​◇ Test case passing 2 arguments path → forcedFallback, kind → .topSwiftUI to endRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+D100 endRefreshing forcedFallback topAligned swiftUI: E 176.0 -> 176.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 73 frames
+​◇ Test case passing 2 arguments path → forcedFallback, kind → .topUIKit to endRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+D100 endRefreshing forcedFallback topAligned uikit: E 176.0 -> 176.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 73 frames
+​◇ Test case passing 2 arguments path → forcedFallback, kind → .followsSwiftUI to endRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+D100 endRefreshing forcedFallback headerFollows swiftUI: E 265.0 -> 295.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 74 frames
+​◇ Test case passing 2 arguments path → forcedFallback, kind → .followsUIKit to endRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+D100 endRefreshing forcedFallback headerFollows uikit: E 265.0 -> 295.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 59 frames
+​✘ Test endRefreshingWhileCollapsedMovesNothing(path:kind:) with 8 test cases failed after 30.903 seconds with 2 issues.
+↳ /// A refresh hold, the header collapsed during it, then `endRefreshing()`: the hold retracts above the viewport, so no
+↳ /// drawn frame moves, the header stays collapsed (`.topAligned`: the offset is kept; `.headerFollows`: it moves to
+↳ /// `E_new` as `L` grows), with either reset path, and no content body runs.
+◇ Test beginRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+◇ Test case passing 2 arguments path → preferred, kind → .topSwiftUI to beginRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+D100 beginRefreshing preferred topAligned swiftUI begin: E 176.0 -> 176.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 73 frames
+D100 beginRefreshing preferred topAligned swiftUI end: E 176.0 -> 176.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 74 frames
+​◇ Test case passing 2 arguments path → preferred, kind → .topUIKit to beginRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+D100 beginRefreshing preferred topAligned uikit begin: E 176.0 -> 176.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 73 frames
+D100 beginRefreshing preferred topAligned uikit end: E 176.0 -> 176.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 73 frames
+​◇ Test case passing 2 arguments path → preferred, kind → .followsSwiftUI to beginRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+D100 beginRefreshing preferred headerFollows swiftUI begin: E 295.0 -> 265.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 73 frames
+D100 beginRefreshing preferred headerFollows swiftUI end: E 265.0 -> 295.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.3): 18 moving frames, 18 in 0.5 s, max step 0.29 pt = 0.000; seam -0.14...0.16 over 73 frames
+​◇ Test case passing 2 arguments path → preferred, kind → .followsUIKit to beginRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+D100 beginRefreshing preferred headerFollows uikit begin: E 295.0 -> 265.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 73 frames
+D100 beginRefreshing preferred headerFollows uikit end: E 265.0 -> 295.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 73 frames
+​◇ Test case passing 2 arguments path → forcedFallback, kind → .topSwiftUI to beginRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+D100 beginRefreshing forcedFallback topAligned swiftUI begin: E 176.0 -> 176.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 73 frames
+D100 beginRefreshing forcedFallback topAligned swiftUI end: E 176.0 -> 176.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 73 frames
+​◇ Test case passing 2 arguments path → forcedFallback, kind → .topUIKit to beginRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+D100 beginRefreshing forcedFallback topAligned uikit begin: E 176.0 -> 176.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 73 frames
+D100 beginRefreshing forcedFallback topAligned uikit end: E 176.0 -> 176.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 74 frames
+​◇ Test case passing 2 arguments path → forcedFallback, kind → .followsSwiftUI to beginRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+D100 beginRefreshing forcedFallback headerFollows swiftUI begin: E 295.0 -> 265.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 74 frames
+D100 beginRefreshing forcedFallback headerFollows swiftUI end: E 265.0 -> 295.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 73 frames
+​◇ Test case passing 2 arguments path → forcedFallback, kind → .followsUIKit to beginRefreshingWhileCollapsedMovesNothing(path:kind:) started.
+D100 beginRefreshing forcedFallback headerFollows uikit begin: E 295.0 -> 265.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 74 frames
+D100 beginRefreshing forcedFallback headerFollows uikit end: E 265.0 -> 295.0; content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 73 frames
+​✔ Test beginRefreshingWhileCollapsedMovesNothing(path:kind:) with 8 test cases passed after 30.718 seconds.
+◇ Test controlAUIKitHoldResetAtRestKeepsTheFollowingSeam(path:) started.
+◇ Test case passing 1 argument path → preferred to controlAUIKitHoldResetAtRestKeepsTheFollowingSeam(path:) started.
+D100 control uikit hold preferred: content 451.0 -> 421.0 (change 30.0, range 60.0): 40 moving frames, 29 in 0.5 s, max step 30.00 pt = 1.000; header 451.0 -> 421.0 (change 30.0, range 60.0): 35 moving frames, 29 in 0.5 s, max step 30.00 pt = 1.000; seam -0.16...0.16 over 74 frames
+​◇ Test case passing 1 argument path → forcedFallback to controlAUIKitHoldResetAtRestKeepsTheFollowingSeam(path:) started.
+D100 control uikit hold forcedFallback: content 451.0 -> 421.0 (change 30.0, range 60.0): 40 moving frames, 30 in 0.5 s, max step 30.00 pt = 1.000; header 451.0 -> 421.0 (change 30.0, range 60.0): 40 moving frames, 30 in 0.5 s, max step 30.00 pt = 1.000; seam 0.00...0.00 over 73 frames
+​✔ Test controlAUIKitHoldResetAtRestKeepsTheFollowingSeam(path:) with 2 test cases passed after 6.863 seconds.
+◇ Test rowsWhileCollapsedKeepTheCollapsedPicture(path:fitting:) started.
+◇ Test case passing 2 arguments path → preferred, fitting → .topAligned to rowsWhileCollapsedKeepTheCollapsedPicture(path:fitting:) started.
+D100 rows preferred topAligned → 3 rows: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 55 frames
+D100 rows preferred topAligned → 7 rows: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 55 frames
+D100 rows preferred topAligned → 5 rows: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 55 frames
+​◇ Test case passing 2 arguments path → preferred, fitting → .headerFollows to rowsWhileCollapsedKeepTheCollapsedPicture(path:fitting:) started.
+D100 rows preferred headerFollows → 3 rows: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.3): 26 moving frames, 26 in 0.5 s, max step 0.28 pt = 0.000; seam -0.16...0.16 over 56 frames
+D100 rows preferred headerFollows → 7 rows: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.3): 26 moving frames, 26 in 0.5 s, max step 0.21 pt = 0.000; seam -0.16...0.16 over 55 frames
+D100 rows preferred headerFollows → 5 rows: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.3): 26 moving frames, 26 in 0.5 s, max step 0.28 pt = 0.000; seam -0.16...0.16 over 55 frames
+​◇ Test case passing 2 arguments path → forcedFallback, fitting → .topAligned to rowsWhileCollapsedKeepTheCollapsedPicture(path:fitting:) started.
+D100 rows forcedFallback topAligned → 3 rows: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 55 frames
+D100 rows forcedFallback topAligned → 7 rows: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 55 frames
+D100 rows forcedFallback topAligned → 5 rows: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 55 frames
+​◇ Test case passing 2 arguments path → forcedFallback, fitting → .headerFollows to rowsWhileCollapsedKeepTheCollapsedPicture(path:fitting:) started.
+D100 rows forcedFallback headerFollows → 3 rows: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 55 frames
+D100 rows forcedFallback headerFollows → 7 rows: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 55 frames
+D100 rows forcedFallback headerFollows → 5 rows: content 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 126.0 -> 126.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 56 frames
+​✔ Test rowsWhileCollapsedKeepTheCollapsedPicture(path:fitting:) with 4 test cases passed after 16.521 seconds.
+◇ Test anAnimatedBounceSwitchWhileCollapsedOpensOnTheCurve(path:fitting:) started.
+◇ Test case passing 2 arguments path → preferred, fitting → .topAligned to anAnimatedBounceSwitchWhileCollapsedOpensOnTheCurve(path:fitting:) started.
+D100 option preferred topAligned collapse → bounce: content 126.0 -> 302.0 (change 176.0, range 176.0): 36 moving frames, 31 in 0.5 s, max step 8.41 pt = 0.048; seam -0.16...0.16 over 67 frames
+​◇ Test case passing 2 arguments path → preferred, fitting → .headerFollows to anAnimatedBounceSwitchWhileCollapsedOpensOnTheCurve(path:fitting:) started.
+D100 option preferred headerFollows collapse → bounce: content 126.0 -> 421.0 (change 295.0, range 295.0): 36 moving frames, 31 in 0.5 s, max step 14.10 pt = 0.048; seam -0.17...0.15 over 67 frames
+​◇ Test case passing 2 arguments path → forcedFallback, fitting → .topAligned to anAnimatedBounceSwitchWhileCollapsedOpensOnTheCurve(path:fitting:) started.
+D100 option forcedFallback topAligned collapse → bounce: content 126.0 -> 302.0 (change 176.0, range 176.0): 36 moving frames, 31 in 0.5 s, max step 8.41 pt = 0.048; seam -0.16...0.16 over 67 frames
+​◇ Test case passing 2 arguments path → forcedFallback, fitting → .headerFollows to anAnimatedBounceSwitchWhileCollapsedOpensOnTheCurve(path:fitting:) started.
+D100 option forcedFallback headerFollows collapse → bounce: content 126.0 -> 421.0 (change 295.0, range 295.0): 36 moving frames, 31 in 0.5 s, max step 14.10 pt = 0.048; seam -0.17...0.13 over 67 frames
+​✔ Test anAnimatedBounceSwitchWhileCollapsedOpensOnTheCurve(path:fitting:) with 4 test cases passed after 14.174 seconds.
+◇ Test theBackdropTailCoversTheHeaderBelowShortContent(path:) started.
+◇ Test case passing 1 argument path → preferred to theBackdropTailCoversTheHeaderBelowShortContent(path:) started.
+D100 tail preferred: 80 frames, 0 uncovered (worst 0.00); collapsed backdrop 182.0 header 182.0 content 122.0
+​◇ Test case passing 1 argument path → forcedFallback to theBackdropTailCoversTheHeaderBelowShortContent(path:) started.
+D100 tail forcedFallback: 80 frames, 0 uncovered (worst 0.00); collapsed backdrop 182.0 header 182.0 content 122.0
+​✔ Test theBackdropTailCoversTheHeaderBelowShortContent(path:) with 2 test cases passed after 8.035 seconds.
+✘ Suite HeaderFittingScrollHostedTests failed after 269.894 seconds with 3 issues (including 1 known issue).
+↳ /// D100 (`withScalingHeader(…, fittingScroll: .collapse)`, SPEC S10 "Collapsing over content that fits"), hosted: the
+↳ /// drawn frames (`HeaderFittingContentTests`' rig: the header marker's bottom and the first row's top every display
+↳ /// frame, a 5-row 300 pt content that fits, `.defaultScrollAnchor(.center, for: .alignment)`, `.fixed(min: 64, max: 240)`).
+↳ ///
+↳ /// - S4: a full collapse and back (drag, release, rubber band, snap) never re-runs the content's body or the header's
+↳ ///   builder.
+↳ /// - The lift kink `o′ = L` under `.headerFollows` (`.preserve` rises first, `.stretch` grows back first): the seam stays
+↳ ///   ≤ 0.5 pt in the clock's snap and in a SwiftUI-animated `scroll(to:)`.
+↳ /// - Skeptic 3: the slow path (an app-animated width change, an animated bottom inset) keeps the collapsed picture.
+↳ /// - Skeptic 4: `endRefreshing()` while collapsed moves no drawn frame (`.swiftUI` and `.uikit` resets).
+↳ /// - Rows while collapsed, an animated `.collapse → .bounce` switch, the backdrop tail (Q8 b).
+✘ Test run with 10 tests in 1 suite failed after 269.896 seconds with 3 issues (including 1 known issue).
+2026-11-16 15:03:17.507 xcodebuild[70119:8993477]  IDETestOperationsObserverDebug: Failure collecting diagnostics from simulator: Timed out after 600.0 seconds while waiting for a response from the invoked process
+2026-11-16 15:03:17.535 xcodebuild[70119:8987177] [MT] IDETestOperationsObserverDebug: 885.944 elapsed -- Testing started completed.
+2026-11-16 15:03:17.535 xcodebuild[70119:8987177] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-11-16 15:03:17.535 xcodebuild[70119:8987177] [MT] IDETestOperationsObserverDebug: 885.944 sec, +885.944 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Logs/Test/Test-ZTronScrollView-2026.11.16_14-48-29-+0100.xcresult
+
+Failing tests:
+	-[HeaderFittingScrollHostedTests endRefreshingWhileCollapsedMovesNothing(path:kind:)]
+	-[HeaderFittingScrollHostedTests endRefreshingWhileCollapsedMovesNothing(path:kind:)]
+
+** TEST FAILED **
+
+Testing started

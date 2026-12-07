@@ -1,0 +1,1912 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project ZTronScrollViewDemo.xcodeproj -scheme ZTronScrollViewDemo -destination "platform=iOS Simulator,id=F56E4FDD-DEF1-4C76-88AF-85F49AEB5EDD" -derivedDataPath "/Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui" "-only-testing:ZTronScrollViewDemoUITests/HeaderUITests"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  ZTronScrollView: /Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6 @ local
+  ScrollArbitration: /Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Packages/ScrollArbitration @ local
+  ZTronScrollPhysics: /Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Packages/ZTronScrollPhysics @ local
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (8 targets)
+    Target 'ZTronScrollViewDemoUITests' in project 'ZTronScrollViewDemo'
+        ➜ Explicit dependency on target 'ZTronScrollViewDemo' in project 'ZTronScrollViewDemo'
+    Target 'ZTronScrollViewDemo' in project 'ZTronScrollViewDemo'
+        ➜ Explicit dependency on target 'ZTronScrollView-product' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ZTronScrollView-product' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollView' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ZTronScrollView' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ScrollArbitration-product' in project 'ScrollArbitration'
+        ➜ Explicit dependency on target 'ScrollArbitration' in project 'ScrollArbitration'
+    Target 'ScrollArbitration' in project 'ScrollArbitration' (no dependencies)
+    Target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics' in project 'ZTronScrollPhysics'
+    Target 'ZTronScrollPhysics' in project 'ZTronScrollPhysics' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Demo/ZTronScrollViewDemo/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+Build description signature: 4b03d47deb8b174162aad896778b3d92
+Build description path: /Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Intermediates.noindex/XCBuildData/4b03d47deb8b174162aad896778b3d92.xcbuilddata
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/SDKStatCaches.noindex/iphonesimulator27.0-24A430-8dc58220667be655e1bcc261a7455254.sdkstatcache
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Demo/ZTronScrollViewDemo.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -o /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/SDKStatCaches.noindex/iphonesimulator27.0-24A430-8dc58220667be655e1bcc261a7455254.sdkstatcache
+
+ProcessInfoPlistFile /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/Info.plist /Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Demo/Info.plist (in target 'ZTronScrollViewDemo' from project 'ZTronScrollViewDemo')
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Demo
+    builtin-infoPlistUtility /Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Demo/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/assetcatalog_generated_info.plist -o /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/Info.plist
+
+CopySwiftLibs /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app (in target 'ZTronScrollViewDemo' from project 'ZTronScrollViewDemo')
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Demo
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/ZTronScrollViewDemo.debug.dylib --scan-folder /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/Frameworks --scan-folder /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/PlugIns --scan-folder /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/SystemExtensions --scan-folder /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/Extensions --platform iphonesimulator --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemo.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemo.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+ProcessInfoPlistFile /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/Info.plist /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemoUITests.build/empty-ZTronScrollViewDemoUITests.plist (in target 'ZTronScrollViewDemoUITests' from project 'ZTronScrollViewDemo')
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Demo
+    builtin-infoPlistUtility /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemoUITests.build/empty-ZTronScrollViewDemoUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemoUITests.build/ProductTypeInfoPlistAdditions.plist -o /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/Info.plist
+
+CopySwiftLibs /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest (in target 'ZTronScrollViewDemoUITests' from project 'ZTronScrollViewDemo')
+    cd /Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Demo
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/ZTronScrollViewDemoUITests --scan-folder /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/Frameworks --scan-folder /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/PlugIns --scan-folder /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/SystemExtensions --scan-folder /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/Extensions --platform iphonesimulator --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Products/Debug-iphonesimulator/ZTronScrollViewDemoUITests-Runner.app/PlugIns/ZTronScrollViewDemoUITests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/admin/Library/Application\ Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Intermediates.noindex/ZTronScrollViewDemo.build/Debug-iphonesimulator/ZTronScrollViewDemoUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+PruneExplicitPrecompiledModules /Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+2026-11-10 12:29:14.454098+0100 ZTronScrollViewDemoUITests-Runner[63177:44088643] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-11-10 12:29:17.789.
+Test Suite 'ZTronScrollViewDemoUITests.xctest' started at 2026-11-10 12:29:17.789.
+Test Suite 'HeaderUITests' started at 2026-11-10 12:29:17.789.
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testAHeaderButtonWorksAtPartialHeightAndHidesAtZero]' started.
+    t =     0.00s Start Test at 2026-11-10 12:29:17.792
+    t =     0.11s Set Up
+    t =     0.11s     Setting device orientation to Portrait
+    t =     0.12s         Device orientation changed to Portrait
+    t =     0.14s         Wait for com.apple.springboard to idle
+    t =     0.22s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.22s     Launch dev.ztron.ZTronScrollViewDemo
+2026-11-10 12:29:18.078 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:29:18.078 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+objc[63177]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.1.434.0.lZJRmm/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.0.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a154398) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.1.434.0.lZJRmm/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.0.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10a28c310). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     1.48s         Setting up automation session
+    t =     3.93s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.48s Tap "Reset" Button
+    t =     5.48s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.51s     Find the "Reset" Button
+    t =     5.56s     Check for interrupting elements affecting "Reset" Button
+    t =     5.59s     Synthesize event
+    t =     6.02s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.03s Tap "header.half" Button
+    t =     7.03s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.04s     Find the "header.half" Button
+    t =     7.06s     Check for interrupting elements affecting "header.half" Button
+    t =     7.08s     Synthesize event
+    t =     7.37s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.38s Checking existence of `"header.box" Any`
+    t =     8.45s Find the "header.box" Any
+    t =     8.51s Checking existence of `"header.button" Any`
+    t =     8.58s Find the "header.button" Any
+    t =     8.65s Find the "header.button" Button
+HEADER preferred button frame (317.3333333333333, 169.66666666666666, 68.66666666666669, 28.333333333333343) hittable false
+    t =     8.74s Tap "header.button" Button[0.50, 0.50]
+    t =     8.74s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.74s     Find the "header.button" Button
+    t =     8.81s     Check for interrupting elements affecting "header.button" Button
+    t =     8.84s     Synthesize event
+    t =     8.84s         Find the "header.button" Button
+    t =     8.90s         Find the "header.button" Button
+    t =     8.98s         Find the "header.button" Button
+    t =     9.33s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.65s Tap "Info" Button
+    t =     9.65s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.66s     Find the "Info" Button
+    t =     9.68s     Check for interrupting elements affecting "Info" Button
+    t =     9.71s     Synthesize event
+    t =    10.00s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.41s Find the "counter.content.body" StaticText
+    t =    10.44s Find the "counter.header.builder" StaticText
+    t =    10.46s Find the "counter.header.frame" StaticText
+    t =    10.48s Find the "counter.refresh.actions" StaticText
+    t =    10.50s Find the "counter.header.measure" StaticText
+    t =    10.52s Find the "stateInfo" StaticText
+HEADER preferred tap y=-100.0 p=0.5000 h=100.0 R=200.000 smax=0.0 hmax=200.0 taps=1 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 43), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    10.55s Tap "header.collapse" Button
+    t =    10.55s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.55s     Find the "header.collapse" Button
+    t =    10.57s     Check for interrupting elements affecting "header.collapse" Button
+    t =    10.59s     Synthesize event
+    t =    10.88s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.90s Checking existence of `"header.button" Any`
+    t =    11.98s Find the "header.button" Any
+    t =    12.06s Find the "header.button" Button
+    t =    12.16s Tap "header.button" Button[0.50, 0.50]
+    t =    12.16s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    12.16s     Find the "header.button" Button
+    t =    12.23s     Check for interrupting elements affecting "header.button" Button
+    t =    12.30s     Synthesize event
+    t =    12.30s         Find the "header.button" Button
+    t =    12.39s         Find the "header.button" Button
+    t =    12.46s         Find the "header.button" Button
+    t =    12.82s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.14s Tap "Info" Button
+    t =    13.14s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.14s     Find the "Info" Button
+    t =    13.16s     Check for interrupting elements affecting "Info" Button
+    t =    13.18s     Synthesize event
+    t =    13.47s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.89s Find the "counter.content.body" StaticText
+    t =    13.93s Find the "counter.header.builder" StaticText
+    t =    13.96s Find the "counter.header.frame" StaticText
+    t =    13.98s Find the "counter.refresh.actions" StaticText
+    t =    14.00s Find the "counter.header.measure" StaticText
+    t =    14.02s Find the "stateInfo" StaticText
+HEADER preferred collapsed y=0.0 p=1.0000 h=0.0 R=200.000 smax=0.0 hmax=200.0 taps=1 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 88), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    14.04s Tear Down
+    t =    14.04s     Setting device orientation to Portrait
+    t =    14.04s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testAHeaderButtonWorksAtPartialHeightAndHidesAtZero]' passed (14.284 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testAmbientBackgroundIsHiddenAndNeverRunsPerFrame]' started.
+    t =     0.00s Start Test at 2026-11-10 12:29:32.078
+    t =     0.03s Set Up
+    t =     0.04s     Setting device orientation to Portrait
+    t =     0.04s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     0.05s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.05s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.05s         Terminate dev.ztron.ZTronScrollViewDemo:63219
+2026-11-10 12:29:33.198 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:29:33.198 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.33s         Setting up automation session
+    t =     3.49s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.98s Tap "Reset" Button
+    t =     4.98s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.00s     Find the "Reset" Button
+    t =     5.07s     Check for interrupting elements affecting "Reset" Button
+    t =     5.10s     Synthesize event
+    t =     5.42s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.43s Get number of matches for: Elements matching predicate '"header.button" IN identifiers'
+    t =     6.48s Get number of matches for: Elements matching predicate '"header.box" IN identifiers'
+    t =     6.51s Tap "header.button" Any
+    t =     6.51s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.51s     Find the "header.button" Any
+    t =     6.58s     Check for interrupting elements affecting "header.button" Button
+    t =     6.61s     Synthesize event
+    t =     6.63s         Scroll element to visible
+    t =     6.63s         Find the "header.button" Button
+    t =     6.72s         Computed hit point {-1, -1} after scrolling to visible
+    t =     7.02s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.34s Tap "Info" Button
+    t =     7.34s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.34s     Find the "Info" Button
+    t =     7.36s     Check for interrupting elements affecting "Info" Button
+    t =     7.38s     Synthesize event
+    t =     7.66s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.08s Find the "counter.content.body" StaticText
+    t =     8.13s Find the "counter.header.builder" StaticText
+    t =     8.15s Find the "counter.header.frame" StaticText
+    t =     8.17s Find the "counter.refresh.actions" StaticText
+    t =     8.19s Find the "counter.header.measure" StaticText
+    t =     8.21s Find the "stateInfo" StaticText
+HEADER preferred ambient tap y=-200.0 p=0.0000 h=200.0 R=200.000 smax=0.0 hmax=0.0 taps=1 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 0), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =     8.23s Press "header.scroller" Any[0.50, 0.80] for 0.1 seconds, then drag to "header.scroller" Any[0.50, 0.40] with velocity of 500.00 pixels per second, and then hold for 0.3 seconds 
+    t =     8.23s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.24s     Find the "header.scroller" Any
+    t =     8.25s     Check for interrupting elements affecting "header.scroller" Other
+    t =     8.28s     Synthesize event
+    t =     8.28s         Find the "header.scroller" Other
+    t =     8.30s         Find the "header.scroller" Other
+    t =     8.32s         Find the "header.scroller" Other
+    t =     8.34s         Find the "header.scroller" Other
+    t =     8.37s         Find the "header.scroller" Other
+    t =     9.54s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.55s Press "header.scroller" Any[0.50, 0.20] for 0.1 seconds, then drag to "header.scroller" Any[0.50, 0.60] with velocity of 500.00 pixels per second, and then hold for 0.3 seconds 
+    t =    10.55s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.56s     Find the "header.scroller" Any
+    t =    10.60s     Check for interrupting elements affecting "header.scroller" Other
+    t =    10.62s     Synthesize event
+    t =    10.63s         Find the "header.scroller" Other
+    t =    10.65s         Find the "header.scroller" Other
+    t =    10.67s         Find the "header.scroller" Other
+    t =    10.68s         Find the "header.scroller" Other
+    t =    10.70s         Find the "header.scroller" Other
+    t =    11.87s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.39s Tap "Info" Button
+    t =    13.39s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.40s     Find the "Info" Button
+    t =    13.43s     Check for interrupting elements affecting "Info" Button
+    t =    13.46s     Synthesize event
+    t =    13.75s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.16s Find the "counter.content.body" StaticText
+    t =    14.21s Find the "counter.header.builder" StaticText
+    t =    14.23s Find the "counter.header.frame" StaticText
+    t =    14.26s Find the "counter.refresh.actions" StaticText
+    t =    14.28s Find the "counter.header.measure" StaticText
+    t =    14.30s Find the "stateInfo" StaticText
+HEADER preferred ambient y=-200.0 p=0.0000 h=200.0 R=200.000 smax=-0.0 hmax=200.0 taps=1 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 64), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    14.32s Tear Down
+    t =    14.32s     Setting device orientation to Portrait
+    t =    14.32s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testAmbientBackgroundIsHiddenAndNeverRunsPerFrame]' passed (14.543 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testAppBannerPullGrowsTheImage]' started.
+    t =     0.00s Start Test at 2026-11-10 12:29:46.622
+    t =     0.04s Set Up
+    t =     0.04s     Setting device orientation to Portrait
+    t =     0.05s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     0.05s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.05s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.06s         Terminate dev.ztron.ZTronScrollViewDemo:63312
+2026-11-10 12:29:47.763 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:29:47.764 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.36s         Setting up automation session
+    t =     3.41s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.01s Tap "Reset" Button
+    t =     5.01s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.02s     Find the "Reset" Button
+    t =     5.11s     Check for interrupting elements affecting "Reset" Button
+    t =     5.13s     Synthesize event
+    t =     5.46s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.47s Waiting 5.0s for "appbanner.image" Any to exist
+    t =     7.51s     Checking `Expect predicate `existsNoRetry == 1` for object "appbanner.image" Any`
+    t =     7.52s         Checking existence of `"appbanner.image" Any`
+    t =     7.63s Find the Window (First Match)
+    t =     7.63s Find the "header.scroller" Any
+    t =     7.66s Find the "appbanner.image" Any
+    t =     7.73s Find the "header.row.0" Any
+HEADER preferred appbanner current magnified rest image (0.0, 116.0, 402.0, 226.0) scroller top 116.0 row0 (0.0, 342.0, 402.0, 50.0)
+    t =     7.76s Find the "header.row.0" StaticText
+    t =     7.93s Find the Window (First Match)
+HEADER preferred appbanner pixels current magnified rest: lines ["67.67", "134.67", "201.67", "268.67", "335.67"] want ["67.67", "134.67", "201.67", "268.67", "335.67"] edge 342.00 want 342.00
+    t =     7.94s Press "header.scroller" Any[0.50, 0.30] for 0.1 seconds, then drag to "header.scroller" Any[0.50, 0.60] with velocity of 500.00 pixels per second, and then hold for 0.6 seconds 
+    t =     7.94s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.94s     Find the "header.scroller" Any
+    t =     7.96s     Check for interrupting elements affecting "header.scroller" Other
+    t =     8.00s     Synthesize event
+    t =     8.00s         Find the "header.scroller" Other
+    t =     8.02s         Find the "header.scroller" Other
+    t =     8.05s         Find the "header.scroller" Other
+    t =     8.07s         Find the "header.scroller" Other
+    t =     8.09s         Find the "header.scroller" Other
+    t =     9.47s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.98s Tap "Info" Button
+    t =    10.98s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.99s     Find the "Info" Button
+    t =    11.04s     Check for interrupting elements affecting "Info" Button
+    t =    11.07s     Synthesize event
+    t =    11.35s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.77s Find the "counter.content.body" StaticText
+    t =    11.81s Find the "counter.header.builder" StaticText
+    t =    11.84s Find the "counter.header.frame" StaticText
+    t =    11.86s Find the "counter.refresh.actions" StaticText
+    t =    11.88s Find the "counter.header.measure" StaticText
+    t =    11.91s Find the "stateInfo" StaticText
+HEADER preferred appbanner finger pull y=-342.0 p=0.0006 h=226.0 R=226.125 smax=100.7 hmax=0.0 taps=0 phase=0 bmax=442.73 wmax=580.85 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 62), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    11.94s Find the "appbanner.image" Other
+    t =    12.01s Tap "appbanner.pull" Button
+    t =    12.01s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    12.01s     Find the "appbanner.pull" Button
+    t =    12.04s     Check for interrupting elements affecting "appbanner.pull" Button
+    t =    12.06s     Synthesize event
+    t =    12.35s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.16s Find the "appbanner.image" Other
+    t =    13.24s Find the "header.row.0" StaticText
+HEADER preferred appbanner current magnified pulled image (-53.36283185840708, 116.0, 508.7256637168141, 286.0) row0 top 402.0
+    t =    13.38s Find the Window (First Match)
+HEADER preferred appbanner pixels current magnified pulled 60: lines ["32.17", "117.17", "201.83", "286.50", "371.50"] want ["32.27", "117.06", "201.85", "286.64", "371.42"] edge 402.00 want 402.00
+    t =    13.39s Tap "Info" Button
+    t =    13.39s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.39s     Find the "Info" Button
+    t =    13.41s     Check for interrupting elements affecting "Info" Button
+    t =    13.44s     Synthesize event
+    t =    13.73s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.15s Find the "counter.content.body" StaticText
+    t =    14.20s Find the "counter.header.builder" StaticText
+    t =    14.23s Find the "counter.header.frame" StaticText
+    t =    14.25s Find the "counter.refresh.actions" StaticText
+    t =    14.28s Find the "counter.header.measure" StaticText
+    t =    14.30s Find the "stateInfo" StaticText
+HEADER preferred appbanner current magnified pulled y=-402.1 p=0.0000 h=286.1 R=226.125 smax=100.7 hmax=0.0 taps=0 phase=0 bmax=442.73 wmax=580.85 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 63), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    14.32s Tap "appbanner.rest" Button
+    t =    14.32s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.33s     Find the "appbanner.rest" Button
+    t =    14.35s     Check for interrupting elements affecting "appbanner.rest" Button
+    t =    14.38s     Synthesize event
+    t =    14.67s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    15.48s Find the "appbanner.image" Other
+    t =    15.67s Find the Window (First Match)
+HEADER preferred appbanner pixels current magnified back: lines ["67.67", "134.67", "201.67", "268.67", "335.67"] want ["67.67", "134.67", "201.67", "268.67", "335.67"] edge 342.00 want 342.00
+    t =    15.68s Terminate dev.ztron.ZTronScrollViewDemo:63340
+    t =    16.74s Open dev.ztron.ZTronScrollViewDemo
+    t =    16.74s     Launch dev.ztron.ZTronScrollViewDemo
+2026-11-10 12:30:03.369 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:30:03.370 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    16.96s         Setting up automation session
+    t =    19.10s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    20.70s Tap "Reset" Button
+    t =    20.70s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    20.71s     Find the "Reset" Button
+    t =    20.80s     Check for interrupting elements affecting "Reset" Button
+    t =    20.82s     Synthesize event
+    t =    21.14s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    22.16s Waiting 5.0s for "appbanner.image" Any to exist
+    t =    23.19s     Checking `Expect predicate `existsNoRetry == 1` for object "appbanner.image" Any`
+    t =    23.19s         Checking existence of `"appbanner.image" Any`
+    t =    23.28s Find the Window (First Match)
+    t =    23.28s Find the "header.scroller" Any
+    t =    23.30s Find the "appbanner.image" Any
+    t =    23.37s Find the "header.row.0" Any
+HEADER preferred appbanner current size rest image (0.0, 116.0, 402.0, 226.0) scroller top 116.0 row0 (0.0, 342.0, 402.0, 50.0)
+    t =    23.41s Find the "header.row.0" StaticText
+    t =    23.54s Find the Window (First Match)
+HEADER preferred appbanner pixels current size rest: lines ["67.67", "134.67", "201.67", "268.67", "335.67"] want ["67.67", "134.67", "201.67", "268.67", "335.67"] edge 342.00 want 342.00
+    t =    23.55s Press "header.scroller" Any[0.50, 0.30] for 0.1 seconds, then drag to "header.scroller" Any[0.50, 0.60] with velocity of 500.00 pixels per second, and then hold for 0.6 seconds 
+    t =    23.55s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    23.55s     Find the "header.scroller" Any
+    t =    23.57s     Check for interrupting elements affecting "header.scroller" Other
+    t =    23.61s     Synthesize event
+    t =    23.61s         Find the "header.scroller" Other
+    t =    23.63s         Find the "header.scroller" Other
+    t =    23.65s         Find the "header.scroller" Other
+    t =    23.68s         Find the "header.scroller" Other
+    t =    23.70s         Find the "header.scroller" Other
+    t =    25.07s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    26.60s Tap "Info" Button
+    t =    26.60s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    26.61s     Find the "Info" Button
+    t =    26.65s     Check for interrupting elements affecting "Info" Button
+    t =    26.68s     Synthesize event
+    t =    26.97s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    27.39s Find the "counter.content.body" StaticText
+    t =    27.41s Find the "counter.header.builder" StaticText
+    t =    27.44s Find the "counter.header.frame" StaticText
+    t =    27.46s Find the "counter.refresh.actions" StaticText
+    t =    27.49s Find the "counter.header.measure" StaticText
+    t =    27.51s Find the "stateInfo" StaticText
+HEADER preferred appbanner finger pull y=-342.0 p=0.0006 h=226.0 R=226.125 smax=100.7 hmax=0.0 taps=0 phase=0 bmax=443.00 wmax=581.33 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 54), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    27.53s Find the "appbanner.image" Other
+    t =    27.60s Tap "appbanner.pull" Button
+    t =    27.60s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    27.61s     Find the "appbanner.pull" Button
+    t =    27.63s     Check for interrupting elements affecting "appbanner.pull" Button
+    t =    27.65s     Synthesize event
+    t =    27.94s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    28.76s Find the "appbanner.image" Other
+    t =    28.86s Find the "header.row.0" StaticText
+HEADER preferred appbanner current size pulled image (-53.33333333333333, 116.0, 508.66666666666663, 286.0) row0 top 402.0
+    t =    29.00s Find the Window (First Match)
+HEADER preferred appbanner pixels current size pulled 60: lines ["32.17", "117.17", "201.83", "286.50", "371.50"] want ["32.27", "117.06", "201.85", "286.64", "371.42"] edge 402.00 want 402.00
+    t =    29.00s Tap "Info" Button
+    t =    29.00s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    29.00s     Find the "Info" Button
+    t =    29.03s     Check for interrupting elements affecting "Info" Button
+    t =    29.05s     Synthesize event
+    t =    29.34s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    29.74s Find the "counter.content.body" StaticText
+    t =    29.78s Find the "counter.header.builder" StaticText
+    t =    29.81s Find the "counter.header.frame" StaticText
+    t =    29.83s Find the "counter.refresh.actions" StaticText
+    t =    29.85s Find the "counter.header.measure" StaticText
+    t =    29.87s Find the "stateInfo" StaticText
+HEADER preferred appbanner current size pulled y=-402.1 p=0.0000 h=286.1 R=226.125 smax=100.7 hmax=0.0 taps=0 phase=0 bmax=443.00 wmax=581.33 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 55), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    29.90s Tap "appbanner.rest" Button
+    t =    29.90s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    29.90s     Find the "appbanner.rest" Button
+    t =    29.92s     Check for interrupting elements affecting "appbanner.rest" Button
+    t =    29.94s     Synthesize event
+    t =    30.24s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    31.05s Find the "appbanner.image" Other
+    t =    31.24s Find the Window (First Match)
+HEADER preferred appbanner pixels current size back: lines ["67.67", "134.67", "201.67", "268.67", "335.67"] want ["67.67", "134.67", "201.67", "268.67", "335.67"] edge 342.00 want 342.00
+    t =    31.25s Terminate dev.ztron.ZTronScrollViewDemo:63435
+    t =    32.32s Open dev.ztron.ZTronScrollViewDemo
+    t =    32.32s     Launch dev.ztron.ZTronScrollViewDemo
+2026-11-10 12:30:18.945 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:30:18.945 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    32.54s         Setting up automation session
+    t =    34.89s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    36.47s Tap "Reset" Button
+    t =    36.47s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    36.48s     Find the "Reset" Button
+    t =    36.56s     Check for interrupting elements affecting "Reset" Button
+    t =    36.58s     Synthesize event
+    t =    36.89s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    37.91s Waiting 5.0s for "appbanner.image" Any to exist
+    t =    38.94s     Checking `Expect predicate `existsNoRetry == 1` for object "appbanner.image" Any`
+    t =    38.94s         Checking existence of `"appbanner.image" Any`
+    t =    39.03s Find the Window (First Match)
+    t =    39.04s Find the "header.scroller" Any
+    t =    39.06s Find the "appbanner.image" Any
+    t =    39.13s Find the "header.row.0" Any
+HEADER preferred appbanner deprecated magnified rest image (0.0, 116.0, 402.0, 226.0) scroller top 116.0 row0 (0.0, 342.0, 402.0, 50.0)
+    t =    39.16s Find the "header.row.0" StaticText
+    t =    39.29s Find the Window (First Match)
+HEADER preferred appbanner pixels deprecated magnified rest: lines ["67.67", "134.67", "201.67", "268.67", "335.67"] want ["67.67", "134.67", "201.67", "268.67", "335.67"] edge 342.00 want 342.00
+    t =    39.30s Tap "appbanner.pull" Button
+    t =    39.30s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    39.30s     Find the "appbanner.pull" Button
+    t =    39.32s     Check for interrupting elements affecting "appbanner.pull" Button
+    t =    39.34s     Synthesize event
+    t =    39.64s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    40.45s Find the "appbanner.image" Other
+    t =    40.52s Find the "header.row.0" StaticText
+HEADER preferred appbanner deprecated magnified pulled image (-53.36283185840708, 116.0, 508.7256637168141, 286.0) row0 top 402.0
+    t =    40.65s Find the Window (First Match)
+HEADER preferred appbanner pixels deprecated magnified pulled 60: lines ["32.17", "117.17", "201.83", "286.50", "371.50"] want ["32.27", "117.06", "201.85", "286.64", "371.42"] edge 402.00 want 402.00
+    t =    40.66s Tap "Info" Button
+    t =    40.66s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    40.66s     Find the "Info" Button
+    t =    40.68s     Check for interrupting elements affecting "Info" Button
+    t =    40.71s     Synthesize event
+    t =    41.00s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    41.41s Find the "counter.content.body" StaticText
+    t =    41.46s Find the "counter.header.builder" StaticText
+    t =    41.49s Find the "counter.header.frame" StaticText
+    t =    41.52s Find the "counter.refresh.actions" StaticText
+    t =    41.54s Find the "counter.header.measure" StaticText
+    t =    41.56s Find the "stateInfo" StaticText
+HEADER preferred appbanner deprecated magnified pulled y=-402.1 p=0.0000 h=286.1 R=226.125 smax=60.0 hmax=0.0 taps=0 phase=0 bmax=402.00 wmax=508.44 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 1), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    41.58s Tap "appbanner.rest" Button
+    t =    41.58s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    41.59s     Find the "appbanner.rest" Button
+    t =    41.61s     Check for interrupting elements affecting "appbanner.rest" Button
+    t =    41.63s     Synthesize event
+    t =    41.92s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    42.74s Find the "appbanner.image" Other
+    t =    42.94s Find the Window (First Match)
+HEADER preferred appbanner pixels deprecated magnified back: lines ["67.67", "134.67", "201.67", "268.67", "335.67"] want ["67.67", "134.67", "201.67", "268.67", "335.67"] edge 342.00 want 342.00
+    t =    42.94s Terminate dev.ztron.ZTronScrollViewDemo:63463
+    t =    43.99s Tear Down
+    t =    43.99s     Setting device orientation to Portrait
+    t =    43.99s         Wait for com.apple.springboard to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testAppBannerPullGrowsTheImage]' passed (44.546 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testAppBannerSlideBehindStaysBelowTheBar]' started.
+    t =     0.00s Start Test at 2026-11-10 12:30:31.169
+    t =     0.02s Set Up
+    t =     0.02s     Setting device orientation to Portrait
+    t =     0.03s         Wait for com.apple.springboard to idle
+    t =     0.03s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.03s     Launch dev.ztron.ZTronScrollViewDemo
+2026-11-10 12:30:31.203 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:30:31.203 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     0.25s         Setting up automation session
+    t =     2.24s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     3.84s Tap "Reset" Button
+    t =     3.84s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     3.85s     Find the "Reset" Button
+    t =     3.93s     Check for interrupting elements affecting "Reset" Button
+    t =     3.96s     Synthesize event
+    t =     4.27s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.28s Waiting 5.0s for "appbanner.image" Any to exist
+    t =     6.34s     Checking `Expect predicate `existsNoRetry == 1` for object "appbanner.image" Any`
+    t =     6.34s         Checking existence of `"appbanner.image" Any`
+    t =     6.44s Find the Window (First Match)
+    t =     6.44s Find the "header.scroller" Any
+    t =     6.46s Find the "appbanner.image" Any
+    t =     6.63s Find the Window (First Match)
+    t =     6.64s Tap "header.half" Button
+    t =     6.64s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.64s     Find the "header.half" Button
+    t =     6.66s     Check for interrupting elements affecting "header.half" Button
+    t =     6.69s     Synthesize event
+    t =     6.97s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.99s Checking existence of `"appbanner.image" Other`
+    t =     8.07s Find the "appbanner.image" Other
+    t =     8.24s Find the Window (First Match)
+HEADER preferred appbanner slide1 half: image top 3.0 scroller top 116.0 bar worst diff 0.0
+    t =     8.25s Tap "header.collapse" Button
+    t =     8.25s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.25s     Find the "header.collapse" Button
+    t =     8.27s     Check for interrupting elements affecting "header.collapse" Button
+    t =     8.30s     Synthesize event
+    t =     8.59s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.61s Checking existence of `"appbanner.image" Other`
+    t =     9.68s Find the "appbanner.image" Other
+    t =     9.85s Find the Window (First Match)
+HEADER preferred appbanner slide1 covered: image top -110.0 scroller top 116.0 bar worst diff 0.0
+    t =     9.86s Tap "Info" Button
+    t =     9.86s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.86s     Find the "Info" Button
+    t =     9.88s     Check for interrupting elements affecting "Info" Button
+    t =     9.91s     Synthesize event
+    t =    10.20s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.62s Find the "counter.content.body" StaticText
+    t =    10.67s Find the "counter.header.builder" StaticText
+    t =    10.70s Find the "counter.header.frame" StaticText
+    t =    10.72s Find the "counter.refresh.actions" StaticText
+    t =    10.74s Find the "counter.header.measure" StaticText
+    t =    10.77s Find the "stateInfo" StaticText
+HEADER preferred appbanner slide1 y=-116.0 p=1.0000 h=226.1 R=226.125 smax=0.0 hmax=0.0 taps=0 phase=0 bmax=342.00 wmax=402.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 89), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    10.79s Tear Down
+    t =    10.79s     Setting device orientation to Portrait
+    t =    10.79s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testAppBannerSlideBehindStaysBelowTheBar]' passed (11.009 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testBannerOnAHorizontalViewIsAFixedBannerAbove]' started.
+    t =     0.00s Start Test at 2026-11-10 12:30:42.179
+    t =     0.03s Set Up
+    t =     0.03s     Setting device orientation to Portrait
+    t =     0.04s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     0.05s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.05s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.05s         Terminate dev.ztron.ZTronScrollViewDemo:63487
+2026-11-10 12:30:43.278 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:30:43.278 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.31s         Setting up automation session
+    t =     3.37s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.88s Tap "Reset" Button
+    t =     4.88s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.88s     Find the "Reset" Button
+    t =     4.94s     Check for interrupting elements affecting "Reset" Button
+    t =     4.96s     Synthesize event
+    t =     5.28s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.30s Checking existence of `"header.box" Any`
+    t =     6.38s Find the "header.box" Any
+    t =     6.42s Press "header.scroller" Any[0.90, 0.80] for 0.1 seconds, then drag to "header.scroller" Any[0.10, 0.80] with velocity of 500.00 pixels per second, and then hold for 0.2 seconds 
+    t =     6.42s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.43s     Find the "header.scroller" Any
+    t =     6.44s     Check for interrupting elements affecting "header.scroller" Other
+    t =     6.46s     Synthesize event
+    t =     6.46s         Find the "header.scroller" Other
+    t =     6.48s         Find the "header.scroller" Other
+    t =     6.50s         Find the "header.scroller" Other
+    t =     6.52s         Find the "header.scroller" Other
+    t =     6.54s         Find the "header.scroller" Other
+    t =     7.70s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.21s Press "header.scroller" Any[0.50, 0.60] for 0.1 seconds, then drag to "header.scroller" Any[0.50, 0.95] with velocity of 500.00 pixels per second, and then hold for 0.3 seconds 
+    t =     9.21s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.22s     Find the "header.scroller" Any
+    t =     9.24s     Check for interrupting elements affecting "header.scroller" Other
+    t =     9.26s     Synthesize event
+    t =     9.26s         Find the "header.scroller" Other
+    t =     9.28s         Find the "header.scroller" Other
+    t =     9.30s         Find the "header.scroller" Other
+    t =     9.32s         Find the "header.scroller" Other
+    t =     9.34s         Find the "header.scroller" Other
+    t =    10.45s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.47s Checking existence of `"header.box" Any`
+    t =    11.51s Find the "header.box" Any
+    t =    11.56s Find the "header.box" Any
+    t =    11.61s Checking existence of `Any (First Match)`
+    t =    11.62s Find the Any (First Match)
+    t =    11.63s Tap "Info" Button
+    t =    11.63s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.64s     Find the "Info" Button
+    t =    11.65s     Check for interrupting elements affecting "Info" Button
+    t =    11.67s     Synthesize event
+    t =    11.96s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    12.37s Find the "counter.content.body" StaticText
+    t =    12.39s Find the "counter.header.builder" StaticText
+    t =    12.40s Find the "counter.header.frame" StaticText
+    t =    12.42s Find the "counter.refresh.actions" StaticText
+    t =    12.44s Find the "counter.header.measure" StaticText
+    t =    12.45s Find the "stateInfo" StaticText
+HEADER preferred horizontal y=-219.3 p=0.0000 h=219.4 R=219.375 smax=0.0 hmax=0.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 38), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    12.47s Tear Down
+    t =    12.47s     Setting device orientation to Portrait
+    t =    12.48s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testBannerOnAHorizontalViewIsAFixedBannerAbove]' passed (12.708 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testBannerOverlayRefresherOverTheStretchedBand]' started.
+    t =     0.00s Start Test at 2026-11-10 12:30:54.888
+    t =     0.10s Set Up
+    t =     0.11s     Setting device orientation to Portrait
+    t =     0.15s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     0.31s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.31s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.31s         Terminate dev.ztron.ZTronScrollViewDemo:63568
+2026-11-10 12:30:56.429 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:30:56.429 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.14s         Setting up automation session
+    t =     5.36s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.93s Tap "Reset" Button
+    t =     6.93s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.94s     Find the "Reset" Button
+    t =     7.15s     Check for interrupting elements affecting "Reset" Button
+    t =     7.40s     Synthesize event
+    t =     7.86s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.94s Waiting 3.0s for "ztron.refresh.a11y.top" Any to exist
+    t =    10.03s     Checking `Expect predicate `existsNoRetry == 1` for object "ztron.refresh.a11y.top" Any`
+    t =    10.04s         Checking existence of `"ztron.refresh.a11y.top" Any`
+    t =    10.15s Press "header.scroller" Any[0.50, 0.05] for 0.1 seconds, then drag to "header.scroller" Any[0.50, 0.95] with velocity of 500.00 pixels per second, and then hold for 0.4 seconds 
+    t =    10.15s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.17s     Find the "header.scroller" Any
+    t =    10.22s     Check for interrupting elements affecting "header.scroller" Other
+    t =    10.56s     Synthesize event
+    t =    10.58s         Find the "header.scroller" Other
+    t =    10.68s         Find the "header.scroller" Other
+    t =    10.93s         Find the "header.scroller" Other
+    t =    11.04s         Find the "header.scroller" Other
+    t =    11.22s         Find the "header.scroller" Other
+    t =    13.21s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.23s Find the "ztron.refresh.a11y.top" Any
+    t =    14.27s Tap "Info" Button
+    t =    14.27s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.28s     Find the "Info" Button
+    t =    14.35s     Check for interrupting elements affecting "Info" Button
+    t =    14.47s     Synthesize event
+    t =    14.85s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    15.28s Find the "counter.content.body" StaticText
+    t =    15.33s Find the "counter.header.builder" StaticText
+    t =    15.46s Find the "counter.header.frame" StaticText
+    t =    15.56s Find the "counter.refresh.actions" StaticText
+    t =    15.63s Find the "counter.header.measure" StaticText
+    t =    15.74s Find the "stateInfo" StaticText
+HEADER preferred banner refresh y=-219.3 p=0.0002 h=219.3 R=219.375 smax=226.3 hmax=445.7 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 85), (key: "header.measure", value: 0), (key: "refresh.actions", value: 1)]
+    t =    15.81s Tear Down
+    t =    15.81s     Setting device orientation to Portrait
+    t =    15.88s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testBannerOverlayRefresherOverTheStretchedBand]' passed (16.189 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testBannerRotationKeepsTheCollapseProgress]' started.
+    t =     0.00s Start Test at 2026-11-10 12:31:11.077
+    t =     0.03s Set Up
+    t =     0.03s     Setting device orientation to Portrait
+    t =     0.05s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     0.06s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.06s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.06s         Terminate dev.ztron.ZTronScrollViewDemo:63602
+2026-11-10 12:31:12.249 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:31:12.249 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.40s         Setting up automation session
+    t =     4.18s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.75s Tap "Reset" Button
+    t =     5.75s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.76s     Find the "Reset" Button
+    t =     5.97s     Check for interrupting elements affecting "Reset" Button
+    t =     6.02s     Synthesize event
+    t =     6.38s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.40s Tap "header.half" Button
+    t =     7.40s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.40s     Find the "header.half" Button
+    t =     7.43s     Check for interrupting elements affecting "header.half" Button
+    t =     7.45s     Synthesize event
+    t =     7.75s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.76s Tap "Info" Button
+    t =     8.76s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.76s     Find the "Info" Button
+    t =     8.79s     Check for interrupting elements affecting "Info" Button
+    t =     8.82s     Synthesize event
+    t =     9.10s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.51s Find the "counter.content.body" StaticText
+    t =     9.53s Find the "counter.header.builder" StaticText
+    t =     9.55s Find the "counter.header.frame" StaticText
+    t =     9.58s Find the "counter.refresh.actions" StaticText
+    t =     9.60s Find the "counter.header.measure" StaticText
+    t =     9.62s Find the "stateInfo" StaticText
+HEADER preferred half y=-109.7 p=0.5000 h=109.7 R=219.375 smax=0.0 hmax=219.4 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 43), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =     9.64s Setting device orientation to Landscape Left
+    t =     9.64s     Device orientation changed to Landscape Left
+    t =     9.69s     Interface orientation changed to Landscape Right
+    t =     9.69s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.70s Tap "Info" Button
+    t =    11.70s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.71s     Find the "Info" Button
+    t =    11.74s     Check for interrupting elements affecting "Info" Button
+    t =    11.77s     Synthesize event
+    t =    12.07s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    12.48s Find the "counter.content.body" StaticText
+    t =    12.53s Find the "counter.header.builder" StaticText
+    t =    12.56s Find the "counter.header.frame" StaticText
+    t =    12.58s Find the "counter.refresh.actions" StaticText
+    t =    12.60s Find the "counter.header.measure" StaticText
+    t =    12.62s Find the "stateInfo" StaticText
+HEADER preferred landscape y=-207.6 p=0.5000 h=207.6 R=415.125 smax=0.0 hmax=219.4 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 48), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    12.64s Find the "header.scroller" Any
+    t =    12.66s Setting device orientation to Portrait
+    t =    12.66s     Device orientation changed to Portrait
+    t =    12.68s     Interface orientation changed to Portrait
+    t =    12.68s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    15.02s Tap "Info" Button
+    t =    15.02s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    15.03s     Find the "Info" Button
+    t =    15.07s     Check for interrupting elements affecting "Info" Button
+    t =    15.10s     Synthesize event
+    t =    15.39s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    15.80s Find the "counter.content.body" StaticText
+    t =    15.85s Find the "counter.header.builder" StaticText
+    t =    15.88s Find the "counter.header.frame" StaticText
+    t =    15.90s Find the "counter.refresh.actions" StaticText
+    t =    15.92s Find the "counter.header.measure" StaticText
+    t =    15.94s Find the "stateInfo" StaticText
+HEADER preferred portrait y=-109.7 p=0.5000 h=109.7 R=219.375 smax=0.0 hmax=219.4 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 51), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    15.96s Tear Down
+    t =    15.96s     Setting device orientation to Portrait
+    t =    15.97s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testBannerRotationKeepsTheCollapseProgress]' passed (16.245 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testBannerStretchesWithThePullAndSpringsBack]' started.
+    t =     0.00s Start Test at 2026-11-10 12:31:27.323
+    t =     0.03s Set Up
+    t =     0.03s     Setting device orientation to Portrait
+    t =     0.04s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     0.04s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.04s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.04s         Terminate dev.ztron.ZTronScrollViewDemo:63644
+2026-11-10 12:31:28.463 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:31:28.463 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.36s         Setting up automation session
+    t =     3.39s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.91s Tap "Reset" Button
+    t =     4.91s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.92s     Find the "Reset" Button
+    t =     4.98s     Check for interrupting elements affecting "Reset" Button
+    t =     5.00s     Synthesize event
+    t =     5.30s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.32s Find the "header.scroller" Any
+    t =     6.36s Checking existence of `"header.box" Any`
+    t =     6.43s Find the "header.box" Any
+    t =     6.50s Press "header.scroller" Any[0.50, 0.10] for 0.1 seconds, then drag to "header.scroller" Any[0.50, 0.35] with velocity of 500.00 pixels per second, and then hold for 0.3 seconds 
+    t =     6.50s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.50s     Find the "header.scroller" Any
+    t =     6.51s     Check for interrupting elements affecting "header.scroller" Other
+    t =     6.54s     Synthesize event
+    t =     6.54s         Find the "header.scroller" Other
+    t =     6.56s         Find the "header.scroller" Other
+    t =     6.58s         Find the "header.scroller" Other
+    t =     6.60s         Find the "header.scroller" Other
+    t =     6.61s         Find the "header.scroller" Other
+    t =     7.57s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.09s Tap "Info" Button
+    t =     9.09s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.10s     Find the "Info" Button
+    t =     9.13s     Check for interrupting elements affecting "Info" Button
+    t =     9.15s     Synthesize event
+    t =     9.44s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.86s Find the "counter.content.body" StaticText
+    t =     9.90s Find the "counter.header.builder" StaticText
+    t =     9.93s Find the "counter.header.frame" StaticText
+    t =     9.95s Find the "counter.refresh.actions" StaticText
+    t =     9.97s Find the "counter.header.measure" StaticText
+    t =     9.99s Find the "stateInfo" StaticText
+HEADER preferred stretch y=-219.3 p=0.0002 h=219.3 R=219.375 smax=78.3 hmax=297.7 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 54), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    10.01s Checking existence of `"header.box" Any`
+    t =    10.07s Find the "header.box" Any
+    t =    10.14s Tear Down
+    t =    10.14s     Setting device orientation to Portrait
+    t =    10.14s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testBannerStretchesWithThePullAndSpringsBack]' passed (10.373 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testFitMeasuresTheNaturalHeight]' started.
+    t =     0.00s Start Test at 2026-11-10 12:31:37.697
+    t =     0.04s Set Up
+    t =     0.04s     Setting device orientation to Portrait
+    t =     0.05s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     0.05s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.05s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.05s         Terminate dev.ztron.ZTronScrollViewDemo:63725
+2026-11-10 12:31:38.829 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:31:38.830 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.35s         Setting up automation session
+    t =     3.37s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.90s Tap "Reset" Button
+    t =     4.90s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.90s     Find the "Reset" Button
+    t =     4.95s     Check for interrupting elements affecting "Reset" Button
+    t =     4.98s     Synthesize event
+    t =     5.29s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.31s Find the "header.scroller" Any
+    t =     6.36s Checking existence of `"header.box" Any`
+    t =     6.42s Find the "header.box" Any
+    t =     6.49s Press "header.scroller" Any[0.50, 0.80] for 0.1 seconds, then drag to "header.scroller" Any[0.50, 0.50] with velocity of 500.00 pixels per second, and then hold for 0.3 seconds 
+    t =     6.49s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.49s     Find the "header.scroller" Any
+    t =     6.51s     Check for interrupting elements affecting "header.scroller" Other
+    t =     6.53s     Synthesize event
+    t =     6.53s         Find the "header.scroller" Other
+    t =     6.55s         Find the "header.scroller" Other
+    t =     6.57s         Find the "header.scroller" Other
+    t =     6.59s         Find the "header.scroller" Other
+    t =     6.61s         Find the "header.scroller" Other
+    t =     7.63s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.15s Tap "Info" Button
+    t =     9.15s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.15s     Find the "Info" Button
+    t =     9.17s     Check for interrupting elements affecting "Info" Button
+    t =     9.19s     Synthesize event
+    t =     9.48s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.90s Find the "counter.content.body" StaticText
+    t =     9.94s Find the "counter.header.builder" StaticText
+    t =     9.96s Find the "counter.header.frame" StaticText
+    t =     9.98s Find the "counter.refresh.actions" StaticText
+    t =    10.01s Find the "counter.header.measure" StaticText
+    t =    10.03s Find the "stateInfo" StaticText
+HEADER preferred fit y=-25.3 p=0.8845 h=25.3 R=219.375 smax=0.0 hmax=216.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 25), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    10.05s Tear Down
+    t =    10.05s     Setting device orientation to Portrait
+    t =    10.05s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testFitMeasuresTheNaturalHeight]' passed (10.279 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' started.
+    t =     0.00s Start Test at 2026-11-10 12:31:47.977
+    t =     0.04s Set Up
+    t =     0.04s     Setting device orientation to Portrait
+    t =     0.04s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     0.05s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.05s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.05s         Terminate dev.ztron.ZTronScrollViewDemo:63734
+2026-11-10 12:31:49.080 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:31:49.080 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.32s         Setting up automation session
+    t =     3.33s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.84s Tap "Reset" Button
+    t =     4.84s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.84s     Find the "Reset" Button
+    t =     4.90s     Check for interrupting elements affecting "Reset" Button
+    t =     4.92s     Synthesize event
+    t =     5.24s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.25s Waiting 3.0s for "header.button" Any to exist
+    t =     7.27s     Checking `Expect predicate `existsNoRetry == 1` for object "header.button" Any`
+    t =     7.28s         Checking existence of `"header.button" Any`
+    t =     7.37s Press "header.scroller" Any[0.50, 0.35] for 0.1 seconds, then drag to "header.scroller" Any[0.50, 0.95] with velocity of 750.00 pixels per second, and then hold for 0.0 seconds 
+    t =     7.37s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.37s     Find the "header.scroller" Any
+    t =     7.39s     Check for interrupting elements affecting "header.scroller" Other
+    t =     7.41s     Synthesize event
+    t =     7.42s         Find the "header.scroller" Other
+    t =     7.43s         Find the "header.scroller" Other
+    t =     7.45s         Find the "header.scroller" Other
+    t =     7.47s         Find the "header.scroller" Other
+    t =     7.49s         Find the "header.scroller" Other
+    t =     8.35s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.35s Tap "header.button" Any[0.50, 0.50]
+    t =     8.35s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.36s     Find the "header.button" Any
+    t =     8.42s     Check for interrupting elements affecting "header.button" Button
+    t =     8.46s     Synthesize event
+    t =     8.46s         Find the "header.button" Button
+    t =     8.53s         Find the "header.button" Button
+    t =     8.60s         Find the "header.button" Button
+    t =     8.95s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.46s Tap "Info" Button
+    t =    10.46s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.47s     Find the "Info" Button
+    t =    10.51s     Check for interrupting elements affecting "Info" Button
+    t =    10.54s     Synthesize event
+    t =    10.83s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.24s Find the "counter.content.body" StaticText
+    t =    11.28s Find the "counter.header.builder" StaticText
+    t =    11.30s Find the "counter.header.frame" StaticText
+    t =    11.32s Find the "counter.refresh.actions" StaticText
+    t =    11.34s Find the "counter.header.measure" StaticText
+    t =    11.36s Find the "stateInfo" StaticText
+HEADER preferred catch y=-200.0 p=0.0000 h=200.0 R=200.000 smax=167.7 hmax=367.7 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 53), (key: "header.measure", value: 0), (key: "refresh.actions", value: 1)]
+    t =    11.38s Tap "header.button" Button[0.50, 0.50]
+    t =    11.39s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.39s     Find the "header.button" Button
+    t =    11.45s     Check for interrupting elements affecting "header.button" Button
+    t =    11.48s     Synthesize event
+    t =    11.48s         Find the "header.button" Button
+    t =    11.54s         Find the "header.button" Button
+    t =    11.61s         Find the "header.button" Button
+    t =    11.96s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    12.28s Tap "Info" Button
+    t =    12.28s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    12.30s     Find the "Info" Button
+    t =    12.33s     Check for interrupting elements affecting "Info" Button
+    t =    12.36s     Synthesize event
+    t =    12.65s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.07s Find the "counter.content.body" StaticText
+    t =    13.09s Find the "counter.header.builder" StaticText
+    t =    13.11s Find the "counter.header.frame" StaticText
+    t =    13.13s Find the "counter.refresh.actions" StaticText
+    t =    13.15s Find the "counter.header.measure" StaticText
+    t =    13.17s Find the "stateInfo" StaticText
+HEADER preferred rest y=-200.0 p=0.0000 h=200.0 R=200.000 smax=167.7 hmax=367.7 taps=1 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 55), (key: "header.measure", value: 0), (key: "refresh.actions", value: 1)]
+    t =    13.19s Tear Down
+    t =    13.19s     Setting device orientation to Portrait
+    t =    13.20s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' passed (13.449 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testKeepTextSizeKeepsHeaderTextCrisp]' started.
+    t =     0.00s Start Test at 2026-11-10 12:32:01.427
+    t =     0.04s Set Up
+    t =     0.04s     Setting device orientation to Portrait
+    t =     0.05s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     0.05s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.05s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.05s         Terminate dev.ztron.ZTronScrollViewDemo:63744
+2026-11-10 12:32:02.546 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:32:02.546 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.34s         Setting up automation session
+    t =     3.47s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.92s Waiting 10.0s for "seam.width" Button to exist
+    t =     5.95s     Checking `Expect predicate `existsNoRetry == 1` for object "seam.width" Button`
+    t =     5.95s         Checking existence of `"seam.width" Button`
+    t =     9.10s Find the Window (First Match)
+HEADER preferred crisp size rest: box 535x53 at 335,520 h 1.487 (1560) v 1.513 (1429)
+    t =     9.30s Terminate dev.ztron.ZTronScrollViewDemo:63775
+    t =    10.34s Open dev.ztron.ZTronScrollViewDemo
+    t =    10.34s     Launch dev.ztron.ZTronScrollViewDemo
+2026-11-10 12:32:11.766 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:32:11.766 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    10.55s         Setting up automation session
+    t =    12.68s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.15s Waiting 10.0s for "seam.width" Button to exist
+    t =    15.15s     Checking `Expect predicate `existsNoRetry == 1` for object "seam.width" Button`
+    t =    15.15s         Checking existence of `"seam.width" Button`
+    t =    18.30s Find the Window (First Match)
+HEADER preferred crisp size held: box 535x53 at 334,610 h 1.487 (1560) v 1.513 (1429)
+    t =    18.52s Terminate dev.ztron.ZTronScrollViewDemo:63857
+    t =    19.57s Open dev.ztron.ZTronScrollViewDemo
+    t =    19.57s     Launch dev.ztron.ZTronScrollViewDemo
+2026-11-10 12:32:21.002 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:32:21.002 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    19.79s         Setting up automation session
+    t =    21.81s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    23.26s Waiting 10.0s for "seam.width" Button to exist
+    t =    24.26s     Checking `Expect predicate `existsNoRetry == 1` for object "seam.width" Button`
+    t =    24.26s         Checking existence of `"seam.width" Button`
+    t =    27.47s Find the Window (First Match)
+HEADER preferred crisp magnified held: box 669x66 at 268,604 h 2.299 (1895) v 2.404 (1735)
+    t =    27.69s Terminate dev.ztron.ZTronScrollViewDemo:63873
+HEADER preferred crisp magnified held: h ×1.55 v ×1.59 of keepTextSize rest (item 28, M8b-s9)
+    t =    28.74s Tear Down
+    t =    28.74s     Setting device orientation to Portrait
+    t =    28.75s         Wait for com.apple.springboard to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testKeepTextSizeKeepsHeaderTextCrisp]' passed (28.785 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testProfileCollapsesAndSnapsImmediately]' started.
+    t =     0.00s Start Test at 2026-11-10 12:32:30.212
+    t =     0.02s Set Up
+    t =     0.02s     Setting device orientation to Portrait
+    t =     0.03s         Wait for com.apple.springboard to idle
+    t =     0.03s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.03s     Launch dev.ztron.ZTronScrollViewDemo
+2026-11-10 12:32:30.244 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:32:30.244 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     0.25s         Setting up automation session
+    t =     2.32s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     3.81s Tap "Reset" Button
+    t =     3.81s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     3.81s     Find the "Reset" Button
+    t =     3.87s     Check for interrupting elements affecting "Reset" Button
+    t =     3.90s     Synthesize event
+    t =     4.21s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.22s Checking existence of `"header.box" Any`
+    t =     5.31s Find the "header.box" Any
+    t =     5.38s Press "header.scroller" Any[0.50, 0.75] for 0.1 seconds, then drag to "header.scroller" Any[0.50, 0.60] with velocity of 500.00 pixels per second, and then hold for 0.4 seconds 
+    t =     5.38s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.38s     Find the "header.scroller" Any
+    t =     5.40s     Check for interrupting elements affecting "header.scroller" Other
+    t =     5.42s     Synthesize event
+    t =     5.42s         Find the "header.scroller" Other
+    t =     5.44s         Find the "header.scroller" Other
+    t =     5.45s         Find the "header.scroller" Other
+    t =     5.47s         Find the "header.scroller" Other
+    t =     5.49s         Find the "header.scroller" Other
+    t =     6.41s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.93s Tap "Info" Button
+    t =     7.93s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.93s     Find the "Info" Button
+    t =     7.97s     Check for interrupting elements affecting "Info" Button
+    t =     8.00s     Synthesize event
+    t =     8.28s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.69s Find the "counter.content.body" StaticText
+    t =     8.74s Find the "counter.header.builder" StaticText
+    t =     8.76s Find the "counter.header.frame" StaticText
+    t =     8.78s Find the "counter.refresh.actions" StaticText
+    t =     8.80s Find the "counter.header.measure" StaticText
+    t =     8.82s Find the "stateInfo" StaticText
+HEADER preferred partial drag y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=235.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 52), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =     8.84s Tap "header.expand" Button
+    t =     8.84s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.84s     Find the "header.expand" Button
+    t =     8.86s     Check for interrupting elements affecting "header.expand" Button
+    t =     8.88s     Synthesize event
+    t =     9.18s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.19s Press "header.scroller" Any[0.50, 0.90] for 0.1 seconds, then drag to "header.scroller" Any[0.50, 0.10] with velocity of 500.00 pixels per second, and then hold for 0.3 seconds 
+    t =    10.19s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.20s     Find the "header.scroller" Any
+    t =    10.23s     Check for interrupting elements affecting "header.scroller" Other
+    t =    10.26s     Synthesize event
+    t =    10.26s         Find the "header.scroller" Other
+    t =    10.28s         Find the "header.scroller" Other
+    t =    10.30s         Find the "header.scroller" Other
+    t =    10.32s         Find the "header.scroller" Other
+    t =    10.33s         Find the "header.scroller" Other
+    t =    12.08s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.60s Checking existence of `"header.box" Any`
+    t =    13.69s Find the "header.box" Any
+    t =    13.75s Tap "Info" Button
+    t =    13.75s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.75s     Find the "Info" Button
+    t =    13.77s     Check for interrupting elements affecting "Info" Button
+    t =    13.79s     Synthesize event
+    t =    14.08s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.50s Find the "counter.content.body" StaticText
+    t =    14.55s Find the "counter.header.builder" StaticText
+    t =    14.57s Find the "counter.header.frame" StaticText
+    t =    14.60s Find the "counter.refresh.actions" StaticText
+    t =    14.62s Find the "counter.header.measure" StaticText
+    t =    14.63s Find the "stateInfo" StaticText
+HEADER preferred collapsed y=312.3 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 168), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    14.65s Tear Down
+    t =    14.65s     Setting device orientation to Portrait
+    t =    14.66s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testProfileCollapsesAndSnapsImmediately]' passed (14.883 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testProfileOpenGapHeaderStaysStillUnderAPull]' started.
+    t =     0.00s Start Test at 2026-11-10 12:32:45.097
+    t =     0.04s Set Up
+    t =     0.04s     Setting device orientation to Portrait
+    t =     0.05s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     0.05s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.05s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.06s         Terminate dev.ztron.ZTronScrollViewDemo:63895
+2026-11-10 12:32:46.195 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:32:46.196 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.32s         Setting up automation session
+    t =     3.38s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.81s Tap "Reset" Button
+    t =     4.81s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.82s     Find the "Reset" Button
+    t =     4.89s     Check for interrupting elements affecting "Reset" Button
+    t =     4.91s     Synthesize event
+    t =     5.22s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.24s Waiting 3.0s for "ztron.refresh.a11y.top" Any to exist
+    t =     7.26s     Checking `Expect predicate `existsNoRetry == 1` for object "ztron.refresh.a11y.top" Any`
+    t =     7.26s         Checking existence of `"ztron.refresh.a11y.top" Any`
+    t =     7.31s Find the "header.box" Any
+    t =     7.38s Find the "header.row.0" Any
+    t =     7.40s Press "header.scroller" Any[0.50, 0.05] for 0.1 seconds, then drag to "header.scroller" Any[0.50, 0.95] with velocity of 500.00 pixels per second, and then hold for 0.4 seconds 
+    t =     7.40s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.40s     Find the "header.scroller" Any
+    t =     7.42s     Check for interrupting elements affecting "header.scroller" Other
+    t =     7.44s     Synthesize event
+    t =     7.44s         Find the "header.scroller" Other
+    t =     7.46s         Find the "header.scroller" Other
+    t =     7.48s         Find the "header.scroller" Other
+    t =     7.49s         Find the "header.scroller" Other
+    t =     7.51s         Find the "header.scroller" Other
+    t =     9.53s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.54s Find the "ztron.refresh.a11y.top" Any
+    t =    10.19s Find the "header.box" Any
+    t =    10.28s Find the "header.row.0" Any
+HEADER preferred openGap hold: rest (6.0, 124.66666666666667, 390.0, 240.0) row0 at rest (6.0, 364.6666666666667, 390.0, 50.0) header (6.0, 124.66666666666667, 390.0, 240.0) row0 (6.0, 424.6666666666667, 390.0, 50.0)
+    t =    10.30s Checking existence of `ActivityIndicator (First Match)`
+    t =    10.32s Find the ActivityIndicator (First Match)
+HEADER preferred openGap spinner (191.0, 384.6666666666667, 20.0, 20.0)
+    t =    10.33s Find the "1" ActivityIndicator
+    t =    10.35s Find the "1" ActivityIndicator
+    t =    10.36s Find the "ztron.refresh.a11y.top" Button
+    t =    10.59s Find the "ztron.refresh.a11y.top" Button
+    t =    10.85s Find the "ztron.refresh.a11y.top" Button
+    t =    11.10s Find the "ztron.refresh.a11y.top" Button
+    t =    11.36s Find the "ztron.refresh.a11y.top" Button
+    t =    11.62s Find the "ztron.refresh.a11y.top" Button
+    t =    11.87s Find the "ztron.refresh.a11y.top" Button
+    t =    12.12s Find the "ztron.refresh.a11y.top" Button
+    t =    12.38s Find the "ztron.refresh.a11y.top" Button
+    t =    12.63s Find the "ztron.refresh.a11y.top" Button
+    t =    13.69s Find the "header.box" Any
+    t =    13.75s Tap "Info" Button
+    t =    13.75s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.75s     Find the "Info" Button
+    t =    13.77s     Check for interrupting elements affecting "Info" Button
+    t =    13.79s     Synthesize event
+    t =    14.08s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.49s Find the "counter.content.body" StaticText
+    t =    14.51s Find the "counter.header.builder" StaticText
+    t =    14.53s Find the "counter.header.frame" StaticText
+    t =    14.55s Find the "counter.refresh.actions" StaticText
+    t =    14.57s Find the "counter.header.measure" StaticText
+    t =    14.59s Find the "stateInfo" StaticText
+HEADER preferred openGap y=-240.0 p=0.0000 h=240.0 R=240.000 smax=0.0 hmax=0.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 96), (key: "header.measure", value: 0), (key: "refresh.actions", value: 1)]
+    t =    14.61s Tear Down
+    t =    14.61s     Setting device orientation to Portrait
+    t =    14.61s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testProfileOpenGapHeaderStaysStillUnderAPull]' passed (14.842 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testProfileRefreshesInTheGapAboveTheHeader]' started.
+    t =     0.00s Start Test at 2026-11-10 12:32:59.938
+    t =     0.02s Set Up
+    t =     0.02s     Setting device orientation to Portrait
+    t =     0.02s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     0.03s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.03s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.03s         Terminate dev.ztron.ZTronScrollViewDemo:63968
+2026-11-10 12:33:00.995 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:33:00.995 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.27s         Setting up automation session
+    t =     3.38s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.86s Tap "Reset" Button
+    t =     4.86s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.86s     Find the "Reset" Button
+    t =     4.93s     Check for interrupting elements affecting "Reset" Button
+    t =     4.95s     Synthesize event
+    t =     5.26s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.28s Waiting 3.0s for "ztron.refresh.a11y.top" Any to exist
+    t =     7.32s     Checking `Expect predicate `existsNoRetry == 1` for object "ztron.refresh.a11y.top" Any`
+    t =     7.32s         Checking existence of `"ztron.refresh.a11y.top" Any`
+    t =     7.36s Find the "header.scroller" Any
+    t =     7.38s Find the "header.box" Any
+    t =     7.44s Press "header.scroller" Any[0.50, 0.05] for 0.1 seconds, then drag to "header.scroller" Any[0.50, 0.95] with velocity of 500.00 pixels per second, and then hold for 0.4 seconds 
+    t =     7.44s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.44s     Find the "header.scroller" Any
+    t =     7.46s     Check for interrupting elements affecting "header.scroller" Other
+    t =     7.48s     Synthesize event
+    t =     7.48s         Find the "header.scroller" Other
+    t =     7.50s         Find the "header.scroller" Other
+    t =     7.52s         Find the "header.scroller" Other
+    t =     7.54s         Find the "header.scroller" Other
+    t =     7.56s         Find the "header.scroller" Other
+    t =     9.57s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.58s Find the "ztron.refresh.a11y.top" Any
+    t =    10.23s Find the "header.box" Any
+    t =    10.32s Find the "header.row.0" Any
+HEADER preferred refresh hold: scroller (6.0, 124.66666666666667, 390.0, 715.3333333333333) rest (6.0, 124.66666666666667, 390.0, 240.0) header (6.0, 184.66666666666666, 390.0, 240.00000000000003) row0 (6.0, 424.6666666666667, 390.0, 50.0)
+    t =    10.34s Checking existence of `ActivityIndicator (First Match)`
+    t =    10.35s Find the ActivityIndicator (First Match)
+HEADER preferred spinner (191.0, 144.66666666666666, 20.0, 20.0)
+    t =    10.37s Find the "1" ActivityIndicator
+    t =    10.39s Find the "1" ActivityIndicator
+    t =    10.40s Find the "ztron.refresh.a11y.top" Button
+    t =    10.62s Find the "ztron.refresh.a11y.top" Button
+    t =    10.88s Find the "ztron.refresh.a11y.top" Button
+    t =    11.11s Find the "ztron.refresh.a11y.top" Button
+    t =    11.34s Find the "ztron.refresh.a11y.top" Button
+    t =    11.60s Find the "ztron.refresh.a11y.top" Button
+    t =    11.86s Find the "ztron.refresh.a11y.top" Button
+    t =    12.12s Find the "ztron.refresh.a11y.top" Button
+    t =    12.36s Find the "ztron.refresh.a11y.top" Button
+    t =    12.59s Find the "ztron.refresh.a11y.top" Button
+    t =    13.64s Tap "Info" Button
+    t =    13.64s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.65s     Find the "Info" Button
+    t =    13.69s     Check for interrupting elements affecting "Info" Button
+    t =    13.72s     Synthesize event
+    t =    14.00s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.42s Find the "counter.content.body" StaticText
+    t =    14.46s Find the "counter.header.builder" StaticText
+    t =    14.49s Find the "counter.header.frame" StaticText
+    t =    14.51s Find the "counter.refresh.actions" StaticText
+    t =    14.53s Find the "counter.header.measure" StaticText
+    t =    14.55s Find the "stateInfo" StaticText
+HEADER preferred refresh y=-240.0 p=0.0000 h=240.0 R=240.000 smax=0.0 hmax=0.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 105), (key: "header.measure", value: 0), (key: "refresh.actions", value: 1)]
+    t =    14.57s Tear Down
+    t =    14.57s     Setting device orientation to Portrait
+    t =    14.57s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testProfileRefreshesInTheGapAboveTheHeader]' passed (14.797 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testProfileSnapsAfterTheDecelerationEnds]' started.
+    t =     0.00s Start Test at 2026-11-10 12:33:14.736
+    t =     0.02s Set Up
+    t =     0.02s     Setting device orientation to Portrait
+    t =     0.02s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     0.03s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.03s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.03s         Terminate dev.ztron.ZTronScrollViewDemo:64017
+2026-11-10 12:33:15.815 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:33:15.815 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.29s         Setting up automation session
+    t =     3.41s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.90s Tap "Reset" Button
+    t =     4.90s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.91s     Find the "Reset" Button
+    t =     4.98s     Check for interrupting elements affecting "Reset" Button
+    t =     5.00s     Synthesize event
+    t =     5.32s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.34s Press "header.scroller" Any[0.50, 0.75] for 0.1 seconds, then drag to "header.scroller" Any[0.50, 0.62] with velocity of 500.00 pixels per second, and then hold for 0.4 seconds 
+    t =     6.34s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.34s     Find the "header.scroller" Any
+    t =     6.36s     Check for interrupting elements affecting "header.scroller" Other
+    t =     6.39s     Synthesize event
+    t =     6.39s         Find the "header.scroller" Other
+    t =     6.41s         Find the "header.scroller" Other
+    t =     6.43s         Find the "header.scroller" Other
+    t =     6.44s         Find the "header.scroller" Other
+    t =     6.46s         Find the "header.scroller" Other
+    t =     7.36s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.38s Tap "Info" Button
+    t =     9.38s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.39s     Find the "Info" Button
+    t =     9.43s     Check for interrupting elements affecting "Info" Button
+    t =     9.46s     Synthesize event
+    t =     9.74s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.15s Find the "counter.content.body" StaticText
+    t =    10.18s Find the "counter.header.builder" StaticText
+    t =    10.20s Find the "counter.header.frame" StaticText
+    t =    10.22s Find the "counter.refresh.actions" StaticText
+    t =    10.23s Find the "counter.header.measure" StaticText
+    t =    10.25s Find the "stateInfo" StaticText
+HEADER preferred after y=-240.0 p=0.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 52), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    10.27s Tear Down
+    t =    10.27s     Setting device orientation to Portrait
+    t =    10.28s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testProfileSnapsAfterTheDecelerationEnds]' passed (10.502 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testSlideBehindHeaderButtonTapsOnlyWhereUncovered]' started.
+    t =     0.00s Start Test at 2026-11-10 12:33:25.239
+    t =     0.03s Set Up
+    t =     0.03s     Setting device orientation to Portrait
+    t =     0.04s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     0.04s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.04s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.04s         Terminate dev.ztron.ZTronScrollViewDemo:64025
+2026-11-10 12:33:26.345 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:33:26.345 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.32s         Setting up automation session
+    t =     3.31s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.81s Tap "Reset" Button
+    t =     4.82s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.82s     Find the "Reset" Button
+    t =     4.90s     Check for interrupting elements affecting "Reset" Button
+    t =     4.92s     Synthesize event
+    t =     5.24s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.25s Waiting 3.0s for "header.button" Any to exist
+    t =     7.30s     Checking `Expect predicate `existsNoRetry == 1` for object "header.button" Any`
+    t =     7.30s         Checking existence of `"header.button" Any`
+    t =     7.36s Tap "header.half" Button
+    t =     7.36s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.37s     Find the "header.half" Button
+    t =     7.39s     Check for interrupting elements affecting "header.half" Button
+    t =     7.41s     Synthesize event
+    t =     7.69s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.70s Checking existence of `"header.box" Any`
+    t =     8.80s Find the "header.box" Any
+    t =     8.86s Find the "header.scroller" Any
+    t =     8.88s Find the "header.button" Any
+    t =     8.95s Find the "header.row.0" Any
+HEADER preferred slide button (317.3333333333333, 169.66666666666666, 68.66666666666669, 28.333333333333343) scroller top 159.66666666666666 row0 (6.0, 259.66666666666663, 390.0, 50.0)
+    t =     8.98s Find the "header.button" Button
+    t =     9.05s Tap Target Application 'dev.ztron.ZTronScrollViewDemo'[0.00, 0.00] -> (351.7, 183.8)
+    t =     9.05s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.05s     Find the Target Application 'dev.ztron.ZTronScrollViewDemo'
+    t =     9.07s     Check for interrupting elements affecting "ZTronScrollViewDemo" Application
+    t =     9.08s     Synthesize event
+    t =     9.09s         Find the Target Application 'dev.ztron.ZTronScrollViewDemo'
+    t =     9.10s         Find the Target Application 'dev.ztron.ZTronScrollViewDemo'
+    t =     9.12s         Find the Target Application 'dev.ztron.ZTronScrollViewDemo'
+    t =     9.43s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.75s Tap "Info" Button
+    t =     9.75s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.76s     Find the "Info" Button
+    t =     9.80s     Check for interrupting elements affecting "Info" Button
+    t =     9.83s     Synthesize event
+    t =    10.12s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.53s Find the "counter.content.body" StaticText
+    t =    10.58s Find the "counter.header.builder" StaticText
+    t =    10.61s Find the "counter.header.frame" StaticText
+    t =    10.63s Find the "counter.refresh.actions" StaticText
+    t =    10.65s Find the "counter.header.measure" StaticText
+    t =    10.67s Find the "stateInfo" StaticText
+HEADER preferred slide half y=-100.0 p=0.5000 h=200.0 R=200.000 smax=0.0 hmax=200.0 taps=1 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 43), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    10.69s Tap "header.cover" Button
+    t =    10.69s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.69s     Find the "header.cover" Button
+    t =    10.71s     Check for interrupting elements affecting "header.cover" Button
+    t =    10.73s     Synthesize event
+    t =    11.02s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    12.04s Tap "Info" Button
+    t =    12.04s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    12.05s     Find the "Info" Button
+    t =    12.09s     Check for interrupting elements affecting "Info" Button
+    t =    12.12s     Synthesize event
+    t =    12.41s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    12.83s Find the "counter.content.body" StaticText
+    t =    12.88s Find the "counter.header.builder" StaticText
+    t =    12.90s Find the "counter.header.frame" StaticText
+    t =    12.93s Find the "counter.refresh.actions" StaticText
+    t =    12.95s Find the "counter.header.measure" StaticText
+    t =    12.97s Find the "stateInfo" StaticText
+HEADER preferred slide cover y=-12.0 p=0.9400 h=200.0 R=200.000 smax=0.0 hmax=200.0 taps=1 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 87), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    12.99s Find the "header.scroller" Any
+    t =    13.01s Find the "header.row.0" Any
+    t =    13.03s Find the "header.button" Button
+HEADER preferred slide cover button (317.3333333333333, 182.0, 68.66666666666669, 28.333333333333343) scroller top 172.0 row0 184.0
+    t =    13.10s Find the "header.button" Button
+    t =    13.17s Find the "header.button" Button
+    t =    13.24s Find the "header.button" Button
+    t =    13.30s Tap Target Application 'dev.ztron.ZTronScrollViewDemo'[0.00, 0.00] -> (351.7, 196.2)
+    t =    13.30s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.31s     Find the Target Application 'dev.ztron.ZTronScrollViewDemo'
+    t =    13.32s     Check for interrupting elements affecting "ZTronScrollViewDemo" Application
+    t =    13.34s     Synthesize event
+    t =    13.34s         Find the Target Application 'dev.ztron.ZTronScrollViewDemo'
+    t =    13.36s         Find the Target Application 'dev.ztron.ZTronScrollViewDemo'
+    t =    13.37s         Find the Target Application 'dev.ztron.ZTronScrollViewDemo'
+    t =    13.67s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.98s Tap "Info" Button
+    t =    13.98s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.99s     Find the "Info" Button
+    t =    14.03s     Check for interrupting elements affecting "Info" Button
+    t =    14.05s     Synthesize event
+    t =    14.34s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.75s Find the "counter.content.body" StaticText
+    t =    14.80s Find the "counter.header.builder" StaticText
+    t =    14.83s Find the "counter.header.frame" StaticText
+    t =    14.85s Find the "counter.refresh.actions" StaticText
+    t =    14.87s Find the "counter.header.measure" StaticText
+    t =    14.89s Find the "stateInfo" StaticText
+HEADER preferred slide covered tap y=-12.0 p=0.9400 h=200.0 R=200.000 smax=0.0 hmax=200.0 taps=1 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 87), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    14.91s Tap "header.expand" Button
+    t =    14.91s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.91s     Find the "header.expand" Button
+    t =    14.93s     Check for interrupting elements affecting "header.expand" Button
+    t =    14.95s     Synthesize event
+    t =    15.24s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    16.25s Find the "header.button" Button
+    t =    16.35s Tap Target Application 'dev.ztron.ZTronScrollViewDemo'[0.00, 0.00] -> (351.7, 196.2)
+    t =    16.35s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    16.35s     Find the Target Application 'dev.ztron.ZTronScrollViewDemo'
+    t =    16.37s     Check for interrupting elements affecting "ZTronScrollViewDemo" Application
+    t =    16.39s     Synthesize event
+    t =    16.39s         Find the Target Application 'dev.ztron.ZTronScrollViewDemo'
+    t =    16.41s         Find the Target Application 'dev.ztron.ZTronScrollViewDemo'
+    t =    16.42s         Find the Target Application 'dev.ztron.ZTronScrollViewDemo'
+    t =    16.72s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    17.03s Tap "Info" Button
+    t =    17.03s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    17.04s     Find the "Info" Button
+    t =    17.09s     Check for interrupting elements affecting "Info" Button
+    t =    17.11s     Synthesize event
+    t =    17.41s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    17.83s Find the "counter.content.body" StaticText
+    t =    17.86s Find the "counter.header.builder" StaticText
+    t =    17.89s Find the "counter.header.frame" StaticText
+    t =    17.91s Find the "counter.refresh.actions" StaticText
+    t =    17.93s Find the "counter.header.measure" StaticText
+    t =    17.95s Find the "stateInfo" StaticText
+HEADER preferred slide uncovered y=-200.0 p=0.0000 h=200.0 R=200.000 smax=-0.0 hmax=200.0 taps=2 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 134), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    17.97s Tear Down
+    t =    17.97s     Setting device orientation to Portrait
+    t =    17.97s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testSlideBehindHeaderButtonTapsOnlyWhereUncovered]' passed (18.207 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testSlideBehindMovesByTheParallaxAndIsAnnouncedFirst]' started.
+    t =     0.00s Start Test at 2026-11-10 12:33:43.447
+    t =     0.03s Set Up
+    t =     0.03s     Setting device orientation to Portrait
+    t =     0.04s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     0.05s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.05s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.05s         Terminate dev.ztron.ZTronScrollViewDemo:64042
+2026-11-10 12:33:44.545 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:33:44.545 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.31s         Setting up automation session
+    t =     3.40s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.87s Tap "Reset" Button
+    t =     4.87s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.87s     Find the "Reset" Button
+    t =     4.95s     Check for interrupting elements affecting "Reset" Button
+    t =     4.97s     Synthesize event
+    t =     5.28s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.30s Find the "header.box" Any
+    t =     6.40s Find the "header.scroller" Any
+    t =     6.41s Tap "Info" Button
+    t =     6.41s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.42s     Find the "Info" Button
+    t =     6.43s     Check for interrupting elements affecting "Info" Button
+    t =     6.45s     Synthesize event
+    t =     6.74s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.16s Find the "counter.content.body" StaticText
+    t =     7.21s Find the "counter.header.builder" StaticText
+    t =     7.23s Find the "counter.header.frame" StaticText
+    t =     7.25s Find the "counter.refresh.actions" StaticText
+    t =     7.27s Find the "counter.header.measure" StaticText
+    t =     7.29s Find the "stateInfo" StaticText
+HEADER preferred vo y=-240.0 p=0.0000 h=240.0 R=240.000 smax=0.0 hmax=0.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 0), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =     7.30s Find the "vo.header" Any
+HEADER preferred vo header.half,header.collapse,header.expand,header.cover,header.button,header.box,header.row.0,header.row.1,header.row.2,header.row.3,header.row.4,header.row.5,header.row.6,header.row.7,header.row.8,header.row.9,header.row.10,header.row.11,header.row.12,header.row.13,header.row.14,header.row.15,header.row.16,header.row.17,header.row.18,header.row.19,header.row.20,header.row.21,header.row.22,header.row.23,header.row.24,header.row.25,header.row.26,header.row.27,header.row.28,header.row.29,header.row.30,header.row.31,header.row.32,header.row.33,header.row.34,header.row.35,header.row.36,header.row.37,header.row.38,header.row.39
+    t =     7.32s Find the "header.row.0" Any
+    t =     7.34s Find the "header.scroller" Other
+    t =     7.36s Tap "header.half" Button
+    t =     7.36s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.36s     Find the "header.half" Button
+    t =     7.38s     Check for interrupting elements affecting "header.half" Button
+    t =     7.40s     Synthesize event
+    t =     7.70s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.71s Find the "header.box" Any
+    t =     8.77s Find the "header.scroller" Other
+    t =     8.79s Find the "header.row.0" Any
+    t =     8.82s Find the "header.scroller" Other
+HEADER preferred slide rest (6.0, 0.0, 390.0, 240.0) half (6.0, -60.0, 390.0, 240.0) row0 240.0 -> 120.0 (scroller-relative)
+    t =     8.84s Tap "Info" Button
+    t =     8.84s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.84s     Find the "Info" Button
+    t =     8.86s     Check for interrupting elements affecting "Info" Button
+    t =     8.88s     Synthesize event
+    t =     9.17s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.60s Find the "counter.content.body" StaticText
+    t =     9.61s Find the "counter.header.builder" StaticText
+    t =     9.63s Find the "counter.header.frame" StaticText
+    t =     9.65s Find the "counter.refresh.actions" StaticText
+    t =     9.67s Find the "counter.header.measure" StaticText
+    t =     9.69s Find the "stateInfo" StaticText
+HEADER preferred slide half y=-120.0 p=0.5000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 46), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =     9.71s Tap "header.collapse" Button
+    t =     9.71s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     9.71s     Find the "header.collapse" Button
+    t =     9.73s     Check for interrupting elements affecting "header.collapse" Button
+    t =     9.75s     Synthesize event
+    t =    10.04s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.06s Tap "Info" Button
+    t =    11.06s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.08s     Find the "Info" Button
+    t =    11.11s     Check for interrupting elements affecting "Info" Button
+    t =    11.14s     Synthesize event
+    t =    11.43s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.85s Find the "counter.content.body" StaticText
+    t =    11.90s Find the "counter.header.builder" StaticText
+    t =    11.92s Find the "counter.header.frame" StaticText
+    t =    11.94s Find the "counter.refresh.actions" StaticText
+    t =    11.96s Find the "counter.header.measure" StaticText
+    t =    11.98s Find the "stateInfo" StaticText
+HEADER preferred vo y=0.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 90), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    11.99s Find the "vo.header" Any
+HEADER preferred vo header.half,header.collapse,header.expand,header.cover,header.row.0,header.row.1,header.row.2,header.row.3,header.row.4,header.row.5,header.row.6,header.row.7,header.row.8,header.row.9,header.row.10,header.row.11,header.row.12,header.row.13,header.row.14,header.row.15,header.row.16,header.row.17,header.row.18,header.row.19,header.row.20,header.row.21,header.row.22,header.row.23,header.row.24,header.row.25,header.row.26,header.row.27,header.row.28,header.row.29,header.row.30,header.row.31,header.row.32,header.row.33,header.row.34,header.row.35,header.row.36,header.row.37,header.row.38,header.row.39
+    t =    12.01s Tap "Info" Button
+    t =    12.01s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    12.01s     Find the "Info" Button
+    t =    12.03s     Check for interrupting elements affecting "Info" Button
+    t =    12.05s     Synthesize event
+    t =    12.34s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    12.75s Find the "counter.content.body" StaticText
+    t =    12.80s Find the "counter.header.builder" StaticText
+    t =    12.82s Find the "counter.header.frame" StaticText
+    t =    12.84s Find the "counter.refresh.actions" StaticText
+    t =    12.86s Find the "counter.header.measure" StaticText
+    t =    12.88s Find the "stateInfo" StaticText
+HEADER preferred slide covered y=0.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 90), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    12.90s Tap "header.cover" Button
+    t =    12.90s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    12.90s     Find the "header.cover" Button
+    t =    12.92s     Check for interrupting elements affecting "header.cover" Button
+    t =    12.94s     Synthesize event
+    t =    13.23s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.25s Tap "Info" Button
+    t =    14.25s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.26s     Find the "Info" Button
+    t =    14.30s     Check for interrupting elements affecting "Info" Button
+    t =    14.33s     Synthesize event
+    t =    14.62s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    15.03s Find the "counter.content.body" StaticText
+    t =    15.08s Find the "counter.header.builder" StaticText
+    t =    15.10s Find the "counter.header.frame" StaticText
+    t =    15.12s Find the "counter.refresh.actions" StaticText
+    t =    15.14s Find the "counter.header.measure" StaticText
+    t =    15.16s Find the "stateInfo" StaticText
+HEADER preferred slide cover y=-12.0 p=0.9500 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 119), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    15.18s Find the "header.expand" Button
+    t =    15.20s Find the "header.scroller" Other
+    t =    15.22s Tap "header.expand" Button
+    t =    15.22s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    15.22s     Find the "header.expand" Button
+    t =    15.24s     Check for interrupting elements affecting "header.expand" Button
+    t =    15.26s     Synthesize event
+    t =    15.55s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    16.57s Tap "Info" Button
+    t =    16.57s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    16.59s     Find the "Info" Button
+    t =    16.62s     Check for interrupting elements affecting "Info" Button
+    t =    16.65s     Synthesize event
+    t =    16.93s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    17.36s Find the "counter.content.body" StaticText
+    t =    17.41s Find the "counter.header.builder" StaticText
+    t =    17.43s Find the "counter.header.frame" StaticText
+    t =    17.45s Find the "counter.refresh.actions" StaticText
+    t =    17.47s Find the "counter.header.measure" StaticText
+    t =    17.49s Find the "stateInfo" StaticText
+HEADER preferred slide expanded y=-240.0 p=0.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 167), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    17.51s Tear Down
+    t =    17.51s     Setting device orientation to Portrait
+    t =    17.51s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testSlideBehindMovesByTheParallaxAndIsAnnouncedFirst]' passed (17.760 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testSplitFadeCrossfadesByScrollDirection]' started.
+    t =     0.00s Start Test at 2026-11-10 12:34:01.208
+    t =     0.03s Set Up
+    t =     0.03s     Setting device orientation to Portrait
+    t =     0.04s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     0.04s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.05s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.05s         Terminate dev.ztron.ZTronScrollViewDemo:64059
+2026-11-10 12:34:02.326 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:34:02.326 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.33s         Setting up automation session
+    t =     3.28s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.71s Tap "Reset" Button
+    t =     4.71s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.71s     Find the "Reset" Button
+    t =     4.76s     Check for interrupting elements affecting "Reset" Button
+    t =     4.78s     Synthesize event
+    t =     5.10s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.12s Waiting 3.0s for "header.box" Any to exist
+    t =     7.15s     Checking `Expect predicate `existsNoRetry == 1` for object "header.box" Any`
+    t =     7.15s         Checking existence of `"header.box" Any`
+    t =     7.24s Find the "header.box" Any
+    t =     7.40s Find the Window (First Match)
+HEADER preferred fade rest: 708 rows 124.66666666666667…364.6666666666667, band 124.66666666666667…364.6666666666667, t 0.0, worst 0.0057870370370368684
+    t =     7.40s Tap "header.half" Button
+    t =     7.40s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.41s     Find the "header.half" Button
+    t =     7.42s     Check for interrupting elements affecting "header.half" Button
+    t =     7.44s     Synthesize event
+    t =     7.73s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.75s Find the "header.box" Other
+    t =     8.93s Find the Window (First Match)
+HEADER preferred fade half: 443 rows 124.66666666666667…276.66666666666663, band 124.66666666666667…276.66666666666663, t 0.5, worst 0.005383556931545019
+    t =     8.94s Tap "header.collapse" Button
+    t =     8.94s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     8.94s     Find the "header.collapse" Button
+    t =     8.96s     Check for interrupting elements affecting "header.collapse" Button
+    t =     8.98s     Synthesize event
+    t =     9.27s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.28s Find the "header.box" Other
+    t =    10.47s Find the Window (First Match)
+HEADER preferred fade collapsed: 180 rows 124.66666666666667…188.66666666666666, band 124.66666666666667…188.66666666666666, t 1.0, worst 0.005177696078431493
+    t =    10.47s Tap "header.expand" Button
+    t =    10.47s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.48s     Find the "header.expand" Button
+    t =    10.49s     Check for interrupting elements affecting "header.expand" Button
+    t =    10.51s     Synthesize event
+    t =    10.80s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.82s Press "header.scroller" Any[0.50, 0.05] for 0.1 seconds, then drag to "header.scroller" Any[0.50, 0.95] with velocity of 500.00 pixels per second, and then hold for 0.4 seconds 
+    t =    11.82s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.83s     Find the "header.scroller" Any
+    t =    11.86s     Check for interrupting elements affecting "header.scroller" Other
+    t =    11.89s     Synthesize event
+    t =    11.89s         Find the "header.scroller" Other
+    t =    11.91s         Find the "header.scroller" Other
+    t =    11.93s         Find the "header.scroller" Other
+    t =    11.94s         Find the "header.scroller" Other
+    t =    11.96s         Find the "header.scroller" Other
+    t =    13.99s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.00s Find the "ztron.refresh.a11y.top" Any
+    t =    14.64s Find the "header.box" Other
+    t =    14.74s Find the "header.row.0" Any
+    t =    14.86s Find the Window (First Match)
+HEADER preferred fade hold g 60.0: 708 rows 124.66666666666667…364.6666666666667, band 124.66666666666667…364.6666666666667, t 0.5, worst 0.00507216775599123
+    t =    14.86s Find the "ztron.refresh.a11y.top" Button
+    t =    15.08s Find the "ztron.refresh.a11y.top" Button
+    t =    15.32s Find the "ztron.refresh.a11y.top" Button
+    t =    15.58s Find the "ztron.refresh.a11y.top" Button
+    t =    15.83s Find the "ztron.refresh.a11y.top" Button
+    t =    16.09s Find the "ztron.refresh.a11y.top" Button
+    t =    16.35s Find the "ztron.refresh.a11y.top" Button
+    t =    16.61s Find the "ztron.refresh.a11y.top" Button
+    t =    16.87s Find the "ztron.refresh.a11y.top" Button
+    t =    17.90s Tap "Info" Button
+    t =    17.90s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    17.91s     Find the "Info" Button
+    t =    17.95s     Check for interrupting elements affecting "Info" Button
+    t =    17.98s     Synthesize event
+    t =    18.27s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    18.68s Find the "counter.content.body" StaticText
+    t =    18.73s Find the "counter.header.builder" StaticText
+    t =    18.75s Find the "counter.header.frame" StaticText
+    t =    18.78s Find the "counter.refresh.actions" StaticText
+    t =    18.80s Find the "counter.header.measure" StaticText
+    t =    18.81s Find the "stateInfo" StaticText
+HEADER preferred fade split y=-240.0 p=0.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 243), (key: "header.measure", value: 0), (key: "refresh.actions", value: 1)]
+    t =    18.83s Terminate dev.ztron.ZTronScrollViewDemo:64103
+    t =    19.85s Open dev.ztron.ZTronScrollViewDemo
+    t =    19.86s     Launch dev.ztron.ZTronScrollViewDemo
+2026-11-10 12:34:21.067 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:34:21.067 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    20.07s         Setting up automation session
+    t =    22.15s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    23.69s Tap "Reset" Button
+    t =    23.69s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    23.70s     Find the "Reset" Button
+    t =    23.77s     Check for interrupting elements affecting "Reset" Button
+    t =    23.79s     Synthesize event
+    t =    24.10s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    25.12s Tap "header.half" Button
+    t =    25.12s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    25.12s     Find the "header.half" Button
+    t =    25.14s     Check for interrupting elements affecting "header.half" Button
+    t =    25.16s     Synthesize event
+    t =    25.45s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    26.47s Find the "header.box" Any
+    t =    26.65s Find the Window (First Match)
+HEADER preferred fade split2 half: 443 rows 124.66666666666667…276.66666666666663, band 124.66666666666667…276.66666666666663, t 0.5, worst 0.007929136566907663 share 0.009410474716202322
+    t =    26.66s Tap "Info" Button
+    t =    26.66s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    26.66s     Find the "Info" Button
+    t =    26.68s     Check for interrupting elements affecting "Info" Button
+    t =    26.70s     Synthesize event
+    t =    26.98s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    27.40s Find the "counter.content.body" StaticText
+    t =    27.45s Find the "counter.header.builder" StaticText
+    t =    27.47s Find the "counter.header.frame" StaticText
+    t =    27.49s Find the "counter.refresh.actions" StaticText
+    t =    27.51s Find the "counter.header.measure" StaticText
+    t =    27.53s Find the "stateInfo" StaticText
+HEADER preferred fade split2 y=-152.0 p=0.5000 h=152.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 42), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    27.55s Terminate dev.ztron.ZTronScrollViewDemo:64138
+    t =    28.58s Open dev.ztron.ZTronScrollViewDemo
+    t =    28.58s     Launch dev.ztron.ZTronScrollViewDemo
+2026-11-10 12:34:29.792 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:34:29.792 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    28.80s         Setting up automation session
+    t =    30.84s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    32.32s Tap "Reset" Button
+    t =    32.32s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    32.33s     Find the "Reset" Button
+    t =    32.40s     Check for interrupting elements affecting "Reset" Button
+    t =    32.42s     Synthesize event
+    t =    32.73s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    33.75s Tap "header.half" Button
+    t =    33.75s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    33.76s     Find the "header.half" Button
+    t =    33.80s     Check for interrupting elements affecting "header.half" Button
+    t =    33.83s     Synthesize event
+    t =    34.12s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    35.13s Find the "header.scroller" Any
+    t =    35.18s Find the "header.box" Any
+    t =    35.24s Find the "header.row.0" Any
+    t =    35.36s Find the Window (First Match)
+HEADER preferred fade slide half: 348 rows 124.66666666666667…244.66666666666666, band 64.66666666666666…244.66666666666666, t 0.5, worst 0.005446623093681935
+    t =    35.37s Tap "Info" Button
+    t =    35.37s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    35.37s     Find the "Info" Button
+    t =    35.39s     Check for interrupting elements affecting "Info" Button
+    t =    35.41s     Synthesize event
+    t =    35.70s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    36.12s Find the "counter.content.body" StaticText
+    t =    36.16s Find the "counter.header.builder" StaticText
+    t =    36.18s Find the "counter.header.frame" StaticText
+    t =    36.20s Find the "counter.refresh.actions" StaticText
+    t =    36.22s Find the "counter.header.measure" StaticText
+    t =    36.24s Find the "stateInfo" StaticText
+HEADER preferred fade slide y=-120.0 p=0.5000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 44), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    36.26s Tear Down
+    t =    36.26s     Setting device orientation to Portrait
+    t =    36.26s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testSplitFadeCrossfadesByScrollDirection]' passed (36.533 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testStretchContentSwitchDuringADrag]' started.
+    t =     0.00s Start Test at 2026-11-10 12:34:37.742
+    t =     0.04s Set Up
+    t =     0.04s     Setting device orientation to Portrait
+    t =     0.05s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     0.05s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.05s     Launch dev.ztron.ZTronScrollViewDemo
+    t =     0.05s         Terminate dev.ztron.ZTronScrollViewDemo:64153
+2026-11-10 12:34:38.847 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:34:38.847 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.32s         Setting up automation session
+    t =     3.33s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.90s Tap "Reset" Button
+    t =     4.90s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     4.91s     Find the "Reset" Button
+    t =     4.99s     Check for interrupting elements affecting "Reset" Button
+    t =     5.02s     Synthesize event
+    t =     5.34s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.36s Waiting 5.0s for "appbanner.image" Any to exist
+    t =     7.39s     Checking `Expect predicate `existsNoRetry == 1` for object "appbanner.image" Any`
+    t =     7.40s         Checking existence of `"appbanner.image" Any`
+    t =     7.50s Find the Window (First Match)
+    t =     7.50s Find the "appbanner.image" Any
+    t =     7.57s Tap "header.switchLater" Button
+    t =     7.57s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.57s     Find the "header.switchLater" Button
+    t =     7.59s     Check for interrupting elements affecting "header.switchLater" Button
+    t =     7.62s     Synthesize event
+    t =     7.90s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.92s Press "header.scroller" Any[0.50, 0.30] for 0.1 seconds, then drag to "header.scroller" Any[0.50, 0.60] with velocity of 500.00 pixels per second, and then hold for 2.0 seconds 
+    t =     7.92s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.92s     Find the "header.scroller" Any
+    t =     7.95s     Check for interrupting elements affecting "header.scroller" Other
+    t =     7.99s     Synthesize event
+    t =     7.99s         Find the "header.scroller" Other
+    t =     8.01s         Find the "header.scroller" Other
+    t =     8.04s         Find the "header.scroller" Other
+    t =     8.06s         Find the "header.scroller" Other
+    t =     8.08s         Find the "header.scroller" Other
+    t =    10.85s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    12.37s Tap "Info" Button
+    t =    12.37s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    12.37s     Find the "Info" Button
+    t =    12.40s     Check for interrupting elements affecting "Info" Button
+    t =    12.42s     Synthesize event
+    t =    12.72s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.13s Find the "counter.content.body" StaticText
+    t =    13.18s Find the "counter.header.builder" StaticText
+    t =    13.21s Find the "counter.header.frame" StaticText
+    t =    13.23s Find the "counter.refresh.actions" StaticText
+    t =    13.25s Find the "counter.header.measure" StaticText
+    t =    13.28s Find the "stateInfo" StaticText
+HEADER preferred switch during a drag from magnified y=-342.0 p=0.0006 h=226.0 R=226.125 smax=100.7 hmax=0.0 taps=0 phase=0 bmax=443.00 wmax=581.33 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 1), (key: "header.frame", value: 64), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    13.30s Find the "appbanner.image" Other
+    t =    13.37s Find the "Text size" Button
+    t =    13.39s Tap "appbanner.pull" Button
+    t =    13.39s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    13.39s     Find the "appbanner.pull" Button
+    t =    13.41s     Check for interrupting elements affecting "appbanner.pull" Button
+    t =    13.44s     Synthesize event
+    t =    13.73s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.55s Find the "appbanner.image" Other
+    t =    14.73s Find the Window (First Match)
+HEADER preferred appbanner pixels after the drag's switch to Text size: lines ["32.17", "117.17", "201.83", "286.50", "371.50"] want ["32.27", "117.06", "201.85", "286.64", "371.42"] edge 402.00 want 402.00
+    t =    14.74s Terminate dev.ztron.ZTronScrollViewDemo:64171
+    t =    15.75s Open dev.ztron.ZTronScrollViewDemo
+    t =    15.75s     Launch dev.ztron.ZTronScrollViewDemo
+2026-11-10 12:34:53.498 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:34:53.498 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    15.96s         Setting up automation session
+    t =    18.02s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    19.64s Tap "Reset" Button
+    t =    19.64s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    19.65s     Find the "Reset" Button
+    t =    19.73s     Check for interrupting elements affecting "Reset" Button
+    t =    19.76s     Synthesize event
+    t =    20.07s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    21.09s Waiting 5.0s for "appbanner.image" Any to exist
+    t =    22.14s     Checking `Expect predicate `existsNoRetry == 1` for object "appbanner.image" Any`
+    t =    22.14s         Checking existence of `"appbanner.image" Any`
+    t =    22.20s Find the Window (First Match)
+    t =    22.21s Find the "appbanner.image" Any
+    t =    22.28s Tap "header.switchLater" Button
+    t =    22.28s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    22.28s     Find the "header.switchLater" Button
+    t =    22.31s     Check for interrupting elements affecting "header.switchLater" Button
+    t =    22.33s     Synthesize event
+    t =    22.62s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    22.62s Press "header.scroller" Any[0.50, 0.30] for 0.1 seconds, then drag to "header.scroller" Any[0.50, 0.60] with velocity of 500.00 pixels per second, and then hold for 2.0 seconds 
+    t =    22.62s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    22.62s     Find the "header.scroller" Any
+    t =    22.64s     Check for interrupting elements affecting "header.scroller" Other
+    t =    22.67s     Synthesize event
+    t =    22.68s         Find the "header.scroller" Other
+    t =    22.70s         Find the "header.scroller" Other
+    t =    22.72s         Find the "header.scroller" Other
+    t =    22.75s         Find the "header.scroller" Other
+    t =    22.77s         Find the "header.scroller" Other
+    t =    25.53s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    27.05s Tap "Info" Button
+    t =    27.05s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    27.06s     Find the "Info" Button
+    t =    27.11s     Check for interrupting elements affecting "Info" Button
+    t =    27.13s     Synthesize event
+    t =    27.43s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    27.86s Find the "counter.content.body" StaticText
+    t =    27.91s Find the "counter.header.builder" StaticText
+    t =    27.94s Find the "counter.header.frame" StaticText
+    t =    27.96s Find the "counter.refresh.actions" StaticText
+    t =    27.98s Find the "counter.header.measure" StaticText
+    t =    28.01s Find the "stateInfo" StaticText
+HEADER preferred switch during a drag from size y=-342.0 p=0.0006 h=226.0 R=226.125 smax=100.7 hmax=0.0 taps=0 phase=0 bmax=442.73 wmax=580.85 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 1), (key: "header.frame", value: 63), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    28.03s Find the "appbanner.image" Other
+    t =    28.10s Find the "Magnified" Button
+    t =    28.12s Tap "appbanner.pull" Button
+    t =    28.12s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    28.12s     Find the "appbanner.pull" Button
+    t =    28.14s     Check for interrupting elements affecting "appbanner.pull" Button
+    t =    28.16s     Synthesize event
+    t =    28.45s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    29.28s Find the "appbanner.image" Other
+    t =    29.47s Find the Window (First Match)
+HEADER preferred appbanner pixels after the drag's switch to Magnified: lines ["32.17", "117.17", "201.83", "286.50", "371.50"] want ["32.27", "117.06", "201.85", "286.64", "371.42"] edge 402.00 want 402.00
+    t =    29.47s Terminate dev.ztron.ZTronScrollViewDemo:64198
+    t =    30.53s Tear Down
+    t =    30.53s     Setting device orientation to Portrait
+    t =    30.54s         Wait for com.apple.springboard to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testStretchContentSwitchDuringADrag]' passed (30.600 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testStretchContentSwitchKeepsTheFrame]' started.
+    t =     0.00s Start Test at 2026-11-10 12:35:08.342
+    t =     0.02s Set Up
+    t =     0.02s     Setting device orientation to Portrait
+    t =     0.03s         Wait for com.apple.springboard to idle
+    t =     0.03s Open dev.ztron.ZTronScrollViewDemo
+    t =     0.03s     Launch dev.ztron.ZTronScrollViewDemo
+2026-11-10 12:35:08.378 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-11-10 12:35:08.378 xcodebuild[62773:44085325] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     0.25s         Setting up automation session
+    t =     2.29s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     3.90s Tap "Reset" Button
+    t =     3.91s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     3.91s     Find the "Reset" Button
+    t =     4.00s     Check for interrupting elements affecting "Reset" Button
+    t =     4.02s     Synthesize event
+    t =     4.34s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     5.35s Waiting 5.0s for "appbanner.image" Any to exist
+    t =     6.40s     Checking `Expect predicate `existsNoRetry == 1` for object "appbanner.image" Any`
+    t =     6.40s         Checking existence of `"appbanner.image" Any`
+    t =     6.50s Find the Window (First Match)
+    t =     6.50s Find the "appbanner.image" Any
+    t =     6.57s Tap "appbanner.pull" Button
+    t =     6.57s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     6.58s     Find the "appbanner.pull" Button
+    t =     6.60s     Check for interrupting elements affecting "appbanner.pull" Button
+    t =     6.62s     Synthesize event
+    t =     6.91s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.72s Find the "appbanner.image" Other
+    t =     7.80s Find the "header.row.0" Any
+    t =     7.93s Find the Window (First Match)
+HEADER preferred appbanner pixels switch held magnified: lines ["32.17", "117.17", "201.83", "286.50", "371.50"] want ["32.27", "117.06", "201.85", "286.64", "371.42"] edge 402.00 want 402.00
+    t =     7.93s Tap "Text size" Button
+    t =     7.93s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =     7.94s     Find the "Text size" Button
+    t =     7.96s     Check for interrupting elements affecting "Text size" Button
+    t =     7.98s     Synthesize event
+    t =     8.27s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    10.85s Find the "appbanner.image" Other
+    t =    10.95s Find the "header.row.0" StaticText
+HEADER preferred switch to keepTextSize: image (-53.33333333333333, 116.0, 508.66666666666663, 286.0) (held (-53.36283185840708, 116.0, 508.7256637168141, 286.0)) row0 402.0
+    t =    10.99s Find the "header.row.0" StaticText
+    t =    11.12s Find the Window (First Match)
+HEADER preferred appbanner pixels switch to keepTextSize: lines ["32.17", "117.17", "201.83", "286.50", "371.50"] want ["32.27", "117.06", "201.85", "286.64", "371.42"] edge 402.00 want 402.00
+    t =    11.12s Tap "Info" Button
+    t =    11.12s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.13s     Find the "Info" Button
+    t =    11.15s     Check for interrupting elements affecting "Info" Button
+    t =    11.17s     Synthesize event
+    t =    11.46s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    11.88s Find the "counter.content.body" StaticText
+    t =    11.94s Find the "counter.header.builder" StaticText
+    t =    11.97s Find the "counter.header.frame" StaticText
+    t =    11.99s Find the "counter.refresh.actions" StaticText
+    t =    12.01s Find the "counter.header.measure" StaticText
+    t =    12.04s Find the "stateInfo" StaticText
+HEADER preferred switch to keepTextSize y=-402.1 p=0.0000 h=286.1 R=226.125 smax=60.0 hmax=0.0 taps=0 phase=0 bmax=402.29 wmax=508.96 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 1), (key: "header.frame", value: 2), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    12.06s Tap "Magnified" Button
+    t =    12.06s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    12.06s     Find the "Magnified" Button
+    t =    12.08s     Check for interrupting elements affecting "Magnified" Button
+    t =    12.11s     Synthesize event
+    t =    12.39s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    14.97s Find the "appbanner.image" Other
+    t =    15.07s Find the "header.row.0" StaticText
+HEADER preferred switch back to keepTextMagnified: image (-53.36283185840708, 116.0, 508.7256637168141, 286.0) (held (-53.36283185840708, 116.0, 508.7256637168141, 286.0)) row0 402.0
+    t =    15.11s Find the "header.row.0" StaticText
+    t =    15.24s Find the Window (First Match)
+HEADER preferred appbanner pixels switch back to keepTextMagnified: lines ["32.17", "117.17", "201.83", "286.50", "371.50"] want ["32.27", "117.06", "201.85", "286.64", "371.42"] edge 402.00 want 402.00
+    t =    15.24s Tap "Info" Button
+    t =    15.24s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    15.24s     Find the "Info" Button
+    t =    15.27s     Check for interrupting elements affecting "Info" Button
+    t =    15.29s     Synthesize event
+    t =    15.59s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    16.00s Find the "counter.content.body" StaticText
+    t =    16.05s Find the "counter.header.builder" StaticText
+    t =    16.08s Find the "counter.header.frame" StaticText
+    t =    16.10s Find the "counter.refresh.actions" StaticText
+    t =    16.12s Find the "counter.header.measure" StaticText
+    t =    16.14s Find the "stateInfo" StaticText
+HEADER preferred switch back to keepTextMagnified y=-402.1 p=0.0000 h=286.1 R=226.125 smax=60.0 hmax=0.0 taps=0 phase=0 bmax=402.29 wmax=508.96 hook=0 [(key: "content.body", value: 0), (key: "header.builder", value: 2), (key: "header.frame", value: 3), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+    t =    16.17s Tap "appbanner.rest" Button
+    t =    16.17s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    16.17s     Find the "appbanner.rest" Button
+    t =    16.19s     Check for interrupting elements affecting "appbanner.rest" Button
+    t =    16.22s     Synthesize event
+    t =    16.51s     Wait for dev.ztron.ZTronScrollViewDemo to idle
+    t =    17.33s Find the "appbanner.image" Other
+    t =    17.42s Find the "appbanner.image" Other
+    t =    17.49s Tear Down
+    t =    17.49s     Setting device orientation to Portrait
+    t =    17.50s         Wait for dev.ztron.ZTronScrollViewDemo to idle
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testStretchContentSwitchKeepsTheFrame]' passed (17.720 seconds).
+Test Suite 'HeaderUITests' passed at 2026-11-10 12:35:26.063.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 368.255 (368.274) seconds
+Test Suite 'ZTronScrollViewDemoUITests.xctest' passed at 2026-11-10 12:35:26.064.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 368.255 (368.274) seconds
+Test Suite 'Selected tests' passed at 2026-11-10 12:35:26.064.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 368.255 (368.275) seconds
+2026-11-10 12:35:26.424 xcodebuild[62773:44085325] [MT] IDETestOperationsObserverDebug: 397.754 elapsed -- Testing started completed.
+2026-11-10 12:35:26.424 xcodebuild[62773:44085325] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-11-10 12:35:26.424 xcodebuild[62773:44085325] [MT] IDETestOperationsObserverDebug: 397.754 sec, +397.754 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/dd-ui/Logs/Test/Test-ZTronScrollViewDemo-2026.11.10_12-28-47-+0100.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

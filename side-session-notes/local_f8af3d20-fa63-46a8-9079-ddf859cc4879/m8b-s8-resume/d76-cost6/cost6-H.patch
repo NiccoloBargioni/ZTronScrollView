@@ -1,0 +1,305 @@
+diff --git a/Sources/ZTronScrollView/Gesture/PanGestureAdapter.swift b/Sources/ZTronScrollView/Gesture/PanGestureAdapter.swift
+index ef99a90..d6e0541 100644
+--- a/Sources/ZTronScrollView/Gesture/PanGestureAdapter.swift
++++ b/Sources/ZTronScrollView/Gesture/PanGestureAdapter.swift
+@@ -64,7 +64,12 @@ struct PanGestureAdapter: ViewModifier {
+         }
+         // iOS 15-16 (D31): the window recognizer replaces the SwiftUI observer gesture, so nothing is armed or gated.
+         let uikit = coordinator.state.usesUIKitTouchObserver
+-        let gated = !coordinator.state.usesSpatialEvents && !uikit
++        // The gate is honoured only by `GestureAttach`'s iOS < 18 branch (the observer's `including:` mask). From iOS 18
++        // the observer attaches by name and only `yields` disables it, so arming there (spatial events forced off, the
++        // DEBUG fallback lanes) changed nothing but re-ran the gesture attachment at every motion's start and end (on the
++        // forced 27.0 lane ~1.2 ms of the first frame of an app-animated pull, cost6-H).
++        let gated: Bool
++        if #available(iOS 18, *) { gated = false } else { gated = !coordinator.state.usesSpatialEvents && !uikit }
+         let obs = observer
+         let tap = doubleTap.map { PinchGestureAdapter.doubleTap(coordinator: coordinator, observer: obs, config: $0) }
+         return content
+diff --git a/Sources/ZTronScrollView/State/ScrollStateTypes.swift b/Sources/ZTronScrollView/State/ScrollStateTypes.swift
+index 627ff7f..491c440 100644
+--- a/Sources/ZTronScrollView/State/ScrollStateTypes.swift
++++ b/Sources/ZTronScrollView/State/ScrollStateTypes.swift
+@@ -152,6 +152,14 @@ final class PresentationBox: @unchecked Sendable {
+     private var _frames = 0
+     private var _sizes: [CGSize] = []
+     private var _restSeen = false
++    /// The drawn feed of a transaction-only motion (`ZTronScrollState.drawnTick`): a main hop per drawn frame, coalesced.
++    private var _drawnSink: (() -> Void)?
++    private var _drawnHop = false
++    /// The drawn feed's stall guard (`armStallWatch`): one main run-loop timer, made at the first arm, reused until it fires.
++    private var _watch: CFRunLoopTimer?
++    private var _watchArmed = false
++
++    deinit { if let t = _watch { CFRunLoopTimerInvalidate(t) } }
+ 
+     var pending: (offset: CGPoint, zoom: CGFloat, size: CGSize)? {
+         get { lock.lock(); defer { lock.unlock() }; return _pending }
+@@ -167,9 +175,55 @@ final class PresentationBox: @unchecked Sendable {
+     var restSeen: Bool { lock.lock(); defer { lock.unlock() }; return _restSeen }
+     func armRest() { lock.lock(); defer { lock.unlock() }; _restSeen = false }
+ 
++    /// Arms (or, with `nil`, disarms) the drawn feed: every `record` while it is armed schedules one main run-loop call
++    /// of `sink` unless one is already pending (several evaluations of one frame are one call). Disarming also disarms
++    /// the stall guard.
++    func setDrawnSink(_ sink: (() -> Void)?) {
++        lock.lock(); defer { lock.unlock() }
++        _drawnSink = sink
++        if sink == nil, _watchArmed, let t = _watch {
++            _watchArmed = false
++            CFRunLoopTimerSetNextFireDate(t, .greatestFiniteMagnitude)
++        }
++    }
++
++    /// The drawn feed's stall guard: `stalled` runs on the main run loop `interval` seconds from now unless the guard is
++    /// re-armed (each delivered drawn frame pushes it on) or the feed is disarmed first. `stalled` is made once, at the
++    /// first call (one owner per box). An app draws every frame, so the guard fires only when drawing stopped before the
++    /// target (a renderer that waits for a main-thread pass nobody asks for: the app-less host on 17.x).
++    func armStallWatch(_ interval: TimeInterval, _ stalled: () -> (() -> Void)) {
++        lock.lock(); defer { lock.unlock() }
++        let fire = CFAbsoluteTimeGetCurrent() + interval
++        _watchArmed = true
++        // A one-shot timer is invalid once it fired (a stall, rare): a new one replaces it.
++        if let t = _watch, CFRunLoopTimerIsValid(t) { CFRunLoopTimerSetNextFireDate(t, fire); return }
++        nonisolated(unsafe) let f = stalled()
++        let t = CFRunLoopTimerCreateWithHandler(nil, fire, 0, 0, 0) { [weak self] _ in
++            guard let self else { return }
++            self.lock.lock()
++            let armed = self._watchArmed
++            self._watchArmed = false
++            self.lock.unlock()
++            if armed { f() }
++        }
++        _watch = t
++        CFRunLoopAddTimer(CFRunLoopGetMain(), t, .commonModes)
++    }
++
+     func record(_ offset: CGPoint, _ zoom: CGFloat, size: CGSize = .zero, atRest: Bool = false) {
+         lock.lock(); defer { lock.unlock() }
+         _pending = (offset, zoom, size)
++        if let sink = _drawnSink, !_drawnHop {
++            _drawnHop = true
++            nonisolated(unsafe) let f = sink
++            // A main run-loop block (not a main-queue hop): it also runs in a run loop nested inside a main-queue job.
++            let main = CFRunLoopGetMain()
++            CFRunLoopPerformBlock(main, CFRunLoopMode.commonModes.rawValue) { [self] in
++                lock.lock(); _drawnHop = false; lock.unlock()
++                f()
++            }
++            CFRunLoopWakeUp(main)
++        }
+         if atRest { _restSeen = true }
+         _frames += 1
+         if _sizes.last != size {
+diff --git a/Sources/ZTronScrollView/State/ZTronScrollState.swift b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+index 407a1ea..8e8c51b 100644
+--- a/Sources/ZTronScrollView/State/ZTronScrollState.swift
++++ b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+@@ -1419,6 +1419,7 @@ public final class ZTronScrollState {
+     /// Ends transaction motion unless `token` is stale (a newer `scroll(to:)` superseded it).
+     func finishTransactionMotion(token: UInt64) {
+         guard token == transactionToken else { return }
++        probe.setDrawnSink(nil)
+         batch {
+             transactionToken = nil
+             settleTicks = 0
+@@ -1536,10 +1537,67 @@ public final class ZTronScrollState {
+             settleTicks = 0
+             probe.pending = nil
+             storage.targetOffset = offset
+-            startAnimating(scroll: true, zoom: false)
++            // cost5-C: a transaction-only motion is fed by its drawn frames (`drawnTick`), not by the frame clock: the
++            // clock (a schedule change and two ticks with nothing drawn yet on the first frame) starts only when the
++            // drawn value reaches the target, for the settle ticks, unless SwiftUI's completion ends the motion first.
++            let feed = !storage.isTracking && !storage.isZooming && !isResizeOpen && !storage.snapshot().isClockRunning
++            startAnimating(scroll: true, zoom: false, clock: !feed)
++            if feed { armDrawnFeed() }
+         }
+     }
+ 
++    /// Arms the probe's drawn feed for the current transaction token, and its stall guard (`drawnStalled`).
++    private func armDrawnFeed() {
++        let token = generation
++        probe.setDrawnSink { [weak self] in
++            MainActor.assumeIsolated { self?.drawnTick(token: token) }
++        }
++        armDrawnStallWatch()
++    }
++
++    /// Six frames at 60 Hz with no drawn frame: an app draws every frame, so only a stalled renderer reaches it.
++    private static let drawnStallInterval: TimeInterval = 0.1
++
++    private func armDrawnStallWatch() {
++        probe.armStallWatch(Self.drawnStallInterval) {
++            { [weak self] in MainActor.assumeIsolated { self?.drawnStalled() } }
++        }
++    }
++
++    /// The drawn feed stopped before the target (no drawn frame for `drawnStallInterval`): SwiftUI's renderer waits for
++    /// a main-thread pass that nothing asks for (an app-less host: 17.5 stops after the first frame). The frame clock
++    /// takes the motion over, as before the drawn feed: its ticks are main-thread graph updates, so the animation is
++    /// drawn again and `probeTick` publishes it and settles it. In an app this never runs.
++    func drawnStalled() {
++        guard transactionToken != nil, !storage.snapshot().isClockRunning else { return }
++        probe.setDrawnSink(nil)
++        batch { unanimated { storage.isClockRunning = true } }
++    }
++
++    /// One drawn frame of a transaction-only motion while the frame clock is off: publishes the drawn value as
++    /// presentation (the frame's `didScroll`), as the clock's `probeTick` does; once the drawn value is the target the
++    /// clock starts for the settle ticks (`settleTicks` already counts this one). A newer motion, a running clock or the
++    /// motion's end disarms it.
++    func drawnTick(token: UInt64) {
++        guard token == transactionToken, !storage.snapshot().isClockRunning else { probe.setDrawnSink(nil); return }
++        guard let p = probe.pending else { armDrawnStallWatch(); return }
++        batch(deferScroll: true) {
++            unanimated {
++                storage.presentationOffset = p.offset
++                storage.presentationZoom = p.zoom
++                let s = storage.snapshot()
++                if p.offset == s.targetOffset, p.zoom == s.targetZoom {
++                    settleTicks = 1
++                    probe.setDrawnSink(nil)
++                    storage.isClockRunning = true
++                } else {
++                    armDrawnStallWatch()
++                }
++            }
++        }
++        deliverPending()
++    }
++
+     /// Scrolls to the registered target `id` (M6, proxy and position driver): the offset that shows its frame, at the
+     /// current zoom (`TargetScrollMath`). `ambient` honors the caller's transaction (`withAnimation`, the transaction
+     /// path); otherwise `animation` decides: `.uikit` the clock, `.swiftUI` the transaction path under that animation,
+@@ -1874,6 +1932,7 @@ public final class ZTronScrollState {
+         transactionToken = nil
+         settleTicks = 0
+         probe.pending = nil
++        probe.setDrawnSink(nil)
+         #if DEBUG
+         if drawnMotionOpen { dbg("drawn window closed: cancelMotion") }
+         #endif
+@@ -1886,10 +1945,10 @@ public final class ZTronScrollState {
+         storage.isClockRunning = false
+     }
+ 
+-    private func startAnimating(scroll: Bool, zoom: Bool) {
++    private func startAnimating(scroll: Bool, zoom: Bool, clock: Bool = true) {
+         writePhase(.animating)
+         storage.isScrollAnimating = scroll
+         storage.isZoomAnimating = zoom
+-        storage.isClockRunning = true
++        if clock { storage.isClockRunning = true }
+     }
+ }
+diff --git a/Tests/ZTronScrollViewTests/ScrollToTests.swift b/Tests/ZTronScrollViewTests/ScrollToTests.swift
+index 1810e31..2c2e09a 100644
+--- a/Tests/ZTronScrollViewTests/ScrollToTests.swift
++++ b/Tests/ZTronScrollViewTests/ScrollToTests.swift
+@@ -241,11 +241,19 @@ struct ScrollToTests {
+         }
+     }
+ 
+-    @Test(arguments: OSPath.allCases) func hostedScrollToAnimatesOnlyInsideWithAnimationAndNeverRunsContentBodies(path: OSPath) {
++    /// `driven`: beside the app's update cycle (`AppFrameDriver`), else in this app-less process alone, where 17.x's renderer
++    /// stops after the first frame of a transaction-only motion unless the library asks for main-thread passes (the drawn
++    /// feed's stall guard hands the motion to the frame clock). Both reach the target and idle. The window is 200 pt
++    /// square in both (the targets 600 and 800 lie inside 0...800).
++    @Test(arguments: OSPath.allCases, [false, true])
++    func hostedScrollToAnimatesOnlyInsideWithAnimationAndNeverRunsContentBodies(path: OSPath, driven: Bool) {
+         let s = makeState(path)
+         s.contentInsetAdjustmentBehavior = .never                                  // the hosting window has a top safe area
+         let counts = BodyCount()
+-        let w = withOSPath(path) { host(Column(state: s, counts: counts)) }
++        let w = withOSPath(path) {
++            driven ? hostDriven(Column(state: s, counts: counts), size: CGSize(width: 200, height: 200))
++                : host(Column(state: s, counts: counts))
++        }
+         pump(0.2)
+         #expect(s.targets.frames.count == 10)
+         let bodies = counts.bodies
+diff --git a/Tests/ZTronScrollViewTests/TargetPresentationTests.swift b/Tests/ZTronScrollViewTests/TargetPresentationTests.swift
+index 9ee7f12..fdfcccf 100644
+--- a/Tests/ZTronScrollViewTests/TargetPresentationTests.swift
++++ b/Tests/ZTronScrollViewTests/TargetPresentationTests.swift
+@@ -43,7 +43,8 @@ struct TargetPresentationTests {
+         let p = s.peek
+         #expect(p.targetOffset == CGPoint(x: 0, y: 300))
+         #expect(p.presentationOffset == .zero)
+-        #expect(s.phase == .animating && s.isClockRunning)
++        // cost5-C HT6: a transaction-only motion runs on its drawn frames; the frame clock is not started.
++        #expect(s.phase == .animating && !s.isClockRunning)
+         #expect(d.didScroll == 0)
+     }
+ 
+@@ -51,7 +52,7 @@ struct TargetPresentationTests {
+         let (s, _) = make(path)
+         s.scroll(to: CGPoint(x: 0, y: 300))
+         s.probe.record(CGPoint(x: 0, y: 120), 1)
+-        s.step(to: date(100.1))
++        pump(0.01)          // cost5-C HT6: the drawn feed delivers the frame (no clock tick)
+         s.interrupt()
+         let p = s.peek
+         #expect(p.targetOffset == CGPoint(x: 0, y: 120) && p.presentationOffset == p.targetOffset)
+@@ -80,17 +81,56 @@ struct TargetPresentationTests {
+     @Test(arguments: OSPath.allCases) func settleDetectorNeedsTwoFrames(path: OSPath) {
+         let (s, d) = make(path)
+         s.scroll(to: CGPoint(x: 0, y: 300))
++        // cost5-C HT6: each drawn frame is delivered by a main run-loop block (the drawn feed), not by a clock tick.
+         s.probe.record(CGPoint(x: 0, y: 150), 1)
+-        s.step(to: date(100.1))
+-        #expect(s.peek.presentationOffset.y == 150 && s.phase == .animating)
++        pump(0.01)
++        #expect(s.peek.presentationOffset.y == 150 && s.phase == .animating && !s.isClockRunning)
++        #expect(d.didScroll == 1)
+         s.probe.record(CGPoint(x: 0, y: 300), 1)
+-        s.step(to: date(100.2))
+-        #expect(s.phase == .animating)
++        pump(0.01)
++        #expect(s.phase == .animating && s.isClockRunning, "the drawn target starts the clock for the settle ticks")
+         s.step(to: date(100.3))
+         #expect(s.phase == .idle && !s.isClockRunning && d.didEnd == 1)
+         #expect(s.peek.presentationOffset == CGPoint(x: 0, y: 300))
+     }
+ 
++    @Test(arguments: OSPath.allCases) func aStalledDrawnFeedHandsTheMotionToTheClock(path: OSPath) {
++        let (s, d) = make(path)
++        s.scroll(to: CGPoint(x: 0, y: 300))
++        s.probe.record(CGPoint(x: 0, y: 150), 1)
++        pump(0.01)
++        #expect(s.peek.presentationOffset.y == 150 && !s.isClockRunning && d.didScroll == 1)
++        pump(0.05)                                          // a drawn frame pushes the stall guard on
++        #expect(!s.isClockRunning, "the guard waits for the stall interval from the last drawn frame")
++        pump(0.1)                                           // nothing drawn for longer than the interval: the clock takes over
++        #expect(s.phase == .animating && s.isClockRunning)
++        s.probe.record(CGPoint(x: 0, y: 300), 1)
++        s.step(to: date(100.1))
++        s.step(to: date(100.2))
++        #expect(s.phase == .idle && !s.isClockRunning && d.didEnd == 1)
++        #expect(s.peek.presentationOffset == CGPoint(x: 0, y: 300))
++        // The guard is armed again by the next motion (a fired one-shot timer is replaced).
++        s.scroll(to: CGPoint(x: 0, y: 100))
++        #expect(!s.isClockRunning)
++        pump(0.2)
++        #expect(s.phase == .animating && s.isClockRunning)
++    }
++
++    @Test(arguments: OSPath.allCases) func theStallGuardNeverFiresAfterTheMotionEnds(path: OSPath) {
++        let (s, d) = make(path)
++        s.scroll(to: CGPoint(x: 0, y: 300))
++        s.probe.record(CGPoint(x: 0, y: 300), 1)
++        pump(0.01)                                          // the drawn target: settle ticks on the clock
++        s.step(to: date(100.1))
++        #expect(s.phase == .idle && !s.isClockRunning && d.didEnd == 1)
++        pump(0.2)
++        #expect(s.phase == .idle && !s.isClockRunning && d.didEnd == 1)
++        s.scroll(to: CGPoint(x: 0, y: 100))
++        s.interrupt()                                       // cancelled before any drawn frame
++        pump(0.2)
++        #expect(s.phase == .idle && !s.isClockRunning)
++    }
++
+     @Test(arguments: OSPath.allCases) func staleCompletionTokenIgnored(path: OSPath) {
+         let (s, d) = make(path)
+         s.scroll(to: CGPoint(x: 0, y: 100))

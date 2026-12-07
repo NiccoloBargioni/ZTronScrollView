@@ -1,0 +1,21 @@
+{
+ "udid": "E2B5B172-DD21-479D-8E5C-BAEE0FFC7CF6",
+ "name": "d100-seam-27f",
+ "deviceType": "iPhone-18-Pro",
+ "runtime": "iOS-27-0",
+ "scale": 3,
+ "test": "snap",
+ "launchArgs": [
+  "-ZTronSeamRows",
+  "3",
+  "-ZTronSeamFittingScroll",
+  "collapse",
+  "-ZTronSeamAlign",
+  "center",
+  "-ZTronSeamFitting",
+  "follows",
+  "-ZTronHeaderBehavior",
+  "stretch"
+ ],
+ "forced": true
+}

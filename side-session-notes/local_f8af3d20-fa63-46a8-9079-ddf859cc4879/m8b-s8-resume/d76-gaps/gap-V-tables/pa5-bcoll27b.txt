@@ -1,0 +1,6 @@
+coll-1.png red block pt y 116.0-168.0 (h 52.0 pt), red rows total 52.0 pt
+coll-2.png red block pt y 116.0-168.0 (h 52.0 pt), red rows total 52.0 pt
+rest-1.png red block pt y 116.0-342.0 (h 226.0 pt), red rows total 226.0 pt
+rest-2.png red block pt y 116.0-342.0 (h 226.0 pt), red rows total 226.0 pt
+y600-1.png no red rows
+y600-2.png no red rows

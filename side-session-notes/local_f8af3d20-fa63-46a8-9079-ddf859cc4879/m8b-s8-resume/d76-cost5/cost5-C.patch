@@ -1,0 +1,1270 @@
+diff --git a/Demo/ZTronScrollViewDemo/CostLab.swift b/Demo/ZTronScrollViewDemo/CostLab.swift
+new file mode 100644
+index 0000000..fdc4402
+--- /dev/null
++++ b/Demo/ZTronScrollViewDemo/CostLab.swift
+@@ -0,0 +1,228 @@
++import SwiftUI
++import UIKit
++import QuartzCore
++import os
++import ZTronScrollView
++
++// cost3-O (D76 cost round 3, scratch only, never committed): the cost meters of d76-cost / d76-cost2 ported onto the head
++// without the D76 engine. `-ZTronGapCBusy <start>,<dur>`: busy per display-link frame to <tmp>/busy.log.
++// `-ZTronSpikePull <pt>` (+ `-ZTronSpikePullDelay / Dur / Hold`): an animated pull in the seam lab.
++// `-ZTronScreen costnative -CKNS <s> [-CKNWhat all|para] [-CKNScroll 0|1]`: NT (and the matched native scroll screen).
++// `-ZTronScreenDelay <s>` + `-ZTronS2MeterEarly <dur>`: appear frame (`S2APPEAR` marks the screen's first appearance).
++let costPOI = OSLog(subsystem: "dev.ztron.cost", category: .pointsOfInterest)
++
++enum CostLab {
++    static func arg(_ n: String) -> String? {
++        let a = ProcessInfo.processInfo.arguments
++        guard let i = a.firstIndex(of: n), i + 1 < a.count else { return nil }
++        return a[i + 1]
++    }
++    static var para: Bool { arg("-ZTronVerifyPara") == "1" }
++
++    @MainActor static func startMeter() {
++        if let spec = arg("-ZTronGapCBusy"), arg("-ZTronS2MeterEarly") == nil {
++            let v = spec.split(separator: ",").compactMap { Double($0) }
++            if v.count == 2 { GapCBusyMeter.shared.start(after: v[0], for: v[1]) }
++        }
++    }
++
++    /// The seam lab's pull: animated scroll past the top by `pt`, held, released.
++    @MainActor static func startPull(_ state: ZTronScrollState) {
++        startMeter()
++        guard let pt = arg("-ZTronSpikePull").flatMap(Double.init) else { return }
++        let delay = arg("-ZTronSpikePullDelay").flatMap(Double.init) ?? 1
++        let dur = arg("-ZTronSpikePullDur").flatMap(Double.init) ?? 1
++        let hold = arg("-ZTronSpikePullHold").flatMap(Double.init) ?? 2
++        Task { @MainActor in
++            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
++            let top = -state.adjustedContentInset.top
++            print(String(format: "SPIKE28 pull start t=%.4f", CACurrentMediaTime()))
++            os_signpost(.event, log: costPOI, name: "pull")
++            withAnimation(.easeInOut(duration: dur)) { state.scroll(to: CGPoint(x: 0, y: top - CGFloat(pt))) }
++            try? await Task.sleep(nanoseconds: UInt64((dur + hold) * 1_000_000_000))
++            print(String(format: "SPIKE28 release start t=%.4f", CACurrentMediaTime()))
++            os_signpost(.event, log: costPOI, name: "release")
++            withAnimation(.easeInOut(duration: dur)) { state.scroll(to: CGPoint(x: 0, y: top)) }
++        }
++    }
++}
++
++struct VerifyPara: View {
++    var body: some View {
++        Text(String(repeating: "The quick brown fox jumps over the lazy dog. ", count: 12))
++            .font(.system(size: 15)).foregroundColor(.black).multilineTextAlignment(.leading)
++            .frame(width: 360)
++    }
++}
++
++/// `-ZTronScreenDelay <s>`: a plain white screen for s seconds, then the screen.
++struct CostScreenDelay<Content: View>: View {
++    @ViewBuilder let content: () -> Content
++    @State private var shown = CostScreenDelay.delay == nil
++    static var delay: Double? { CostLab.arg("-ZTronScreenDelay").flatMap(Double.init) }
++    var body: some View {
++        if shown { content() } else {
++            Color.white.ignoresSafeArea().task {
++                if let d = CostLab.arg("-ZTronS2MeterEarly").flatMap(Double.init) { GapCBusyMeter.shared.start(after: 0, for: d) }
++                try? await Task.sleep(nanoseconds: UInt64((CostScreenDelay.delay ?? 0) * 1_000_000_000))
++                print(String(format: "S2APPEAR t=%.4f", CACurrentMediaTime()))
++                shown = true
++            }
++        }
++    }
++}
++
++/// NT: the seam lab's header (red, 240 pt, the 24 pt bold text centred, the paragraph at the bottom) whose texts grow
++/// natively 1 → s. `-CKNScroll 1`: the matched screen for the appear frame: a native ScrollView with the header on top
++/// (height grown 240·s) and the seam lab's rows below (green 80, 40 rows of 60 pt yellow / magenta).
++struct CostNativeScreen: View {
++    let target = CGFloat(Double(CostLab.arg("-CKNS") ?? "2.5") ?? 2.5)
++    let all = (CostLab.arg("-CKNWhat") ?? "all") == "all"
++    let scroll = CostLab.arg("-CKNScroll") == "1"
++    @State private var s: CGFloat = 1
++
++    var body: some View {
++        Group {
++            if scroll {
++                ScrollView {
++                    VStack(spacing: 0) {
++                        CostNativeHeader(s: s, all: all, grow: true)
++                        SeamLabRows(count: 40)
++                    }
++                }
++                .background(SeamLab.blue.ignoresSafeArea())
++            } else {
++                VStack(spacing: 0) {
++                    CostNativeHeader(s: s, all: all, grow: false)
++                    ForEach(0..<12, id: \.self) { i in
++                        Text("Row \(i)").frame(maxWidth: .infinity, minHeight: 60).background(i % 2 == 0 ? Color.yellow : Color.green)
++                    }
++                    Spacer(minLength: 0)
++                }
++                .background(Color.blue.ignoresSafeArea())
++            }
++        }
++        .task {
++            CostLab.startMeter()
++            let delay = CostLab.arg("-ZTronSpikePullDelay").flatMap(Double.init) ?? 1
++            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
++            print(String(format: "SPIKE28 pull start t=%.4f", CACurrentMediaTime()))
++            os_signpost(.event, log: costPOI, name: "pull")
++            let dur = CostLab.arg("-ZTronSpikePullDur").flatMap(Double.init) ?? 1
++            let hold = CostLab.arg("-ZTronSpikePullHold").flatMap(Double.init) ?? 1
++            withAnimation(.easeInOut(duration: dur)) { s = target }
++            try? await Task.sleep(nanoseconds: UInt64((dur + hold) * 1_000_000_000))
++            print(String(format: "SPIKE28 release start t=%.4f", CACurrentMediaTime()))
++            os_signpost(.event, log: costPOI, name: "release")
++            withAnimation(.easeInOut(duration: dur)) { s = 1 }
++        }
++    }
++}
++
++nonisolated struct CostNativeHeader: View, Animatable {
++    var s: CGFloat
++    let all: Bool
++    let grow: Bool
++    var animatableData: CGFloat { get { s } set { s = newValue } }
++    var body: some View {
++        ZStack {
++            Color.red
++            Text("Stretch Aa 0123").font(.system(size: 24 * (all ? s : 1), weight: .bold)).foregroundColor(.black)
++                .multilineTextAlignment(.center).padding(.horizontal, 16)
++            Text(String(repeating: "The quick brown fox jumps over the lazy dog. ", count: 12))
++                .font(.system(size: 15 * s)).foregroundColor(.black).multilineTextAlignment(.leading)
++                .frame(width: 360 * s)
++                .padding(.bottom, 8)
++                .frame(maxHeight: .infinity, alignment: .bottom)
++        }
++        .frame(height: 240 * (grow ? s : 1))
++    }
++}
++
++@inline(never) func costMarkerSpin(_ d: Double) {
++    let end = CACurrentMediaTime() + d
++    var x = 0.0
++    while CACurrentMediaTime() < end { x += 1 }
++    if x < 0 { print(x) }
++}
++
++/// Busy per frame: run-loop observers on the main run loop (wake = after-waiting at the lowest order, sleep =
++/// before-waiting at the highest order) sum the main thread's busy time; a CADisplayLink (demo only) closes each frame.
++/// cost3-O: a tick whose timestamp equals the previous one (a repeated vsync) is folded into the next row, so rows are
++/// unique by stamp.
++@MainActor final class GapCBusyMeter: NSObject {
++    static let shared = GapCBusyMeter()
++    private var link: CADisplayLink?
++    private var end: CFTimeInterval = 0
++    private var wake: CFTimeInterval = 0
++    private var busy: CFTimeInterval = 0
++    private var commitStart: CFTimeInterval = 0
++    private var commit: CFTimeInterval = 0
++    private var iters = 0
++    private var last: CFTimeInterval = 0
++    private var lines: [String] = []
++    private var observers: [CFRunLoopObserver] = []
++    private var dts: [Double] = []
++    private var busys: [Double] = []
++    private var dups = 0
++    private var cpu0: UInt64 = 0   // cost3-V: main-thread CPU time at the row's start (CLOCK_THREAD_CPUTIME_ID)
++
++    func start(after delay: Double, for duration: Double) {
++        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { self.begin(duration) }
++    }
++
++    private func observer(_ activity: CFRunLoopActivity, _ order: CFIndex, _ body: @escaping @MainActor (CFTimeInterval) -> Void) -> CFRunLoopObserver {
++        let o = CFRunLoopObserverCreateWithHandler(nil, activity.rawValue, true, order) { _, _ in
++            let t = CACurrentMediaTime()
++            MainActor.assumeIsolated { body(t) }
++        }!
++        CFRunLoopAddObserver(CFRunLoopGetMain(), o, .commonModes)
++        return o
++    }
++
++    private func begin(_ duration: Double) {
++        let tm = CACurrentMediaTime()
++        costMarkerSpin(0.003)
++        print(String(format: "COSTMARK t=%.6f", tm))
++        wake = CACurrentMediaTime()
++        observers = [
++            observer(.afterWaiting, CFIndex.min) { t in self.wake = t; self.iters += 1 },
++            observer(.beforeWaiting, CFIndex.max) { t in self.busy += t - self.wake; self.wake = t },
++            observer(.beforeWaiting, 1_999_999) { t in self.commitStart = t },
++            observer(.beforeWaiting, 2_000_001) { t in if self.commitStart > 0 { self.commit += t - self.commitStart; self.commitStart = 0 } },
++        ]
++        end = CACurrentMediaTime() + duration
++        let l = CADisplayLink(target: self, selector: #selector(tick(_:)))
++        l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
++        l.add(to: .main, forMode: .common)
++        link = l
++    }
++
++    @objc func tick(_ l: CADisplayLink) {
++        let now = CACurrentMediaTime()
++        busy += now - wake
++        wake = now
++        if l.timestamp == last { dups += 1; return }
++        if last > 0 {
++            let dt = (l.timestamp - last) * 1000
++            let c1 = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
++            lines.append(String(format: "BUSY t=%.4f dt=%.2f busy=%.3f commit=%.3f iters=%d cpu=%.3f\n", l.timestamp, dt, busy * 1000, commit * 1000, iters, Double(c1 &- cpu0) / 1e6))
++            dts.append(dt); busys.append(busy * 1000)
++        }
++        last = l.timestamp
++        busy = 0; commit = 0; iters = 0; cpu0 = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
++        guard l.timestamp >= end else { return }
++        l.invalidate(); link = nil
++        for o in observers { CFRunLoopRemoveObserver(CFRunLoopGetMain(), o, .commonModes) }
++        observers.removeAll()
++        let sd = dts.sorted(), sb = busys.sorted()
++        let med = sd.isEmpty ? 0 : sd[sd.count / 2]
++        func q(_ v: [Double], _ k: Double) -> Double { v.isEmpty ? 0 : v[min(v.count - 1, Int(k * Double(v.count)))] }
++        let summary = String(format: "BUSY SUMMARY n=%d dups=%d dtMedian=%.2f dtMax=%.2f busyMedian=%.3f busyP95=%.3f busyMax=%.3f\n",
++                             dts.count, dups, med, sd.last ?? 0, q(sb, 0.5), q(sb, 0.95), sb.last ?? 0)
++        let url = FileManager.default.temporaryDirectory.appendingPathComponent("busy.log")
++        try? (lines.joined() + summary).write(to: url, atomically: true, encoding: .utf8)
++        print(summary, terminator: "")
++        lines.removeAll(); dts.removeAll(); busys.removeAll()
++    }
++}
+diff --git a/Demo/ZTronScrollViewDemo/DemoApp.swift b/Demo/ZTronScrollViewDemo/DemoApp.swift
+index 552368c..2ef266d 100644
+--- a/Demo/ZTronScrollViewDemo/DemoApp.swift
++++ b/Demo/ZTronScrollViewDemo/DemoApp.swift
+@@ -24,6 +24,11 @@ struct DemoApp: App {
+ 
+     var body: some Scene {
+         WindowGroup {
++            CostScreenDelay { screen }
++        }
++    }
++
++    @ViewBuilder var screen: some View {
+             switch DemoApp.screenName {
+             case "pan": PanScreen()
+             case "controls": ControlsScreen()
+@@ -43,8 +48,8 @@ struct DemoApp: App {
+             case "scrollDisabled": ScrollDisabledScreen()
+             case "seamlab": SeamLabScreen()
+             case "shortContent": ShortContentScreen()
++            case "costnative": CostNativeScreen()   // cost3-O scratch
+             default: ProofScreen()
+             }
+-        }
+     }
+ }
+diff --git a/Demo/ZTronScrollViewDemo/HeaderScreens.swift b/Demo/ZTronScrollViewDemo/HeaderScreens.swift
+index 2c476da..03d7ee4 100644
+--- a/Demo/ZTronScrollViewDemo/HeaderScreens.swift
++++ b/Demo/ZTronScrollViewDemo/HeaderScreens.swift
+@@ -179,9 +179,9 @@ struct HeaderDemoChrome: View {
+         #endif
+         voiceOver = VoiceOverTree.identifiers(prefix: "header.").joined(separator: ",")
+         let g = state.headerGeometry
+-        info = String(format: "y=%.1f p=%.4f h=%.1f R=%.3f smax=%.1f hmax=%.1f taps=%d phase=%d bmax=%.2f wmax=%.2f",
++        info = String(format: "y=%.1f p=%.4f h=%.1f R=%.3f smax=%.1f hmax=%.1f taps=%d phase=%d bmax=%.2f wmax=%.2f hook=%d",
+                       state.contentOffset.y, g?.progress ?? -1, g?.height ?? -1, g?.restingHeight ?? -1, HeaderDemo.maxStretch,
+-                      HeaderDemo.maxHeight, HeaderDemo.taps, state.phase.rawValue, HeaderDemo.maxBottom, HeaderDemo.maxWidth)
++                      HeaderDemo.maxHeight, HeaderDemo.taps, state.phase.rawValue, HeaderDemo.maxBottom, HeaderDemo.maxWidth, PressScrollHook.fired)
+     }
+ }
+ 
+@@ -189,6 +189,7 @@ struct HeaderDemoChrome: View {
+ struct HeaderTapButton: View {
+     var body: some View {
+         Button("Follow") { HeaderDemo.taps += 1 }
++            .pressScrollHooked()
+             .padding(.horizontal, 10).padding(.vertical, 4)
+             .background(Capsule().fill(Color.white.opacity(0.85)))
+             .accessibilityIdentifier("header.button")
+@@ -328,6 +329,7 @@ struct BannerScreen: View {
+                 .accessibilityIdentifier("header.scroller")
+         }
+         .padding(.horizontal, 6)
++        .onAppear { PressScrollHook.scroll = PressScrollHook.ztron(state) }
+     }
+ 
+     private var scroller: some View {
+diff --git a/Demo/ZTronScrollViewDemo/PanScreen.swift b/Demo/ZTronScrollViewDemo/PanScreen.swift
+index 6571528..e790971 100644
+--- a/Demo/ZTronScrollViewDemo/PanScreen.swift
++++ b/Demo/ZTronScrollViewDemo/PanScreen.swift
+@@ -41,6 +41,7 @@ struct PanContent: View {
+                 } label: {
+                     Text("Row \(i)").frame(maxWidth: .infinity).padding(.vertical, 12).background(Color.green.opacity(0.2))
+                 }
++                .pressScrollHooked()
+                 .accessibilityIdentifier("row.\(i)")
+             }
+         }
+@@ -66,6 +67,9 @@ struct PanScreen: View {
+     /// `-ZTronCancelProbe`: 300 ms after the first touch-down the app tries to make UIKit cancel the touch in flight (see
+     /// `cancelTouchesInFlight`); the outcome per mechanism lands in `probe=` of the state readout.
+     private static let cancelProbe = ProcessInfo.processInfo.arguments.contains("-ZTronCancelProbe")
++    /// `-ZTronPanNative 1` (D11 narrowing harness): the same rows in a native `ScrollView` (the native reference rows).
++    private static let native = ProcessInfo.processInfo.arguments.firstIndex(of: "-ZTronPanNative").map {
++        $0 + 1 < ProcessInfo.processInfo.arguments.count && ProcessInfo.processInfo.arguments[$0 + 1] == "1" } ?? false
+     @State private var state = ZTronScrollState()
+     @State private var probe = PanProbe()
+     @State private var snapshot: [String: Int] = [:]
+@@ -81,7 +85,13 @@ struct PanScreen: View {
+                 Button("Snapshot") { takeSnapshot() }.accessibilityIdentifier("Snapshot")
+                 if Self.showToggle { Button("Toggle") { shown.toggle() }.accessibilityIdentifier("Toggle") }
+             }
+-            if shown {
++            if shown, Self.native {
++                ScrollView(.vertical) { PanContent() }
++                    .frame(height: 360)
++                    .border(Color.gray)
++                    .accessibilityElement(children: .contain)
++                    .accessibilityIdentifier("scroller")
++            } else if shown {
+                 ZTronScrollView(.vertical, state: state) { PanContent() }
+                     .frame(height: 360)
+                     .border(Color.gray)
+@@ -99,7 +109,14 @@ struct PanScreen: View {
+             Text(stateInfo).font(.caption2).accessibilityIdentifier("stateInfo").accessibilityValue(stateInfo)
+         }
+         .padding(8)
+-        .onAppear { state.delegate = probe }
++        .onAppear {
++            state.delegate = probe
++            #if canImport(UIKit)
++            PressScrollHook.scroll = Self.native ? PressScrollHook.native() : PressScrollHook.ztron(state)
++            #else
++            PressScrollHook.scroll = PressScrollHook.ztron(state)
++            #endif
++        }
+         .background { if Self.cancelProbe { CancelProbeTicker { armCancelProbe() } } }
+     }
+ 
+@@ -138,6 +155,10 @@ struct PanScreen: View {
+         state.stopScrollingAndZooming()
+         state.setContentOffset(.zero, animated: false)
+         probe.reset()
++        PressScrollHook.rearm()
++        #if canImport(UIKit)
++        if Self.native { PressScrollHook.firstScrollView()?.setContentOffset(.zero, animated: false) }
++        #endif
+         probeScheduled = false
+         probeLog = ""
+         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+@@ -151,6 +172,10 @@ struct PanScreen: View {
+         #if DEBUG
+         snapshot = ZTronRenderCounters.snapshot
+         #endif
+-        stateInfo = "phase=\(state.phase.rawValue) tracking=\(state.isTracking ? 1 : 0) y=\(Int(state.contentOffset.y)) minY=\(Int(probe.minY)) maxY=\(Int(probe.maxY)) probe=\(probeLog) order=\(probe.order.joined(separator: ",")) \(snapshot.keys.filter { $0.hasPrefix("lag=") }.joined(separator: ","))"
++        var y = Int(state.contentOffset.y)
++        #if canImport(UIKit)
++        if Self.native { y = Int(PressScrollHook.firstScrollView()?.contentOffset.y ?? -9999) }
++        #endif
++        stateInfo = "phase=\(state.phase.rawValue) tracking=\(state.isTracking ? 1 : 0) y=\(y) hookScrolls=\(PressScrollHook.fired) minY=\(Int(probe.minY)) maxY=\(Int(probe.maxY)) probe=\(probeLog) order=\(probe.order.joined(separator: ",")) \(snapshot.keys.filter { $0.hasPrefix("lag=") }.joined(separator: ","))"
+     }
+ }
+diff --git a/Demo/ZTronScrollViewDemo/PressScrollHook.swift b/Demo/ZTronScrollViewDemo/PressScrollHook.swift
+new file mode 100644
+index 0000000..5cdc6b6
+--- /dev/null
++++ b/Demo/ZTronScrollViewDemo/PressScrollHook.swift
+@@ -0,0 +1,87 @@
++import SwiftUI
++import ZTronScrollView
++#if canImport(UIKit)
++import UIKit
++#endif
++
++/// D11 narrowing (2026-11-09) harness: `-ZTronScrollOnPress <s>`: `s` seconds after a hooked Button's press begins, the
++/// app scrolls the view by `-ZTronScrollOnPressBy <pt>` (default 8; negative pulls past the top) in an animation
++/// (`withAnimation` + `scroll(to:)` on a ZTron view, `UIScrollView.setContentOffset(_:animated:)` on the native pan
++/// screen, `-ZTronPanNative 1`). The press is still held when the motion starts, so its lift tests whether the press
++/// survived the app-animated scroll (native: it does).
++@MainActor
++enum PressScrollHook {
++    static let delay: Double? = ProcessInfo.processInfo.arguments.firstIndex(of: "-ZTronScrollOnPress").flatMap { i in
++        i + 1 < ProcessInfo.processInfo.arguments.count ? Double(ProcessInfo.processInfo.arguments[i + 1]) : nil
++    }
++    static let by: CGFloat = ProcessInfo.processInfo.arguments.firstIndex(of: "-ZTronScrollOnPressBy").flatMap { i in
++        i + 1 < ProcessInfo.processInfo.arguments.count ? Double(ProcessInfo.processInfo.arguments[i + 1]).map { CGFloat($0) } : nil
++    } ?? 8
++    static var isOn: Bool { delay != nil }
++    /// The scroll the screen installs (ZTron or native).
++    static var scroll: (() -> Void)?
++    /// Whether the hooked scroll ran (read by the screens' info lines).
++    static var fired = 0
++    private static var armed = true
++
++    static func pressBegan() {
++        guard let delay, armed else { return }
++        armed = false
++        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { fired += 1; scroll?() }
++    }
++    static func rearm() { armed = true; fired = 0 }
++
++    /// The ZTron scroll: an app-animated transaction scroll by `by` from where the view is.
++    static func ztron(_ state: ZTronScrollState) -> () -> Void {
++        { [weak state] in
++            guard let state else { return }
++            let y = state.contentOffset.y
++            withAnimation(.easeInOut(duration: 0.5)) { state.scroll(to: CGPoint(x: state.contentOffset.x, y: y + by)) }
++        }
++    }
++
++    #if canImport(UIKit)
++    /// The native scroll: the first `UIScrollView` under the key window whose content is taller than its bounds.
++    static func native() -> () -> Void {
++        {
++            guard let sv = firstScrollView() else { return }
++            sv.setContentOffset(CGPoint(x: sv.contentOffset.x, y: sv.contentOffset.y + by), animated: true)
++        }
++    }
++    static func firstScrollView() -> UIScrollView? {
++        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
++        guard let root = scene?.keyWindow ?? scene?.windows.first else { return nil }
++        func find(_ v: UIView) -> UIScrollView? {
++            if let s = v as? UIScrollView, s.contentSize.height > s.bounds.height + 1 { return s }
++            for c in v.subviews { if let s = find(c) { return s } }
++            return nil
++        }
++        return find(root)
++    }
++    #endif
++}
++
++/// A plain-looking style that reports the press's start to `PressScrollHook` (only used under `-ZTronScrollOnPress`).
++struct PressHookStyle: ButtonStyle {
++    func makeBody(configuration: Configuration) -> some View {
++        configuration.label
++            .opacity(configuration.isPressed ? 0.6 : 1)
++            .onChangeCompatDemo(of: configuration.isPressed) { if $0 { PressScrollHook.pressBegan() } }
++    }
++}
++
++extension View {
++    /// `onChange(of:)` on every OS the demo runs (the iOS 17 two-argument form, else the iOS 14 one).
++    @ViewBuilder func onChangeCompatDemo<V: Equatable>(of value: V, _ action: @escaping (V) -> Void) -> some View {
++        if #available(iOS 17, *) {
++            onChange(of: value) { _, new in action(new) }
++        } else {
++            onChange(of: value, perform: action)
++        }
++    }
++
++    /// The hook's style on this Button when `-ZTronScrollOnPress` is given, the default style otherwise.
++    @ViewBuilder func pressScrollHooked() -> some View {
++        if PressScrollHook.isOn { buttonStyle(PressHookStyle()) } else { self }
++    }
++}
+diff --git a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+index 9bda703..e6df2dd 100644
+--- a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
++++ b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+@@ -278,6 +278,7 @@ struct SeamLabScreen: View {
+         .background(SeamLab.blue.ignoresSafeArea())
+         .overlay(alignment: .topLeading) { if SeamLab.info { SeamLabInfo(state: state) } }
+         .task {
++            CostLab.startPull(state)   // cost3-O scratch
+             SeamLab.scheduleCounters()
+             if let (delay, duration) = SeamLab.stretchSwitch {
+                 Task { @MainActor in
+@@ -597,6 +598,7 @@ struct SeamLabHeader: View {
+                         .multilineTextAlignment(.center).padding(.horizontal, 16)
+                 }
+                 .overlay(alignment: .top) { if !SeamLab.extras.isEmpty { SeamLabHeaderExtras().padding(.top, 8) } }
++                .overlay(alignment: .bottom) { if CostLab.para { VerifyPara().padding(.bottom, 8) } }
+         } else {
+             content
+         }
+diff --git a/Demo/ZTronScrollViewDemoUITests/HeaderUITests.swift b/Demo/ZTronScrollViewDemoUITests/HeaderUITests.swift
+index 110576d..0c76b62 100644
+--- a/Demo/ZTronScrollViewDemoUITests/HeaderUITests.swift
++++ b/Demo/ZTronScrollViewDemoUITests/HeaderUITests.swift
+@@ -206,6 +206,27 @@ final class HeaderUITests: XCTestCase {
+         assertNoBodies(i, "button")
+     }
+ 
++    /// D11 header gate (its hit-testing half sits above the header's layer group, `HeaderHitGate`, d76 cost2-F): a tap on
++    /// the header's button while the content bounces back from a pull (no finger, `.decelerating` / `.animating`) catches
++    /// the motion and does not fire the button; at rest the same spot fires it. `ZS_HEADER_EXTRA` (space-separated launch
++    /// arguments) is the sensitivity hook for scratch builds.
++    func testHeaderButtonCatchDuringBounceDoesNotFire() {
++        let extra = ProcessInfo.processInfo.environment["ZS_HEADER_EXTRA"].map { $0.split(separator: " ").map(String.init) } ?? []
++        let app = launch("banner", ["-ZTronHeaderSize", "fixed"] + extra)
++        let button = element(app, "header.button")
++        XCTAssertTrue(button.waitForExistence(timeout: 3))
++        let spot = button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
++        drag(app, from: (0.5, 0.35), to: (0.5, 0.95), hold: 0, velocity: .fast)
++        spot.tap()
++        Thread.sleep(forTimeInterval: 1.5)
++        XCTAssertEqual(info(app, "catch").double("taps"), 0, "a tap that catches the bounce-back does not fire the header's button")
++        spot.tap()
++        Thread.sleep(forTimeInterval: 0.3)
++        let i = info(app, "rest")
++        XCTAssertEqual(i.double("taps"), 1, "at rest the same spot fires it")
++        assertNoBodies(i, "catch")
++    }
++
+     // MARK: slideBehind (D68)
+ 
+     /// The `header.` identifiers VoiceOver reaches, in VoiceOver's order (the demo's `VoiceOverTree`, read on Info into
+diff --git a/Demo/ZTronScrollViewDemoUITests/InteractionGateUITests.swift b/Demo/ZTronScrollViewDemoUITests/InteractionGateUITests.swift
+new file mode 100644
+index 0000000..376ff3f
+--- /dev/null
++++ b/Demo/ZTronScrollViewDemoUITests/InteractionGateUITests.swift
+@@ -0,0 +1,124 @@
++import XCTest
++
++/// D11, narrowed by the user's ruling of 2026-11-09 (d76-magnified §16.11, item 1): the content and the header take the
++/// disabled state only while a drag is recognized; hit-testing still blocks every motion without a finger. Pinned here
++/// against a native `ScrollView` (`-ZTronPanNative 1`, its rows in a `UIScrollView`) where the pan screen allows it:
++/// - a press that began before an app-animated scroll is not cancelled: it fires on lift (`-ZTronScrollOnPress`);
++/// - a tap that catches a deceleration does not fire the Button;
++/// - a drag that starts on a Button scrolls and cancels the press;
++/// - the header's Button: a press begun before an app-animated pull fires on lift.
++/// `ZS_DEMO_FORCED=1` runs the ZTron rows on the 15–16 paths; the native rows ignore it.
++final class InteractionGateUITests: XCTestCase {
++    private var forced: Bool { ProcessInfo.processInfo.environment["ZS_DEMO_FORCED"] == "1" }
++
++    override func setUp() { continueAfterFailure = false }
++
++    private func launch(_ screen: String, _ extra: [String]) -> XCUIApplication {
++        let app = XCUIApplication()
++        app.launchArguments = ["-ZTronScreen", screen] + extra + (forced ? ["-ZTronForceAllFallbacks"] : [])
++        app.launch()
++        app.buttons["Reset"].tap()
++        Thread.sleep(forTimeInterval: 0.8)
++        return app
++    }
++
++    private func field(_ raw: String, _ n: String) -> String {
++        raw.components(separatedBy: " ").first { $0.hasPrefix(n + "=") }.map { String($0.dropFirst(n.count + 1)) } ?? ""
++    }
++
++    /// The pan screen's counters and state line (`button.fired`, `y`, `hookScrolls`).
++    private func pan(_ app: XCUIApplication, _ tag: String) -> (fired: Int, y: Int, hook: Int, phase: String) {
++        app.buttons["Snapshot"].tap()
++        Thread.sleep(forTimeInterval: 0.4)
++        let fired = Int(app.staticTexts["counter.button.fired"].value as? String ?? "") ?? -2
++        let s = app.staticTexts["stateInfo"].value as? String ?? ""
++        print("GATE \(tag) fired=\(fired) \(s)")
++        return (fired, Int(field(s, "y")) ?? -9999, Int(field(s, "hookScrolls")) ?? -1, field(s, "phase"))
++    }
++
++    /// The scroller's frame: ours is `scroller`, the native one a `UIScrollView`.
++    private func scrollerFrame(_ app: XCUIApplication) -> CGRect {
++        let ours = app.otherElements["scroller"]
++        return ours.exists ? ours.frame : app.scrollViews.firstMatch.frame
++    }
++
++    private func point(_ app: XCUIApplication, _ frame: CGRect, _ nx: CGFloat, _ ny: CGFloat) -> XCUICoordinate {
++        app.coordinate(withNormalizedOffset: .zero)
++            .withOffset(CGVector(dx: frame.minX + frame.width * nx, dy: frame.minY + frame.height * ny))
++    }
++
++    // MARK: A press begun before an app-animated scroll
++
++    private func pressThroughAnAppScroll(native: Bool) {
++        let tag = native ? "native" : "ztron"
++        let app = launch("pan", ["-ZTronScrollOnPress", "0.3", "-ZTronScrollOnPressBy", "8"] + (native ? ["-ZTronPanNative", "1"] : []))
++        app.buttons["row.2"].press(forDuration: 1.4)
++        Thread.sleep(forTimeInterval: 0.6)
++        let i = pan(app, "\(tag) press")
++        XCTAssertEqual(i.hook, 1, "\(tag): the app scroll started while the press was held")
++        XCTAssertEqual(i.y, 8, accuracy: 1, "\(tag): it ran to its end")
++        XCTAssertEqual(i.fired, 1, "\(tag): a press begun before an app-animated scroll fires on lift (not cancelled)")
++    }
++
++    func testPressBegunBeforeAnAppAnimatedScrollFiresOnLift() { pressThroughAnAppScroll(native: false) }
++    func testNativePressBegunBeforeAnAppAnimatedScrollFiresOnLift() { pressThroughAnAppScroll(native: true) }
++
++    // MARK: A catch never reaches a Button; a drag cancels the press
++
++    private func catchDoesNotFire(native: Bool) {
++        let tag = native ? "native" : "ztron"
++        let app = launch("pan", native ? ["-ZTronPanNative", "1"] : [])
++        let frame = scrollerFrame(app)
++        point(app, frame, 0.5, 0.85).press(forDuration: 0.05, thenDragTo: point(app, frame, 0.5, 0.15),
++                                           withVelocity: .fast, thenHoldForDuration: 0)
++        point(app, frame, 0.5, 0.5).tap()
++        Thread.sleep(forTimeInterval: 0.5)
++        let i = pan(app, "\(tag) catch")
++        Thread.sleep(forTimeInterval: 1.0)
++        let k = pan(app, "\(tag) after")
++        XCTAssertEqual(i.fired, 0, "\(tag): a tap that catches a deceleration does not fire a Button")
++        XCTAssertEqual(i.y, k.y, "\(tag): the catch stopped the motion")
++    }
++
++    func testCatchDuringDecelerationDoesNotFireButton() { catchDoesNotFire(native: false) }
++    /// XCUI's tap waits for the app to be idle, so on a native `UIScrollView` it lands after the deceleration (27.0:
++    /// fired 1 at a still y): the row is a plain tap at rest there, kept as an expected failure for reference.
++    func testNativeCatchDuringDecelerationDoesNotFireButton() {
++        XCTExpectFailure("XCUI waits out the native deceleration before tapping (app idle)", strict: false)
++        catchDoesNotFire(native: true)
++    }
++
++    private func dragOnButtonDoesNotFire(native: Bool) {
++        let tag = native ? "native" : "ztron"
++        let app = launch("pan", native ? ["-ZTronPanNative", "1"] : [])
++        let a = app.buttons["row.2"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
++        a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: 0, dy: -150)), withVelocity: .slow, thenHoldForDuration: 0.2)
++        Thread.sleep(forTimeInterval: 1.5)
++        let i = pan(app, "\(tag) drag")
++        XCTAssertGreaterThan(i.y, 50, "\(tag): the drag scrolled")
++        XCTAssertEqual(i.fired, 0, "\(tag): a recognized drag cancels the press under the finger")
++        app.buttons["row.6"].tap()
++        XCTAssertEqual(pan(app, "\(tag) tap").fired, 1, "\(tag): a tap at rest fires")
++    }
++
++    func testDragStartingOnAButtonCancelsThePress() { dragOnButtonDoesNotFire(native: false) }
++    func testNativeDragStartingOnAButtonCancelsThePress() { dragOnButtonDoesNotFire(native: true) }
++
++    // MARK: The header's Button
++
++    /// The banner's header Button (`.fixed(0…200)`, `.stretch`): a press held while the app pulls the view 8 pt past the
++    /// top in an animation (`scroll(to:)` in `withAnimation`) fires on lift.
++    func testHeaderPressBegunBeforeAnAppAnimatedPullFiresOnLift() {
++        let app = launch("banner", ["-ZTronHeaderSize", "fixed", "-ZTronScrollOnPress", "0.3", "-ZTronScrollOnPressBy", "-8"])
++        let button = app.descendants(matching: .any).matching(identifier: "header.button").firstMatch
++        XCTAssertTrue(button.waitForExistence(timeout: 3))
++        button.press(forDuration: 1.4)
++        Thread.sleep(forTimeInterval: 1.0)
++        app.buttons["Info"].tap()
++        Thread.sleep(forTimeInterval: 0.4)
++        let raw = app.staticTexts["stateInfo"].value as? String ?? ""
++        print("GATE header press \(raw)")
++        XCTAssertEqual(field(raw, "hook"), "1", "the app pull started while the press was held")
++        XCTAssertEqual(Double(field(raw, "taps")) ?? -1, 1, "a header press begun before an app-animated pull fires on lift")
++    }
++}
+diff --git a/Sources/ZTronScrollView/Render/ContentTransform.swift b/Sources/ZTronScrollView/Render/ContentTransform.swift
+index f54385b..302688c 100644
+--- a/Sources/ZTronScrollView/Render/ContentTransform.swift
++++ b/Sources/ZTronScrollView/Render/ContentTransform.swift
+@@ -12,22 +12,24 @@ enum ContentGeometry {
+ struct TransformVector: VectorArithmetic {
+     var ox: CGFloat = 0, oy: CGFloat = 0, s: CGFloat = 0
+     var top: CGFloat = 0, leading: CGFloat = 0, bottom: CGFloat = 0, trailing: CGFloat = 0
++    /// A spare scalar that feeds nothing drawn (`FirstUseWarm`).
++    var w: CGFloat = 0
+ 
+     static var zero: TransformVector { TransformVector() }
+     static func + (l: Self, r: Self) -> Self {
+         Self(ox: l.ox + r.ox, oy: l.oy + r.oy, s: l.s + r.s, top: l.top + r.top, leading: l.leading + r.leading,
+-             bottom: l.bottom + r.bottom, trailing: l.trailing + r.trailing)
++             bottom: l.bottom + r.bottom, trailing: l.trailing + r.trailing, w: l.w + r.w)
+     }
+     static func - (l: Self, r: Self) -> Self {
+         Self(ox: l.ox - r.ox, oy: l.oy - r.oy, s: l.s - r.s, top: l.top - r.top, leading: l.leading - r.leading,
+-             bottom: l.bottom - r.bottom, trailing: l.trailing - r.trailing)
++             bottom: l.bottom - r.bottom, trailing: l.trailing - r.trailing, w: l.w - r.w)
+     }
+     mutating func scale(by rhs: Double) {
+         let k = CGFloat(rhs)
+-        ox *= k; oy *= k; s *= k; top *= k; leading *= k; bottom *= k; trailing *= k
++        ox *= k; oy *= k; s *= k; top *= k; leading *= k; bottom *= k; trailing *= k; w *= k
+     }
+     var magnitudeSquared: Double {
+-        Double(ox * ox + oy * oy + s * s + top * top + leading * leading + bottom * bottom + trailing * trailing)
++        Double(ox * ox + oy * oy + s * s + top * top + leading * leading + bottom * bottom + trailing * trailing + w * w)
+     }
+ }
+ 
+@@ -50,11 +52,14 @@ struct ContentTransform: GeometryEffect {
+     /// D79: the values this effect is built with when the host tracks rest (`tracksRest()`); the probe learns a frame
+     /// drawn at them (the drawn motion ended).
+     var restModel: TransformVector?
++    /// `FirstUseWarm`'s spare scalar (drawn nowhere).
++    var warm: CGFloat = 0
+ 
+     var animatableData: TransformVector {
+         get { TransformVector(ox: offset.x, oy: offset.y, s: scale, top: insets.top, leading: insets.leading,
+-                              bottom: insets.bottom, trailing: insets.trailing) }
++                              bottom: insets.bottom, trailing: insets.trailing, w: warm) }
+         set {
++            warm = newValue.w
+             offset = CGPoint(x: newValue.ox, y: newValue.oy)
+             scale = newValue.s
+             insets = EdgeInsets(top: newValue.top, leading: newValue.leading, bottom: newValue.bottom, trailing: newValue.trailing)
+@@ -199,6 +204,7 @@ struct TransformHost: ViewModifier {
+     var hasHeader = false
+     @Environment(\.displayScale) private var displayScale
+     @StateObject private var relay = ChannelRelay()
++    @State private var warm: CGFloat = 1     // `FirstUseWarm`: 1 -> 0 at appear
+ 
+     func body(content: Content) -> some View {
+         if let storage = state.storage as? ChannelStorage {
+@@ -216,38 +222,58 @@ struct TransformHost: ViewModifier {
+             offset = CGPoint(x: ContentGeometry.snap(offset.x, scale: displayScale),
+                              y: ContentGeometry.snap(offset.y, scale: displayScale))
+         }
+-        // Content is not hit-testable while it moves without a finger (a catching touch must not fire a Button) or
+-        // while a drag is recognized (a Button under the finger is cancelled instead of firing on lift).
++        // D11 (narrowed 2026-11-09, user ruling 16.11): content is not hit-testable while it moves without a finger (a
++        // catching touch must not fire a Button) or while a drag is recognized; it takes the disabled state only while a
++        // drag is recognized (a Button under the finger is cancelled instead of firing on lift). Native parity: a
++        // UIScrollView never disables its content during a deceleration or a programmatic animation, and a press that
++        // began before an app-animated scroll still fires on lift.
+         let blocked = (storage.phase == .decelerating || storage.phase == .animating) && !storage.isTracking || storage.isDragging
+         let shape = ContentShape(size: metrics.resize.current.contentSize, alignment: metrics.alignment)   // D75
+         return content
+             .modifier(ContentLayerGroup(useGeometryGroup: state.usesGeometryGroup, hasHeader: hasHeader))
+-            .modifier(ContentInteractionGate(blocked: blocked))
++            .modifier(ContentInteractionGate(blocked: storage.isDragging))
+             .modifier(ContentTransform(offset: offset, scale: scale, insets: metrics.adjustedContentInset,
+                                        commit: metrics.resize, limits: state.zoomLimits, alignment: metrics.alignment.content,
+-                                       paging: state.isPagingEnabled ? axes : [], probe: state.probe)
++                                       paging: state.isPagingEnabled ? axes : [], probe: state.probe, warm: warm)
+                 .pinned(state.catchPinRef).tracksRest())
+             .modifier(ContentShapeShift(shape: shape, committed: shape, scale: scale, insets: metrics.adjustedContentInset,
+                                         commit: metrics.resize))   // D75: the drawn shape's padding (ContentShape.swift)
+             .modifier(CompletionObserver(state: state))
++            .modifier(ContentHitGate(blocked: blocked))   // above the transform: no content re-configuration on a phase edge
++            .onAppear { if warm != 0 { FirstUseWarm.run { warm = 0 } } }
+     }
+ }
+ 
+-/// The content's hit-testing gate (D11), in a leaf of its own: its only input is `blocked`, so its body (and with it the
++/// The content's interaction gate (D11), in a leaf of its own: its only input is `blocked`, so its body (and with it the
+ /// `.disabled` environment transform it applies) runs when `blocked` flips (motion start and end), never on the transform
+ /// host's per-frame evaluations. Applied inline in that body, `.disabled(blocked)` was a new environment transform on
+ /// every frame of a scroll or zoom: every control in the content was laid out again on every frame, and a control in a
+ /// content-integral overlay placed the overlay `Layout` (and measured its `.ideal` overlays) on every frame (27.0 under
+ /// host load: 42–67 placements in a pinch, bound 2; hosted on 27.0: one per frame; 17.5: none; open item 17). One `Bool`, no
+-/// padding: equal and byte-identical while unchanged (D43). The header's controls have their own gate on `.phase`
+-/// (`HeaderInteractionGate`).
++/// padding: equal and byte-identical while unchanged (D43). The header's controls have their own gate: two leaves
++/// on `.phase`, `.disabled` on the header content (`HeaderInteractionGate`) and hit-testing above the header's layer
++/// group (`HeaderHitGate`), so a phase edge never re-configures the header's drawn layers (27.0). This leaf holds the
++/// content's `.disabled` half; the hit-testing half is `ContentHitGate`, above the content transform. Since the D11
++/// narrowing (2026-11-09) `blocked` here is `isDragging` only: no disabled state during a deceleration or an app animation.
+ struct ContentInteractionGate: ViewModifier {
+     let blocked: Bool
+ 
+     func body(content: Content) -> some View {
+-        content
+-            .allowsHitTesting(!blocked)
+-            .disabled(blocked)
++        content.disabled(blocked)
++    }
++}
++
++/// The hit-testing half of the content's gate (D11), a leaf of its own (one `Bool`, equal and byte-identical while
++/// unchanged, D43) applied ABOVE the content transform (`TransformHost`). Inside it, the flip at a motion's start and end
++/// re-configured the content's drawn layers in that frame (17.5: the content's layer drawn 59 pt off the header for one
++/// display frame at the end of an animated zoom in `.headerFollows`; 27.0: absent from the presentation tree for one
++/// frame; cost4-T), as the header's own flip did inside its layer group (`HeaderHitGate`). Same hit area: everything
++/// between the two positions (the transform, the shape shift, the completion observer) is geometry, not content.
++struct ContentHitGate: ViewModifier {
++    let blocked: Bool
++
++    func body(content: Content) -> some View {
++        content.allowsHitTesting(!blocked)
+     }
+ }
+ 
+diff --git a/Sources/ZTronScrollView/Render/FirstUseWarm.swift b/Sources/ZTronScrollView/Render/FirstUseWarm.swift
+new file mode 100644
+index 0000000..523e074
+--- /dev/null
++++ b/Sources/ZTronScrollView/Render/FirstUseWarm.swift
+@@ -0,0 +1,18 @@
++import SwiftUI
++
++/// The container's first-use warm-up (cost3-O, C2). SwiftUI pays one-time work on the first animated change of each
++/// animatable leaf type (27.0: a Swift-runtime conformance lookup per type, `AnimatableAttributeHelper` ->
++/// `swift_dynamicCast`, about 1 ms each in Debug) and on the frame clock's first schedule change and first tick; with no
++/// warm-up all of it lands on the first frame of the first pull (27.0: 11-19 ms against native's 4-5). The warm-up makes
++/// those first changes at appear, inside the appear transaction, in values whose drawn result is identical by
++/// construction:
++/// - the header frame leaf: its share is written outside [0, 1] (`-1` / `2`) and returns to `0` / `1`; every reader
++///   clamps it (`HeaderLiveInput.layoutStretch`), so every drawn value is bit-identical;
++/// - the content transform: a spare animatable scalar (`TransformVector.w`) that feeds nothing drawn;
++/// - the frame clock: one tick, a no-op `step` (the clock flag is off).
++enum FirstUseWarm {
++    /// The warm change: an animated transaction (zero duration) is what makes SwiftUI resolve the animatable types.
++    @MainActor static func run(_ body: () -> Void) {
++        withAnimation(.linear(duration: 0)) { body() }
++    }
++}
+diff --git a/Sources/ZTronScrollView/Render/FrameClockDriver.swift b/Sources/ZTronScrollView/Render/FrameClockDriver.swift
+index 9c646a0..151269e 100644
+--- a/Sources/ZTronScrollView/Render/FrameClockDriver.swift
++++ b/Sources/ZTronScrollView/Render/FrameClockDriver.swift
+@@ -5,15 +5,23 @@ import SwiftUI
+ struct FrameClockDriver: View {
+     let state: ZTronScrollState
+     @StateObject private var relay = ChannelRelay()
++    /// `FirstUseWarm`: one tick at appear (a no-op `step`: the clock flag is off), so the first motion does not
++    /// pay the timeline's first schedule change and first tick.
++    @State private var warmTick = true
+     #if DEBUG
+     @State private var lastTick = LastTick()
+     #endif
+ 
+     var body: some View {
+         if let storage = state.storage as? ChannelStorage { relay.subscribe(to: [.phase], of: storage) }
+-        return TimelineView(.animation(minimumInterval: nil, paused: !state.isClockRunning)) { ctx in
++        let warmTick = warmTick
++        return TimelineView(.animation(minimumInterval: nil, paused: !state.isClockRunning && !warmTick)) { ctx in
+             Color.clear.frame(width: 0, height: 0)
+                 .onChangeCompat(of: ctx.date) { date in
++                    if warmTick {                        // the warm tick itself is not a clock tick (counters)
++                        self.warmTick = false
++                        if !state.isClockRunning { return }
++                    }
+                     #if DEBUG
+                     ZTronRenderCounters.increment("clock.tick")
+                     if date.timeIntervalSince(lastTick.date) <= 0.001 { ZTronRenderCounters.increment("clock.dupTick") }
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+index ba22c9c..4139378 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+@@ -87,6 +87,8 @@ struct HeaderFrameModifier: ViewModifier {
+     @StateObject private var relay = ChannelRelay()
+     @StateObject private var reporter = HeaderNaturalReporter()
+     @State private var liftMemo = HeaderStretchLiftMemo()
++    /// `FirstUseWarm`: 1 -> 0 at appear, added to the share outside [0, 1] (clamped away: drawn identically).
++    @State private var warm: CGFloat = 1
+     /// D76: the clip snaps a grown frame's side inset to the pixel grid (`HeaderMath.stretchClip`).
+     @Environment(\.displayScale) private var displayScale
+ 
+@@ -128,6 +130,7 @@ struct HeaderFrameModifier: ViewModifier {
+                                            viewport: viewport, stretch: stretch, chain: chain)
+         return content.modifier(HeaderStretchLiftBase(base: base, viewport: viewport, stretch: stretch, shift: shift)
+                                     .pinned(stretch ? state.catchPinRef : nil))
++            .onAppear { if warm != 0 { FirstUseWarm.run { warm = 0 } } }   // FirstUseWarm (cost3-O, mapped by cost3-V)
+     }
+ 
+     /// Subscribes (15–16 channels; 17+ tracks the reads below), counts the run and reads the state's half of the frame.
+@@ -150,6 +153,7 @@ struct HeaderFrameModifier: ViewModifier {
+         if live.followsOffset { reporter.heldOffset = live.offset }
+         live.natural = state.headerNatural
+         live.layoutShare = Self.layoutShare(stretchContent, metrics: metrics.header)
++        if warm != 0 { live.layoutShare = live.layoutShare >= 1 ? 1 + warm : (live.layoutShare <= 0 ? -warm : live.layoutShare) }
+         // D79: after a drawn catch every effect that interpolates `o′` draws the model's until its interpolation reaches it.
+         if live.followsOffset, let ref = state.catchPinRef { live.catchPin = HeaderCatchPin(ref: ref, model: live.offset) }
+         return live
+@@ -350,10 +354,11 @@ nonisolated struct HeaderStretchClip: Shape {
+ nonisolated struct HeaderTranslation: GeometryEffect {
+     var live: HeaderLiveInput
+ 
+-    /// `o′` and the lift `L` (`HeaderLiveInput.effectData`: an animated resize moves `L` on the layout's curve).
+-    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+-        get { AnimatablePair(live.offset, live.lift) }
+-        set { live = live.relifted(newValue.second).at(offset: newValue.first) }
++    /// `o′`, the share `m` (`FirstUseWarm` warms it; read only clamped) and the lift `L`
++    /// (`HeaderLiveInput.effectData`: an animated resize moves `L` on the layout's curve).
++    var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, CGFloat> {
++        get { live.effectData }
++        set { live.effectData = newValue }
+     }
+ 
+     func effectValue(size: CGSize) -> ProjectionTransform {
+@@ -860,20 +865,37 @@ struct HeaderLayerGroup: ViewModifier {
+     }
+ }
+ 
+-/// The content's hit-testing gate (D11) for the header, in its own leaf on `.phase` (so the frame leaf never wakes on a
++/// The content's interaction gate (D11) for the header, in its own leaf on `.phase` (so the frame leaf never wakes on a
+ /// phase edge): no press while the content moves without a finger or while a drag is recognized; a drag that starts on
+-/// a header button scrolls.
++/// a header button scrolls. This leaf holds the `.disabled` half (on the header content only), applied only while a drag
++/// is recognized (D11 narrowed 2026-11-09: no disabled state during a deceleration or an app animation, as native); the
++/// hit-testing half is `HeaderHitGate`, outside the header's layer group.
+ struct HeaderInteractionGate: ViewModifier {
+     let state: ZTronScrollState
+     @StateObject private var relay = ChannelRelay()
+ 
+     func body(content: Content) -> some View {
+         if let storage = state.storage as? ChannelStorage { relay.subscribe(to: [.phase], of: storage) }
+-        let storage = state.storage
+-        let blocked = (storage.phase == .decelerating || storage.phase == .animating) && !storage.isTracking || storage.isDragging
+-        return content
+-            .allowsHitTesting(!blocked)
+-            .disabled(blocked)
++        return content.disabled(state.storage.isDragging)
++    }
++}
++
++/// The hit-testing half of the header's gate (D11), in its own leaf on `.phase`, applied OUTSIDE the header's layer
++/// group (`HeaderSlotReader`). Inside it, the flip at every motion's start and end made SwiftUI re-configure the header's
++/// drawn layers (27.0: every header text's drawing layer re-displayed, twice per motion: on the first frame of a pull
++/// and of its release, cost3-O; cost2-F with the engine). Above the group only the group changes. Same hit area:
++/// everything it adds (background, fade) is never hit-testable.
++struct HeaderHitGate: ViewModifier {
++    let state: ZTronScrollState
++    @StateObject private var relay = ChannelRelay()
++
++    @MainActor static func blocked(_ storage: any StateStorage) -> Bool {
++        (storage.phase == .decelerating || storage.phase == .animating) && !storage.isTracking || storage.isDragging
++    }
++
++    func body(content: Content) -> some View {
++        if let storage = state.storage as? ChannelStorage { relay.subscribe(to: [.phase], of: storage) }
++        return content.allowsHitTesting(!Self.blocked(state.storage))
+     }
+ }
+ 
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift
+index 406f077..c8815ea 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift
+@@ -37,6 +37,7 @@ struct HeaderHost: View {
+             .background(HeaderBackgroundView(background: spec.background, copy: built))
+             .modifier(HeaderSlotReader(state: state, size: spec.size, overflow: spec.overflow, fade: spec.fade,
+                                        stretchContent: spec.stretchContent))
++            .modifier(HeaderHitGate(state: state))       // above the layer group: no header redraw on a phase edge
+             .accessibilityElement(children: .contain)
+             .accessibilitySortPriority(1)                // "precedes the content": announced before it
+     }
+diff --git a/Sources/ZTronScrollView/State/ScrollStateTypes.swift b/Sources/ZTronScrollView/State/ScrollStateTypes.swift
+index 0937396..0cc26de 100644
+--- a/Sources/ZTronScrollView/State/ScrollStateTypes.swift
++++ b/Sources/ZTronScrollView/State/ScrollStateTypes.swift
+@@ -140,6 +140,9 @@ final class PresentationBox: @unchecked Sendable {
+     private var _frames = 0
+     private var _sizes: [CGSize] = []
+     private var _restSeen = false
++    /// The drawn feed of a transaction-only motion (`ZTronScrollState.drawnTick`): a main hop per drawn frame, coalesced.
++    private var _drawnSink: (() -> Void)?
++    private var _drawnHop = false
+ 
+     var pending: (offset: CGPoint, zoom: CGFloat, size: CGSize)? {
+         get { lock.lock(); defer { lock.unlock() }; return _pending }
+@@ -155,9 +158,24 @@ final class PresentationBox: @unchecked Sendable {
+     var restSeen: Bool { lock.lock(); defer { lock.unlock() }; return _restSeen }
+     func armRest() { lock.lock(); defer { lock.unlock() }; _restSeen = false }
+ 
++    /// Arms (or, with `nil`, disarms) the drawn feed: every `record` while it is armed schedules one main-queue call of
++    /// `sink` unless one is already pending (several evaluations of one frame are one call).
++    func setDrawnSink(_ sink: (() -> Void)?) { lock.lock(); _drawnSink = sink; lock.unlock() }
++
+     func record(_ offset: CGPoint, _ zoom: CGFloat, size: CGSize = .zero, atRest: Bool = false) {
+         lock.lock(); defer { lock.unlock() }
+         _pending = (offset, zoom, size)
++        if let sink = _drawnSink, !_drawnHop {
++            _drawnHop = true
++            nonisolated(unsafe) let f = sink
++            // A main run-loop block (not a main-queue hop): it also runs in a run loop nested inside a main-queue job.
++            let main = CFRunLoopGetMain()
++            CFRunLoopPerformBlock(main, CFRunLoopMode.commonModes.rawValue) { [self] in
++                lock.lock(); _drawnHop = false; lock.unlock()
++                f()
++            }
++            CFRunLoopWakeUp(main)
++        }
+         if atRest { _restSeen = true }
+         _frames += 1
+         if _sizes.last != size {
+diff --git a/Sources/ZTronScrollView/State/ZTronScrollState.swift b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+index e4db2d4..bffbe8d 100644
+--- a/Sources/ZTronScrollView/State/ZTronScrollState.swift
++++ b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+@@ -1400,6 +1400,7 @@ public final class ZTronScrollState {
+     /// Ends transaction motion unless `token` is stale (a newer `scroll(to:)` superseded it).
+     func finishTransactionMotion(token: UInt64) {
+         guard token == transactionToken else { return }
++        probe.setDrawnSink(nil)
+         batch {
+             transactionToken = nil
+             settleTicks = 0
+@@ -1517,10 +1518,45 @@ public final class ZTronScrollState {
+             settleTicks = 0
+             probe.pending = nil
+             storage.targetOffset = offset
+-            startAnimating(scroll: true, zoom: false)
++            // cost5-C: a transaction-only motion is fed by its drawn frames (`drawnTick`), not by the frame clock: the
++            // clock (a schedule change and two ticks with nothing drawn yet on the first frame) starts only when the
++            // drawn value reaches the target, for the settle ticks, unless SwiftUI's completion ends the motion first.
++            let feed = !storage.isTracking && !storage.isZooming && !isResizeOpen && !storage.snapshot().isClockRunning
++            startAnimating(scroll: true, zoom: false, clock: !feed)
++            if feed { armDrawnFeed() }
+         }
+     }
+ 
++    /// Arms the probe's drawn feed for the current transaction token.
++    private func armDrawnFeed() {
++        let token = generation
++        probe.setDrawnSink { [weak self] in
++            MainActor.assumeIsolated { self?.drawnTick(token: token) }
++        }
++    }
++
++    /// One drawn frame of a transaction-only motion while the frame clock is off: publishes the drawn value as
++    /// presentation (the frame's `didScroll`), as the clock's `probeTick` does; once the drawn value is the target the
++    /// clock starts for the settle ticks (`settleTicks` already counts this one). A newer motion, a running clock or the
++    /// motion's end disarms it.
++    func drawnTick(token: UInt64) {
++        guard token == transactionToken, !storage.snapshot().isClockRunning else { probe.setDrawnSink(nil); return }
++        guard let p = probe.pending else { return }
++        batch(deferScroll: true) {
++            unanimated {
++                storage.presentationOffset = p.offset
++                storage.presentationZoom = p.zoom
++                let s = storage.snapshot()
++                if p.offset == s.targetOffset, p.zoom == s.targetZoom {
++                    settleTicks = 1
++                    probe.setDrawnSink(nil)
++                    storage.isClockRunning = true
++                }
++            }
++        }
++        deliverPending()
++    }
++
+     /// Scrolls to the registered target `id` (M6, proxy and position driver): the offset that shows its frame, at the
+     /// current zoom (`TargetScrollMath`). `ambient` honors the caller's transaction (`withAnimation`, the transaction
+     /// path); otherwise `animation` decides: `.uikit` the clock, `.swiftUI` the transaction path under that animation,
+@@ -1855,6 +1891,7 @@ public final class ZTronScrollState {
+         transactionToken = nil
+         settleTicks = 0
+         probe.pending = nil
++        probe.setDrawnSink(nil)
+         #if DEBUG
+         if drawnMotionOpen { dbg("drawn window closed: cancelMotion") }
+         #endif
+@@ -1867,10 +1904,10 @@ public final class ZTronScrollState {
+         storage.isClockRunning = false
+     }
+ 
+-    private func startAnimating(scroll: Bool, zoom: Bool) {
++    private func startAnimating(scroll: Bool, zoom: Bool, clock: Bool = true) {
+         writePhase(.animating)
+         storage.isScrollAnimating = scroll
+         storage.isZoomAnimating = zoom
+-        storage.isClockRunning = true
++        if clock { storage.isClockRunning = true }
+     }
+ }
+diff --git a/Tests/ZTronScrollViewTests/InteractionGateTests.swift b/Tests/ZTronScrollViewTests/InteractionGateTests.swift
+new file mode 100644
+index 0000000..c1e03e6
+--- /dev/null
++++ b/Tests/ZTronScrollViewTests/InteractionGateTests.swift
+@@ -0,0 +1,111 @@
++import SwiftUI
++import Testing
++import UIKit
++import ZTronScrollPhysics
++@testable import ZTronScrollView
++
++/// What the content's and the header's controls read from `isEnabled` (one log per test; the global counters are not
++/// used, so the suites stay independent).
++@MainActor
++final class EnabledLog {
++    var content: [Bool] = []
++    var header: [Bool] = []
++}
++
++/// A leaf that records the `isEnabled` it is evaluated with (its body runs only when that environment value changes).
++struct EnabledProbe: View {
++    let log: EnabledLog
++    let header: Bool
++    @Environment(\.isEnabled) private var isEnabled
++
++    var body: some View {
++        if header { log.header.append(isEnabled) } else { log.content.append(isEnabled) }
++        return Color.green.frame(width: 40, height: 40)
++    }
++}
++
++/// D11, narrowed by the user's ruling of 2026-11-09 (d76-magnified §16.11, item 1): the content and the header take the
++/// disabled state (`.disabled`, read as `isEnabled == false` by every control below) ONLY while a drag is recognized.
++/// Hit-testing keeps `(decelerating || animating) && !isTracking || isDragging`, so a catch still never reaches a Button
++/// (UI rows: PanUITests.testCatchDuringDecelerationDoesNotFireButton, HeaderUITests.testHeaderButtonCatchDuringBounceDoesNotFire).
++/// Native: a `UIScrollView` never disables its content during a deceleration or a programmatic animation.
++@MainActor
++@Suite(.serialized)
++struct InteractionGateTests {
++    func host(_ s: ZTronScrollState, _ log: EnabledLog) -> UIWindow {
++        hostDriven(
++            ZTronScrollView(.vertical, state: s) {
++                VStack(spacing: 0) {
++                    EnabledProbe(log: log, header: false)
++                    Color.yellow.frame(height: 3000)
++                }
++            }
++            .withScalingHeader(size: .fixed(min: 64, max: 240), pull: .stretch) { _ in
++                ZStack { Color.red; EnabledProbe(log: log, header: true) }
++            })
++    }
++
++    /// The gate's two halves as functions of the phase flags: hit-testing blocks every motion without a finger and a
++    /// recognized drag; the disabled state is the drag only.
++    @Test(arguments: OSPath.allCases) func hitTestingBlocksMotionTheDisabledStateOnlyADrag(path: OSPath) {
++        let s = makeState(path)
++        let st = s.storage
++        func both() -> (hit: Bool, disabled: Bool) { (HeaderHitGate.blocked(st), st.isDragging) }
++        #expect(both() == (false, false), "at rest")
++        s.setPhase(.animating)
++        #expect(both() == (true, false), "an app animation: not hit-testable, not disabled")
++        s.setPhase(.decelerating)
++        #expect(both() == (true, false), "a deceleration: not hit-testable, not disabled")
++        s.beginTracking()
++        #expect(both() == (false, false), "a finger down (the catch's touch): hit-testable again, never disabled")
++        s.beginDragging()
++        #expect(both() == (true, true), "a recognized drag: both (the press under the finger is cancelled)")
++        s.endTracking()
++        #expect(both() == (false, false))
++    }
++
++    /// No `isEnabled == false` during an app-animated `scroll(to:)` (transaction path), an animated
++    /// `setContentOffset` (clock path) or a deceleration; `false` while a drag is recognized, `true` again after it.
++    @Test(arguments: OSPath.allCases) func controlsStayEnabledDuringMotionAndAreDisabledOnlyWhileDragging(path: OSPath) {
++        let s = makeState(path)
++        let log = EnabledLog()
++        let w = withOSPath(path) { host(s, log) }
++        defer { unhost(w) }
++        #expect(log.content.last == true && log.header.last == true, "at rest")
++        let top = -s.adjustedContentInset.top
++
++        // An app animation on the transaction path (a pull past the top, as the C2 pull).
++        withAnimation(.easeInOut(duration: 0.6)) { s.scroll(to: CGPoint(x: 0, y: top - 120)) }
++        pump(0.15)
++        #expect(s.phase == .animating, "mid-animation")
++        pump(0.8)
++        #expect(s.phase == .idle)
++        // An app animation on the clock path.
++        s.setContentOffset(CGPoint(x: 0, y: top + 400), animated: true)
++        pump(0.1)
++        #expect(s.phase == .animating, "clock animation running")
++        pump(0.9)
++        // A deceleration (a fling's release motion on the clock).
++        let y = s.contentOffset.y
++        s.beginDeceleration(x: .rest(position: 0),
++                            y: .decay(Decay(origin: y, initialVelocity: 1500), start: s.now(), handoff: nil),
++                            at: s.now())
++        pump(0.1)
++        #expect(s.phase == .decelerating, "decelerating")
++        #expect(!log.content.contains(false) && !log.header.contains(false),
++                "no disabled state through two app animations and a deceleration: \(log.content) \(log.header)")
++        s.interrupt()
++        pump(0.1)
++
++        // A recognized drag disables both (the press under the finger is cancelled), its end enables them again.
++        s.beginTracking()
++        pump(0.05)
++        #expect(log.content.last == true && log.header.last == true, "a finger down alone does not disable")
++        s.beginDragging()
++        pump(0.1)
++        #expect(log.content.last == false && log.header.last == false, "dragging: disabled")
++        s.endTracking()
++        pump(0.1)
++        #expect(log.content.last == true && log.header.last == true, "the drag ended: enabled")
++    }
++}
+diff --git a/Tests/ZTronScrollViewTests/LayoutHostTests.swift b/Tests/ZTronScrollViewTests/LayoutHostTests.swift
+index dd81f23..f90ba6d 100644
+--- a/Tests/ZTronScrollViewTests/LayoutHostTests.swift
++++ b/Tests/ZTronScrollViewTests/LayoutHostTests.swift
+@@ -145,7 +145,8 @@ struct LayoutHostTests {
+     @Test(arguments: OSPath.allCases) func withAnimationScrollSettlesAndEffectRunsPerFrame(path: OSPath) {
+         let s = makeState(path)
+         let counts = BodyCount()
+-        let w = withOSPath(path) { host(ZTronScrollView(.vertical, state: s) { StatefulContent(counts: counts) }) }
++        // Counts drawn frames: the driven rig (AppFrameDriver), the app's update cycle (cost5-C HT6: no library clock).
++        let w = withOSPath(path) { hostDriven(ZTronScrollView(.vertical, state: s) { StatefulContent(counts: counts) }) }
+         let base = counts.bodies
+         ZTronRenderCounters.reset()
+         withAnimation(.linear(duration: 0.5)) { s.scroll(to: CGPoint(x: 0, y: 300)) }
+diff --git a/Tests/ZTronScrollViewTests/ProxyTests.swift b/Tests/ZTronScrollViewTests/ProxyTests.swift
+index 823aea5..2e7854a 100644
+--- a/Tests/ZTronScrollViewTests/ProxyTests.swift
++++ b/Tests/ZTronScrollViewTests/ProxyTests.swift
+@@ -141,9 +141,11 @@ struct ProxyTests {
+         return s
+     }
+ 
+-    private func hostedPair(_ path: OSPath) -> (ZTronScrollState, ZTronScrollState, ProxyBox, UIWindow) {
++    /// `driven`: the app's update cycle (AppFrameDriver), for a SwiftUI-animated scroll that must run to its end (cost5-C HT6:
++    /// no library clock un-stalls the app-less renderer).
++    private func hostedPair(_ path: OSPath, driven: Bool = false) -> (ZTronScrollState, ZTronScrollState, ProxyBox, UIWindow) {
+         let a = plain(path), b = plain(path), box = ProxyBox()
+-        let w = withOSPath(path) { host(TwoScrollers(a: a, b: b, box: box)) }
++        let w = withOSPath(path) { driven ? hostDriven(TwoScrollers(a: a, b: b, box: box)) : host(TwoScrollers(a: a, b: b, box: box)) }
+         pump(0.3)
+         return (a, b, box, w)
+     }
+@@ -186,7 +188,7 @@ struct ProxyTests {
+     }
+ 
+     @Test(arguments: OSPath.allCases) func theAnimationOverloadReachesTheOwner(path: OSPath) {
+-        let (a, b, box, w) = hostedPair(path)
++        let (a, b, box, w) = hostedPair(path, driven: true)
+         box.proxy?.scrollTo("b2", anchor: .top, animation: nil)
+         pump(0.2)
+         #expect(b.contentOffset == CGPoint(x: 0, y: 200) && b.phase == .idle)
+diff --git a/Tests/ZTronScrollViewTests/ScrollToTests.swift b/Tests/ZTronScrollViewTests/ScrollToTests.swift
+index 1810e31..8f52f39 100644
+--- a/Tests/ZTronScrollViewTests/ScrollToTests.swift
++++ b/Tests/ZTronScrollViewTests/ScrollToTests.swift
+@@ -245,7 +245,8 @@ struct ScrollToTests {
+         let s = makeState(path)
+         s.contentInsetAdjustmentBehavior = .never                                  // the hosting window has a top safe area
+         let counts = BodyCount()
+-        let w = withOSPath(path) { host(Column(state: s, counts: counts)) }
++        // Counts drawn frames: the driven rig (AppFrameDriver), the app's update cycle (cost5-C HT6: no library clock).
++        let w = withOSPath(path) { hostDriven(Column(state: s, counts: counts)) }
+         pump(0.2)
+         #expect(s.targets.frames.count == 10)
+         let bodies = counts.bodies
+diff --git a/Tests/ZTronScrollViewTests/TargetPresentationTests.swift b/Tests/ZTronScrollViewTests/TargetPresentationTests.swift
+index 9ee7f12..0e10f84 100644
+--- a/Tests/ZTronScrollViewTests/TargetPresentationTests.swift
++++ b/Tests/ZTronScrollViewTests/TargetPresentationTests.swift
+@@ -43,7 +43,8 @@ struct TargetPresentationTests {
+         let p = s.peek
+         #expect(p.targetOffset == CGPoint(x: 0, y: 300))
+         #expect(p.presentationOffset == .zero)
+-        #expect(s.phase == .animating && s.isClockRunning)
++        // cost5-C HT6: a transaction-only motion runs on its drawn frames; the frame clock is not started.
++        #expect(s.phase == .animating && !s.isClockRunning)
+         #expect(d.didScroll == 0)
+     }
+ 
+@@ -51,7 +52,7 @@ struct TargetPresentationTests {
+         let (s, _) = make(path)
+         s.scroll(to: CGPoint(x: 0, y: 300))
+         s.probe.record(CGPoint(x: 0, y: 120), 1)
+-        s.step(to: date(100.1))
++        pump(0.01)          // cost5-C HT6: the drawn feed delivers the frame (no clock tick)
+         s.interrupt()
+         let p = s.peek
+         #expect(p.targetOffset == CGPoint(x: 0, y: 120) && p.presentationOffset == p.targetOffset)
+@@ -80,12 +81,14 @@ struct TargetPresentationTests {
+     @Test(arguments: OSPath.allCases) func settleDetectorNeedsTwoFrames(path: OSPath) {
+         let (s, d) = make(path)
+         s.scroll(to: CGPoint(x: 0, y: 300))
++        // cost5-C HT6: each drawn frame is delivered by a main run-loop block (the drawn feed), not by a clock tick.
+         s.probe.record(CGPoint(x: 0, y: 150), 1)
+-        s.step(to: date(100.1))
+-        #expect(s.peek.presentationOffset.y == 150 && s.phase == .animating)
++        pump(0.01)
++        #expect(s.peek.presentationOffset.y == 150 && s.phase == .animating && !s.isClockRunning)
++        #expect(d.didScroll == 1)
+         s.probe.record(CGPoint(x: 0, y: 300), 1)
+-        s.step(to: date(100.2))
+-        #expect(s.phase == .animating)
++        pump(0.01)
++        #expect(s.phase == .animating && s.isClockRunning, "the drawn target starts the clock for the settle ticks")
+         s.step(to: date(100.3))
+         #expect(s.phase == .idle && !s.isClockRunning && d.didEnd == 1)
+         #expect(s.peek.presentationOffset == CGPoint(x: 0, y: 300))
+diff --git a/docs/design/M8b-header-behaviors.md b/docs/design/M8b-header-behaviors.md
+index 868f844..62ffb3e 100644
+--- a/docs/design/M8b-header-behaviors.md
++++ b/docs/design/M8b-header-behaviors.md
+@@ -162,7 +162,7 @@ Fade blend (D70), per frame, on the visible band `u ∈ [0, 1]` (`u = 0` the hea
+ - Hit-testing: the content layer is above the header, but the content's hit area is its own drawn frame (the transform is a
+   `GeometryEffect`, applied to hit-testing; `ContentLayoutHost`'s box, the overlay host and the gates add no hit area), so touches
+   in the uncovered band `[top0 − k·c, top0 + R − c]` fall through to the header in the background; a drag that starts there
+-  scrolls (the pan is on the container). Covered parts are unreachable, as they are hidden. `HeaderInteractionGate` and the
++  scrolls (the pan is on the container). Covered parts are unreachable, as they are hidden. `HeaderInteractionGate` (`.disabled`), `HeaderHitGate` (hit-testing, above the layer group) and the
+   `visible` gate (`h_v > 0.5`) apply unchanged. VERIFY on 27.0 / 17.5 / forced with the demo's `taps` counter (§5).
+ - Content background requirement + remedy: the content must paint its own background where it covers the header (a `List` row
+   with a clear background shows the header through the text). Library remedy, cheap and structural: `.slideBehind(parallax:,

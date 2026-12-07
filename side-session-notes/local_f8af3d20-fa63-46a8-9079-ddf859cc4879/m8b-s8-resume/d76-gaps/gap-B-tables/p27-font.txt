@@ -1,0 +1,9 @@
+  GAPB named font Georgia-Bold -> Georgia-Bold size=24.0 axes=0 width/size*24=193.2070
+  GAPB named font Georgia-Bold -> Georgia-Bold size=27.84 axes=0 width/size*24=193.2070
+  GAPB font size=24.0 opsz=auto name=.SFUI-Bold opt=- width=180.7453 w/size*24=180.7453 axes=["Larghezza[2003072104] 30.0...150.0", "Dimensione ottica[1869640570] 17.0...96.0", "GRAD[1196572996] 400.0...1000.0", "Peso[2003265652] 1.0...1000.0"] vars=["1869640570=24.0", "2003265652=700.0"] pos24=0.000,15.409,24.255,32.978,46.567,55.253,68.582,82.883,87.961,104.643,118.029,123.108,138.946,150.674,165.
+Georgia-Bold       des116/ref116 x1.000 x1.000 x1.000 x1.000 glyph components (13, 13, 0, 0)
+Georgia-Bold       des128/ref128 x1.000 x1.000 x1.000 x1.000 glyph components (13, 13, 0, 0)
+Georgia-Bold       off116/ref116 x1.391 x1.494 x1.488 x1.506 glyph components (0, 13, -1, -1)
+HelveticaNeue-Bold des116/ref116 x1.000 x1.000 x1.000 x1.000 glyph components (13, 13, 0, 0)
+HelveticaNeue-Bold des128/ref128 x1.000 x1.000 x1.000 x1.000 glyph components (13, 13, 0, 0)
+HelveticaNeue-Bold off116/ref116 x1.299 x1.407 x1.435 x1.504 glyph components (0, 13, 28093, 255)

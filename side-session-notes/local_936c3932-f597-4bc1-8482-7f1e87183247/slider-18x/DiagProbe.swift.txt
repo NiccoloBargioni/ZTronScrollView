@@ -1,0 +1,105 @@
+import SwiftUI
+import UIKit
+
+/// TEMPORARY diagnostics (not for commit): logs UISlider tracking and the gesture recognizers above it to a host file.
+enum Diag {
+    static let enabled = ProcessInfo.processInfo.arguments.contains("-ZTronDiag")
+    static let path = "/private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-nifty-dubinsky-277c66/c09224b1-dfc7-4493-9d2b-64c2ae10a05b/scratchpad/diag.log"
+    static let t0 = CACurrentMediaTime()
+    static func log(_ s: String) {
+        let line = String(format: "%8.3f %@\n", CACurrentMediaTime() - t0, s)
+        if let h = FileHandle(forWritingAtPath: path) {
+            h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); try? h.close()
+        } else {
+            FileManager.default.createFile(atPath: path, contents: line.data(using: .utf8))
+        }
+    }
+}
+
+struct DiagProbe: UIViewRepresentable {
+    func makeUIView(context: Context) -> DiagView { DiagView() }
+    func updateUIView(_ v: DiagView, context: Context) {}
+}
+
+final class WindowTouchLogger: UIGestureRecognizer, UIGestureRecognizerDelegate {
+    override init(target: Any?, action: Selector?) {
+        super.init(target: target, action: action)
+        cancelsTouchesInView = false; delaysTouchesBegan = false; delaysTouchesEnded = false; delegate = self
+    }
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith o: UIGestureRecognizer) -> Bool { true }
+    private var moves = 0
+    private func f(_ t: Set<UITouch>, _ p: String) {
+        guard let t = t.first else { return }
+        let l = t.location(in: view)
+        let hit = t.view.map { String(describing: type(of: $0)) } ?? "nil"
+        let grs = (t.gestureRecognizers ?? []).map { "\(type(of: $0))[st=\($0.state.rawValue) c=\($0.cancelsTouchesInView) d=\($0.delaysTouchesBegan) v=\($0.view.map { String(describing: type(of: $0)) } ?? "nil")]" }.joined(separator: ", ")
+        Diag.log("WIN touch \(p) (\(Int(l.x)),\(Int(l.y))) hitView=\(hit) phase=\(t.phase.rawValue) grs=[\(grs)]")
+    }
+    override func touchesBegan(_ t: Set<UITouch>, with e: UIEvent) { super.touchesBegan(t, with: e); moves = 0; f(t, "began") }
+    override func touchesMoved(_ t: Set<UITouch>, with e: UIEvent) { super.touchesMoved(t, with: e); moves += 1; if moves <= 3 || moves % 40 == 0 { f(t, "moved#\(moves)") } }
+    override func touchesEnded(_ t: Set<UITouch>, with e: UIEvent) { super.touchesEnded(t, with: e); f(t, "ended") }
+    override func touchesCancelled(_ t: Set<UITouch>, with e: UIEvent) { super.touchesCancelled(t, with: e); f(t, "cancelled") }
+}
+
+final class DiagView: UIView {
+    private var link: CADisplayLink?
+    private weak var slider: UISlider?
+    private var last: [String: String] = [:]
+    private var logger: WindowTouchLogger?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard Diag.enabled else { return }
+        if let w = window {
+            if logger == nil { let l = WindowTouchLogger(target: nil, action: nil); w.addGestureRecognizer(l); logger = l }
+            if link == nil {
+                let l = CADisplayLink(target: self, selector: #selector(tick)); l.add(to: .main, forMode: .common); link = l
+            }
+            Diag.log("probe in window; os=\(UIDevice.current.systemVersion)")
+        } else {
+            link?.invalidate(); link = nil
+        }
+    }
+
+    private func find(_ v: UIView) -> UISlider? {
+        if let s = v as? UISlider { return s }
+        for c in v.subviews { if let s = find(c) { return s } }
+        return nil
+    }
+
+    @objc private func ev(_ s: UISlider, _ e: UIEvent?) { }
+
+    @objc private func tick() {
+        guard let w = window else { return }
+        if slider == nil, let s = find(w) {
+            slider = s
+            for (name, ev) in [("touchDown", UIControl.Event.touchDown), ("dragInside", .touchDragInside), ("dragOutside", .touchDragOutside),
+                               ("cancel", .touchCancel), ("upInside", .touchUpInside), ("upOutside", .touchUpOutside), ("valueChanged", .valueChanged)] {
+                s.addAction(UIAction { [weak s] _ in Diag.log("SLIDER event \(name) value=\(s?.value ?? -1)") }, for: ev)
+            }
+            var chain = ""
+            var v: UIView? = s
+            while let x = v { chain += "\(type(of: x))<"; v = x.superview }
+            Diag.log("slider found; chain=\(chain)")
+            Diag.log("slider frame=\(s.frame) inWindow=\(s.convert(s.bounds, to: nil))")
+        }
+        var snap: [String: String] = [:]
+        if let s = slider {
+            snap["slider"] = "tracking=\(s.isTracking) touchInside=\(s.isTouchInside) value=\(s.value) enabled=\(s.isEnabled) uie=\(s.isUserInteractionEnabled) hidden=\(s.isHidden) alpha=\(s.alpha)"
+            var v: UIView? = s; var depth = 0
+            while let x = v {
+                for g in x.gestureRecognizers ?? [] {
+                    snap["g\(depth) \(type(of: x)).\(type(of: g)) #\(abs(ObjectIdentifier(g).hashValue) % 10000)"] =
+                        "state=\(g.state.rawValue) cancelsTouches=\(g.cancelsTouchesInView) delaysBegan=\(g.delaysTouchesBegan) enabled=\(g.isEnabled) name=\(g.name ?? "-")"
+                }
+                snap["v\(depth) \(type(of: x))"] = "uie=\(x.isUserInteractionEnabled) hidden=\(x.isHidden)"
+                v = x.superview; depth += 1
+            }
+        }
+        for g in w.gestureRecognizers ?? [] where !(g is WindowTouchLogger) {
+            snap["win \(type(of: g)) #\(abs(ObjectIdentifier(g).hashValue) % 10000)"] = "state=\(g.state.rawValue) cancels=\(g.cancelsTouchesInView)"
+        }
+        for (k, v) in snap where last[k] != v { Diag.log("CHG \(k): \(last[k] ?? "-") -> \(v)") }
+        last = snap
+    }
+}

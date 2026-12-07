@@ -1,0 +1,19 @@
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.006) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.014) seconds
+✘ Test anAnimatedWidthChangeAtHalfCoverKeepsTheParallax(path:) recorded an issue with 1 argument path → preferred at HeaderSlideBehindTests.swift:184:9: Expectation failed: counts.bodies == bodies
+✘ Test anAnimatedWidthChangeAtHalfCoverKeepsTheParallax(path:) with 2 test cases failed after 56.272 seconds with 1 issue.
+✘ Test aStretchHoldKeepsTheScaleAcrossAnAnimatedWidthChange(path:content:) recorded an issue with 2 arguments path → preferred, content → .keepTextSize at HeaderStretchScaleTests.swift:318:9: Expectation failed: samples >= 10 && worst < 1
+✘ Test aStretchHoldKeepsTheScaleAcrossAnAnimatedWidthChange(path:content:) recorded an issue with 2 arguments path → preferred, content → .keepTextSize at HeaderStretchScaleTests.swift:319:9: Expectation failed: lateral < 1
+​​✘ Suite HeaderSlideBehindTests failed after 742.256 seconds with 1 issue.
+✘ Test aStretchHoldKeepsTheScaleAcrossAnAnimatedWidthChange(path:content:) with 4 test cases failed after 129.299 seconds with 2 issues.
+✘ Suite HeaderStretchScaleTests failed after 853.778 seconds with 2 issues.
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → preferred, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → forcedFallback, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+​✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) with 4 test cases failed after 16.276 seconds with 4 issues.
+✘ Suite HeaderFallbackSlotTests failed after 1129.367 seconds with 7 issues (including 3 known issues).
+✘ Test aResizeOpenedDuringARowsAnimationKeepsItsCurve(path:turn:) recorded an issue with 2 arguments path → preferred, turn → .sameTurn at HeaderFittingResizeTests.swift:53:17: Expectation failed: c.maxStepFraction <= 0.15
+​✘ Test aResizeOpenedDuringARowsAnimationKeepsItsCurve(path:turn:) with 6 test cases failed after 47.298 seconds with 1 issue.
+✘ Suite HeaderFittingContentTests failed after 1588.200 seconds with 1 issue.
+✘ Test run with 253 tests in 27 suites failed after 1588.205 seconds with 20 issues (including 12 known issues).
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.vcl52eFY8x

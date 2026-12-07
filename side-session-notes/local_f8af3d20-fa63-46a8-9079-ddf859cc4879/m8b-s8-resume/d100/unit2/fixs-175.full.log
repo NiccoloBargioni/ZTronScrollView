@@ -1,0 +1,127 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -scheme ZTronScrollView -destination id=C826E86B-1CEC-4B5F-939C-11DFA63579AC -derivedDataPath /private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix "-only-testing:ZTronScrollViewTests/HeaderSlotInputTests" "-only-testing:ZTronScrollViewTests/HeaderPullBehaviorTests"
+
+Resolve Package Graph
+2026-11-16 15:11:17.641 xcodebuild[80853:9073278] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+
+
+Resolved source packages:
+  ScrollArbitration: /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix/Packages/ScrollArbitration @ local
+  ZTronScrollView: /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix
+  ZTronScrollPhysics: /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix/Packages/ZTronScrollPhysics @ local
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (7 targets)
+    Target 'ZTronScrollView-product' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollView' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ZTronScrollViewTests-product' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollView' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ZTronScrollView' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ScrollArbitration-product' in project 'ScrollArbitration'
+        ➜ Explicit dependency on target 'ScrollArbitration' in project 'ScrollArbitration'
+    Target 'ScrollArbitration' in project 'ScrollArbitration' (no dependencies)
+    Target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics' in project 'ZTronScrollPhysics'
+    Target 'ZTronScrollPhysics' in project 'ZTronScrollPhysics' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: a9921ed385a3e69aaad928d41e6ac2c8
+Build description path: /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/XCBuildData/a9921ed385a3e69aaad928d41e6ac2c8.xcbuilddata
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/SDKStatCaches.noindex/iphonesimulator27.0-24A430-e829b21a6f8c9b70876ba0858053c0448dc58220667be655e1bcc261a7455254.sdkstatcache
+    cd /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix/.swiftpm/xcode
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -o /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/SDKStatCaches.noindex/iphonesimulator27.0-24A430-e829b21a6f8c9b70876ba0858053c0448dc58220667be655e1bcc261a7455254.sdkstatcache
+
+ProcessInfoPlistFile /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/Info.plist /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/ZTronScrollView.build/Debug-iphonesimulator/ZTronScrollViewTests-p.build/empty-ZTronScrollViewTests.plist (in target 'ZTronScrollViewTests-product' from project 'ZTronScrollView')
+    cd /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix
+    builtin-infoPlistUtility /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/ZTronScrollView.build/Debug-iphonesimulator/ZTronScrollViewTests-p.build/empty-ZTronScrollViewTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/Info.plist
+
+CopySwiftLibs /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest (in target 'ZTronScrollViewTests-product' from project 'ZTronScrollView')
+    cd /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/ZTronScrollViewTests --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/Frameworks --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/PlugIns --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/SystemExtensions --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.KlmJ6m/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/ZTronScrollView.build/Debug-iphonesimulator/ZTronScrollViewTests-p.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+
+PruneExplicitPrecompiledModules /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+Test Suite 'Selected tests' started at 2026-11-16 15:11:24.785.
+Test Suite 'ZTronScrollViewTests.xctest' started at 2026-11-16 15:11:24.785.
+Test Suite 'ZTronScrollViewTests.xctest' passed at 2026-11-16 15:11:24.786.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-11-16 15:11:24.786.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite HeaderPullBehaviorTests started.
+◇ Suite HeaderSlotInputTests started.
+◇ Test theDefaultIsOpenGap(path:) started.
+◇ Test theSlotsHoldPointersOnly() started.
+◇ Test case passing 1 argument path → preferred to theDefaultIsOpenGap(path:) started.
+✔ Test theSlotsHoldPointersOnly() passed after 0.001 seconds.
+◇ Test theBoxLivesUntilTheNextWithScalingHeaderCall() started.
+​◇ Test case passing 1 argument path → forcedFallback to theDefaultIsOpenGap(path:) started.
+✔ Test theBoxLivesUntilTheNextWithScalingHeaderCall() passed after 0.445 seconds.
+◇ Test anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) started.
+◇ Test case passing 2 arguments path → preferred, collapse → ZTronHeaderCollapseBehavior(kind: ZTronScrollView.ZTronHeaderCollapseBehavior.Kind.compress, backdrop: nil, requestedParallax: nil) to anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) started.
+​✔ Test theDefaultIsOpenGap(path:) with 2 test cases passed after 0.862 seconds.
+◇ Test theTwinAppliesToEveryScrollViewBelowIt(path:) started.
+◇ Test case passing 1 argument path → preferred to theTwinAppliesToEveryScrollViewBelowIt(path:) started.
+D100 slot env preferred compress: cold applied 4 builder 0 content 0; warm-up rounds 0; applied 4 builder 0 content 0 header content 0; builder over all rounds 0, ids 1
+​◇ Test case passing 2 arguments path → preferred, collapse → ZTronHeaderCollapseBehavior(kind: ZTronScrollView.ZTronHeaderCollapseBehavior.Kind.slideBehind(parallax: 1.0), backdrop: nil, requestedParallax: nil) to anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) started.
+​◇ Test case passing 1 argument path → forcedFallback to theTwinAppliesToEveryScrollViewBelowIt(path:) started.
+D100 slot env preferred slideBehind(parallax: 1.0): cold applied 4 builder 0 content 0; warm-up rounds 0; applied 4 builder 0 content 0 header content 0; builder over all rounds 0, ids 1
+​◇ Test case passing 2 arguments path → forcedFallback, collapse → ZTronHeaderCollapseBehavior(kind: ZTronScrollView.ZTronHeaderCollapseBehavior.Kind.compress, backdrop: nil, requestedParallax: nil) to anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) started.
+​✔ Test theTwinAppliesToEveryScrollViewBelowIt(path:) with 2 test cases passed after 5.911 seconds.
+◇ Test theMemberWinsThenTheInnermostTwin(path:) started.
+◇ Test case passing 1 argument path → preferred to theMemberWinsThenTheInnermostTwin(path:) started.
+D100 slot env forcedFallback compress: cold applied 4 builder 0 content 0; warm-up rounds 0; applied 4 builder 0 content 0 header content 0; builder over all rounds 0, ids 1
+​◇ Test case passing 2 arguments path → forcedFallback, collapse → ZTronHeaderCollapseBehavior(kind: ZTronScrollView.ZTronHeaderCollapseBehavior.Kind.slideBehind(parallax: 1.0), backdrop: nil, requestedParallax: nil) to anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) started.
+​◇ Test case passing 1 argument path → forcedFallback to theMemberWinsThenTheInnermostTwin(path:) started.
+D100 slot env forcedFallback slideBehind(parallax: 1.0): cold applied 4 builder 0 content 0; warm-up rounds 0; applied 4 builder 0 content 0 header content 0; builder over all rounds 0, ids 1
+​✔ Test anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) with 4 test cases passed after 11.882 seconds.
+✔ Suite HeaderSlotInputTests passed after 12.329 seconds.
+​✔ Test theMemberWinsThenTheInnermostTwin(path:) with 2 test cases passed after 5.867 seconds.
+◇ Test aRuntimeChangeIsColdAndDrawnAtOnce(path:) started.
+◇ Test case passing 1 argument path → preferred to aRuntimeChangeIsColdAndDrawnAtOnce(path:) started.
+​◇ Test case passing 1 argument path → forcedFallback to aRuntimeChangeIsColdAndDrawnAtOnce(path:) started.
+​✔ Test aRuntimeChangeIsColdAndDrawnAtOnce(path:) with 2 test cases passed after 5.067 seconds.
+✔ Suite HeaderPullBehaviorTests passed after 17.709 seconds.
+✔ Test run with 7 tests in 2 suites passed after 17.709 seconds.
+2026-11-16 15:11:42.817 xcodebuild[80853:9073278] [MT] IDETestOperationsObserverDebug: 22.980 elapsed -- Testing started completed.
+2026-11-16 15:11:42.817 xcodebuild[80853:9073278] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-11-16 15:11:42.817 xcodebuild[80853:9073278] [MT] IDETestOperationsObserverDebug: 22.980 sec, +22.980 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Logs/Test/Test-ZTronScrollView-2026.11.16_15-11-17-+0100.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

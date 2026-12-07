@@ -1,0 +1,7 @@
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/d100-fitting-scroll/Demo/ZTronScrollViewDemoUITests/ShortCollapseUITests.swift:323: error: -[ZTronScrollViewDemoUITests.ShortCollapseUITests testT10RotationWhileCollapsed] : XCTAssertEqual failed: ("Optional(1)") is not equal to ("Optional(0)") - T10 compress/top/preserve: header.builder 0
+Test Case '-[ZTronScrollViewDemoUITests.ShortCollapseUITests testT10RotationWhileCollapsed]' failed (23.405 seconds).
+	 Executed 3 tests, with 1 failure (0 unexpected) in 98.540 (98.565) seconds
+	 Executed 3 tests, with 1 failure (0 unexpected) in 98.540 (98.566) seconds
+	 Executed 3 tests, with 1 failure (0 unexpected) in 98.540 (98.568) seconds
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.Au7Hcf0PzE

@@ -1,0 +1,441 @@
+diff --git a/Demo/ZTronScrollViewDemo/VerifyLab.swift b/Demo/ZTronScrollViewDemo/VerifyLab.swift
+index bb4ca48..52d6524 100644
+--- a/Demo/ZTronScrollViewDemo/VerifyLab.swift
++++ b/Demo/ZTronScrollViewDemo/VerifyLab.swift
+@@ -32,6 +32,26 @@ let costPOI = OSLog(subsystem: "dev.ztron.cost", category: .pointsOfInterest)
+     static var nativePara: CGFloat? { arg("-ZTronGapCNativePara").flatMap(Double.init).map { CGFloat($0) } }
+ 
+     static func start() {
++        // cost4-E `-ZTronE4Dump <t1,t2,...>`: every layer of the key window holding a drawn store (contents not a CGImage) with
++        // its bounds, contentsScale, store pixels and on-screen rect (demo diagnostics: native vs engine store sizes).
++        for t in (arg("-ZTronE4Dump") ?? "").split(separator: ",").compactMap({ Double($0) }) {
++            DispatchQueue.main.asyncAfter(deadline: .now() + t) {
++                guard let w = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return }
++                var total = 0, n = 0
++                func walk(_ l: CALayer) {
++                    if let c = l.contents, CFGetTypeID(c as CFTypeRef) != CGImage.typeID {
++                        let px = Int((l.bounds.width * l.contentsScale).rounded(.up) * (l.bounds.height * l.contentsScale).rounded(.up))
++                        total += px; n += 1
++                        let r = l.convert(l.bounds, to: w.layer)
++                        print(String(format: "E4DUMP t=%.1f %@ b=%.0fx%.0f cs=%.3f px=%d screen=(%.0f,%.0f,%.0f,%.0f) fmt=%@", t, String(describing: type(of: l)),
++                                     l.bounds.width, l.bounds.height, l.contentsScale, px, r.minX, r.minY, r.width, r.height, l.contentsFormat.rawValue))
++                    }
++                    for s in l.sublayers ?? [] { walk(s) }
++                }
++                walk(w.layer)
++                print(String(format: "E4DUMP t=%.1f total n=%d px=%d", t, n, total))
++            }
++        }
+         if let spec = arg("-ZTronVerifyFrames") {
+             let v = spec.split(separator: ",").compactMap { Double($0) }
+             if v.count == 2 { VerifyFrameChecker.shared.start(after: v[0], for: v[1]) }
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+index be7013c..b7ba048 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+@@ -709,9 +709,16 @@ struct ProbeA11yModifier: ViewModifier {
+ /// cost2-S: the inner raster probe's slot (nothing without an engine; `-ZTronSpikeRasterBound` design placement).
+ struct HeaderRasterProbeSlot: View {
+     let engine: HeaderRasterEngine?
++    @State private var e4Ready = SpikeRaster.e4LateProbe == nil   // cost4-E `-ZTronE4LateProbe <s>`
+     var body: some View {
+         if let engine {
+-            if SpikeRaster.e3Lean { HeaderRasterLeanSlot(engine: engine, inner: true) } else { HeaderRasterProbeSlotOld(engine: engine) }
++            if e4Ready {
++                if SpikeRaster.e3Lean { HeaderRasterLeanSlot(engine: engine, inner: true) } else { HeaderRasterProbeSlotOld(engine: engine) }
++            } else {
++                Color.clear.frame(width: 0, height: 0).onAppear {
++                    DispatchQueue.main.asyncAfter(deadline: .now() + (SpikeRaster.e4LateProbe ?? 0)) { e4Ready = true }
++                }
++            }
+         }
+     }
+ }
+@@ -719,9 +726,16 @@ struct HeaderRasterProbeSlot: View {
+ /// cost2-S: the outer boundary probe's slot (only with an engine and `-ZTronSpikeRasterBound`).
+ struct HeaderRasterBoundarySlot: View {
+     let engine: HeaderRasterEngine?
++    @State private var e4Ready = SpikeRaster.e4LateProbe == nil   // cost4-E `-ZTronE4LateProbe <s>`
+     var body: some View {
+         if let engine, SpikeRaster.bound != nil {
+-            if SpikeRaster.e3Lean { HeaderRasterLeanSlot(engine: engine, inner: false) } else { HeaderRasterBoundarySlotOld(engine: engine) }
++            if e4Ready {
++                if SpikeRaster.e3Lean { HeaderRasterLeanSlot(engine: engine, inner: false) } else { HeaderRasterBoundarySlotOld(engine: engine) }
++            } else {
++                Color.clear.frame(width: 0, height: 0).onAppear {
++                    DispatchQueue.main.asyncAfter(deadline: .now() + (SpikeRaster.e4LateProbe ?? 0)) { e4Ready = true }
++                }
++            }
+         }
+     }
+ }
+diff --git a/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift b/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift
+index 5909550..63d3949 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift
+@@ -202,6 +202,76 @@ enum SpikeRaster {
+     static let e3T2L = e3.contains("t2l")
+     static let e3NDFirst = e3.contains("ndfirst")
+     static let e3ObjcKVO = e3.contains("objckvo")
++    /// cost4-E `-ZTronE4 <tokens>` (scratch): the engine's first raise, fast-pull p95 and appear.
++    ///   fast      one iterative walk with the shipped flag set resolved once (no per-layer flag strings, one delegate cast,
++    ///             no closure): the same decisions as the flagged visit for the C3 configuration
++    ///   restskip  a tick of an engine at rest (nothing raised) does not walk: the layout pass of the same commit raises
++    ///             (the tick's walk finds the text outside the stretch clip at the first pulled update and raises nothing)
++    ///   log       per-apply walk counts in the GAPC records
++    static let e4: Set<String> = Set((arg("-ZTronE4") ?? "").split(separator: ",").map(String.init))
++    static let e4Fast = e4.contains("fast")
++    static let e4RestSkip = e4.contains("restskip")
++    /// `trace`: every tick / layout pass / KVO callback / probe move, timestamped with its duration, kept in memory and printed
++    /// at `-ZTronGapCFlushAt` (E4T lines; nothing printed in the timed region).
++    static let e4Trace = e4.contains("trace")
++    /// `tickcache`: a tick of a raised engine writes the density on the layers and views it raised (each checked to be still
++    /// under the container) without the walk; the layout pass of the same commit walks as before (new layers, filters, tie
++    /// bias on the rendered geometry). The tick's own walk ran on the model tree before SwiftUI's render (its geometry is the
++    /// previous frame's), so only its density writes matter: those still land before the render.
++    static let e4TickCache = e4.contains("tickcache")
++    /// `bridgewarm`: warm2 (at rest, 0.5 s after the probe reaches its window) also casts an `NSString` to
++    /// `NSKeyValueChangeKey` once: the `_ObjectiveCBridgeable` conformance lookup the observer's `observeValue` thunk
++    /// otherwise misses at the first notified `contentsScale` write (lldb: the one main-thread miss of the pull, 17.5).
++    static let e4BridgeWarm = e4.contains("bridgewarm")
++    /// `privwarm`: warm2 also runs the raise's writes once on a private, never-attached `CALayer` the engine owns (observed by
++    /// its own observer object, a changing `contentsScale` write, `setNeedsDisplay`, both filters, a tie-biased `contentsRect`,
++    /// the 1:1 test and the snap math), then removes the observation: the first notified write of the pull otherwise pays
++    /// Foundation's / Core Animation's first-use paths (0.2-0.6 ms at the second raised tick, 17.5).
++    static let e4PrivWarm = e4.contains("privwarm")
++    @MainActor static func e4WarmPrivate() {
++        let t0 = CACurrentMediaTime()
++        let l = CALayer()
++        l.bounds = CGRect(x: 0, y: 0, width: 10, height: 10)
++        let o = HeaderRasterKVOObserver()
++        CATransaction.begin()
++        CATransaction.setDisableActions(true)
++        o.add(l)
++        let cs = l.contentsScale, r = l.contentsRect, mag = l.magnificationFilter, mi = l.minificationFilter
++        l.contentsScale = cs + 1
++        l.setNeedsDisplay()
++        _ = HeaderRasterEngine.isOneToOne(l, density: cs + 1, native: cs + 1, window: l)
++        let rect = HeaderRasterEngine.snapRect(l, density: cs + 1, native: cs + 1, window: l)
++        l.contentsRect = rect == r ? CGRect(x: 0.001, y: 0, width: 1, height: 1) : rect
++        l.magnificationFilter = .nearest
++        l.minificationFilter = .nearest
++        l.contentsScale = cs
++        l.contentsRect = r
++        l.magnificationFilter = mag
++        l.minificationFilter = mi
++        o.removeAll()
++        CATransaction.commit()
++        print(String(format: "E4 privwarm %.4f ms", (CACurrentMediaTime() - t0) * 1000))
++    }
++    /// `-ZTronE4LateProbe <s>`: the probes are installed s seconds after the slot appears (at rest), not in the appear frame.
++    static let e4LateProbe: Double? = arg("-ZTronE4LateProbe").flatMap { Double($0) }
++    static func e4WarmBridge() {
++        let t0 = CACurrentMediaTime()
++        let key: AnyObject = NSString(string: "kind")
++        let k = key as? NSKeyValueChangeKey
++        let d = NSDictionary(object: NSNumber(value: 1), forKey: NSString(string: "kind")) as? [NSKeyValueChangeKey: Any]
++        print(String(format: "E4 bridgewarm %.4f ms %d %d", (CACurrentMediaTime() - t0) * 1000, k == nil ? 0 : 1, d?.count ?? -1))
++    }
++    nonisolated(unsafe) static var e4Log: [(t: Double, kind: String, s: CGFloat, dur: Double)] = []
++    static func e4Note(_ kind: String, _ s: CGFloat, _ t0: Double) {
++        guard e4Trace else { return }
++        e4Log.append((t0, kind, s, (CACurrentMediaTime() - t0) * 1000))
++    }
++    /// The flag set `fast` specializes (C3 = ALL + KF + P2 + E3): anything else takes the flagged visit.
++    static let e4FastOK: Bool = foreign == "allviewsf" && design && !designGravity && platWatchMode == "2" && platNeedsDisplay
++        && platSkipImageCSF && p2RB == "raise" && p2Plat == "0" && gravity && pending && !watch && !rb && !views && how == "scale"
++        && snapMode == "tie" && gcFilter == "auto" && !gcCull && !gcAsync && !gcLeaveRefused && gcRefusedMode == "raise"
++        && !gapBRound && gcBias == 0 && gcQuant == 0 && !cost && gcCost != "2" && !p2Dec && !ratioLog && !log && !csf && !e3T2L
++        && !e3NDFirst && filter == "linear" && kvo != "0"
+     static var probeOn: Bool { mode != "off" }
+     static var active: Bool { mode == "exact" || mode == "fixed" || mode == "quant" }
+ 
+@@ -228,6 +298,7 @@ final class HeaderRasterProbeView: UIView {
+ 
+     override func didMoveToWindow() {
+         super.didMoveToWindow()
++        SpikeRaster.e4Note(window != nil ? "probe-in" : "probe-out", 0, CACurrentMediaTime())
+         if SpikeRaster.log { print("RASTER probe moved to window \(window != nil)") }
+         if window != nil { engine?.gcScheduleRestDiagnostics(); SpikeRaster.gcWarmKVO() }
+         if window != nil && SpikeRaster.gcWarm2 && !SpikeRaster.gcWarmed {
+@@ -269,6 +340,8 @@ final class HeaderRasterProbeView: UIView {
+                         o?.invalidate()
+                         o = nil
+                     }
++                    if SpikeRaster.e4BridgeWarm { SpikeRaster.e4WarmBridge() }
++                    if SpikeRaster.e4PrivWarm { SpikeRaster.e4WarmPrivate() }
+                     print(String(format: "GAPC warm2 visit=%.4f kvo=%.4f found=%d n=%d up=%d", (t1 - t0) * 1000, (CACurrentMediaTime() - t1) * 1000, found != nil ? 1 : 0, n, up))
+                     if SpikeRaster.gvWarmScope, let me = self {
+                         func holds(_ anc: CALayer?, _ x: CALayer?) -> Bool {
+@@ -453,8 +526,11 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+     struct GCRec { var t: Double; var origin: String; var s: CGFloat; var visit: Double; var disp: Double; var changed: Int
+                    var drawn: Int; var bytes: Int; var plat: Int; var kept: Int; var culled: Int
+                    var disp2: Double = 0; var kvo: Double = 0; var find: Double = 0; var gate: Double = 0
+-                   var wr: Double = 0; var snap: Double = 0; var handler: Double = 0; var set: Double = 0 }
++                   var wr: Double = 0; var snap: Double = 0; var handler: Double = 0; var set: Double = 0; var walked: Int = -1
++                   var dispc: Double = 0; var px: Int = 0 }
+     private var gcRecs: [GCRec] = []
++    private var e4DispCPU: Double = 0
++    private var e4DispPx = 0
+     private var gcRestoreDisp: Double = 0
+     private var gcForceExact = false
+     private var gcSettleToken = 0
+@@ -466,13 +542,15 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+     private var asyncIDs = Set<ObjectIdentifier>()
+ 
+     func gcFlush() {
+-        guard !gcRecs.isEmpty else { return }
++        guard !gcRecs.isEmpty || !SpikeRaster.e4Log.isEmpty else { return }
+         var out = ""
+         for r in gcRecs {
+             out += String(format: "GAPC apply %@ t=%.4f s=%.5f visit=%.4f disp=%.4f changed=%d drawn=%d plat=%d bytes=%d kept=%d culled=%d disp2=%.4f kvo=%.4f find=%.4f gate=%.4f\n",
+                           r.origin, r.t, r.s, r.visit, r.disp, r.changed, r.drawn, r.plat, r.bytes, r.kept, r.culled, r.disp2, r.kvo, r.find, r.gate)
+-            out += String(format: "GAPC apply+ %@ t=%.4f wr=%.4f set=%.4f snap=%.4f handler=%.4f\n", r.origin, r.t, r.wr, r.set, r.snap, r.handler)
++            out += String(format: "GAPC apply+ %@ t=%.4f wr=%.4f set=%.4f snap=%.4f handler=%.4f walked=%d dispc=%.4f px=%d\n", r.origin, r.t, r.wr, r.set, r.snap, r.handler, r.walked, r.dispc, r.px)
+         }
++        for e in SpikeRaster.e4Log { out += String(format: "E4T %@ t=%.4f s=%.5f dur=%.4f\n", e.kind, e.t, e.s, e.dur) }
++        SpikeRaster.e4Log.removeAll()
+         out += String(format: "GAPC flush n=%d settles=%d kvofixes=%d foreignMiss=%.4f/%d\n", gcRecs.count, gcSettles, gcKVOFixes, Self.e3ForeignMiss * 1000, Self.e3ForeignMisses)
+         print(out, terminator: "")
+         gcRecs.removeAll()
+@@ -597,12 +675,16 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+ 
+     /// The per-frame entry point (`HeaderRasterTick`): `s` is the stretch scale drawn in this update.
+     func tick(scale s: CGFloat) {
++        let tT = CACurrentMediaTime()
++        defer { SpikeRaster.e4Note("tick", s, tT) }
+         pending = s
+         if SpikeRaster.phase != "layout" { apply(scale: s, origin: "tick") }
+         if SpikeRaster.phase != "tick", SpikeRaster.active, SpikeRaster.factor(s) != 1 || factor != 1 { probe?.setNeedsLayout() }
+     }
+ 
+     func layoutPass() {
++        let tT = CACurrentMediaTime()
++        defer { SpikeRaster.e4Note("layout", pending, tT) }
+         guard SpikeRaster.phase != "tick" else { return }
+         apply(scale: pending, origin: "layout")
+     }
+@@ -614,6 +696,7 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+     private lazy var kvoObserver: HeaderRasterKVOObserver = { let o = HeaderRasterKVOObserver(); o.engine = self; return o }()
+     func kvoChanged(_ layer: CALayer) {
+         let tH = CACurrentMediaTime()
++        defer { SpikeRaster.e4Note("kvo", layer.contentsScale, tH) }
+         defer { e3Handler += CACurrentMediaTime() - tH }
+         guard !applying, factor != 1, abs(layer.contentsScale - (layerTarget[ObjectIdentifier(layer)] ?? lastDensity)) > 0.000_1 else { return }
+         print(String(format: "RASTER kvo reset t=%.4f -> %.3f (ours %.3f)", CACurrentMediaTime(), layer.contentsScale, lastDensity))
+@@ -695,6 +778,14 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+         let f = SpikeRaster.factor(s)
+         // At rest and not raised: nothing to do (zero UIKit work at rest and during collapse).
+         if f == 1 && factor == 1 && touched.count == 0 && foreignViews.isEmpty { return }
++        // cost4-E `restskip`: an engine at rest raises in the layout pass of this commit (the tick asked for it), not here.
++        if SpikeRaster.e4RestSkip && origin == "tick" && factor == 1 && touched.count == 0 && foreignViews.isEmpty {
++            if SpikeRaster.gcCost != "0" {
++                gcRecs.append(GCRec(t: tA, origin: "tickskip", s: s, visit: (CACurrentMediaTime() - tA) * 1000, disp: 0, changed: 0, drawn: 0,
++                                    bytes: 0, plat: 0, kept: 0, culled: 0, walked: 0))
++            }
++            return
++        }
+         let tG = CACurrentMediaTime()
+         defer { if SpikeRaster.gcCost != "0", let i = gcRecs.indices.last, gcRecs[i].t == tA { gcRecs[i].gate = e3GateTime * 1000 } }
+         e3GateTime = 0
+@@ -764,6 +855,17 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+             if SpikeRaster.log { print("RASTER apply \(origin) s=\(s) NO CONTAINER (holdsBoundary=\(found.holdsBoundary))") }
+             return
+         }
++        if SpikeRaster.e4TickCache && SpikeRaster.e4FastOK && origin == "tick" && factor != 1 && f != 1,
++           let r = tickFromCache(root: root, density: density) {
++            factor = f
++            lastDensity = density
++            logApplies += 1
++            if SpikeRaster.gcCost != "0" {
++                gcRecs.append(GCRec(t: tA, origin: "tickc", s: s, visit: (CACurrentMediaTime() - tA) * 1000, disp: 0, changed: r.changed, drawn: r.drawn,
++                                    bytes: 0, plat: r.plat, kept: 0, culled: 0, find: findTime * 1000, set: e3Set * 1000, walked: 0))
++            }
++            return
++        }
+         let t0 = CACurrentMediaTime()
+         if SpikeRaster.csf, let v = root.delegate as? UIView, v.contentScaleFactor != density { v.contentScaleFactor = density }
+         var changed = 0, drawn = 0, bytes = 0, displayTime = 0.0
+@@ -773,6 +875,11 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+         e3Wr = 0; e3Snap = 0; e3Set = 0
+         if SpikeRaster.watch && f != 1 { watchSublayers(root) }
+         if SpikeRaster.p2Log { P2.installCommitObserver(engine: self) ; P2.lastS = s }
++        var walked = -1
++        if SpikeRaster.e4Fast && SpikeRaster.e4FastOK && f != 1 {
++            let r = fastRaise(root: root, skip: probe.layer, density: density, native: native, window: window.layer)
++            changed = r.changed; drawn = r.drawn; platChanged = r.plat; walked = r.walked
++        } else {
+         Self.visit(root, skip: probe.layer) { layer in
+             if SpikeRaster.p2Dec && f != 1 {
+                 let foreign = SpikeRaster.foreign.hasPrefix("allviews") && Self.isForeign(layer) && layer.delegate is UIView
+@@ -916,8 +1023,11 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+                 }
+                 if SpikeRaster.cost || SpikeRaster.gcCost == "2" {
+                     let d0 = CACurrentMediaTime()
++                    let c0 = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+                     layer.displayIfNeeded()
+                     displayTime += CACurrentMediaTime() - d0
++                    self.e4DispCPU += Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - c0) / 1e9
++                    self.e4DispPx += Int((layer.bounds.width * layer.contentsScale).rounded(.up) * (layer.bounds.height * layer.contentsScale).rounded(.up))
+                     if SpikeRaster.gcDispTwice {
+                         let d1 = CACurrentMediaTime()
+                         layer.setNeedsDisplay(); layer.displayIfNeeded()
+@@ -970,6 +1080,7 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+                 bytes += Int((layer.bounds.width * density).rounded(.up) * (layer.bounds.height * density).rounded(.up)) * 4
+             }
+         }
++        }
+         factor = f
+         lastDensity = density
+         logApplies += 1
+@@ -982,7 +1093,9 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+             gcRecs.append(GCRec(t: tA, origin: origin, s: s, visit: (CACurrentMediaTime() - tA - displayTime - disp2Time) * 1000, disp: displayTime * 1000,
+                                 changed: changed, drawn: drawn, bytes: bytes, plat: platChanged, kept: quantKept, culled: culled,
+                                 disp2: disp2Time * 1000, kvo: gcKVOTime * 1000, find: findTime * 1000,
+-                                wr: e3Wr * 1000, snap: e3Snap * 1000, handler: e3Handler * 1000, set: e3Set * 1000))
++                                wr: e3Wr * 1000, snap: e3Snap * 1000, handler: e3Handler * 1000, set: e3Set * 1000, walked: walked,
++                                dispc: e4DispCPU * 1000, px: e4DispPx))
++            e4DispCPU = 0; e4DispPx = 0
+             e3Handler = 0
+         }
+         if SpikeRaster.log && (changed > 0 || origin == "tick" || SpikeRaster.logAll) {
+@@ -992,6 +1105,124 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+         }
+     }
+ 
++    /// cost4-E `tickcache`: the density on the raised drawn layers and platform views, no walk; nil (walk) when a raised layer
++    /// left the container (SwiftUI moved or dropped it) or nothing is recorded.
++    private func tickFromCache(root: CALayer, density: CGFloat) -> (changed: Int, drawn: Int, plat: Int)? {
++        let layers = touched.allObjects
++        var any = false
++        for l in layers where layerTarget[ObjectIdentifier(l)] != nil {
++            any = true
++            var a: CALayer? = l.superlayer, hops = 0
++            while let x = a, x !== root, hops < 64 { a = x.superlayer; hops += 1 }
++            if a !== root { return nil }
++        }
++        guard any else { return nil }
++        var changed = 0, drawn = 0, plat = 0
++        e3Set = 0
++        for l in layers {
++            let lid = ObjectIdentifier(l)
++            guard layerTarget[lid] != nil else { continue }
++            layerTarget[lid] = density
++            drawn += 1
++            if abs(l.contentsScale - density) > 0.000_1 {
++                let tW = CACurrentMediaTime()
++                l.contentsScale = density
++                e3Set += CACurrentMediaTime() - tW
++                l.setNeedsDisplay()
++                changed += 1
++            }
++        }
++        let imageID = CGImage.typeID
++        for (_, rec) in foreignViews {
++            if rec.view.layer.contents.map({ CFGetTypeID($0 as CFTypeRef) == imageID }) == true { continue }
++            if abs(rec.view.contentScaleFactor - density) > 0.000_1 { rec.view.contentScaleFactor = density; rec.view.setNeedsDisplay(); plat += 1 }
++        }
++        return (changed, drawn, plat)
++    }
++
++    /// cost4-E `fast`: the visit + raise of `apply` for the C3 flag set (`SpikeRaster.e4FastOK`), pulled (`f != 1`) only.
++    /// Same layers in the same pre-order, same decisions and writes: the platform row (allviewsf, design rules without the
++    /// gravity condition, needs-display rule, no CSF on a CGImage view, sublayer watch mode 2), the RB raise rule, the drawn
++    /// row with the 1:1 test computed once, tie bias and nearest filters on 1:1 stores, the originals recorded first.
++    private func fastRaise(root: CALayer, skip: CALayer, density: CGFloat, native: CGFloat, window: CALayer)
++        -> (changed: Int, drawn: Int, plat: Int, walked: Int) {
++        var changed = 0, drawn = 0, plat = 0, walked = 0
++        let imageID = CGImage.typeID
++        var stack: [CALayer] = [root]
++        stack.reserveCapacity(48)
++        while let layer = stack.popLast() {
++            if layer === skip { continue }
++            if layer is CAMetalLayer || layer.drawsAsynchronously { continue }   // §4.3 stop row: the subtree keeps D69's rendering
++            walked += 1
++            let subs = layer.sublayers
++            if let subs { var i = subs.count; while i > 0 { i -= 1; stack.append(subs[i]) } }
++            guard let delegate = layer.delegate else { continue }   // neither a platform view's layer nor a drawn layer
++            if let v = delegate as? UIView, Self.isForeignClass(type(of: v)) {
++                let contents = layer.contents
++                let isImage = contents.map { CFGetTypeID($0 as CFTypeRef) == imageID } ?? false
++                if (contents != nil || layer.needsDisplay()) && !isImage && Self.isOneToOne(layer, density: density, native: native, window: window) {
++                    let lid = ObjectIdentifier(layer)
++                    if originalState[lid] == nil {
++                        originalState[lid] = (layer.contentsScale, layer.magnificationFilter, layer.minificationFilter, layer.contentsRect)
++                    }
++                    let rect = Self.snapRect(layer, density: density, native: native, window: window)
++                    if layer.contentsRect != rect { layer.contentsRect = rect }
++                    if layer.magnificationFilter != .nearest { layer.magnificationFilter = .nearest }
++                    if layer.minificationFilter != .nearest { layer.minificationFilter = .nearest }
++                    touched.add(layer)
++                }
++                if !isImage {
++                    if foreignViews[ObjectIdentifier(v)] == nil { foreignViews[ObjectIdentifier(v)] = (v, v.contentScaleFactor) }
++                    if abs(v.contentScaleFactor - density) > 0.000_1 { v.contentScaleFactor = density; v.setNeedsDisplay(); plat += 1 }
++                }
++                watchSublayers(layer)
++                continue
++            }
++            // isDrawn for the C3 flags (delegate set): not `.resize`; a backing store; or the RB / needs-display rules.
++            if layer.contentsGravity == .resize { continue }
++            if let c = layer.contents {
++                if CFGetTypeID(c as CFTypeRef) == imageID && !Self.selfDrawn.contains(ObjectIdentifier(layer)) { continue }
++            } else if let subs, !subs.isEmpty {
++                if !subs.contains(where: { $0.delegate == nil && $0.contents.map { CFGetTypeID($0 as CFTypeRef) != imageID } == true }) { continue }
++            } else if !layer.needsDisplay() {
++                continue
++            }
++            let lid = ObjectIdentifier(layer)
++            let oto = Self.isOneToOne(layer, density: density, native: native, window: window)
++            if originalState[lid] == nil {
++                originalState[lid] = (layer.contentsScale, layer.magnificationFilter, layer.minificationFilter, layer.contentsRect)
++                if !oto { refusedIDs.insert(lid) }
++            }
++            layerTarget[lid] = density
++            drawn += 1
++            if abs(layer.contentsScale - density) > 0.000_1 {
++                let tW = CACurrentMediaTime()
++                layer.contentsScale = density
++                e3Set += CACurrentMediaTime() - tW
++                layer.setNeedsDisplay()
++                e3Wr += CACurrentMediaTime() - tW
++                changed += 1
++            }
++            if !oto {
++                if let o = originalState[lid] {
++                    if layer.contentsRect != o.rect { layer.contentsRect = o.rect }
++                    if layer.magnificationFilter != o.mag { layer.magnificationFilter = o.mag }
++                    if layer.minificationFilter != o.min { layer.minificationFilter = o.min }
++                }
++            } else {
++                let tS = CACurrentMediaTime()
++                let rect = Self.snapRect(layer, density: density, native: native, window: window)
++                if layer.contentsRect != rect { layer.contentsRect = rect }
++                e3Snap += CACurrentMediaTime() - tS
++                if layer.magnificationFilter != .nearest { layer.magnificationFilter = .nearest }
++                if layer.minificationFilter != .nearest { layer.minificationFilter = .nearest }
++            }
++            touched.add(layer)
++            observe(layer)
++        }
++        return (changed, drawn, plat, walked)
++    }
++
+     /// E4: the engine rasterizes the layer itself: the layer's own drawing (`draw(in:)`, public) into a bitmap at `density`,
+     /// set as its contents; the layer's original contents are kept and put back at rest (identity check: if SwiftUI has
+     /// drawn new contents meanwhile, those stay).
+@@ -1242,10 +1473,12 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+     static var e3ForeignMisses = 0
+     static func isForeign(_ layer: CALayer) -> Bool {
+         guard let view = layer.delegate as? UIView else { return false }
+-        let cls: AnyClass = type(of: view)
++        return isForeignClass(type(of: view))
++    }
++    static func isForeignClass(_ cls: AnyClass) -> Bool {
+         if let known = foreignByClass[ObjectIdentifier(cls)] { return known }
+         let tB = CACurrentMediaTime()
+-        defer { e3ForeignMiss += CACurrentMediaTime() - tB; e3ForeignMisses += 1 }
++        defer { e3ForeignMiss += CACurrentMediaTime() - tB; e3ForeignMisses += 1; SpikeRaster.e4Note("fmiss", 0, tB) }
+         let id = Bundle(for: cls).bundleIdentifier ?? ""
+         let foreign = !id.hasPrefix("com.apple.SwiftUI")
+         foreignByClass[ObjectIdentifier(cls)] = foreign

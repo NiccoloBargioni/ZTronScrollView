@@ -1,0 +1,31 @@
+UICTL info phase=n/a y=110 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+UICTL measure compactDrag y=110
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testCompactDatePickerDragMeasure]' passed (6.653 seconds).
+UICTL info phase=n/a y=0 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel]' passed (6.443 seconds).
+UICTL info phase=n/a y=0 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedDatePicker]' passed (6.005 seconds).
+UICTL info phase=n/a y=0 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedPicker]' passed (6.161 seconds).
+UICTL info phase=n/a y=0 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedSlider]' passed (6.966 seconds).
+UICTL info phase=n/a y=0 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerDatePicker]' passed (5.956 seconds).
+UICTL info phase=n/a y=0 ox=377 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerFillerSwipePages]' passed (7.295 seconds).
+UICTL info phase=n/a y=0 ox=377 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+UICTL measure wheelSwipe ox=377 pick=0
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerHorizontalSwipeOnTheWheelMeasure]' passed (7.762 seconds).
+UICTL info phase=n/a y=0 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerPicker]' passed (6.180 seconds).
+UICTL info phase=n/a y=0 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainDatePicker]' passed (5.887 seconds).
+UICTL info phase=n/a y=240 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainFillerDragScrolls]' passed (6.653 seconds).
+UICTL info phase=n/a y=0 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainPicker]' passed (5.877 seconds).
+UICTL info phase=n/a y=0 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainSlider]' passed (6.506 seconds).
+	 Executed 13 tests, with 0 failures (0 unexpected) in 84.344 (84.355) seconds
+	 Executed 13 tests, with 0 failures (0 unexpected) in 84.344 (84.357) seconds
+	 Executed 13 tests, with 0 failures (0 unexpected) in 84.344 (84.358) seconds

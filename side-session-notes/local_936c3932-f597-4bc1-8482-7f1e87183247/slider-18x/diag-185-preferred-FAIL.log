@@ -1,0 +1,42 @@
+  -0.000 probe in window; os=18.5
+   0.051 slider found; chain=UISlider<PlatformViewHost<PlatformViewRepresentableAdaptor<SystemSlider>><_UIInheritedView<_UIHostingView<ModifiedContent<AnyView, RootModifier>><UIDropShadowView<UITransitionView<UIWindow<
+   0.052 slider frame=(-2.0, 0.0, 357.0, 32.0) inWindow=(18.0, 308.66666666666663, 357.0, 32.0)
+   0.052 CHG v4 UIDropShadowView: - -> uie=true hidden=false
+   0.052 CHG g3 _UIHostingView<ModifiedContent<AnyView, RootModifier>>.UIKitHoverGestureRecognizer #7808: - -> state=0 cancelsTouches=true delaysBegan=false enabled=true name=-
+   0.052 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #8890: - -> state=0 cancelsTouches=true delaysBegan=true enabled=true name=-
+   0.052 CHG g6 UIWindow.WindowTouchLogger #9646: - -> state=0 cancelsTouches=false delaysBegan=false enabled=true name=-
+   0.052 CHG v1 PlatformViewHost<PlatformViewRepresentableAdaptor<SystemSlider>>: - -> uie=true hidden=false
+   0.052 CHG slider: - -> tracking=false touchInside=false value=0.2 enabled=true uie=true hidden=false alpha=1.0
+   0.052 CHG v3 _UIHostingView<ModifiedContent<AnyView, RootModifier>>: - -> uie=true hidden=false
+   0.052 CHG v2 _UIInheritedView: - -> uie=true hidden=false
+   0.053 CHG v5 UITransitionView: - -> uie=true hidden=false
+   0.053 CHG v6 UIWindow: - -> uie=true hidden=false
+   0.053 CHG win _UIHomeAffordanceGateGestureRecognizer #1763: - -> state=0 cancels=true
+   0.053 CHG v0 UISlider: - -> uie=true hidden=false
+   0.053 CHG win _UISystemGestureGateGestureRecognizer #384: - -> state=0 cancels=true
+   0.053 CHG g6 UIWindow._UIHomeAffordanceGateGestureRecognizer #1763: - -> state=0 cancelsTouches=true delaysBegan=false enabled=true name=com.apple.UIKit.HomeAffordanceGate
+   0.053 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #384: - -> state=0 cancelsTouches=true delaysBegan=false enabled=true name=-
+   0.053 CHG win _UISystemGestureGateGestureRecognizer #8890: - -> state=0 cancels=true
+   1.325 WIN touch began (348,277) hitView=UIView phase=0 grs=[UILongPressGestureRecognizer[st=0 c=true d=false v=UISwitchModernVisualElement], UIPanGestureRecognizer[st=0 c=true d=false v=UISwitchModernVisualElement], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=1 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], _UISystemGestureGateGestureRecognizer[st=0 c=true d=false v=UIWindow], _UIHomeAffordanceGateGestureRecognizer[st=0 c=true d=false v=UIWindow], WindowTouchLogger[st=0 c=false d=false v=UIWindow]]
+   1.384 CHG win _UISystemGestureGateGestureRecognizer #8890: state=0 cancels=true -> state=5 cancels=true
+   1.384 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #8890: state=0 cancelsTouches=true delaysBegan=true enabled=true name=- -> state=5 cancelsTouches=true delaysBegan=true enabled=true name=-
+   1.384 CHG win _UISystemGestureGateGestureRecognizer #384: state=0 cancels=true -> state=5 cancels=true
+   1.384 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #384: state=0 cancelsTouches=true delaysBegan=false enabled=true name=- -> state=5 cancelsTouches=true delaysBegan=false enabled=true name=-
+   1.401 WIN touch ended (348,277) hitView=nil phase=3 grs=[UILongPressGestureRecognizer[st=1 c=true d=false v=UISwitchModernVisualElement], UIPanGestureRecognizer[st=5 c=true d=false v=UISwitchModernVisualElement], UIKitResponderGestureRecognizer[st=1 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], WindowTouchLogger[st=0 c=false d=false v=UIWindow]]
+   1.402 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #8890: state=5 cancelsTouches=true delaysBegan=true enabled=true name=- -> state=0 cancelsTouches=true delaysBegan=true enabled=true name=-
+   1.402 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #384: state=5 cancelsTouches=true delaysBegan=false enabled=true name=- -> state=0 cancelsTouches=true delaysBegan=false enabled=true name=-
+   1.402 CHG win _UISystemGestureGateGestureRecognizer #8890: state=5 cancels=true -> state=0 cancels=true
+   1.402 CHG win _UISystemGestureGateGestureRecognizer #384: state=5 cancels=true -> state=0 cancels=true
+   1.768 WIN touch began (90,324) hitView=UISlider phase=0 grs=[UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], _UISystemGestureGateGestureRecognizer[st=0 c=true d=false v=UIWindow], _UISystemGestureGateGestureRecognizer[st=0 c=true d=true v=UIWindow], _UIHomeAffordanceGateGestureRecognizer[st=5 c=true d=false v=UIWindow], WindowTouchLogger[st=0 c=false d=false v=UIWindow]]
+   1.834 CHG win _UISystemGestureGateGestureRecognizer #384: state=0 cancels=true -> state=5 cancels=true
+   1.834 CHG win _UISystemGestureGateGestureRecognizer #8890: state=0 cancels=true -> state=5 cancels=true
+   1.834 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #384: state=0 cancelsTouches=true delaysBegan=false enabled=true name=- -> state=5 cancelsTouches=true delaysBegan=false enabled=true name=-
+   1.834 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #8890: state=0 cancelsTouches=true delaysBegan=true enabled=true name=- -> state=5 cancelsTouches=true delaysBegan=true enabled=true name=-
+   1.851 WIN touch moved#1 (96,324) hitView=nil phase=1 grs=[UIKitResponderGestureRecognizer[st=1 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], WindowTouchLogger[st=0 c=false d=false v=UIWindow]]
+   1.851 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #8890: state=5 cancelsTouches=true delaysBegan=true enabled=true name=- -> state=0 cancelsTouches=true delaysBegan=true enabled=true name=-
+   1.851 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #384: state=5 cancelsTouches=true delaysBegan=false enabled=true name=- -> state=0 cancelsTouches=true delaysBegan=false enabled=true name=-
+   1.851 CHG win _UISystemGestureGateGestureRecognizer #8890: state=5 cancels=true -> state=0 cancels=true
+   1.851 CHG win _UISystemGestureGateGestureRecognizer #384: state=5 cancels=true -> state=0 cancels=true
+   1.867 WIN touch moved#2 (103,324) hitView=nil phase=1 grs=[UIKitResponderGestureRecognizer[st=2 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], WindowTouchLogger[st=0 c=false d=false v=UIWindow]]
+   1.884 WIN touch moved#3 (111,324) hitView=nil phase=1 grs=[UIKitResponderGestureRecognizer[st=2 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=1 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], WindowTouchLogger[st=0 c=false d=false v=UIWindow]]
+   2.336 WIN touch ended (337,324) hitView=nil phase=3 grs=[UIKitResponderGestureRecognizer[st=2 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=2 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], WindowTouchLogger[st=0 c=false d=false v=UIWindow]]

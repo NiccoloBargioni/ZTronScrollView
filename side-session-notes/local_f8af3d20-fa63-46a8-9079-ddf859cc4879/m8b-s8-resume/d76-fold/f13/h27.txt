@@ -1,0 +1,27 @@
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Sources/ZTronScrollView/Render/ViewportSpaces.swift:74:41: warning: call to main actor-isolated instance method 'metrics(size:safe:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+    |                                         `- warning: call to main actor-isolated instance method 'metrics(size:safe:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Sources/ZTronScrollView/Observation/ScrollObservers.swift:264:34: warning: capture of non-Sendable type 'T.Type' in an isolated closure [#SendableMetatypes]
+    |                                  `- warning: capture of non-Sendable type 'T.Type' in an isolated closure [#SendableMetatypes]
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Tests/ZTronScrollViewTests/ScalingHeaderAPITests.swift:28:18: warning: 'withScalingHeader(size:scalingBehavior:snap:fade:background:overflow:header:)' is deprecated: scalingBehavior: is now pull: [#DeprecatedDeclaration]
+    |                  |- warning: 'withScalingHeader(size:scalingBehavior:snap:fade:background:overflow:header:)' is deprecated: scalingBehavior: is now pull: [#DeprecatedDeclaration]
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Tests/ZTronScrollViewTests/ScalingHeaderAPITests.swift:42:14: warning: 'withScalingHeader(size:scalingBehavior:snap:fade:background:overflow:header:)' is deprecated: scalingBehavior: is now pull: [#DeprecatedDeclaration]
+    |              |- warning: 'withScalingHeader(size:scalingBehavior:snap:fade:background:overflow:header:)' is deprecated: scalingBehavior: is now pull: [#DeprecatedDeclaration]
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Tests/ZTronScrollViewTests/DrawnCatchTests.swift:303:21: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+    |                     `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+macro expansion #expect:1:22: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+    |  |                      `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Tests/ZTronScrollViewTests/DrawnCatchTests.swift:316:21: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Tests/ZTronScrollViewTests/DrawnCatchTests.swift:322:21: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+macro expansion #expect:2:6: warning: result of call to 'tracksPull' is unused [#NoUsage]
+    |  |      `- warning: result of call to 'tracksPull' is unused [#NoUsage]
+2026-11-10 15:13:41.017 appintentsmetadataprocessor[39659:44604658] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → preferred, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → forcedFallback, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+​✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) with 4 test cases failed after 14.187 seconds with 4 issues.
+✘ Suite HeaderFallbackSlotTests failed after 226.822 seconds with 7 issues (including 3 known issues).
+✘ Test run with 41 tests in 7 suites failed after 226.826 seconds with 7 issues (including 3 known issues).
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.xFGhrGG0Jy
+rc=65

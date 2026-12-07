@@ -1,0 +1,4 @@
+AB base 1: 0 passed 2 failed;  y=452  y=458  load=768.62 761.93 209.31
+AB head 1: 2 passed 0 failed;  y=437  y=380  load=985.59 207.13 423.36
+AB base 2: 1 passed 1 failed;  y=459  y=360  load=593.38 783.82 621.54
+AB head 2: 2 passed 0 failed;  y=415  y=409  load=385.25 913.56 675.57

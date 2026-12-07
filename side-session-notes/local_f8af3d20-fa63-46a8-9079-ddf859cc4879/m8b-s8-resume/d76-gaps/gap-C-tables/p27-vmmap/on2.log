@@ -1,0 +1,10 @@
+VERIFY mem t=3.5 footprint=18.80 MB
+SPIKE28 pull start t=84406.7645
+RASTER kvo reset t=84407.8182 7.500 -> 3.000 (ours 7.500)
+RASTER kvo reset t=84407.8183 7.500 -> 3.000 (ours 7.500)
+SPIKE28 release start t=84408.7704
+RASTER kvo reset t=84408.7751 7.500 -> 3.000 (ours 7.500)
+RASTER kvo reset t=84408.7753 7.500 -> 3.000 (ours 7.500)
+VERIFY mem t=6.5 footprint=22.64 MB
+VERIFY mem t=10.0 footprint=19.47 MB
+dev.ztron.ZTronScrollViewDemo: 50411

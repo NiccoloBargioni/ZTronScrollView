@@ -1,0 +1,3 @@
+14:19:26 base 89bbe55 testControlsUsable x5 preferred on 175b ED67DAC9
+14:20:33 preferred variant=B (89bbe55) round=1 pass=5 fail=0 rc=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.x69XHg0Y6B
+ab-base done

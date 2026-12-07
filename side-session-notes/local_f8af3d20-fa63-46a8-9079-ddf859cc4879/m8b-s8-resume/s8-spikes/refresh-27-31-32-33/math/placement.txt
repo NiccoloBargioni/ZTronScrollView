@@ -1,0 +1,66 @@
+==== HEAD 09226f4
+-- item 31: .stretch band .system, finger pull reaches the trigger T (pull look at g = T, drag 0.99 -> refreshing at g = T)
+T  30  centre    0.0 ->   15.0 (step   15.0)  drawn   10.0 ->   20.0  opacity 0.50 -> 1.00
+T  40  centre   10.0 ->   20.0 (step   10.0)  drawn   20.0 ->   20.0  opacity 0.67 -> 1.00
+T  50  centre   20.0 ->   25.0 (step    5.0)  drawn   20.0 ->   20.0  opacity 0.83 -> 1.00
+T  60  centre   30.0 ->   30.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 1.00
+T 100  centre   30.0 ->   30.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 1.00
+-- item 31 analog: .stretch band .default, trigger T
+T  40  centre   10.0 ->   10.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 0.67 -> 1.00
+T 100  centre   30.0 ->   30.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 1.00
+-- item 31 analog: overlay: refresher (no band), trigger T
+T  40  centre   10.0 ->   30.0 (step   20.0)  drawn   20.0 ->   20.0  opacity 0.67 -> 1.00
+T 100  centre   30.0 ->   30.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 1.00
+-- item 32: .stretch band .system spinner retraction at s, re-grab (T 100). Without the engine carry: retract nil, mode .pulling
+s  10  centre    5.0 ->  -20.0 (step  -25.0)  drawn   10.0 ->    0.0  opacity 1.00 -> 0.17
+s  20  centre   10.0 ->  -10.0 (step  -20.0)  drawn   20.0 ->    0.0  opacity 1.00 -> 0.33
+s  30  centre   15.0 ->    0.0 (step  -15.0)  drawn   20.0 ->   10.0  opacity 1.00 -> 0.50
+s  45  centre   22.5 ->   15.0 (step   -7.5)  drawn   20.0 ->   20.0  opacity 1.00 -> 0.75
+s  60  centre   30.0 ->   30.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 1.00
+-- gap (.preserve) .system re-grab (T 100), no carry
+s  10  centre    5.0 ->    5.0 (step    0.0)  drawn   10.0 ->   10.0  opacity 1.00 -> 0.10
+s  30  centre   15.0 ->   15.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 0.30
+s  60  centre   30.0 ->   30.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 0.60
+-- band .default: the refresh's end at the hold's rest H (refreshing -> spinner retraction)
+H  20  centre  -10.0 ->  -10.0 (step    0.0)  drawn    0.0 ->    0.0  opacity 1.00 -> 0.33
+H  30  centre    0.0 ->    0.0 (step    0.0)  drawn   10.0 ->   10.0  opacity 1.00 -> 0.50
+H  45  centre   15.0 ->   15.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 0.75
+H  60  centre   30.0 ->   30.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 1.00
+-- band .system pull look (finger pull from rest, T 100): centre / drawn / opacity per s
+ s5:-25/0/0.08 s10:-20/0/0.17 s20:-10/0/0.33 s30:0/10/0.50 s40:10/20/0.67 s50:20/20/0.83 s60:30/20/1.00 s80:30/20/1.00 s100:30/20/1.00 s150:30/20/1.00
+==== PROPOSED
+-- item 31: .stretch band .system, finger pull reaches the trigger T (pull look at g = T, drag 0.99 -> refreshing at g = T)
+T  30  centre   15.0 ->   15.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 0.99 -> 1.00
+T  40  centre   20.0 ->   20.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 0.99 -> 1.00
+T  50  centre   25.0 ->   25.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 0.99 -> 1.00
+T  60  centre   30.0 ->   30.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 1.00
+T 100  centre   30.0 ->   30.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 1.00
+-- item 31 analog: .stretch band .default, trigger T
+T  40  centre   10.0 ->   10.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 0.99 -> 1.00
+T 100  centre   30.0 ->   30.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 1.00
+-- item 31 analog: overlay: refresher (no band), trigger T
+T  40  centre   29.4 ->   30.0 (step    0.6)  drawn   20.0 ->   20.0  opacity 0.99 -> 1.00
+T 100  centre   30.0 ->   30.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 1.00
+-- item 32: .stretch band .system spinner retraction at s, re-grab (T 100). Without the engine carry: retract nil, mode .pulling
+s  10  centre    5.0 ->    5.0 (step    0.0)  drawn   10.0 ->   10.0  opacity 1.00 -> 0.17
+s  20  centre   10.0 ->   10.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 0.33
+s  30  centre   15.0 ->   15.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 0.50
+s  45  centre   22.5 ->   22.5 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 0.75
+s  60  centre   30.0 ->   30.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 1.00
+-- item 32 with the engine carry (retract stays .spinner while the re-grab pulls)
+s  10  centre    5.0 ->    5.0 (step    0.0)  drawn   10.0 ->   10.0  opacity 1.00 -> 1.00
+s  20  centre   10.0 ->   10.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 1.00
+s  30  centre   15.0 ->   15.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 1.00
+s  45  centre   22.5 ->   22.5 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 1.00
+s  60  centre   30.0 ->   30.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 1.00
+-- gap (.preserve) .system re-grab (T 100), no carry
+s  10  centre    5.0 ->    5.0 (step    0.0)  drawn   10.0 ->   10.0  opacity 1.00 -> 0.10
+s  30  centre   15.0 ->   15.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 0.30
+s  60  centre   30.0 ->   30.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 0.60
+-- band .default: the refresh's end at the hold's rest H (refreshing -> spinner retraction)
+H  20  centre  -10.0 ->  -10.0 (step    0.0)  drawn    0.0 ->    0.0  opacity 1.00 -> 1.00
+H  30  centre    0.0 ->    0.0 (step    0.0)  drawn   10.0 ->   10.0  opacity 1.00 -> 1.00
+H  45  centre   15.0 ->   15.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 1.00
+H  60  centre   30.0 ->   30.0 (step    0.0)  drawn   20.0 ->   20.0  opacity 1.00 -> 1.00
+-- band .system pull look (finger pull from rest, T 100): centre / drawn / opacity per s
+ s5:2/5/0.08 s10:5/10/0.17 s20:10/20/0.33 s30:15/20/0.50 s40:20/20/0.67 s50:25/20/0.83 s60:30/20/1.00 s80:30/20/1.00 s100:30/20/1.00 s150:30/20/1.00

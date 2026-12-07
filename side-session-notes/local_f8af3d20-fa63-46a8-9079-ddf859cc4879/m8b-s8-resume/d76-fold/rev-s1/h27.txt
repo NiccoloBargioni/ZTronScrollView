@@ -1,0 +1,25 @@
+/Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/rev-wt/Sources/ZTronScrollView/Render/ViewportSpaces.swift:74:41: warning: call to main actor-isolated instance method 'metrics(size:safe:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+    |                                         `- warning: call to main actor-isolated instance method 'metrics(size:safe:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+/Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/rev-wt/Tests/ZTronScrollViewTests/DrawnCatchTests.swift:303:21: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+    |                     `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+macro expansion #expect:1:22: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+    |  |                      `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+/Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/rev-wt/Tests/ZTronScrollViewTests/DrawnCatchTests.swift:316:21: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+/Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/rev-wt/Tests/ZTronScrollViewTests/DrawnCatchTests.swift:322:21: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+macro expansion #expect:2:6: warning: result of call to 'tracksPull' is unused [#NoUsage]
+    |  |      `- warning: result of call to 'tracksPull' is unused [#NoUsage]
+/Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/rev-wt/Tests/ZTronScrollViewTests/ScalingHeaderAPITests.swift:28:18: warning: 'withScalingHeader(size:scalingBehavior:snap:fade:background:overflow:header:)' is deprecated: scalingBehavior: is now pull: [#DeprecatedDeclaration]
+    |                  |- warning: 'withScalingHeader(size:scalingBehavior:snap:fade:background:overflow:header:)' is deprecated: scalingBehavior: is now pull: [#DeprecatedDeclaration]
+/Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d76-fold/rev-wt/Tests/ZTronScrollViewTests/ScalingHeaderAPITests.swift:42:14: warning: 'withScalingHeader(size:scalingBehavior:snap:fade:background:overflow:header:)' is deprecated: scalingBehavior: is now pull: [#DeprecatedDeclaration]
+    |              |- warning: 'withScalingHeader(size:scalingBehavior:snap:fade:background:overflow:header:)' is deprecated: scalingBehavior: is now pull: [#DeprecatedDeclaration]
+2026-11-10 14:04:07.336 appintentsmetadataprocessor[85113:44272372] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+✘ Test anAppearTimeAmbientScrollRunsItsDuration(path:) recorded an issue with 1 argument path → preferred at ReviewAppearScrollTests.swift:28:9: Expectation failed: s.phase == .animating
+✘ Test anAppearTimeAmbientScrollRunsItsDuration(path:) recorded an issue with 1 argument path → forcedFallback at ReviewAppearScrollTests.swift:28:9: Expectation failed: s.phase == .animating
+​✘ Test anAppearTimeAmbientScrollRunsItsDuration(path:) with 2 test cases failed after 4.139 seconds with 2 issues.
+✘ Suite ReviewAppearScrollTests failed after 8.581 seconds with 2 issues.
+✘ Test run with 2 tests in 1 suite failed after 8.581 seconds with 2 issues.
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.NwaJB2Y1ja
+rc=65

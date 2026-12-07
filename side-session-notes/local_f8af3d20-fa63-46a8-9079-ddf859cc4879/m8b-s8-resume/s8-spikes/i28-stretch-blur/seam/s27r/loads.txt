@@ -1,0 +1,4 @@
+fit-rest-stretch-rotate-hold-text-spbase 17:50:51 load 94.36 88.94 197.11
+fit-rest-stretch-rotate-hold-text-sprelayout 17:51:41 load 49.27 77.72 186.80
+aspect-rest-stretch-width-hold-spbase 17:52:21 load 28.94 68.92 178.56
+aspect-rest-stretch-width-hold-sprelayout 17:53:08 load 16.93 60.13 169.67

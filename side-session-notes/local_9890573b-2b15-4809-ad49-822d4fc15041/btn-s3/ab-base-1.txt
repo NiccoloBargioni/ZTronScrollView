@@ -1,0 +1,185 @@
+
+== catch  (native, ztron)
+  tracking ratio            0.879         0.879
+  tracking lag ms               2             6
+  lag frames                  0.1           0.4
+  release v pt/s             3327          3017
+  fit v0 pt/s                3571          3503
+  fit r /ms                0.9980        0.9980
+  fit rms pt                 0.54          2.53
+  decay dist pt            1780.0        1352.1
+  decay dur s                2.95          0.75
+  post-lift dist           1780.0        1352.1
+  post-lift dur s            2.95          0.75
+  catch stop ms                 0             0
+  catch slide pt              0.0           0.0
+  samples                     180            46
+
+== edge  (native, ztron)
+  tracking ratio            0.852         0.933
+  tracking lag ms              20             4
+  lag frames                  1.2           0.2
+  release v pt/s             1211          1328
+  fit v0 pt/s                1279          1119
+  fit r /ms                0.9900        0.9900
+  fit rms pt                14.69         14.85
+  decay dist pt             144.3         110.0
+  decay dur s                0.79          0.78
+  post-lift dist            144.3         110.0
+  post-lift dur s            0.79          0.78
+  edge overshoot             36.7          40.2
+  edge settle s              0.67          0.68
+  samples                      54            59
+
+== fast  (native, ztron)
+  tracking ratio            0.879         0.731
+  tracking lag ms               2            18
+  lag frames                  0.1           1.1
+  release v pt/s             3328          3370
+  fit v0 pt/s                3571          3731
+  fit r /ms                0.9980        0.9980
+  fit rms pt                 0.52          0.72
+  decay dist pt            1780.0        1856.3
+  decay dur s                2.95          2.97
+  post-lift dist           1780.0        1856.3
+  post-lift dur s            2.95          2.97
+  samples                     180           185
+
+== medium  (native, ztron)
+  tracking ratio            0.933         0.933
+  tracking lag ms               2             4
+  lag frames                  0.1           0.2
+  release v pt/s             1255          1329
+  fit v0 pt/s                1349          1418
+  fit r /ms                0.9980        0.9980
+  fit rms pt                 0.30          0.06
+  decay dist pt             688.7         700.3
+  decay dur s                2.47          2.48
+  post-lift dist            688.7         700.3
+  post-lift dur s            2.47          2.48
+  samples                     155           161
+
+== bottom  (native-short, ztron-short)
+  release v pt/s             -534          -524
+  post-lift dist            -89.0         -89.0
+  post-lift dur s            0.60          0.60
+  rb displacement            89.0          89.0
+  rb overscroll             183.7         183.7
+  rb ratio                  0.485         0.485
+  rb implied c              0.569         0.569
+  bounce-back s              0.52          0.52
+  bounce overshoot            0.0           0.0
+  samples                      62            66
+
+== top  (native, native-short, ztron, ztron-short)
+  release v pt/s              534           534           588           516
+  post-lift dist             89.0          89.0          89.0          89.0
+  post-lift dur s            0.60          0.60          0.60          0.58
+  rb displacement           -89.0         -89.0         -89.0         -89.0
+  rb overscroll            -183.7        -183.7        -149.3        -183.7
+  rb ratio                  0.485         0.485         0.596         0.485
+  rb implied c              0.569         0.569         0.700         0.569
+  bounce-back s              0.52          0.52          0.52          0.52
+  bounce overshoot            0.0           0.0           0.0           0.0
+  samples                      61            63            58            64
+
+== slow  (native, ztron)
+  tracking ratio            0.962         0.962
+  tracking lag ms              32            30
+  lag frames                  1.9           1.8
+  post-lift dist              0.0             -
+  post-lift dur s            0.00             -
+  samples                      59            56
+
+== top100  (native, ztron)
+  release v pt/s              150           177
+  post-lift dist             45.7          45.7
+  post-lift dur s            0.60          0.58
+  rb displacement           -45.7         -45.7
+  rb overscroll             -88.7         -88.7
+  rb ratio                  0.515         0.516
+  rb implied c              0.557         0.558
+  bounce-back s              0.50          0.52
+  bounce overshoot            0.0           0.0
+  samples                      47            49
+
+== top15  (native, ztron)
+  release v pt/s              -97           -11
+  post-lift dist              2.7           2.7
+  post-lift dur s            0.50          0.37
+  rb displacement            -2.7          -2.7
+  bounce-back s              0.40          0.28
+  bounce overshoot            0.0           0.0
+  samples                      26            25
+
+== top25  (native, ztron)
+  release v pt/s             -190          -125
+  post-lift dist              8.0           8.1
+  post-lift dur s            1.00          0.57
+  rb displacement            -8.0          -8.1
+  rb overscroll             -11.0         -11.0
+  rb ratio                  0.727         0.740
+  rb implied c              0.737         0.750
+  bounce-back s              0.76          0.48
+  bounce overshoot            0.0           0.0
+  samples                      33            36
+
+== top300  (native, ztron)
+  release v pt/s              823           862
+  post-lift dist            126.0         126.0
+  post-lift dur s            0.62          0.60
+  rb displacement          -126.0        -126.0
+  rb overscroll            -284.3        -284.3
+  rb ratio                  0.443         0.443
+  rb implied c              0.561         0.561
+  bounce-back s              0.53          0.53
+  bounce overshoot            0.0           0.0
+  samples                      78            79
+
+== top40  (native, ztron)
+  release v pt/s             -122          -102
+  post-lift dist             16.0          16.1
+  post-lift dur s            0.59          0.58
+  rb displacement           -16.0         -16.1
+  rb overscroll             -27.0         -27.0
+  rb ratio                  0.593         0.595
+  rb implied c              0.609         0.611
+  bounce-back s              0.50          0.52
+  bounce overshoot            0.0           0.0
+  samples                      37            41
+
+== topnohold  (native, ztron)
+  release v pt/s              507           545
+  post-lift dist             87.7          89.0
+  post-lift dur s            0.60          0.58
+  rb displacement           -87.7         -89.0
+  rb overscroll            -183.7        -183.7
+  rb ratio                  0.477         0.485
+  rb implied c              0.559         0.569
+  bounce-back s              0.52          0.52
+  bounce overshoot            0.0           0.0
+  samples                      62            62
+
+== topv1000  (native, ztron)
+  release v pt/s              161           189
+  post-lift dist             89.0          89.0
+  post-lift dur s            0.68          0.68
+  rb displacement           -89.0         -89.0
+  rb overscroll            -170.7        -186.7
+  rb ratio                  0.521         0.477
+  rb implied c              0.612         0.560
+  bounce-back s              0.60          0.65
+  bounce overshoot            0.0           0.0
+  samples                      50            38
+
+== topv150  (native, ztron)
+  release v pt/s              670           664
+  post-lift dist             89.0          89.0
+  post-lift dur s            0.55          0.53
+  rb displacement           -89.0         -89.0
+  rb overscroll            -188.0        -188.0
+  rb ratio                  0.473         0.473
+  rb implied c              0.556         0.556
+  bounce-back s              0.47          0.47
+  bounce overshoot            0.0           0.0
+  samples                     106           107

@@ -1,0 +1,8 @@
+h60 (s 1.25): engine 1.283 1.295 1.487 1.526 | /native auto x0.889 x0.989 x0.943 x1.012 | /native opsz 24 x1.000 x1.000 x1.000 x1.000 | glyphs eng=refo (13, 13, 0, 0) | D69/refo x1.536 x1.538 x1.539 x1.569
+h120 (s 1.50): engine 1.378 1.297 1.530 1.506 | /native auto x1.039 x1.014 x1.036 x1.004 | /native opsz 24 x1.000 x1.000 x1.000 x1.000 | glyphs eng=refo (13, 13, 0, 0) | D69/refo x1.590 x1.756 x1.709 x1.829
+  counters des-h120   content.body=1 header.builder=1 header.content=1
+  counters des-h60    content.body=1 header.builder=1 header.content=1
+  counters off-h120   content.body=1 header.builder=1 header.content=1
+  counters off-h60    content.body=1 header.builder=1 header.content=1
+  checker des-h120   frames 61 magnified 61 off-1:1 0
+  checker des-h60    frames 61 magnified 61 off-1:1 0

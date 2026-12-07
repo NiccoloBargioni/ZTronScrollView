@@ -1,0 +1,436 @@
+diff --git a/Demo/ZTronScrollViewDemo/AppearLab.swift b/Demo/ZTronScrollViewDemo/AppearLab.swift
+new file mode 100644
+index 0000000..bdc1233
+--- /dev/null
++++ b/Demo/ZTronScrollViewDemo/AppearLab.swift
+@@ -0,0 +1,149 @@
++import SwiftUI
++import QuartzCore
++import os
++import ZTronScrollView
++
++// cost4-A (D76 cost round 4, scratch only, never committed): matched appear screens that differ only in the scroll
++// container. `-ZTronScreen applab -APKind <kind>`:
++//   nat  = native ScrollView { AppearRows }           zt  = ZTronScrollView { AppearRows }
++//   nath = native scaling-header idiom (GeometryReader header: compress to 64, .stretch magnified) + AppearRows
++//   zth  = ZTronScrollView { AppearRows }.withScalingHeader(size: .fixed(min: 64, max: 240), pull: .stretch) { AppearHeader }
++// Run with `-ZTronScreenDelay 1 -ZTronS2MeterEarly <d>`: a white screen for 1 s (meter running), then the screen inline
++// (`S2APPEAR`, the first appearance in the process), removed after `-APHold` s (default 1.5), then after `-APGap` s
++// (default 0.8) presented again in a sheet (`S2APPEAR2`, the second appearance in the same process).
++// `-APSecond 0` skips the sheet. `-APPOI 1` emits os_signpost intervals around the two appearances.
++let appearPOI = OSLog(subsystem: "dev.ztron.cost", category: .pointsOfInterest)
++
++enum AppearLab {
++    static var kind: String { CostLab.arg("-APKind") ?? "nat" }
++    static var hold: Double { CostLab.arg("-APHold").flatMap(Double.init) ?? 1.5 }
++    static var gap: Double { CostLab.arg("-APGap").flatMap(Double.init) ?? 0.8 }
++    static var second: Bool { CostLab.arg("-APSecond") != "0" }
++}
++
++struct AppearLabScreen: View {
++    @State private var inline = true
++    @State private var sheet = false
++
++    var body: some View {
++        ZStack {
++            Color.white.ignoresSafeArea()
++            if inline { AppearKindView(kind: AppearLab.kind) }
++        }
++        .sheet(isPresented: $sheet) { AppearKindView(kind: AppearLab.kind) }
++        .task {
++            os_signpost(.event, log: appearPOI, name: "appear1")
++            try? await Task.sleep(nanoseconds: UInt64(AppearLab.hold * 1_000_000_000))
++            inline = false
++            guard AppearLab.second else { return }
++            try? await Task.sleep(nanoseconds: UInt64(AppearLab.gap * 1_000_000_000))
++            print(String(format: "S2APPEAR2 t=%.4f", CACurrentMediaTime()))
++            os_signpost(.event, log: appearPOI, name: "appear2")
++            sheet = true
++        }
++    }
++}
++
++struct AppearKindView: View {
++    let kind: String
++    var body: some View {
++        switch kind {
++        case "zt":
++            ZTronScrollView { AppearRows() }
++        case "nath":
++            ScrollView {
++                VStack(spacing: 0) {
++                    NativeStretchHeader()
++                    AppearRows()
++                }
++            }
++            .coordinateSpace(name: "appearlab")
++        case "order":
++            AppearOrderProbe()
++        case "zth":
++            ZTronScrollView { AppearRows() }
++                .withScalingHeader(size: .fixed(min: 64, max: 240), pull: .stretch) { _ in AppearHeader() }
++        default:
++            ScrollView { AppearRows() }
++        }
++    }
++}
++
++/// The plain content both containers scroll: 40 rows of 60 pt with a label.
++struct AppearRows: View {
++    var body: some View {
++        VStack(spacing: 0) {
++            ForEach(0..<40, id: \.self) { i in
++                Text("Row \(i)").font(.system(size: 17)).foregroundColor(.black)
++                    .frame(maxWidth: .infinity, minHeight: 60)
++                    .background(i % 2 == 0 ? SeamLab.yellow : SeamLab.magenta)
++            }
++        }
++    }
++}
++
++/// The header both scaling headers show (NT's header at s = 1: red, the bold title, the paragraph at the bottom).
++struct AppearHeader: View {
++    var body: some View {
++        ZStack {
++            SeamLab.red
++            Text("Stretch Aa 0123").font(.system(size: 24, weight: .bold)).foregroundColor(.black)
++                .multilineTextAlignment(.center).padding(.horizontal, 16)
++            Text(String(repeating: "The quick brown fox jumps over the lazy dog. ", count: 12))
++                .font(.system(size: 15)).foregroundColor(.black).multilineTextAlignment(.leading)
++                .frame(width: 360)
++                .padding(.bottom, 8)
++                .frame(maxHeight: .infinity, alignment: .bottom)
++        }
++        .clipped()
++    }
++}
++
++/// Native SwiftUI's scaling-header idiom: a GeometryReader at the top of the content reads its own minY; pulled
++/// (minY > 0) the header is magnified about its bottom edge so its top stays at the viewport's top (the `.stretch`
++/// magnified look); scrolled (minY < 0) it is pinned to the top and compressed to 64 pt.
++struct NativeStretchHeader: View {
++    var body: some View {
++        GeometryReader { g in
++            let y = g.frame(in: .named("appearlab")).minY
++            let pull = max(0, y)
++            AppearHeader()
++                .frame(width: g.size.width, height: y < 0 ? max(64, 240 + y) : 240)
++                .scaleEffect(1 + pull / 240, anchor: .bottom)
++                .offset(y: y < 0 ? -y : 0)
++        }
++        .frame(height: 240)
++        .zIndex(1)
++    }
++}
++
++/// `-APKind order`: prints the order SwiftUI runs stacked `onAppear` and `onChange` actions in (cost4-A: whether the
++/// container's five `onAppear` / four `onChange` hooks can be merged keeping their order).
++struct AppearOrderProbe: View {
++    @State private var v = 0
++    @State private var w = 0
++    var body: some View {
++        Color.white
++            .onAppear { print("ORDER appear inner") }
++            .onAppear { print("ORDER appear middle") }
++            .onAppear { print("ORDER appear outer") }
++            .modifier(AppearOrderChange(v: v, w: w))
++            .task {
++                try? await Task.sleep(nanoseconds: 300_000_000)
++                v = 1; w = 1
++            }
++    }
++}
++
++struct AppearOrderChange: ViewModifier {
++    let v: Int
++    let w: Int
++    func body(content: Content) -> some View {
++        if #available(iOS 17, *) {
++            content.onChange(of: v) { _, _ in print("ORDER change inner (v)") }
++                .onChange(of: w) { _, _ in print("ORDER change outer (w)") }
++        } else {
++            content
++        }
++    }
++}
+diff --git a/Demo/ZTronScrollViewDemo/CostLab.swift b/Demo/ZTronScrollViewDemo/CostLab.swift
+new file mode 100644
+index 0000000..fdc4402
+--- /dev/null
++++ b/Demo/ZTronScrollViewDemo/CostLab.swift
+@@ -0,0 +1,228 @@
++import SwiftUI
++import UIKit
++import QuartzCore
++import os
++import ZTronScrollView
++
++// cost3-O (D76 cost round 3, scratch only, never committed): the cost meters of d76-cost / d76-cost2 ported onto the head
++// without the D76 engine. `-ZTronGapCBusy <start>,<dur>`: busy per display-link frame to <tmp>/busy.log.
++// `-ZTronSpikePull <pt>` (+ `-ZTronSpikePullDelay / Dur / Hold`): an animated pull in the seam lab.
++// `-ZTronScreen costnative -CKNS <s> [-CKNWhat all|para] [-CKNScroll 0|1]`: NT (and the matched native scroll screen).
++// `-ZTronScreenDelay <s>` + `-ZTronS2MeterEarly <dur>`: appear frame (`S2APPEAR` marks the screen's first appearance).
++let costPOI = OSLog(subsystem: "dev.ztron.cost", category: .pointsOfInterest)
++
++enum CostLab {
++    static func arg(_ n: String) -> String? {
++        let a = ProcessInfo.processInfo.arguments
++        guard let i = a.firstIndex(of: n), i + 1 < a.count else { return nil }
++        return a[i + 1]
++    }
++    static var para: Bool { arg("-ZTronVerifyPara") == "1" }
++
++    @MainActor static func startMeter() {
++        if let spec = arg("-ZTronGapCBusy"), arg("-ZTronS2MeterEarly") == nil {
++            let v = spec.split(separator: ",").compactMap { Double($0) }
++            if v.count == 2 { GapCBusyMeter.shared.start(after: v[0], for: v[1]) }
++        }
++    }
++
++    /// The seam lab's pull: animated scroll past the top by `pt`, held, released.
++    @MainActor static func startPull(_ state: ZTronScrollState) {
++        startMeter()
++        guard let pt = arg("-ZTronSpikePull").flatMap(Double.init) else { return }
++        let delay = arg("-ZTronSpikePullDelay").flatMap(Double.init) ?? 1
++        let dur = arg("-ZTronSpikePullDur").flatMap(Double.init) ?? 1
++        let hold = arg("-ZTronSpikePullHold").flatMap(Double.init) ?? 2
++        Task { @MainActor in
++            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
++            let top = -state.adjustedContentInset.top
++            print(String(format: "SPIKE28 pull start t=%.4f", CACurrentMediaTime()))
++            os_signpost(.event, log: costPOI, name: "pull")
++            withAnimation(.easeInOut(duration: dur)) { state.scroll(to: CGPoint(x: 0, y: top - CGFloat(pt))) }
++            try? await Task.sleep(nanoseconds: UInt64((dur + hold) * 1_000_000_000))
++            print(String(format: "SPIKE28 release start t=%.4f", CACurrentMediaTime()))
++            os_signpost(.event, log: costPOI, name: "release")
++            withAnimation(.easeInOut(duration: dur)) { state.scroll(to: CGPoint(x: 0, y: top)) }
++        }
++    }
++}
++
++struct VerifyPara: View {
++    var body: some View {
++        Text(String(repeating: "The quick brown fox jumps over the lazy dog. ", count: 12))
++            .font(.system(size: 15)).foregroundColor(.black).multilineTextAlignment(.leading)
++            .frame(width: 360)
++    }
++}
++
++/// `-ZTronScreenDelay <s>`: a plain white screen for s seconds, then the screen.
++struct CostScreenDelay<Content: View>: View {
++    @ViewBuilder let content: () -> Content
++    @State private var shown = CostScreenDelay.delay == nil
++    static var delay: Double? { CostLab.arg("-ZTronScreenDelay").flatMap(Double.init) }
++    var body: some View {
++        if shown { content() } else {
++            Color.white.ignoresSafeArea().task {
++                if let d = CostLab.arg("-ZTronS2MeterEarly").flatMap(Double.init) { GapCBusyMeter.shared.start(after: 0, for: d) }
++                try? await Task.sleep(nanoseconds: UInt64((CostScreenDelay.delay ?? 0) * 1_000_000_000))
++                print(String(format: "S2APPEAR t=%.4f", CACurrentMediaTime()))
++                shown = true
++            }
++        }
++    }
++}
++
++/// NT: the seam lab's header (red, 240 pt, the 24 pt bold text centred, the paragraph at the bottom) whose texts grow
++/// natively 1 → s. `-CKNScroll 1`: the matched screen for the appear frame: a native ScrollView with the header on top
++/// (height grown 240·s) and the seam lab's rows below (green 80, 40 rows of 60 pt yellow / magenta).
++struct CostNativeScreen: View {
++    let target = CGFloat(Double(CostLab.arg("-CKNS") ?? "2.5") ?? 2.5)
++    let all = (CostLab.arg("-CKNWhat") ?? "all") == "all"
++    let scroll = CostLab.arg("-CKNScroll") == "1"
++    @State private var s: CGFloat = 1
++
++    var body: some View {
++        Group {
++            if scroll {
++                ScrollView {
++                    VStack(spacing: 0) {
++                        CostNativeHeader(s: s, all: all, grow: true)
++                        SeamLabRows(count: 40)
++                    }
++                }
++                .background(SeamLab.blue.ignoresSafeArea())
++            } else {
++                VStack(spacing: 0) {
++                    CostNativeHeader(s: s, all: all, grow: false)
++                    ForEach(0..<12, id: \.self) { i in
++                        Text("Row \(i)").frame(maxWidth: .infinity, minHeight: 60).background(i % 2 == 0 ? Color.yellow : Color.green)
++                    }
++                    Spacer(minLength: 0)
++                }
++                .background(Color.blue.ignoresSafeArea())
++            }
++        }
++        .task {
++            CostLab.startMeter()
++            let delay = CostLab.arg("-ZTronSpikePullDelay").flatMap(Double.init) ?? 1
++            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
++            print(String(format: "SPIKE28 pull start t=%.4f", CACurrentMediaTime()))
++            os_signpost(.event, log: costPOI, name: "pull")
++            let dur = CostLab.arg("-ZTronSpikePullDur").flatMap(Double.init) ?? 1
++            let hold = CostLab.arg("-ZTronSpikePullHold").flatMap(Double.init) ?? 1
++            withAnimation(.easeInOut(duration: dur)) { s = target }
++            try? await Task.sleep(nanoseconds: UInt64((dur + hold) * 1_000_000_000))
++            print(String(format: "SPIKE28 release start t=%.4f", CACurrentMediaTime()))
++            os_signpost(.event, log: costPOI, name: "release")
++            withAnimation(.easeInOut(duration: dur)) { s = 1 }
++        }
++    }
++}
++
++nonisolated struct CostNativeHeader: View, Animatable {
++    var s: CGFloat
++    let all: Bool
++    let grow: Bool
++    var animatableData: CGFloat { get { s } set { s = newValue } }
++    var body: some View {
++        ZStack {
++            Color.red
++            Text("Stretch Aa 0123").font(.system(size: 24 * (all ? s : 1), weight: .bold)).foregroundColor(.black)
++                .multilineTextAlignment(.center).padding(.horizontal, 16)
++            Text(String(repeating: "The quick brown fox jumps over the lazy dog. ", count: 12))
++                .font(.system(size: 15 * s)).foregroundColor(.black).multilineTextAlignment(.leading)
++                .frame(width: 360 * s)
++                .padding(.bottom, 8)
++                .frame(maxHeight: .infinity, alignment: .bottom)
++        }
++        .frame(height: 240 * (grow ? s : 1))
++    }
++}
++
++@inline(never) func costMarkerSpin(_ d: Double) {
++    let end = CACurrentMediaTime() + d
++    var x = 0.0
++    while CACurrentMediaTime() < end { x += 1 }
++    if x < 0 { print(x) }
++}
++
++/// Busy per frame: run-loop observers on the main run loop (wake = after-waiting at the lowest order, sleep =
++/// before-waiting at the highest order) sum the main thread's busy time; a CADisplayLink (demo only) closes each frame.
++/// cost3-O: a tick whose timestamp equals the previous one (a repeated vsync) is folded into the next row, so rows are
++/// unique by stamp.
++@MainActor final class GapCBusyMeter: NSObject {
++    static let shared = GapCBusyMeter()
++    private var link: CADisplayLink?
++    private var end: CFTimeInterval = 0
++    private var wake: CFTimeInterval = 0
++    private var busy: CFTimeInterval = 0
++    private var commitStart: CFTimeInterval = 0
++    private var commit: CFTimeInterval = 0
++    private var iters = 0
++    private var last: CFTimeInterval = 0
++    private var lines: [String] = []
++    private var observers: [CFRunLoopObserver] = []
++    private var dts: [Double] = []
++    private var busys: [Double] = []
++    private var dups = 0
++    private var cpu0: UInt64 = 0   // cost3-V: main-thread CPU time at the row's start (CLOCK_THREAD_CPUTIME_ID)
++
++    func start(after delay: Double, for duration: Double) {
++        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { self.begin(duration) }
++    }
++
++    private func observer(_ activity: CFRunLoopActivity, _ order: CFIndex, _ body: @escaping @MainActor (CFTimeInterval) -> Void) -> CFRunLoopObserver {
++        let o = CFRunLoopObserverCreateWithHandler(nil, activity.rawValue, true, order) { _, _ in
++            let t = CACurrentMediaTime()
++            MainActor.assumeIsolated { body(t) }
++        }!
++        CFRunLoopAddObserver(CFRunLoopGetMain(), o, .commonModes)
++        return o
++    }
++
++    private func begin(_ duration: Double) {
++        let tm = CACurrentMediaTime()
++        costMarkerSpin(0.003)
++        print(String(format: "COSTMARK t=%.6f", tm))
++        wake = CACurrentMediaTime()
++        observers = [
++            observer(.afterWaiting, CFIndex.min) { t in self.wake = t; self.iters += 1 },
++            observer(.beforeWaiting, CFIndex.max) { t in self.busy += t - self.wake; self.wake = t },
++            observer(.beforeWaiting, 1_999_999) { t in self.commitStart = t },
++            observer(.beforeWaiting, 2_000_001) { t in if self.commitStart > 0 { self.commit += t - self.commitStart; self.commitStart = 0 } },
++        ]
++        end = CACurrentMediaTime() + duration
++        let l = CADisplayLink(target: self, selector: #selector(tick(_:)))
++        l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
++        l.add(to: .main, forMode: .common)
++        link = l
++    }
++
++    @objc func tick(_ l: CADisplayLink) {
++        let now = CACurrentMediaTime()
++        busy += now - wake
++        wake = now
++        if l.timestamp == last { dups += 1; return }
++        if last > 0 {
++            let dt = (l.timestamp - last) * 1000
++            let c1 = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
++            lines.append(String(format: "BUSY t=%.4f dt=%.2f busy=%.3f commit=%.3f iters=%d cpu=%.3f\n", l.timestamp, dt, busy * 1000, commit * 1000, iters, Double(c1 &- cpu0) / 1e6))
++            dts.append(dt); busys.append(busy * 1000)
++        }
++        last = l.timestamp
++        busy = 0; commit = 0; iters = 0; cpu0 = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
++        guard l.timestamp >= end else { return }
++        l.invalidate(); link = nil
++        for o in observers { CFRunLoopRemoveObserver(CFRunLoopGetMain(), o, .commonModes) }
++        observers.removeAll()
++        let sd = dts.sorted(), sb = busys.sorted()
++        let med = sd.isEmpty ? 0 : sd[sd.count / 2]
++        func q(_ v: [Double], _ k: Double) -> Double { v.isEmpty ? 0 : v[min(v.count - 1, Int(k * Double(v.count)))] }
++        let summary = String(format: "BUSY SUMMARY n=%d dups=%d dtMedian=%.2f dtMax=%.2f busyMedian=%.3f busyP95=%.3f busyMax=%.3f\n",
++                             dts.count, dups, med, sd.last ?? 0, q(sb, 0.5), q(sb, 0.95), sb.last ?? 0)
++        let url = FileManager.default.temporaryDirectory.appendingPathComponent("busy.log")
++        try? (lines.joined() + summary).write(to: url, atomically: true, encoding: .utf8)
++        print(summary, terminator: "")
++        lines.removeAll(); dts.removeAll(); busys.removeAll()
++    }
++}
+diff --git a/Demo/ZTronScrollViewDemo/DemoApp.swift b/Demo/ZTronScrollViewDemo/DemoApp.swift
+index 552368c..97ccc6d 100644
+--- a/Demo/ZTronScrollViewDemo/DemoApp.swift
++++ b/Demo/ZTronScrollViewDemo/DemoApp.swift
+@@ -24,6 +24,11 @@ struct DemoApp: App {
+ 
+     var body: some Scene {
+         WindowGroup {
++            CostScreenDelay { screen }
++        }
++    }
++
++    @ViewBuilder var screen: some View {
+             switch DemoApp.screenName {
+             case "pan": PanScreen()
+             case "controls": ControlsScreen()
+@@ -43,8 +48,9 @@ struct DemoApp: App {
+             case "scrollDisabled": ScrollDisabledScreen()
+             case "seamlab": SeamLabScreen()
+             case "shortContent": ShortContentScreen()
++            case "costnative": CostNativeScreen()   // cost3-O scratch
++            case "applab": AppearLabScreen()   // cost4-A scratch
+             default: ProofScreen()
+             }
+-        }
+     }
+ }
+diff --git a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+index 0f2575d..19dd475 100644
+--- a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
++++ b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+@@ -285,6 +285,7 @@ struct SeamLabScreen: View {
+         .background(SeamLab.blue.ignoresSafeArea())
+         .overlay(alignment: .topLeading) { if SeamLab.info { SeamLabInfo(state: state) } }
+         .task {
++            CostLab.startPull(state)   // cost3-O scratch
+             SeamLab.scheduleCounters()
+             if let (delay, duration) = SeamLab.stretchSwitch {
+                 Task { @MainActor in
+@@ -604,6 +605,7 @@ struct SeamLabHeader: View {
+                         .multilineTextAlignment(.center).padding(.horizontal, 16)
+                 }
+                 .overlay(alignment: .top) { if !SeamLab.extras.isEmpty { SeamLabHeaderExtras().padding(.top, 8) } }
++                .overlay(alignment: .bottom) { if CostLab.para { VerifyPara().padding(.bottom, 8) } }
+         } else {
+             content
+         }

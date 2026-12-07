@@ -1,0 +1,6 @@
+13:26:31 u27 preferred start (HEAD b091ab1)
+13:42:11 u27 preferred done rc=0
+13:42:11 u27 forced start (HEAD b091ab1)
+13:54:11 u27 forced done rc=65
+13:58:16 u27 forced2 start on private clone E70E7FCC (iPhone 17, 27.0), HEAD b091ab1; first forced attempt was killed at 13:54:07 by another session's UI run on 897F9D8D
+14:18:56 u27 forced2 done rc=0

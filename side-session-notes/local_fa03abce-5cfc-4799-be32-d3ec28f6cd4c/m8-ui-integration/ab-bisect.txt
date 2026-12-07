@@ -1,0 +1,6 @@
+14:21:05 bisect on 175b ED67DAC9: pre=17fc47a (cross-check on the other clone), m7=b0ab38a, m6=8ad77c2
+14:22:08 preferred variant=pre (17fc47a) test=testControlsUsable pass=0 fail=5 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.ZZyBTZq1eG
+14:23:15 preferred variant=m7 (b0ab38a) test=testControlsUsable pass=5 fail=0 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.ewVG74EQol
+14:24:24 preferred variant=m6 (8ad77c2) test=testControlsUsable pass=0 fail=5 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.Hbtpb9ylrN
+14:24:24 ab2 done
+exit=0

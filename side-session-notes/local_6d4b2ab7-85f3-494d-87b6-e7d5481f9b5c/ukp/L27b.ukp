@@ -1,0 +1,74 @@
+UKP q=Q3e os=27.0 target=nativeCarousel v=- deg=10 speed=150 mover=T page=0 tgt=88 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeCarousel v=- deg=10 speed=2500 mover=T page=0 tgt=505 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeCarousel v=- deg=20 speed=150 mover=T page=0 tgt=84 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeCarousel v=- deg=20 speed=2500 mover=T page=0 tgt=686 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeCarousel v=- deg=30 speed=150 mover=T page=0 tgt=76 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeCarousel v=- deg=30 speed=2500 mover=T page=0 tgt=631 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeCarousel v=- deg=40 speed=150 mover=T page=0 tgt=66 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeCarousel v=- deg=40 speed=2500 mover=T page=0 tgt=556 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeCarousel v=- deg=50 speed=150 mover=P page=66 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeCarousel v=- deg=50 speed=2500 mover=T page=0 tgt=460 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeCarousel v=- deg=60 speed=150 mover=P page=76 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeCarousel v=- deg=60 speed=2500 mover=P page=436 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeCarousel v=- deg=70 speed=150 mover=P page=84 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeCarousel v=- deg=70 speed=2500 mover=P page=436 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeCarousel v=- deg=80 speed=150 mover=P page=88 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeCarousel v=- deg=80 speed=2500 mover=P page=442 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeList v=- deg=10 speed=150 mover=- page=0 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeList v=- deg=10 speed=2500 mover=- page=0 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeList v=- deg=20 speed=150 mover=- page=0 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeList v=- deg=20 speed=2500 mover=- page=0 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeList v=- deg=30 speed=150 mover=T page=0 tgt=29 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeList v=- deg=30 speed=2500 mover=- page=0 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeList v=- deg=40 speed=150 mover=T page=0 tgt=54 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeList v=- deg=40 speed=2500 mover=T page=0 tgt=460 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeList v=- deg=50 speed=150 mover=T page=0 tgt=66 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeList v=- deg=50 speed=2500 mover=T page=0 tgt=513 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeList v=- deg=60 speed=150 mover=T page=0 tgt=76 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeList v=- deg=60 speed=2500 mover=T page=0 tgt=518 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeList v=- deg=70 speed=150 mover=T page=0 tgt=84 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeList v=- deg=70 speed=2500 mover=T page=0 tgt=522 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeList v=- deg=80 speed=150 mover=T page=0 tgt=88 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=nativeList v=- deg=80 speed=2500 mover=T page=0 tgt=524 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=plain v=- deg=10 speed=150 mover=- page=0 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=plain v=- deg=10 speed=2500 mover=- page=0 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=plain v=- deg=20 speed=150 mover=- page=0 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=plain v=- deg=20 speed=2500 mover=- page=0 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=plain v=- deg=30 speed=150 mover=P page=29 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=plain v=- deg=30 speed=2500 mover=- page=0 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=plain v=- deg=40 speed=150 mover=P page=54 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=plain v=- deg=40 speed=2500 mover=P page=417 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=plain v=- deg=50 speed=150 mover=P page=66 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=plain v=- deg=50 speed=2500 mover=P page=423 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=plain v=- deg=60 speed=150 mover=P page=76 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=plain v=- deg=60 speed=2500 mover=P page=428 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=plain v=- deg=70 speed=150 mover=P page=84 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=plain v=- deg=70 speed=2500 mover=P page=432 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=plain v=- deg=80 speed=150 mover=P page=88 tgt=0 bothPT=0  others=-
+UKP q=Q3e os=27.0 target=plain v=- deg=80 speed=2500 mover=P page=434 tgt=0 bothPT=0  others=-
+UKP q=Q7 os=27.0 v=on row=buttonTap ctlB=1 ctlS=0.50 ctlT=0 ctlX=- ctlW=10 ctlSt=0 ctlSeg=0 controls.x.span=0.0 controls.y.span=0.0 uikitpan.made=1
+UKP q=Q7 os=27.0 v=on row=buttonDrag ctlB=1 ctlS=0.50 ctlT=0 ctlX=- ctlW=10 ctlSt=0 ctlSeg=0 controls.x.span=140.0 controls.y.span=0.0 uikitpan.axis.h=1 uikitpan.began=1 uikitpan.changed=13 uikitpan.controls.axis.h=1 uikitpan.controls.began=1 uikitpan.controls.changed=13 uikitpan.controls.decide.vel=1 uikitpan.controls.ended=1 uikitpan.controls.shouldBegin.yes=1 uikitpan.controls.simul.ask=1 uikitpan.decide.vel=1 uikitpan.ended=1 uikitpan.shouldBegin.yes=1 uikitpan.simul.ask=1
+UKP q=Q7 os=27.0 v=on row=sliderDrag ctlB=1 ctlS=0.79 ctlT=0 ctlX=- ctlW=10 ctlSt=0 ctlSeg=0 controls.x.span=70.0 controls.y.span=0.0 uikitpan.axis.h=1 uikitpan.began=1 uikitpan.changed=17 uikitpan.controls.axis.h=1 uikitpan.controls.began=1 uikitpan.controls.changed=17 uikitpan.controls.decide.vel=1 uikitpan.controls.ended=1 uikitpan.controls.shouldBegin.yes=1 uikitpan.controls.simul.ask=3 uikitpan.decide.vel=1 uikitpan.ended=1 uikitpan.shouldBegin.yes=1 uikitpan.simul.ask=3
+UKP q=Q7 os=27.0 v=on row=toggleTap ctlB=1 ctlS=0.79 ctlT=1 ctlX=- ctlW=10 ctlSt=0 ctlSeg=0 controls.x.span=0.0 controls.y.span=0.0 uikitpan.controls.simul.ask=1 uikitpan.simul.ask=1
+UKP q=Q7 os=27.0 v=on row=wheelDrag ctlB=1 ctlS=0.79 ctlT=1 ctlX=- ctlW=12 ctlSt=0 ctlSeg=0 controls.x.span=0.0 controls.y.span=50.0 uikitpan.axis.v=1 uikitpan.began=1 uikitpan.changed=9 uikitpan.controls.axis.v=1 uikitpan.controls.began=1 uikitpan.controls.changed=9 uikitpan.controls.decide.vel=1 uikitpan.controls.ended=1 uikitpan.controls.shouldBegin.yes=1 uikitpan.controls.simul.ask=6 uikitpan.decide.vel=1 uikitpan.ended=1 uikitpan.shouldBegin.yes=1 uikitpan.simul.ask=6
+UKP q=Q7 os=27.0 v=on row=stepperTap ctlB=1 ctlS=0.79 ctlT=1 ctlX=- ctlW=12 ctlSt=1 ctlSeg=0 controls.x.span=0.0 controls.y.span=0.0 
+UKP q=Q7 os=27.0 v=on row=segmentTap ctlB=1 ctlS=0.79 ctlT=1 ctlX=- ctlW=12 ctlSt=1 ctlSeg=1 controls.x.span=0.0 controls.y.span=0.0 
+UKP q=Q7 os=27.0 v=on row=emptyDrag ctlB=1 ctlS=0.79 ctlT=1 ctlX=- ctlW=12 ctlSt=1 ctlSeg=1 controls.x.span=140.0 controls.y.span=0.0 uikitpan.axis.h=1 uikitpan.began=1 uikitpan.changed=12 uikitpan.controls.axis.h=1 uikitpan.controls.began=1 uikitpan.controls.changed=12 uikitpan.controls.decide.vel=1 uikitpan.controls.ended=1 uikitpan.controls.shouldBegin.yes=1 uikitpan.controls.simul.ask=1 uikitpan.decide.vel=1 uikitpan.ended=1 uikitpan.shouldBegin.yes=1 uikitpan.simul.ask=1
+UKP q=Q7 os=27.0 v=on row=navBarDrag ctlB=1 ctlS=0.79 ctlT=1 ctlX=- ctlW=12 ctlSt=1 ctlSeg=1 controls.x.span=0.0 controls.y.span=0.0 
+UKP q=Q7 os=27.0 v=on row=tabBarDrag ctlB=1 ctlS=0.79 ctlT=1 ctlX=- ctlW=12 ctlSt=1 ctlSeg=1 controls.x.span=0.0 controls.y.span=0.0 
+UKP q=Q7 os=27.0 v=on row=headerDrag ctlB=1 ctlS=0.79 ctlT=1 ctlX=- ctlW=12 ctlSt=1 ctlSeg=1 controls.x.span=0.0 controls.y.span=0.0 
+UKP q=Q7 os=27.0 v=on row=textTapType ctlB=1 ctlS=0.79 ctlT=1 ctlX=a ctlW=12 ctlSt=1 ctlSeg=1 controls.x.span=0.0 controls.y.span=0.0 
+UKP q=Q7 os=27.0 v=off row=buttonTap ctlB=1 ctlS=0.50 ctlT=0 ctlX=- ctlW=10 ctlSt=0 ctlSeg=0 controls.x.span=0.0 controls.y.span=0.0 uikitpan.made=1
+UKP q=Q7 os=27.0 v=off row=buttonDrag ctlB=1 ctlS=0.50 ctlT=0 ctlX=- ctlW=10 ctlSt=0 ctlSeg=0 controls.x.span=140.0 controls.y.span=0.0 uikitpan.axis.h=1 uikitpan.began=1 uikitpan.changed=11 uikitpan.controls.axis.h=1 uikitpan.controls.began=1 uikitpan.controls.changed=11 uikitpan.controls.decide.trans=1 uikitpan.controls.ended=1 uikitpan.controls.shouldBegin.yes=1 uikitpan.controls.simul.ask=1 uikitpan.decide.trans=1 uikitpan.ended=1 uikitpan.shouldBegin.yes=1 uikitpan.simul.ask=1
+UKP q=Q7 os=27.0 v=off row=sliderDrag ctlB=1 ctlS=0.50 ctlT=0 ctlX=- ctlW=10 ctlSt=0 ctlSeg=0 controls.x.span=0.0 controls.y.span=0.0 uikitpan.axis.h=1 uikitpan.controls.axis.h=1 uikitpan.controls.decide.trans=1 uikitpan.controls.shouldBegin.yes=1 uikitpan.controls.simul.ask=3 uikitpan.decide.trans=1 uikitpan.shouldBegin.yes=1 uikitpan.simul.ask=3
+UKP q=Q7 os=27.0 v=off row=toggleTap ctlB=1 ctlS=0.50 ctlT=1 ctlX=- ctlW=10 ctlSt=0 ctlSeg=0 controls.x.span=0.0 controls.y.span=0.0 uikitpan.controls.simul.ask=1 uikitpan.simul.ask=1
+UKP q=Q7 os=27.0 v=off row=wheelDrag ctlB=1 ctlS=0.50 ctlT=1 ctlX=- ctlW=12 ctlSt=0 ctlSeg=0 controls.x.span=0.0 controls.y.span=0.0 uikitpan.axis.v=1 uikitpan.controls.axis.v=1 uikitpan.controls.decide.vel=1 uikitpan.controls.shouldBegin.yes=1 uikitpan.controls.simul.ask=5 uikitpan.decide.vel=1 uikitpan.shouldBegin.yes=1 uikitpan.simul.ask=5
+UKP q=Q7 os=27.0 v=off row=stepperTap ctlB=1 ctlS=0.50 ctlT=1 ctlX=- ctlW=12 ctlSt=1 ctlSeg=0 controls.x.span=0.0 controls.y.span=0.0 
+UKP q=Q7 os=27.0 v=off row=segmentTap ctlB=1 ctlS=0.50 ctlT=1 ctlX=- ctlW=12 ctlSt=1 ctlSeg=1 controls.x.span=0.0 controls.y.span=0.0 
+UKP q=Q7 os=27.0 v=off row=emptyDrag ctlB=1 ctlS=0.50 ctlT=1 ctlX=- ctlW=12 ctlSt=1 ctlSeg=1 controls.x.span=140.0 controls.y.span=0.0 uikitpan.axis.h=1 uikitpan.began=1 uikitpan.changed=13 uikitpan.controls.axis.h=1 uikitpan.controls.began=1 uikitpan.controls.changed=13 uikitpan.controls.decide.vel=1 uikitpan.controls.ended=1 uikitpan.controls.shouldBegin.yes=1 uikitpan.controls.simul.ask=1 uikitpan.decide.vel=1 uikitpan.ended=1 uikitpan.shouldBegin.yes=1 uikitpan.simul.ask=1
+UKP q=Q7 os=27.0 v=off row=navBarDrag ctlB=1 ctlS=0.50 ctlT=1 ctlX=- ctlW=12 ctlSt=1 ctlSeg=1 controls.x.span=0.0 controls.y.span=0.0 
+UKP q=Q7 os=27.0 v=off row=tabBarDrag ctlB=1 ctlS=0.50 ctlT=1 ctlX=- ctlW=12 ctlSt=1 ctlSeg=1 controls.x.span=0.0 controls.y.span=0.0 
+UKP q=Q7 os=27.0 v=off row=headerDrag ctlB=1 ctlS=0.50 ctlT=1 ctlX=- ctlW=12 ctlSt=1 ctlSeg=1 controls.x.span=0.0 controls.y.span=0.0 
+UKP q=Q7 os=27.0 v=off row=textTapType ctlB=1 ctlS=0.50 ctlT=1 ctlX=a ctlW=12 ctlSt=1 ctlSeg=1 controls.x.span=0.0 controls.y.span=0.0 
+UKP q=Q7 os=27.0 v=axis row=disabledRaw ctlB=0 ctlS=0.50 ctlT=0 ctlX=- ctlW=10 ctlSt=0 ctlSeg=0 controls.x.span=140.0 controls.y.span=0.0 uikitpan.axis.h=1 uikitpan.began=1 uikitpan.changed=10 uikitpan.controls.axis.h=1 uikitpan.controls.began=1 uikitpan.controls.changed=10 uikitpan.controls.decide.trans=1 uikitpan.controls.ended=1 uikitpan.controls.shouldBegin.yes=1 uikitpan.controls.simul.ask=1 uikitpan.decide.trans=1 uikitpan.ended=1 uikitpan.made=1 uikitpan.shouldBegin.yes=1 uikitpan.simul.ask=1
+UKP q=Q7 os=27.0 v=axis row=disabledEnv ctlB=0 ctlS=0.50 ctlT=0 ctlX=- ctlW=10 ctlSt=0 ctlSeg=0 controls.x.span=0.0 controls.y.span=0.0 uikitpan.controls.decide.trans=1 uikitpan.controls.declined=1 uikitpan.controls.shouldBegin.no=1 uikitpan.decide.trans=1 uikitpan.declined=1 uikitpan.made=1 uikitpan.shouldBegin.no=1

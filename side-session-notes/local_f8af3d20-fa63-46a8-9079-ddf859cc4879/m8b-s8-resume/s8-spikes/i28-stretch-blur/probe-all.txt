@@ -1,0 +1,35 @@
+== s27/aspect-rest-stretch-rotate-uncapped-hold-sprelayout
+{"frames": 139, "probeFrames": 117, "missing": 22, "restBotRel": -20.5, "restLatRel": 0.0, "maxDevN": 26.35, "maxDevU": 330.997, "maxStepN": 26.213, "maxStepNFrame": 216, "maxStepU": 164.97, "maxStepUFrame": 252, "missingFrames": [146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167]}
+== s27/aspect-rest-stretch-width-hold-sprelayout
+{"frames": 202, "probeFrames": 183, "missing": 19, "restBotRel": -20.5, "restLatRel": 0.0, "maxDevN": 0.5, "maxDevU": 0.335, "maxStepN": 0.667, "maxStepNFrame": 134, "maxStepU": 0.336, "maxStepUFrame": 256, "missingFrames": [113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131]}
+== s27/fit-rest-stretch-rotate-hold-text-sprelayout
+{"frames": 154, "probeFrames": 136, "missing": 18, "restBotRel": -20.666, "restLatRel": 0.0, "maxDevN": 26.599, "maxDevU": 331.0, "maxStepN": 26.4, "maxStepNFrame": 222, "maxStepU": 160.52, "maxStepUFrame": 171, "missingFrames": [118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135]}
+== s27/fixed-rest-stretch-rotate-hold-text-sprelayout
+{"frames": 166, "probeFrames": 148, "missing": 18, "restBotRel": -20.5, "restLatRel": 0.0, "maxDevN": 0.5, "maxDevU": 0.448, "maxStepN": 0.367, "maxStepNFrame": 169, "maxStepU": 0.38, "maxStepUFrame": 187, "missingFrames": [117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134]}
+== s27r/aspect-rest-stretch-width-hold-spbase
+{"frames": 205, "probeFrames": 183, "missing": 22, "restBotRel": -20.334, "restLatRel": 0.0, "maxDevN": 0.499, "maxDevU": 0.335, "maxStepN": 0.5, "maxStepNFrame": 237, "maxStepU": 0.338, "maxStepUFrame": 214, "missingFrames": [113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134]}
+== s27r/aspect-rest-stretch-width-hold-sprelayout
+{"frames": 209, "probeFrames": 182, "missing": 27, "restBotRel": -20.334, "restLatRel": 0.0, "maxDevN": 0.666, "maxDevU": 0.335, "maxStepN": 0.667, "maxStepNFrame": 172, "maxStepU": 0.335, "maxStepUFrame": 164, "missingFrames": [97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123]}
+== s27r/fit-rest-stretch-rotate-hold-text-spbase
+{"frames": 139, "probeFrames": 114, "missing": 25, "restBotRel": -20.667, "restLatRel": 0.0, "maxDevN": 26.582, "maxDevU": 330.833, "maxStepN": 26.327, "maxStepNFrame": 204, "maxStepU": 164.423, "maxStepUFrame": 238, "missingFrames": [135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159]}
+== s27r/fit-rest-stretch-rotate-hold-text-sprelayout
+{"frames": 135, "probeFrames": 113, "missing": 22, "restBotRel": -20.667, "restLatRel": 0.0, "maxDevN": 26.578, "maxDevU": 330.982, "maxStepN": 26.383, "maxStepNFrame": 161, "maxStepU": 166.386, "maxStepUFrame": 195, "missingFrames": [95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116]}
+== s175/aspect-rest-stretch-rotate-uncapped-hold-sprelayout
+{"frames": 152, "probeFrames": 121, "missing": 31, "restBotRel": -20.5, "restLatRel": 0.0, "maxDevN": 26.379, "maxDevU": 322.667, "maxStepN": 26.262, "maxStepNFrame": 260, "maxStepU": 161.166, "maxStepUFrame": 299, "missingFrames": [184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214]}
+== s175r/aspect-rest-stretch-width-hold-sprelayout
+{"frames": 220, "probeFrames": 181, "missing": 39, "restBotRel": -20.5, "restLatRel": 0.0, "maxDevN": 0.5, "maxDevU": 0.334, "maxStepN": 0.5, "maxStepNFrame": 169, "maxStepU": 0.334, "maxStepUFrame": 193, "missingFrames": [115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153]}
+== s175r/fit-rest-stretch-rotate-hold-text-sprelayout
+{"frames": 148, "probeFrames": 115, "missing": 33, "restBotRel": -20.333, "restLatRel": 0.0, "maxDevN": 26.23, "maxDevU": 322.667, "maxStepN": 26.338, "maxStepNFrame": 203, "maxStepU": 162.533, "maxStepUFrame": 238, "missingFrames": [124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156]}
+== s175r/fixed-rest-stretch-rotate-hold-text-sprelayout
+{"frames": 153, "probeFrames": 114, "missing": 39, "restBotRel": -20.834, "restLatRel": 0.0, "maxDevN": 0.834, "maxDevU": 0.5, "maxStepN": 0.5, "maxStepNFrame": 146, "maxStepU": 0.249, "maxStepUFrame": 220, "missingFrames": [106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144]}
+== s27f/aspect-rest-stretch-rotate-uncapped-hold-sprelayout-forced
+{"frames": 166, "probeFrames": 148, "missing": 18, "restBotRel": -20.834, "restLatRel": 0.0, "maxDevN": 26.774, "maxDevU": 331.0, "maxStepN": 26.331, "maxStepNFrame": 177, "maxStepU": 165.135, "maxStepUFrame": 229, "missingFrames": [114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131]}
+== s27f/aspect-rest-stretch-width-hold-sprelayout-forced
+{"frames": 202, "probeFrames": 182, "missing": 20, "restBotRel": -20.5, "restLatRel": 0.0, "maxDevN": 0.334, "maxDevU": 0.334, "maxStepN": 0.501, "maxStepNFrame": 166, "maxStepU": 0.334, "maxStepUFrame": 191, "missingFrames": [132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151]}
+== s27f/fit-rest-stretch-rotate-hold-text-spbase-forced
+{"frames": 134, "probeFrames": 114, "missing": 20, "restBotRel": -20.667, "restLatRel": 0.0, "maxDevN": 26.602, "maxDevU": 330.833, "maxStepN": 26.333, "maxStepNFrame": 241, "maxStepU": 165.975, "maxStepUFrame": 276, "missingFrames": [176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195]}
+== s27f/fit-rest-stretch-rotate-hold-text-sprelayout-forced
+{"frames": 151, "probeFrames": 129, "missing": 22, "restBotRel": -20.5, "restLatRel": 0.0, "maxDevN": 26.411, "maxDevU": 330.981, "maxStepN": 26.375, "maxStepNFrame": 178, "maxStepU": 166.16, "maxStepUFrame": 211, "missingFrames": [112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133]}
+== s27f/fixed-rest-stretch-rotate-hold-text-sprelayout-forced
+{"frames": 134, "probeFrames": 112, "missing": 22, "restBotRel": -20.5, "restLatRel": 0.0, "maxDevN": 0.5, "maxDevU": 0.511, "maxStepN": 0.377, "maxStepNFrame": 174, "maxStepU": 0.349, "maxStepUFrame": 164, "missingFrames": [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122]}
+DONE

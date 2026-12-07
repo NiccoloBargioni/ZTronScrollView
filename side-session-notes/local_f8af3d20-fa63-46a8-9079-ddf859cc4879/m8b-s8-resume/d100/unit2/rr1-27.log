@@ -1,0 +1,9 @@
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+✘ Test endRefreshingWhileCollapsedMovesNothing(path:kind:) recorded an issue with 2 arguments path → preferred, kind → .followsUIKit at HeaderFittingScrollHostedTests.swift:284:9: Expectation failed: c.range < 0.5 && h.range < 0.5
+✘ Test endRefreshingWhileCollapsedMovesNothing(path:kind:) recorded an issue with 2 arguments path → preferred, kind → .followsUIKit at HeaderFittingScrollHostedTests.swift:285:9: Expectation failed: seamsWithin(xs)
+​✘ Test endRefreshingWhileCollapsedMovesNothing(path:kind:) with 8 test cases failed after 30.903 seconds with 2 issues.
+✘ Suite HeaderFittingScrollHostedTests failed after 269.894 seconds with 3 issues (including 1 known issue).
+✘ Test run with 10 tests in 1 suite failed after 269.896 seconds with 3 issues (including 1 known issue).
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.MYMQGs4lYb

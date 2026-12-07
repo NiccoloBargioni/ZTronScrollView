@@ -1,0 +1,411 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -scheme ZTronScrollView -destination id=102D7C7C-2858-40A2-9B3A-45F5B4D27CD0 -derivedDataPath /private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix "-only-testing:ZTronScrollViewTests/HeaderFittingContentTests"
+
+Resolve Package Graph
+2026-11-16 15:04:22.241 xcodebuild[76962:9046096] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+
+
+Resolved source packages:
+  ZTronScrollView: /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix
+  ZTronScrollPhysics: /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix/Packages/ZTronScrollPhysics @ local
+  ScrollArbitration: /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix/Packages/ScrollArbitration @ local
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (7 targets)
+    Target 'ZTronScrollView-product' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollView' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ZTronScrollViewTests-product' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollView' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ZTronScrollView' in project 'ZTronScrollView'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ScrollArbitration-product' in project 'ScrollArbitration'
+    Target 'ScrollArbitration-product' in project 'ScrollArbitration'
+        ➜ Explicit dependency on target 'ScrollArbitration' in project 'ScrollArbitration'
+    Target 'ScrollArbitration' in project 'ScrollArbitration' (no dependencies)
+    Target 'ZTronScrollPhysics-product' in project 'ZTronScrollPhysics'
+        ➜ Explicit dependency on target 'ZTronScrollPhysics' in project 'ZTronScrollPhysics'
+    Target 'ZTronScrollPhysics' in project 'ZTronScrollPhysics' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 4a111603115dbed0f94bd022aad8e9bd
+Build description path: /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/XCBuildData/4a111603115dbed0f94bd022aad8e9bd.xcbuilddata
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/SDKStatCaches.noindex/iphonesimulator27.0-24A430-e829b21a6f8c9b70876ba0858053c0448dc58220667be655e1bcc261a7455254.sdkstatcache
+    cd /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix/.swiftpm/xcode
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -o /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/SDKStatCaches.noindex/iphonesimulator27.0-24A430-e829b21a6f8c9b70876ba0858053c0448dc58220667be655e1bcc261a7455254.sdkstatcache
+
+ProcessInfoPlistFile /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/Info.plist /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/ZTronScrollView.build/Debug-iphonesimulator/ZTronScrollViewTests-p.build/empty-ZTronScrollViewTests.plist (in target 'ZTronScrollViewTests-product' from project 'ZTronScrollView')
+    cd /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix
+    builtin-infoPlistUtility /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/ZTronScrollView.build/Debug-iphonesimulator/ZTronScrollViewTests-p.build/empty-ZTronScrollViewTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/Info.plist
+
+CopySwiftLibs /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest (in target 'ZTronScrollViewTests-product' from project 'ZTronScrollView')
+    cd /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/wt-fix
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/ZTronScrollViewTests --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/Frameworks --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/PlugIns --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/SystemExtensions --scan-folder /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.KlmJ6m/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Products/Debug-iphonesimulator/ZTronScrollViewTests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/ZTronScrollView.build/Debug-iphonesimulator/ZTronScrollViewTests-p.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+PruneExplicitPrecompiledModules /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+Test Suite 'Selected tests' started at 2026-11-16 15:04:46.437.
+Test Suite 'ZTronScrollViewTests.xctest' started at 2026-11-16 15:04:46.441.
+Test Suite 'ZTronScrollViewTests.xctest' passed at 2026-11-16 15:04:46.441.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-11-16 15:04:46.441.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.004) seconds
+◇ Test run started.
+↳ Testing Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite HeaderFittingContentTests started.
+◇ Test theDefaultIsD63(path:) started.
+◇ Test case passing 1 argument path → preferred to theDefaultIsD63(path:) started.
+​◇ Test case passing 1 argument path → forcedFallback to theDefaultIsD63(path:) started.
+​✔ Test theDefaultIsD63(path:) with 2 test cases passed after 2.185 seconds.
+◇ Test aPinnedHeaderLeavesTheAlignmentPadBelowIt(path:) started.
+◇ Test case passing 1 argument path → preferred to aPinnedHeaderLeavesTheAlignmentPadBelowIt(path:) started.
+​◇ Test case passing 1 argument path → forcedFallback to aPinnedHeaderLeavesTheAlignmentPadBelowIt(path:) started.
+​✔ Test aPinnedHeaderLeavesTheAlignmentPadBelowIt(path:) with 2 test cases passed after 2.895 seconds.
+◇ Test aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve(path:change:) started.
+◇ Test case passing 2 arguments path → preferred, change → .internal to aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve(path:change:) started.
+D75 preferred internal grow: content 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000
+D75 preferred internal shrink: content 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000
+​◇ Test case passing 2 arguments path → preferred, change → .external to aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve(path:change:) started.
+D75 preferred external grow: content 421.0 -> 302.0 (change 119.0, range 119.0): 10 moving frames, 10 in 0.5 s, max step 26.36 pt = 0.222; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000
+✘ Test aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve(path:change:) recorded an issue with 2 arguments path → preferred, change → .external at HeaderFittingContentTests.swift:320:13: Expectation failed: c.movesIn500 >= 20 && c.maxStepFraction <= 0.25
+↳ preferred external grow: content 421.0 -> 302.0 (change 119.0, range 119.0): 10 moving frames, 10 in 0.5 s, max step 26.36 pt = 0.222
+↳ c.movesIn500 >= 20 && c.maxStepFraction <= 0.25 → false
+↳   c.movesIn500 >= 20 → false
+↳   c.maxStepFraction <= 0.25 → <not evaluated>
+D75 preferred external shrink: content 302.0 -> 420.9 (change 118.9, range 118.9): 16 moving frames, 16 in 0.5 s, max step 12.35 pt = 0.104; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000
+✘ Test aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve(path:change:) recorded an issue with 2 arguments path → preferred, change → .external at HeaderFittingContentTests.swift:320:13: Expectation failed: c.movesIn500 >= 20 && c.maxStepFraction <= 0.25
+↳ preferred external shrink: content 302.0 -> 420.9 (change 118.9, range 118.9): 16 moving frames, 16 in 0.5 s, max step 12.35 pt = 0.104
+↳ c.movesIn500 >= 20 && c.maxStepFraction <= 0.25 → false
+↳   c.movesIn500 >= 20 → false
+↳   c.maxStepFraction <= 0.25 → <not evaluated>
+​◇ Test case passing 2 arguments path → forcedFallback, change → .internal to aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve(path:change:) started.
+D75 forcedFallback internal grow: content 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000
+D75 forcedFallback internal shrink: content 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000
+​◇ Test case passing 2 arguments path → forcedFallback, change → .external to aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve(path:change:) started.
+D75 forcedFallback external grow: content 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000
+D75 forcedFallback external shrink: content 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000
+​✘ Test aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve(path:change:) with 4 test cases failed after 11.421 seconds with 2 issues.
+◇ Test aTopAlignedContentChangeMovesNeitherHeaderNorContent(path:change:) started.
+◇ Test case passing 2 arguments path → preferred, change → .internal to aTopAlignedContentChangeMovesNeitherHeaderNorContent(path:change:) started.
+​◇ Test case passing 2 arguments path → preferred, change → .external to aTopAlignedContentChangeMovesNeitherHeaderNorContent(path:change:) started.
+​◇ Test case passing 2 arguments path → forcedFallback, change → .internal to aTopAlignedContentChangeMovesNeitherHeaderNorContent(path:change:) started.
+​◇ Test case passing 2 arguments path → forcedFallback, change → .external to aTopAlignedContentChangeMovesNeitherHeaderNorContent(path:change:) started.
+​✔ Test aTopAlignedContentChangeMovesNeitherHeaderNorContent(path:change:) with 4 test cases passed after 11.325 seconds.
+◇ Test aPlainChangeLandsInOneFrame(path:) started.
+◇ Test case passing 1 argument path → preferred to aPlainChangeLandsInOneFrame(path:) started.
+​◇ Test case passing 1 argument path → forcedFallback to aPlainChangeLandsInOneFrame(path:) started.
+​✔ Test aPlainChangeLandsInOneFrame(path:) with 2 test cases passed after 4.320 seconds.
+◇ Test aShrinkAtTheBottomClampsOnTheChangesCurve(path:fitting:) started.
+◇ Test case passing 2 arguments path → preferred, fitting → .topAligned to aShrinkAtTheBottomClampsOnTheChangesCurve(path:fitting:) started.
+D75 preferred topAligned (offset -240.0) shrink at the bottom: content 240.0 -> 302.0 (change 62.0, range 62.0): 30 moving frames, 30 in 0.5 s, max step 3.55 pt = 0.057; header 240.0 -> 302.0 (change 62.0, range 62.0): 28 moving frames, 28 in 0.5 s, max step 3.67 pt = 0.059
+​◇ Test case passing 2 arguments path → preferred, fitting → .headerPinned to aShrinkAtTheBottomClampsOnTheChangesCurve(path:fitting:) started.
+D75 preferred headerPinned (offset -240.0) shrink at the bottom: content 240.0 -> 421.0 (change 181.0, range 181.0): 30 moving frames, 30 in 0.5 s, max step 12.15 pt = 0.067; header 240.0 -> 302.0 (change 62.0, range 62.0): 28 moving frames, 28 in 0.5 s, max step 3.67 pt = 0.059
+​◇ Test case passing 2 arguments path → forcedFallback, fitting → .topAligned to aShrinkAtTheBottomClampsOnTheChangesCurve(path:fitting:) started.
+D75 forcedFallback topAligned (offset -240.0) shrink at the bottom: content 240.0 -> 302.0 (change 62.0, range 62.0): 30 moving frames, 30 in 0.5 s, max step 3.55 pt = 0.057; header 240.0 -> 302.0 (change 62.0, range 62.0): 28 moving frames, 28 in 0.5 s, max step 3.67 pt = 0.059
+​◇ Test case passing 2 arguments path → forcedFallback, fitting → .headerPinned to aShrinkAtTheBottomClampsOnTheChangesCurve(path:fitting:) started.
+D75 forcedFallback headerPinned (offset -240.0) shrink at the bottom: content 240.0 -> 421.0 (change 181.0, range 181.0): 30 moving frames, 30 in 0.5 s, max step 12.15 pt = 0.067; header 240.0 -> 302.0 (change 62.0, range 62.0): 28 moving frames, 28 in 0.5 s, max step 3.67 pt = 0.059
+​✔ Test aShrinkAtTheBottomClampsOnTheChangesCurve(path:fitting:) with 4 test cases passed after 8.983 seconds.
+◇ Test anAnimatedOptionChangeMovesTheContentOnly(path:) started.
+◇ Test case passing 1 argument path → preferred to anAnimatedOptionChangeMovesTheContentOnly(path:) started.
+D75 preferred top -> pinned: content 302.0 -> 421.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000
+D75 preferred pinned -> top: content 421.0 -> 302.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000
+​◇ Test case passing 1 argument path → forcedFallback to anAnimatedOptionChangeMovesTheContentOnly(path:) started.
+D75 forcedFallback top -> pinned: content 302.0 -> 421.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000
+D75 forcedFallback pinned -> top: content 421.0 -> 302.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000
+​✔ Test anAnimatedOptionChangeMovesTheContentOnly(path:) with 2 test cases passed after 5.280 seconds.
+◇ Test rowsInsertedDuringABounceKeepTheirCurve(path:) started.
+◇ Test case passing 1 argument path → preferred to rowsInsertedDuringABounceKeepTheirCurve(path:) started.
+D75 preferred rows during a bounce: content 501.0 -> 302.0 (change 199.0, range 199.0): 29 moving frames, 29 in 0.5 s, max step 18.30 pt = 0.092 (pad change 119.0; waited 40 pumps for the pull)
+​◇ Test case passing 1 argument path → forcedFallback to rowsInsertedDuringABounceKeepTheirCurve(path:) started.
+D75 forcedFallback rows during a bounce: content 501.0 -> 302.0 (change 199.0, range 199.0): 29 moving frames, 29 in 0.5 s, max step 14.92 pt = 0.075 (pad change 119.0; waited 1 pumps for the pull)
+​✔ Test rowsInsertedDuringABounceKeepTheirCurve(path:) with 2 test cases passed after 6.705 seconds.
+◇ Test rowsInsertedDuringAHoldReleaseKeepTheirCurve(path:) started.
+◇ Test case passing 1 argument path → preferred to rowsInsertedDuringAHoldReleaseKeepTheirCurve(path:) started.
+D75 preferred rows during a hold release: content 451.0 -> 302.0 (change 149.0, range 173.5): 24 moving frames, 24 in 0.5 s, max step 24.53 pt = 0.165 (pad change 89.0)
+​◇ Test case passing 1 argument path → forcedFallback to rowsInsertedDuringAHoldReleaseKeepTheirCurve(path:) started.
+D75 forcedFallback rows during a hold release: content 451.0 -> 302.0 (change 149.0, range 168.3): 25 moving frames, 25 in 0.5 s, max step 22.08 pt = 0.148 (pad change 89.0)
+​✔ Test rowsInsertedDuringAHoldReleaseKeepTheirCurve(path:) with 2 test cases passed after 6.611 seconds.
+◇ Test aTouchDuringAContentSizeAnimationKeepsTheCurve(path:) started.
+◇ Test case passing 1 argument path → preferred to aTouchDuringAContentSizeAnimationKeepsTheCurve(path:) started.
+D75 preferred touch during the change: content 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072 (pad change 119.0)
+D75 preferred catch of the clamp at -254.37006759643555 (from -240.0): content 240.0 -> 373.4 (change 133.4, range 133.4): 30 moving frames, 30 in 0.5 s, max step 8.60 pt = 0.064
+​◇ Test case passing 1 argument path → forcedFallback to aTouchDuringAContentSizeAnimationKeepsTheCurve(path:) started.
+D75 forcedFallback touch during the change: content 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072 (pad change 119.0)
+D75 forcedFallback catch of the clamp at -257.36778831481934 (from -240.0): content 240.0 -> 376.4 (change 136.4, range 136.4): 30 moving frames, 30 in 0.5 s, max step 10.25 pt = 0.075
+​✔ Test aTouchDuringAContentSizeAnimationKeepsTheCurve(path:) with 2 test cases passed after 7.084 seconds.
+◇ Test aFollowingHeaderRidesOnFittingContentAtRest(path:) started.
+◇ Test case passing 1 argument path → preferred to aFollowingHeaderRidesOnFittingContentAtRest(path:) started.
+​◇ Test case passing 1 argument path → forcedFallback to aFollowingHeaderRidesOnFittingContentAtRest(path:) started.
+​✔ Test aFollowingHeaderRidesOnFittingContentAtRest(path:) with 2 test cases passed after 2.829 seconds.
+◇ Test aFollowingHeaderGrowsAndShrinksWithItsContent(path:change:) started.
+◇ Test case passing 2 arguments path → preferred, change → .internal to aFollowingHeaderGrowsAndShrinksWithItsContent(path:change:) started.
+D75 follows preferred internal grow: content 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; seam 0.00...0.00 over 49 frames
+D75 follows preferred internal shrink: content 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; seam 0.00...0.00 over 49 frames
+​◇ Test case passing 2 arguments path → preferred, change → .external to aFollowingHeaderGrowsAndShrinksWithItsContent(path:change:) started.
+D75 follows preferred external grow: content 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; seam 0.00...0.00 over 50 frames
+D75 follows preferred external shrink: content 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; seam 0.00...0.00 over 49 frames
+​◇ Test case passing 2 arguments path → forcedFallback, change → .internal to aFollowingHeaderGrowsAndShrinksWithItsContent(path:change:) started.
+D75 follows forcedFallback internal grow: content 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; seam 0.00...0.00 over 49 frames
+D75 follows forcedFallback internal shrink: content 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; seam 0.00...0.00 over 49 frames
+​◇ Test case passing 2 arguments path → forcedFallback, change → .external to aFollowingHeaderGrowsAndShrinksWithItsContent(path:change:) started.
+D75 follows forcedFallback external grow: content 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; seam 0.00...0.00 over 49 frames
+D75 follows forcedFallback external shrink: content 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; seam 0.00...0.00 over 50 frames
+​✔ Test aFollowingHeaderGrowsAndShrinksWithItsContent(path:change:) with 4 test cases passed after 10.478 seconds.
+◇ Test aShrinkAtTheBottomKeepsTheFollowingHeaderOnTheContent(path:) started.
+◇ Test case passing 1 argument path → preferred to aShrinkAtTheBottomKeepsTheFollowingHeaderOnTheContent(path:) started.
+D75 follows preferred shrink at the bottom: content 240.0 -> 421.0 (change 181.0, range 181.0): 30 moving frames, 30 in 0.5 s, max step 12.15 pt = 0.067; header 240.0 -> 421.0 (change 181.0, range 181.0): 29 moving frames, 29 in 0.5 s, max step 12.26 pt = 0.068; seam -0.15...0.15 over 50 frames
+​◇ Test case passing 1 argument path → forcedFallback to aShrinkAtTheBottomKeepsTheFollowingHeaderOnTheContent(path:) started.
+D75 follows forcedFallback shrink at the bottom: content 240.0 -> 421.0 (change 181.0, range 181.0): 30 moving frames, 30 in 0.5 s, max step 12.15 pt = 0.067; header 240.0 -> 421.0 (change 181.0, range 181.0): 29 moving frames, 29 in 0.5 s, max step 12.26 pt = 0.068; seam -0.15...0.15 over 49 frames
+​✔ Test aShrinkAtTheBottomKeepsTheFollowingHeaderOnTheContent(path:) with 2 test cases passed after 4.431 seconds.
+◇ Test optionChangesIntoAndOutOfFollowsAnimate(path:) started.
+◇ Test case passing 1 argument path → preferred to optionChangesIntoAndOutOfFollowsAnimate(path:) started.
+D75 preferred top -> follows: content 302.0 -> 421.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; header 302.0 -> 421.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; seam 0.00...0.00 over 50 frames
+D75 preferred follows -> pinned: content 421.0 -> 421.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 421.0 -> 302.0 (change 119.0, range 119.0): 28 moving frames, 28 in 0.5 s, max step 6.82 pt = 0.057; seam 0.00...119.00 over 47 frames
+D75 preferred pinned -> follows: content 421.0 -> 421.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 302.0 -> 421.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; seam 0.00...119.00 over 49 frames
+D75 preferred follows -> top: content 421.0 -> 302.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; header 421.0 -> 302.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; seam 0.00...0.00 over 49 frames
+​◇ Test case passing 1 argument path → forcedFallback to optionChangesIntoAndOutOfFollowsAnimate(path:) started.
+D75 forcedFallback top -> follows: content 302.0 -> 421.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; header 302.0 -> 421.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; seam 0.00...0.00 over 50 frames
+D75 forcedFallback follows -> pinned: content 421.0 -> 421.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 421.0 -> 302.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; seam 0.00...119.00 over 49 frames
+D75 forcedFallback pinned -> follows: content 421.0 -> 421.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 302.0 -> 421.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; seam 0.00...119.00 over 49 frames
+D75 forcedFallback follows -> top: content 421.0 -> 302.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; header 421.0 -> 302.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; seam 0.00...0.00 over 49 frames
+​✔ Test optionChangesIntoAndOutOfFollowsAnimate(path:) with 2 test cases passed after 8.542 seconds.
+◇ Test aPinchOnAZoomableFollowingViewKeepsTheSeam(path:) started.
+◇ Test case passing 1 argument path → preferred to aPinchOnAZoomableFollowingViewKeepsTheSeam(path:) started.
+D75 preferred pinch: header 421.0 -> 346.0 (change 75.0, range 75.0): 25 moving frames, 25 in 0.5 s, max step 3.00 pt = 0.040; seam 0.00...0.00 over 47 frames
+D75 preferred animated zoom back: header 346.0 -> 421.0 (change 75.0, range 75.0): 14 moving frames, 14 in 0.5 s, max step 14.30 pt = 0.191; seam 0.00...0.00 over 49 frames
+​◇ Test case passing 1 argument path → forcedFallback to aPinchOnAZoomableFollowingViewKeepsTheSeam(path:) started.
+D75 forcedFallback pinch: header 421.0 -> 346.0 (change 75.0, range 75.0): 25 moving frames, 25 in 0.5 s, max step 3.00 pt = 0.040; seam 0.00...0.00 over 47 frames
+D75 forcedFallback animated zoom back: header 346.0 -> 421.0 (change 75.0, range 75.0): 14 moving frames, 14 in 0.5 s, max step 13.49 pt = 0.180; seam 0.00...0.00 over 48 frames
+​✔ Test aPinchOnAZoomableFollowingViewKeepsTheSeam(path:) with 2 test cases passed after 5.179 seconds.
+◇ Test aHoldInFollowsKeepsTheIndicatorAtTheLiftedHeader(path:hold:) started.
+◇ Test case passing 2 arguments path → preferred, hold → .openGap to aHoldInFollowsKeepsTheIndicatorAtTheLiftedHeader(path:hold:) started.
+D75 preferred openGap compress held: indicator 411.0...431.0, header 151.0...391.0, content 451.0, lift 119.0
+D75 preferred openGap compress hold: 75 indicator frames, 0 over the content (0.0), 0 off the header's edge (0.0); seam 0.00...60.00 over 145 frames
+​◇ Test case passing 2 arguments path → preferred, hold → .followContent to aHoldInFollowsKeepsTheIndicatorAtTheLiftedHeader(path:hold:) started.
+D75 preferred followContent compress held: indicator 171.0...191.0, header 211.0...451.0, content 451.0, lift 119.0
+D75 preferred followContent compress hold: 75 indicator frames, 0 over the content (0.0), 0 off the header's edge (0.0); seam -0.16...0.15 over 145 frames
+​◇ Test case passing 2 arguments path → preferred, hold → .openGapSlide to aHoldInFollowsKeepsTheIndicatorAtTheLiftedHeader(path:hold:) started.
+D75 preferred openGap slideBehind held: indicator 411.0...431.0, header 151.0...391.0, content 451.0, lift 119.0
+D75 preferred openGap slideBehind hold: 75 indicator frames, 0 over the content (0.0), 0 off the header's edge (0.0); seam 0.00...60.00 over 145 frames
+​◇ Test case passing 2 arguments path → preferred, hold → .followContentSlide to aHoldInFollowsKeepsTheIndicatorAtTheLiftedHeader(path:hold:) started.
+D75 preferred followContent slideBehind held: indicator 171.0...191.0, header 211.0...451.0, content 451.0, lift 119.0
+D75 preferred followContent slideBehind hold: 75 indicator frames, 0 over the content (0.0), 0 off the header's edge (0.0); seam -0.16...0.16 over 145 frames
+​◇ Test case passing 2 arguments path → forcedFallback, hold → .openGap to aHoldInFollowsKeepsTheIndicatorAtTheLiftedHeader(path:hold:) started.
+D75 forcedFallback openGap compress held: indicator 411.0...431.0, header 151.0...391.0, content 451.0, lift 119.0
+D75 forcedFallback openGap compress hold: 75 indicator frames, 0 over the content (0.0), 0 off the header's edge (0.0); seam 0.00...60.00 over 145 frames
+​◇ Test case passing 2 arguments path → forcedFallback, hold → .followContent to aHoldInFollowsKeepsTheIndicatorAtTheLiftedHeader(path:hold:) started.
+D75 forcedFallback followContent compress held: indicator 171.0...191.0, header 211.0...451.0, content 451.0, lift 119.0
+D75 forcedFallback followContent compress hold: 75 indicator frames, 0 over the content (0.0), 0 off the header's edge (0.0); seam 0.00...0.00 over 145 frames
+​◇ Test case passing 2 arguments path → forcedFallback, hold → .openGapSlide to aHoldInFollowsKeepsTheIndicatorAtTheLiftedHeader(path:hold:) started.
+D75 forcedFallback openGap slideBehind held: indicator 411.0...431.0, header 151.0...391.0, content 451.0, lift 119.0
+D75 forcedFallback openGap slideBehind hold: 75 indicator frames, 0 over the content (0.0), 0 off the header's edge (0.0); seam 0.00...60.00 over 145 frames
+​◇ Test case passing 2 arguments path → forcedFallback, hold → .followContentSlide to aHoldInFollowsKeepsTheIndicatorAtTheLiftedHeader(path:hold:) started.
+D75 forcedFallback followContent slideBehind held: indicator 171.0...191.0, header 211.0...451.0, content 451.0, lift 119.0
+D75 forcedFallback followContent slideBehind hold: 75 indicator frames, 0 over the content (0.0), 0 off the header's edge (0.0); seam 0.00...0.00 over 145 frames
+​✔ Test aHoldInFollowsKeepsTheIndicatorAtTheLiftedHeader(path:hold:) with 8 test cases passed after 27.357 seconds.
+◇ Test aCatchDuringTheHoldsResetKeepsTheFollowingSeam(path:) started.
+◇ Test case passing 1 argument path → preferred to aCatchDuringTheHoldsResetKeepsTheFollowingSeam(path:) started.
+D75 preferred catch during the hold's reset: content 451.0 -> 451.7 (change 0.7, range 13.2): 7 moving frames, 6 in 0.5 s, max step 13.17 pt = 19.756; seam -0.13...0.06 over 88 frames
+​◇ Test case passing 1 argument path → forcedFallback to aCatchDuringTheHoldsResetKeepsTheFollowingSeam(path:) started.
+D75 forcedFallback catch during the hold's reset: content 451.0 -> 456.0 (change 5.0, range 15.2): 6 moving frames, 5 in 0.5 s, max step 15.25 pt = 3.050; seam -0.06...0.00 over 85 frames
+​✔ Test aCatchDuringTheHoldsResetKeepsTheFollowingSeam(path:) with 2 test cases passed after 7.311 seconds.
+◇ Test anAppAnimatedSafeAreaInsetMovesFittingContentOnItsCurve(path:fitting:) started.
+◇ Test case passing 2 arguments path → preferred, fitting → .headerFollows to anAppAnimatedSafeAreaInsetMovesFittingContentOnItsCurve(path:fitting:) started.
+D75 inset preferred headerFollows up: content 421.0 -> 346.0 (change 75.0, range 75.0): 36 moving frames, 31 in 0.5 s, max step 3.59 pt = 0.048; header 421.0 -> 346.0 (change 75.0, range 75.0): 36 moving frames, 31 in 0.5 s, max step 3.59 pt = 0.048; seam 0.00...0.00 over 57 frames
+D75 inset preferred headerFollows down: content 346.0 -> 421.0 (change 75.0, range 75.0): 36 moving frames, 30 in 0.5 s, max step 3.59 pt = 0.048; header 346.0 -> 421.0 (change 75.0, range 75.0): 36 moving frames, 30 in 0.5 s, max step 3.59 pt = 0.048; seam 0.00...0.00 over 61 frames
+​◇ Test case passing 2 arguments path → preferred, fitting → .topAligned to anAppAnimatedSafeAreaInsetMovesFittingContentOnItsCurve(path:fitting:) started.
+D75 inset preferred topAligned up: content 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 61 frames
+D75 inset preferred topAligned down: content 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 61 frames
+​◇ Test case passing 2 arguments path → forcedFallback, fitting → .headerFollows to anAppAnimatedSafeAreaInsetMovesFittingContentOnItsCurve(path:fitting:) started.
+D75 inset forcedFallback headerFollows up: content 421.0 -> 346.0 (change 75.0, range 75.0): 36 moving frames, 31 in 0.5 s, max step 3.59 pt = 0.048; header 421.0 -> 346.0 (change 75.0, range 75.0): 36 moving frames, 31 in 0.5 s, max step 3.59 pt = 0.048; seam 0.00...0.00 over 61 frames
+D75 inset forcedFallback headerFollows down: content 346.0 -> 421.0 (change 75.0, range 75.0): 36 moving frames, 30 in 0.5 s, max step 3.59 pt = 0.048; header 346.0 -> 421.0 (change 75.0, range 75.0): 36 moving frames, 30 in 0.5 s, max step 3.59 pt = 0.048; seam 0.00...0.00 over 62 frames
+​◇ Test case passing 2 arguments path → forcedFallback, fitting → .topAligned to anAppAnimatedSafeAreaInsetMovesFittingContentOnItsCurve(path:fitting:) started.
+D75 inset forcedFallback topAligned up: content 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 61 frames
+D75 inset forcedFallback topAligned down: content 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 61 frames
+​✔ Test anAppAnimatedSafeAreaInsetMovesFittingContentOnItsCurve(path:fitting:) with 4 test cases passed after 12.350 seconds.
+◇ Test aKeyboardMovesFittingContentInTheKeyboardsCurve(path:fitting:) started.
+◇ Test case passing 2 arguments path → preferred, fitting → .headerFollows to aKeyboardMovesFittingContentInTheKeyboardsCurve(path:fitting:) started.
+D75 K2 preferred headerFollows up: content 511.0 -> 343.0 (change 168.0, range 168.0): 1 moving frames, 1 in 0.5 s, max step 168.00 pt = 1.000; header 511.0 -> 343.0 (change 168.0, range 168.0): 1 moving frames, 1 in 0.5 s, max step 168.00 pt = 1.000; seam 0.00...0.00 over 61 frames
+D75 K2 preferred headerFollows down: content 343.0 -> 511.0 (change 168.0, range 168.0): 36 moving frames, 30 in 0.5 s, max step 18.70 pt = 0.111; header 343.0 -> 511.0 (change 168.0, range 168.0): 36 moving frames, 30 in 0.5 s, max step 18.70 pt = 0.111; seam 0.00...0.00 over 61 frames
+​◇ Test case passing 2 arguments path → preferred, fitting → .topAligned to aKeyboardMovesFittingContentInTheKeyboardsCurve(path:fitting:) started.
+D75 K2 preferred topAligned up: content 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 61 frames
+D75 K2 preferred topAligned down: content 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 62 frames
+​◇ Test case passing 2 arguments path → forcedFallback, fitting → .headerFollows to aKeyboardMovesFittingContentInTheKeyboardsCurve(path:fitting:) started.
+D75 K2 forcedFallback headerFollows up: content 511.0 -> 343.0 (change 168.0, range 168.0): 1 moving frames, 1 in 0.5 s, max step 168.00 pt = 1.000; header 511.0 -> 343.0 (change 168.0, range 168.0): 1 moving frames, 1 in 0.5 s, max step 168.00 pt = 1.000; seam 0.00...0.00 over 61 frames
+D75 K2 forcedFallback headerFollows down: content 343.0 -> 511.0 (change 168.0, range 168.0): 36 moving frames, 31 in 0.5 s, max step 18.70 pt = 0.111; header 343.0 -> 511.0 (change 168.0, range 168.0): 36 moving frames, 31 in 0.5 s, max step 18.70 pt = 0.111; seam 0.00...0.00 over 61 frames
+​◇ Test case passing 2 arguments path → forcedFallback, fitting → .topAligned to aKeyboardMovesFittingContentInTheKeyboardsCurve(path:fitting:) started.
+D75 K2 forcedFallback topAligned up: content 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 61 frames
+D75 K2 forcedFallback topAligned down: content 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; header 302.0 -> 302.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 61 frames
+​✔ Test aKeyboardMovesFittingContentInTheKeyboardsCurve(path:fitting:) with 4 test cases passed after 12.092 seconds.
+◇ Test aStretchingHeaderGrowsByTheLiftAndCompressesAfterIt(path:content:) started.
+◇ Test case passing 2 arguments path → preferred, content → .keepTextMagnified to aStretchingHeaderGrowsByTheLiftAndCompressesAfterIt(path:content:) started.
+D75 stretch preferred keepTextMagnified rest: top 62.00 (rest 62.00), bottom 421.00, content 421.00, height 359.00 (expected 359.00), layout 240.00
+D75 stretch preferred keepTextMagnified pulled 80: top 62.00 (rest 62.00), bottom 501.00, content 501.00, height 439.00 (expected 439.00), layout 240.00
+D75 stretch preferred keepTextMagnified up L/2: top 62.00 (rest 62.00), bottom 361.50, content 361.50, height 299.50 (expected 299.50), layout 240.00
+D75 stretch preferred keepTextMagnified up L + 40: top 62.00 (rest 62.00), bottom 262.00, content 262.00, height 200.00 (expected 200.00), layout 200.00
+D75 stretch preferred keepTextMagnified back: top 62.00 (rest 62.00), bottom 421.00, content 421.00, height 359.00 (expected 359.00), layout 240.00
+D75 stretch preferred keepTextMagnified overflowing: top 62.00 (rest 62.00), bottom 302.00, content 302.00, height 240.00 (expected 240.00), layout 240.00
+​◇ Test case passing 2 arguments path → preferred, content → .keepTextSize to aStretchingHeaderGrowsByTheLiftAndCompressesAfterIt(path:content:) started.
+D75 stretch preferred keepTextSize rest: top 62.00 (rest 62.00), bottom 421.00, content 421.00, height 359.00 (expected 359.00), layout 359.00
+D75 stretch preferred keepTextSize pulled 80: top 62.00 (rest 62.00), bottom 501.00, content 501.00, height 439.00 (expected 439.00), layout 439.00
+D75 stretch preferred keepTextSize up L/2: top 62.00 (rest 62.00), bottom 361.67, content 361.50, height 299.67 (expected 299.50), layout 299.67
+D75 stretch preferred keepTextSize up L + 40: top 62.00 (rest 62.00), bottom 262.00, content 262.00, height 200.00 (expected 200.00), layout 200.00
+D75 stretch preferred keepTextSize back: top 62.00 (rest 62.00), bottom 421.00, content 421.00, height 359.00 (expected 359.00), layout 359.00
+D75 stretch preferred keepTextSize overflowing: top 62.00 (rest 62.00), bottom 302.00, content 302.00, height 240.00 (expected 240.00), layout 240.00
+​◇ Test case passing 2 arguments path → forcedFallback, content → .keepTextMagnified to aStretchingHeaderGrowsByTheLiftAndCompressesAfterIt(path:content:) started.
+D75 stretch forcedFallback keepTextMagnified rest: top 62.00 (rest 62.00), bottom 421.00, content 421.00, height 359.00 (expected 359.00), layout 240.00
+D75 stretch forcedFallback keepTextMagnified pulled 80: top 62.00 (rest 62.00), bottom 501.00, content 501.00, height 439.00 (expected 439.00), layout 240.00
+D75 stretch forcedFallback keepTextMagnified up L/2: top 62.00 (rest 62.00), bottom 361.50, content 361.50, height 299.50 (expected 299.50), layout 240.00
+D75 stretch forcedFallback keepTextMagnified up L + 40: top 62.00 (rest 62.00), bottom 262.00, content 262.00, height 200.00 (expected 200.00), layout 200.00
+D75 stretch forcedFallback keepTextMagnified back: top 62.00 (rest 62.00), bottom 421.00, content 421.00, height 359.00 (expected 359.00), layout 240.00
+D75 stretch forcedFallback keepTextMagnified overflowing: top 62.00 (rest 62.00), bottom 302.00, content 302.00, height 240.00 (expected 240.00), layout 240.00
+​◇ Test case passing 2 arguments path → forcedFallback, content → .keepTextSize to aStretchingHeaderGrowsByTheLiftAndCompressesAfterIt(path:content:) started.
+D75 stretch forcedFallback keepTextSize rest: top 62.00 (rest 62.00), bottom 421.00, content 421.00, height 359.00 (expected 359.00), layout 359.00
+D75 stretch forcedFallback keepTextSize pulled 80: top 62.00 (rest 62.00), bottom 501.00, content 501.00, height 439.00 (expected 439.00), layout 439.00
+D75 stretch forcedFallback keepTextSize up L/2: top 62.00 (rest 62.00), bottom 361.67, content 361.50, height 299.67 (expected 299.50), layout 299.67
+D75 stretch forcedFallback keepTextSize up L + 40: top 62.00 (rest 62.00), bottom 262.00, content 262.00, height 200.00 (expected 200.00), layout 200.00
+D75 stretch forcedFallback keepTextSize back: top 62.00 (rest 62.00), bottom 421.00, content 421.00, height 359.00 (expected 359.00), layout 359.00
+D75 stretch forcedFallback keepTextSize overflowing: top 62.00 (rest 62.00), bottom 302.00, content 302.00, height 240.00 (expected 240.00), layout 240.00
+​✔ Test aStretchingHeaderGrowsByTheLiftAndCompressesAfterIt(path:content:) with 4 test cases passed after 13.523 seconds.
+◇ Test aStretchingHeaderFollowsRowChangesAcrossTheKink(path:content:) started.
+◇ Test case passing 2 arguments path → preferred, content → .keepTextMagnified to aStretchingHeaderFollowsRowChangesAcrossTheKink(path:content:) started.
+D75 stretch rows preferred keepTextMagnified internal grow: content 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.57 pt = 0.072; top 62.0 -> 62.0 (change 0.0, range 0.3): 18 moving frames, 18 in 0.5 s, max step 0.23 pt = 0.000; seam -0.12...0.15 over 49 frames
+D75 stretch rows preferred keepTextMagnified internal shrink: content 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.57 pt = 0.072; top 62.0 -> 62.0 (change 0.0, range 0.3): 18 moving frames, 18 in 0.5 s, max step 0.23 pt = 0.000; seam -0.12...0.15 over 48 frames
+D75 stretch rows preferred keepTextMagnified external grow: content 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.57 pt = 0.072; top 62.0 -> 62.0 (change 0.0, range 0.3): 18 moving frames, 18 in 0.5 s, max step 0.23 pt = 0.000; seam -0.12...0.15 over 49 frames
+D75 stretch rows preferred keepTextMagnified external shrink: content 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.57 pt = 0.072; top 62.0 -> 62.0 (change 0.0, range 0.3): 18 moving frames, 18 in 0.5 s, max step 0.23 pt = 0.000; seam -0.12...0.15 over 48 frames
+​◇ Test case passing 2 arguments path → preferred, content → .keepTextSize to aStretchingHeaderFollowsRowChangesAcrossTheKink(path:content:) started.
+D75 stretch rows preferred keepTextSize internal grow: content 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 421.0 -> 302.0 (change 119.0, range 119.0): 20 moving frames, 20 in 0.5 s, max step 11.02 pt = 0.093; top 62.0 -> 62.0 (change 0.0, range 0.3): 17 moving frames, 17 in 0.5 s, max step 0.23 pt = 0.000; seam 0.00...0.00 over 48 frames
+D75 stretch rows preferred keepTextSize internal shrink: content 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; top 62.0 -> 62.0 (change 0.0, range 0.3): 18 moving frames, 18 in 0.5 s, max step 0.23 pt = 0.000; seam 0.00...0.00 over 48 frames
+D75 stretch rows preferred keepTextSize external grow: content 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 421.0 -> 302.0 (change 119.0, range 119.0): 20 moving frames, 20 in 0.5 s, max step 11.02 pt = 0.093; top 62.0 -> 62.0 (change 0.0, range 0.3): 17 moving frames, 17 in 0.5 s, max step 0.23 pt = 0.000; seam 0.00...0.00 over 48 frames
+D75 stretch rows preferred keepTextSize external shrink: content 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; top 62.0 -> 62.0 (change 0.0, range 0.3): 18 moving frames, 18 in 0.5 s, max step 0.23 pt = 0.000; seam 0.00...0.00 over 49 frames
+​◇ Test case passing 2 arguments path → forcedFallback, content → .keepTextMagnified to aStretchingHeaderFollowsRowChangesAcrossTheKink(path:content:) started.
+D75 stretch rows forcedFallback keepTextMagnified internal grow: content 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 49 frames
+D75 stretch rows forcedFallback keepTextMagnified internal shrink: content 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 48 frames
+D75 stretch rows forcedFallback keepTextMagnified external grow: content 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 49 frames
+D75 stretch rows forcedFallback keepTextMagnified external shrink: content 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 49 frames
+​◇ Test case passing 2 arguments path → forcedFallback, content → .keepTextSize to aStretchingHeaderFollowsRowChangesAcrossTheKink(path:content:) started.
+D75 stretch rows forcedFallback keepTextSize internal grow: content 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.67 pt = 0.073; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam -0.15...0.12 over 49 frames
+D75 stretch rows forcedFallback keepTextSize internal shrink: content 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.67 pt = 0.073; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam -0.15...0.12 over 49 frames
+D75 stretch rows forcedFallback keepTextSize external grow: content 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 421.0 -> 302.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.67 pt = 0.073; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam -0.15...0.12 over 49 frames
+D75 stretch rows forcedFallback keepTextSize external shrink: content 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.60 pt = 0.072; header 302.0 -> 421.0 (change 119.0, range 119.0): 21 moving frames, 21 in 0.5 s, max step 8.67 pt = 0.073; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam -0.15...0.12 over 49 frames
+​✔ Test aStretchingHeaderFollowsRowChangesAcrossTheKink(path:content:) with 4 test cases passed after 20.969 seconds.
+◇ Test aStretchingHeaderKeepsRowsCurveDuringAHoldRelease(path:rows:) started.
+◇ Test case passing 2 arguments path → preferred, rows → .magnified to aStretchingHeaderKeepsRowsCurveDuringAHoldRelease(path:rows:) started.
+D75 stretch hold release + rows preferred magnified: header 421.0 -> 302.0 (change 119.0, range 179.0): 63 moving frames, 30 in 0.5 s, max step 30.00 pt = 0.252; top 62.0 -> 62.0 (change 0.0, range 0.3): 18 moving frames, 18 in 0.5 s, max step 0.23 pt = 0.000; over 0; seam -0.12...0.15 over 120 frames (pad 89.0)
+​◇ Test case passing 2 arguments path → preferred, rows → .size to aStretchingHeaderKeepsRowsCurveDuringAHoldRelease(path:rows:) started.
+D75 stretch hold release + rows preferred size: header 421.0 -> 302.0 (change 119.0, range 168.3): 57 moving frames, 28 in 0.5 s, max step 30.00 pt = 0.252; top 62.0 -> 62.0 (change 0.0, range 0.3): 19 moving frames, 19 in 0.5 s, max step 0.23 pt = 0.000; over 0; seam -0.15...0.13 over 148 frames (pad 89.0)
+​◇ Test case passing 2 arguments path → preferred, rows → .follow to aStretchingHeaderKeepsRowsCurveDuringAHoldRelease(path:rows:) started.
+D75 stretch hold release + rows preferred follow: header 421.0 -> 302.0 (change 119.0, range 173.7): 58 moving frames, 29 in 0.5 s, max step 30.00 pt = 0.252; top 181.0 -> 62.0 (change 119.0, range 173.7): 58 moving frames, 29 in 0.5 s, max step 30.00 pt = 0.252; over 0; seam -0.14...0.16 over 149 frames (pad 89.0)
+​◇ Test case passing 2 arguments path → forcedFallback, rows → .magnified to aStretchingHeaderKeepsRowsCurveDuringAHoldRelease(path:rows:) started.
+D75 stretch hold release + rows forcedFallback magnified: header 421.0 -> 302.0 (change 119.0, range 173.5): 64 moving frames, 30 in 0.5 s, max step 30.00 pt = 0.252; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; over 0; seam 0.00...0.00 over 148 frames (pad 89.0)
+​◇ Test case passing 2 arguments path → forcedFallback, rows → .size to aStretchingHeaderKeepsRowsCurveDuringAHoldRelease(path:rows:) started.
+D75 stretch hold release + rows forcedFallback size: header 421.0 -> 302.0 (change 119.0, range 173.7): 59 moving frames, 31 in 0.5 s, max step 30.00 pt = 0.252; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; over 0; seam -0.16...0.16 over 148 frames (pad 89.0)
+​◇ Test case passing 2 arguments path → forcedFallback, rows → .follow to aStretchingHeaderKeepsRowsCurveDuringAHoldRelease(path:rows:) started.
+D75 stretch hold release + rows forcedFallback follow: header 421.0 -> 302.0 (change 119.0, range 168.3): 64 moving frames, 29 in 0.5 s, max step 30.00 pt = 0.252; top 181.0 -> 62.0 (change 119.0, range 168.3): 64 moving frames, 29 in 0.5 s, max step 30.00 pt = 0.252; over 0; seam 0.00...0.00 over 149 frames (pad 89.0)
+​✔ Test aStretchingHeaderKeepsRowsCurveDuringAHoldRelease(path:rows:) with 6 test cases passed after 21.287 seconds.
+◇ Test aStretchingHeaderGrowsWithAnAnimatedOptionChange(path:content:) started.
+◇ Test case passing 2 arguments path → preferred, content → .keepTextMagnified to aStretchingHeaderGrowsWithAnAnimatedOptionChange(path:content:) started.
+D75 stretch option preferred keepTextMagnified top -> follows: header 302.0 -> 421.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.97 pt = 0.059; top 62.0 -> 62.0 (change 0.0, range 0.3): 30 moving frames, 30 in 0.5 s, max step 0.19 pt = 0.000; seam -0.17...0.16 over 48 frames
+D75 stretch option preferred keepTextMagnified follows -> pinned: header 421.0 -> 302.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.97 pt = 0.059; top 62.0 -> 62.0 (change 0.0, range 0.3): 30 moving frames, 30 in 0.5 s, max step 0.19 pt = 0.000; seam 0.00...119.00 over 49 frames
+D75 stretch option preferred keepTextMagnified pinned -> follows: header 302.0 -> 421.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.97 pt = 0.059; top 62.0 -> 62.0 (change 0.0, range 0.3): 30 moving frames, 30 in 0.5 s, max step 0.19 pt = 0.000; seam 0.00...119.00 over 48 frames
+D75 stretch option preferred keepTextMagnified follows -> top: header 421.0 -> 302.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.97 pt = 0.059; top 62.0 -> 62.0 (change 0.0, range 0.3): 30 moving frames, 30 in 0.5 s, max step 0.19 pt = 0.000; seam -0.17...0.16 over 49 frames
+​◇ Test case passing 2 arguments path → preferred, content → .keepTextSize to aStretchingHeaderGrowsWithAnAnimatedOptionChange(path:content:) started.
+D75 stretch option preferred keepTextSize top -> follows: header 302.0 -> 421.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; top 62.0 -> 62.0 (change 0.0, range 0.3): 30 moving frames, 30 in 0.5 s, max step 0.19 pt = 0.000; seam 0.00...0.00 over 48 frames
+D75 stretch option preferred keepTextSize follows -> pinned: header 421.0 -> 302.0 (change 119.0, range 119.0): 29 moving frames, 29 in 0.5 s, max step 6.82 pt = 0.057; top 62.0 -> 62.0 (change 0.0, range 0.3): 29 moving frames, 29 in 0.5 s, max step 0.19 pt = 0.000; seam 0.00...119.00 over 48 frames
+D75 stretch option preferred keepTextSize pinned -> follows: header 302.0 -> 421.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; top 62.0 -> 62.0 (change 0.0, range 0.3): 30 moving frames, 30 in 0.5 s, max step 0.19 pt = 0.000; seam 0.00...119.00 over 48 frames
+D75 stretch option preferred keepTextSize follows -> top: header 421.0 -> 302.0 (change 119.0, range 119.0): 29 moving frames, 29 in 0.5 s, max step 6.82 pt = 0.057; top 62.0 -> 62.0 (change 0.0, range 0.3): 29 moving frames, 29 in 0.5 s, max step 0.19 pt = 0.000; seam 0.00...0.00 over 48 frames
+​◇ Test case passing 2 arguments path → forcedFallback, content → .keepTextMagnified to aStretchingHeaderGrowsWithAnAnimatedOptionChange(path:content:) started.
+D75 stretch option forcedFallback keepTextMagnified top -> follows: header 302.0 -> 421.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 48 frames
+D75 stretch option forcedFallback keepTextMagnified follows -> pinned: header 421.0 -> 302.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...119.00 over 49 frames
+D75 stretch option forcedFallback keepTextMagnified pinned -> follows: header 302.0 -> 421.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...119.00 over 48 frames
+D75 stretch option forcedFallback keepTextMagnified follows -> top: header 421.0 -> 302.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 6.82 pt = 0.057; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...0.00 over 49 frames
+​◇ Test case passing 2 arguments path → forcedFallback, content → .keepTextSize to aStretchingHeaderGrowsWithAnAnimatedOptionChange(path:content:) started.
+D75 stretch option forcedFallback keepTextSize top -> follows: header 302.0 -> 421.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 7.00 pt = 0.059; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam -0.17...0.16 over 49 frames
+D75 stretch option forcedFallback keepTextSize follows -> pinned: header 421.0 -> 302.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 7.00 pt = 0.059; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...119.00 over 49 frames
+D75 stretch option forcedFallback keepTextSize pinned -> follows: header 302.0 -> 421.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 7.00 pt = 0.059; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam 0.00...119.00 over 50 frames
+D75 stretch option forcedFallback keepTextSize follows -> top: header 421.0 -> 302.0 (change 119.0, range 119.0): 30 moving frames, 30 in 0.5 s, max step 7.00 pt = 0.059; top 62.0 -> 62.0 (change 0.0, range 0.0): 0 moving frames, 0 in 0.5 s, max step 0.00 pt = 0.000; seam -0.17...0.16 over 49 frames
+​✔ Test aStretchingHeaderGrowsWithAnAnimatedOptionChange(path:content:) with 4 test cases passed after 16.940 seconds.
+◇ Test aStretchingFollowingHeadersObscuredEdgeIsItsDrawnBottomPastTheBand(path:) started.
+◇ Test case passing 1 argument path → preferred to aStretchingFollowingHeadersObscuredEdgeIsItsDrawnBottomPastTheBand(path:) started.
+​◇ Test case passing 1 argument path → forcedFallback to aStretchingFollowingHeadersObscuredEdgeIsItsDrawnBottomPastTheBand(path:) started.
+​✔ Test aStretchingFollowingHeadersObscuredEdgeIsItsDrawnBottomPastTheBand(path:) with 2 test cases passed after 9.303 seconds.
+◇ Test aStretchingFollowingHeaderNarrowsWithTheContent(path:content:) started.
+◇ Test case passing 2 arguments path → preferred, content → .keepTextMagnified to aStretchingFollowingHeaderNarrowsWithTheContent(path:content:) started.
+​◇ Test case passing 2 arguments path → preferred, content → .keepTextSize to aStretchingFollowingHeaderNarrowsWithTheContent(path:content:) started.
+​◇ Test case passing 2 arguments path → forcedFallback, content → .keepTextMagnified to aStretchingFollowingHeaderNarrowsWithTheContent(path:content:) started.
+​◇ Test case passing 2 arguments path → forcedFallback, content → .keepTextSize to aStretchingFollowingHeaderNarrowsWithTheContent(path:content:) started.
+​✔ Test aStretchingFollowingHeaderNarrowsWithTheContent(path:content:) with 4 test cases passed after 15.501 seconds.
+◇ Test aStretchingTopAlignedHeaderNarrowsWithTheContent(path:content:) started.
+◇ Test case passing 2 arguments path → preferred, content → .keepTextMagnified to aStretchingTopAlignedHeaderNarrowsWithTheContent(path:content:) started.
+​◇ Test case passing 2 arguments path → preferred, content → .keepTextSize to aStretchingTopAlignedHeaderNarrowsWithTheContent(path:content:) started.
+​◇ Test case passing 2 arguments path → forcedFallback, content → .keepTextMagnified to aStretchingTopAlignedHeaderNarrowsWithTheContent(path:content:) started.
+​◇ Test case passing 2 arguments path → forcedFallback, content → .keepTextSize to aStretchingTopAlignedHeaderNarrowsWithTheContent(path:content:) started.
+​✔ Test aStretchingTopAlignedHeaderNarrowsWithTheContent(path:content:) with 4 test cases passed after 15.244 seconds.
+◇ Test aStretchingFollowingHeaderNarrowsAfterALiftStep(path:content:) started.
+◇ Test case passing 2 arguments path → preferred, content → .keepTextMagnified to aStretchingFollowingHeaderNarrowsAfterALiftStep(path:content:) started.
+​◇ Test case passing 2 arguments path → preferred, content → .keepTextSize to aStretchingFollowingHeaderNarrowsAfterALiftStep(path:content:) started.
+​◇ Test case passing 2 arguments path → forcedFallback, content → .keepTextMagnified to aStretchingFollowingHeaderNarrowsAfterALiftStep(path:content:) started.
+​◇ Test case passing 2 arguments path → forcedFallback, content → .keepTextSize to aStretchingFollowingHeaderNarrowsAfterALiftStep(path:content:) started.
+​✔ Test aStretchingFollowingHeaderNarrowsAfterALiftStep(path:content:) with 4 test cases passed after 17.705 seconds.
+◇ Test aResizeOpenedDuringARowsAnimationKeepsItsCurve(path:turn:) started.
+◇ Test case passing 2 arguments path → preferred, turn → .later to aResizeOpenedDuringARowsAnimationKeepsItsCurve(path:turn:) started.
+​◇ Test case passing 2 arguments path → preferred, turn → .sameTurnLater to aResizeOpenedDuringARowsAnimationKeepsItsCurve(path:turn:) started.
+​◇ Test case passing 2 arguments path → preferred, turn → .sameTurn to aResizeOpenedDuringARowsAnimationKeepsItsCurve(path:turn:) started.
+​◇ Test case passing 2 arguments path → forcedFallback, turn → .later to aResizeOpenedDuringARowsAnimationKeepsItsCurve(path:turn:) started.
+​◇ Test case passing 2 arguments path → forcedFallback, turn → .sameTurnLater to aResizeOpenedDuringARowsAnimationKeepsItsCurve(path:turn:) started.
+​◇ Test case passing 2 arguments path → forcedFallback, turn → .sameTurn to aResizeOpenedDuringARowsAnimationKeepsItsCurve(path:turn:) started.
+​✔ Test aResizeOpenedDuringARowsAnimationKeepsItsCurve(path:turn:) with 6 test cases passed after 47.190 seconds.
+✘ Suite HeaderFittingContentTests failed after 335.077 seconds with 2 issues.
+↳ /// D75 (M8b-s8 s8, design M8b-s8-d75 §9.2): `withScalingHeader(…, fittingContent:)` and the content's animatable shape.
+↳ ///
+↳ /// Ground truth: the drawn (presentation) frames of the header marker and of the content's first row, sampled every
+↳ /// display frame by a `CADisplayLink`. The rig hosts through `hostDriven` (an undriven hosted window stalls animated
+↳ /// insertions, open item 34). A 402 x 874 window, `.fixed(min: 64, max: 240)`, `.defaultScrollAnchor(.center, for:
+↳ /// .alignment)`, rows of 60 pt: 5 rows (300 pt) fit, 10 (600 pt) overflow the region below the resting header.
+↳ ///
+↳ /// `.headerFollows` (M8b-s8 s9): the header rides on the content's top edge, lifted by `slack · a` (`HeaderLift.swift`):
+↳ /// its bottom edge is the content's top on every drawn frame (grow, shrink, the clamp, option changes, a pinch, a refresh
+↳ /// hold and a catch of its reset).
+✘ Test run with 28 tests in 1 suite failed after 335.077 seconds with 2 issues.
+2026-11-16 15:10:39.771 xcodebuild[76962:9046096] [MT] IDETestOperationsObserverDebug: 373.971 elapsed -- Testing started completed.
+2026-11-16 15:10:39.771 xcodebuild[76962:9046096] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-11-16 15:10:39.771 xcodebuild[76962:9046096] [MT] IDETestOperationsObserverDebug: 373.971 sec, +373.971 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-m8-2-7-chrome-763730/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s9/d100-ui2/dd-fix/Logs/Test/Test-ZTronScrollView-2026.11.16_15-04-22-+0100.xcresult
+
+Failing tests:
+	-[HeaderFittingContentTests aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve(path:change:)]
+	-[HeaderFittingContentTests aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve(path:change:)]
+
+** TEST FAILED **
+
+Testing started

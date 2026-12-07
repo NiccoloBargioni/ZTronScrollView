@@ -1,0 +1,15 @@
+2026-11-16 13:54:03.645 appintentsmetadataprocessor[35307:8700024] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.005) seconds
+✘ Test anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) recorded an issue with 2 arguments path → preferred, collapse → ZTronHeaderCollapseBehavior(kind: ZTronScrollView.ZTronHeaderCollapseBehavior.Kind.compress, backdrop: nil, requestedParallax: nil) at HeaderSlotInputTests.swift:99:9: Expectation failed: counts.bodies == bodies
+✘ Test anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) recorded an issue with 2 arguments path → preferred, collapse → ZTronHeaderCollapseBehavior(kind: ZTronScrollView.ZTronHeaderCollapseBehavior.Kind.slideBehind(parallax: 1.0), backdrop: nil, requestedParallax: nil) at HeaderSlotInputTests.swift:99:9: Expectation failed: counts.bodies == bodies
+✘ Test anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) recorded an issue with 2 arguments path → forcedFallback, collapse → ZTronHeaderCollapseBehavior(kind: ZTronScrollView.ZTronHeaderCollapseBehavior.Kind.compress, backdrop: nil, requestedParallax: nil) at HeaderSlotInputTests.swift:99:9: Expectation failed: counts.bodies == bodies
+✘ Test anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) recorded an issue with 2 arguments path → forcedFallback, collapse → ZTronHeaderCollapseBehavior(kind: ZTronScrollView.ZTronHeaderCollapseBehavior.Kind.slideBehind(parallax: 1.0), backdrop: nil, requestedParallax: nil) at HeaderSlotInputTests.swift:99:9: Expectation failed: counts.bodies == bodies
+​✘ Test anEnvironmentChangeRunsTheContainerNotTheBuilder(path:collapse:) with 4 test cases failed after 7.119 seconds with 4 issues.
+✘ Suite HeaderSlotInputTests failed after 9.103 seconds with 4 issues.
+✘ Test aRuntimeChangeIsColdAndDrawnAtOnce(path:) recorded an issue with 1 argument path → preferred at HeaderPullBehaviorTests.swift:163:9: Expectation failed: counts.bodies == bodies
+​✘ Test aRuntimeChangeIsColdAndDrawnAtOnce(path:) with 2 test cases failed after 4.057 seconds with 1 issue.
+✘ Suite HeaderPullBehaviorTests failed after 11.791 seconds with 1 issue.
+✘ Test run with 7 tests in 2 suites failed after 11.792 seconds with 5 issues.
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.rZmTIvxmM6

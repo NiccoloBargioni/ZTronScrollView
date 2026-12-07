@@ -1,0 +1,88 @@
+\(label) IDS \(ids.joined(separator: " ")) any=\(app.descendants(matching: .any).count)")
+\(label) IDS \(ids.joined(separator: " ")) any=\(app.descendants(matching: .any).count)")
+\(label) IDS \(ids.joined(separator: " ")) any=\(app.descendants(matching: .any).count)")
+\(label) IDS \(ids.joined(separator: " ")) any=\(app.descendants(matching: .any).count)")
+\(label) IDS \(ids.joined(separator: " ")) any=\(app.descendants(matching: .any).count)")
+\(label) IDS \(ids.joined(separator: " ")) any=\(app.descendants(matching: .any).count)")
+\(label) IDS \(ids.joined(separator: " ")) any=\(app.descendants(matching: .any).count)")
+\(label) IDS \(ids.joined(separator: " ")) any=\(app.descendants(matching: .any).count)")
+\(label) IDS \(ids.joined(separator: " ")) any=\(app.descendants(matching: .any).count)")
+\(label) IDS \(ids.joined(separator: " ")) any=\(app.descendants(matching: .any).count)")
+\(label) IDS \(ids.joined(separator: " ")) any=\(app.descendants(matching: .any).count)")
+\(label) HIT switch \(swV0)->\(swV1) hittable=\(swH) frame=\(swF); button \(btL0)->\(btL1) hittable=\(btH) frame=\(btF); field exists=\(tfE) hittable=\(tfH) frame=\(tfF)")
+\(label) HIT switch \(swV0)->\(swV1) hittable=\(swH) frame=\(swF); button \(btL0)->\(btL1) hittable=\(btH) frame=\(btF); field exists=\(tfE) hittable=\(tfH) frame=\(tfF)")
+\(label) HIT switch \(swV0)->\(swV1) hittable=\(swH) frame=\(swF); button \(btL0)->\(btL1) hittable=\(btH) frame=\(btF); field exists=\(tfE) hittable=\(tfH) frame=\(tfF)")
+p175-rest-off IDS header.button=0 header.box=0 spike.button=1 any=17
+p175-rest-off HIT switch 1->0 hittable=true frame={{115, 67}, {49, 31}}; button Tap 0->Tap 1 hittable=true frame={{170, 72.333333333333329}, {42.333333333333343, 20.333333333333343}}; field exists=true hittable=true frame={{218.33333333333334, 71.666666666666671}, {59.999999999999972, 22}}
+p175-rest-des IDS header.button=0 header.box=0 spike.button=1 any=19
+p175-rest-des HIT switch 1->0 hittable=true frame={{115, 67}, {49, 31}}; button Tap 0->Tap 1 hittable=true frame={{170, 72.333333333333329}, {42.333333333333343, 20.333333333333343}}; field exists=true hittable=true frame={{218.33333333333334, 71.666666666666671}, {59.999999999999972, 22}}
+p175-rest-repE IDS header.button=0 header.box=0 spike.button=1 any=17
+p175-rest-repE HIT switch 1->0 hittable=true frame={{115, 67}, {49, 31}}; button Tap 0->Tap 1 hittable=true frame={{170, 72.333333333333329}, {42.333333333333343, 20.333333333333343}}; field exists=true hittable=true frame={{218.33333333333334, 71.666666666666671}, {59.999999999999972, 22}}
+p175-h60-off IDS header.button=0 header.box=0 spike.button=1 any=19
+p175-h60-off HIT switch 1->0 hittable=true frame={{94.625, 69}, {61.25, 38.75}}; button Tap 0->Tap 1 hittable=true frame={{163.375, 75.666666666666657}, {52.916666666666629, 25.416666666666671}}; field exists=true hittable=true frame={{223.79166666666663, 74.833333333333329}, {75, 27.5}}
+p175-h60-des IDS header.button=0 header.box=0 spike.button=1 any=21
+p175-h60-des HIT switch 1->0 hittable=true frame={{94.625, 69}, {61.25, 38.75}}; button Tap 0->Tap 1 hittable=true frame={{163.375, 75.666666666666657}, {52.916666666666629, 25.416666666666671}}; field exists=true hittable=true frame={{223.79166666666663, 74.833333333333329}, {75, 27.5}}
+p175-h60-repE IDS header.button=0 header.box=0 spike.button=1 any=19
+p175-h60-repE HIT switch 1->0 hittable=true frame={{94.625, 69}, {61.25, 38.75}}; button Tap 0->Tap 1 hittable=true frame={{163.375, 75.666666666666657}, {52.916666666666629, 25.416666666666671}}; field exists=true hittable=true frame={{223.79166666666663, 74.833333333333329}, {75, 27.5}}
+p175-h120-off IDS header.button=0 header.box=0 spike.button=1 any=19
+p175-h120-off HIT switch 1->0 hittable=true frame={{74.25, 71}, {73.5, 46.5}}; button Tap 0->Tap 1 hittable=true frame={{156.75, 79}, {63.5, 30.5}}; field exists=true hittable=true frame={{229.25, 78}, {90, 33}}
+p175-h120-des IDS header.button=0 header.box=0 spike.button=1 any=21
+p175-h120-des HIT switch 1->0 hittable=true frame={{74.25, 71}, {73.5, 46.5}}; button Tap 0->Tap 1 hittable=true frame={{156.75, 79}, {63.5, 30.5}}; field exists=true hittable=true frame={{229.25, 78}, {90, 33}}
+p175-h120-repE IDS header.button=0 header.box=0 spike.button=1 any=19
+p175-h120-repE HIT switch 1->0 hittable=true frame={{74.25, 71}, {73.5, 46.5}}; button Tap 0->Tap 1 hittable=true frame={{156.75, 79}, {63.5, 30.5}}; field exists=true hittable=true frame={{229.25, 78}, {90, 33}}
+p175-rest-obs IDS header.button=0 header.box=0 spike.button=1 any=18
+p175-rest-obs HIT switch 1->0 hittable=true frame={{115, 67}, {49, 31}}; button Tap 0->Tap 1 hittable=true frame={{170, 72.333333333333329}, {42.333333333333343, 20.333333333333343}}; field exists=true hittable=true frame={{218.33333333333334, 71.666666666666671}, {59.999999999999972, 22}}
+p175-rest-obsrepE IDS header.button=0 header.box=0 spike.button=1 any=17
+p175-rest-obsrepE HIT switch 1->0 hittable=true frame={{115, 67}, {49, 31}}; button Tap 0->Tap 1 hittable=true frame={{170, 72.333333333333329}, {42.333333333333343, 20.333333333333343}}; field exists=true hittable=true frame={{218.33333333333334, 71.666666666666671}, {59.999999999999972, 22}}
+p175-h60-obs IDS header.button=0 header.box=0 spike.button=1 any=20
+p175-h60-obs HIT switch 1->0 hittable=true frame={{94.625, 69}, {61.25, 38.75}}; button Tap 0->Tap 1 hittable=true frame={{163.375, 75.666666666666657}, {52.916666666666629, 25.416666666666671}}; field exists=true hittable=true frame={{223.79166666666663, 74.833333333333329}, {75, 27.5}}
+p175-h60-obsrepE IDS header.button=0 header.box=0 spike.button=1 any=19
+p175-h60-obsrepE HIT switch 1->0 hittable=true frame={{94.625, 69}, {61.25, 38.75}}; button Tap 0->Tap 1 hittable=true frame={{163.375, 75.666666666666657}, {52.916666666666629, 25.416666666666671}}; field exists=true hittable=true frame={{223.79166666666663, 74.833333333333329}, {75, 27.5}}
+p175-rest-bgE IDS header.button=0 header.box=0 spike.button=1 any=16
+p175-rest-bgE HIT switch 1->0 hittable=true frame={{115, 67}, {49, 31}}; button Tap 0->Tap 1 hittable=true frame={{170, 72.333333333333329}, {42.333333333333343, 20.333333333333343}}; field exists=true hittable=true frame={{218.33333333333334, 71.666666666666671}, {59.999999999999972, 22}}
+p175-rest-allE IDS header.button=0 header.box=0 spike.button=1 any=16
+p175-rest-allE HIT switch 1->0 hittable=true frame={{115, 67}, {49, 31}}; button Tap 0->Tap 1 hittable=true frame={{170, 72.333333333333329}, {42.333333333333343, 20.333333333333343}}; field exists=true hittable=true frame={{218.33333333333334, 71.666666666666671}, {59.999999999999972, 22}}
+p175-h60-bgE IDS header.button=0 header.box=0 spike.button=1 any=18
+p175-h60-bgE HIT switch 1->0 hittable=true frame={{94.625, 69}, {61.25, 38.75}}; button Tap 0->Tap 1 hittable=true frame={{163.375, 75.666666666666657}, {52.916666666666629, 25.416666666666671}}; field exists=true hittable=true frame={{223.79166666666663, 74.833333333333329}, {75, 27.5}}
+p175-h60-allE IDS header.button=0 header.box=0 spike.button=1 any=18
+p175-h60-allE HIT switch 1->0 hittable=true frame={{94.625, 69}, {61.25, 38.75}}; button Tap 0->Tap 1 hittable=true frame={{163.375, 75.666666666666657}, {52.916666666666629, 25.416666666666671}}; field exists=true hittable=true frame={{223.79166666666663, 74.833333333333329}, {75, 27.5}}
+p175-amb-off IDS header.button=0 header.box=0 spike.button=1 any=17
+p175-amb-off HIT switch 1->0 hittable=true frame={{115, 67}, {49, 31}}; button Tap 0->Tap 1 hittable=true frame={{170, 72.333333333333329}, {42.333333333333343, 20.333333333333343}}; field exists=true hittable=true frame={{218.33333333333334, 71.666666666666671}, {59.999999999999972, 22}}
+p175-amb-bgE IDS header.button=0 header.box=0 spike.button=1 any=16
+p175-amb-bgE HIT switch 1->0 hittable=true frame={{115, 67}, {49, 31}}; button Tap 0->Tap 1 hittable=true frame={{170, 72.333333333333329}, {42.333333333333343, 20.333333333333343}}; field exists=true hittable=true frame={{218.33333333333334, 71.666666666666671}, {59.999999999999972, 22}}
+p175-ban-off IDS header.button=1 header.box=1 spike.button=0 any=70
+p175-ban-off HIT switch missing->missing hittable=false frame=-; button missing->missing hittable=false frame=-; field exists=false hittable=false frame=-
+p175-ban-bgE IDS header.button=1 header.box=1 spike.button=0 any=69
+p175-ban-bgE HIT switch missing->missing hittable=false frame=-; button missing->missing hittable=false frame=-; field exists=false hittable=false frame=-
+p175-bann-off IDS header.button=1 header.box=1 spike.button=0 any=70
+p175-bann-off HIT switch missing->missing hittable=false frame=-; button missing->missing hittable=false frame=-; field exists=false hittable=false frame=-
+p175-bann-bgE IDS header.button=1 header.box=1 spike.button=0 any=69
+p175-bann-bgE HIT switch missing->missing hittable=false frame=-; button missing->missing hittable=false frame=-; field exists=false hittable=false frame=-
+f175-rest-off IDS header.button=0 header.box=0 spike.button=1 any=17
+f175-rest-off HIT switch 1->0 hittable=true frame={{115, 67}, {49, 31}}; button Tap 0->Tap 1 hittable=true frame={{170, 72.333333333333329}, {42.333333333333343, 20.333333333333343}}; field exists=true hittable=true frame={{218.33333333333334, 71.666666666666671}, {59.999999999999972, 22}}
+f175-rest-des IDS header.button=0 header.box=0 spike.button=1 any=19
+f175-rest-des HIT switch 1->0 hittable=true frame={{115, 67}, {49, 31}}; button Tap 0->Tap 1 hittable=true frame={{170, 72.333333333333329}, {42.333333333333343, 20.333333333333343}}; field exists=true hittable=true frame={{218.33333333333334, 71.666666666666671}, {59.999999999999972, 22}}
+f175-rest-repE IDS header.button=0 header.box=0 spike.button=1 any=17
+f175-rest-repE HIT switch 1->0 hittable=true frame={{115, 67}, {49, 31}}; button Tap 0->Tap 1 hittable=true frame={{170, 72.333333333333329}, {42.333333333333343, 20.333333333333343}}; field exists=true hittable=true frame={{218.33333333333334, 71.666666666666671}, {59.999999999999972, 22}}
+f175-h60-off IDS header.button=0 header.box=0 spike.button=1 any=19
+f175-h60-off HIT switch 1->0 hittable=true frame={{94.625, 69}, {61.25, 38.75}}; button Tap 0->Tap 1 hittable=true frame={{163.375, 75.666666666666657}, {52.916666666666629, 25.416666666666671}}; field exists=true hittable=true frame={{223.79166666666663, 74.833333333333329}, {75, 27.5}}
+f175-h60-des IDS header.button=0 header.box=0 spike.button=1 any=21
+f175-h60-des HIT switch 1->0 hittable=true frame={{94.625, 69}, {61.25, 38.75}}; button Tap 0->Tap 1 hittable=true frame={{163.375, 75.666666666666657}, {52.916666666666629, 25.416666666666671}}; field exists=true hittable=true frame={{223.79166666666663, 74.833333333333329}, {75, 27.5}}
+f175-h60-repE IDS header.button=0 header.box=0 spike.button=1 any=19
+f175-h60-repE HIT switch 1->0 hittable=true frame={{94.625, 69}, {61.25, 38.75}}; button Tap 0->Tap 1 hittable=true frame={{163.375, 75.666666666666657}, {52.916666666666629, 25.416666666666671}}; field exists=true hittable=true frame={{223.79166666666663, 74.833333333333329}, {75, 27.5}}
+f175-rest-obs IDS header.button=0 header.box=0 spike.button=1 any=18
+f175-rest-obs HIT switch 1->0 hittable=true frame={{115, 67}, {49, 31}}; button Tap 0->Tap 1 hittable=true frame={{170, 72.333333333333329}, {42.333333333333343, 20.333333333333343}}; field exists=true hittable=true frame={{218.33333333333334, 71.666666666666671}, {59.999999999999972, 22}}
+f175-rest-obsrepE IDS header.button=0 header.box=0 spike.button=1 any=17
+f175-rest-obsrepE HIT switch 1->0 hittable=true frame={{115, 67}, {49, 31}}; button Tap 0->Tap 1 hittable=true frame={{170, 72.333333333333329}, {42.333333333333343, 20.333333333333343}}; field exists=true hittable=true frame={{218.33333333333334, 71.666666666666671}, {59.999999999999972, 22}}
+f175-rest-grp IDS header.button=0 header.box=0 spike.button=1 any=19
+f175-rest-grp HIT switch 1->0 hittable=true frame={{115, 67}, {49, 31}}; button Tap 0->Tap 1 hittable=true frame={{170, 72.333333333333329}, {42.333333333333343, 20.333333333333343}}; field exists=true hittable=true frame={{218.33333333333334, 71.666666666666671}, {59.999999999999972, 22}}
+f175-rest-grprepE IDS header.button=0 header.box=0 spike.button=1 any=17
+f175-rest-grprepE HIT switch 1->0 hittable=true frame={{115, 67}, {49, 31}}; button Tap 0->Tap 1 hittable=true frame={{170, 72.333333333333329}, {42.333333333333343, 20.333333333333343}}; field exists=true hittable=true frame={{218.33333333333334, 71.666666666666671}, {59.999999999999972, 22}}
+f175-h60-obs IDS header.button=0 header.box=0 spike.button=1 any=20
+f175-h60-obs HIT switch 1->0 hittable=true frame={{94.625, 69}, {61.25, 38.75}}; button Tap 0->Tap 1 hittable=true frame={{163.375, 75.666666666666657}, {52.916666666666629, 25.416666666666671}}; field exists=true hittable=true frame={{223.79166666666663, 74.833333333333329}, {75, 27.5}}
+f175-h60-obsrepE IDS header.button=0 header.box=0 spike.button=1 any=19
+f175-h60-obsrepE HIT switch 1->0 hittable=true frame={{94.625, 69}, {61.25, 38.75}}; button Tap 0->Tap 1 hittable=true frame={{163.375, 75.666666666666657}, {52.916666666666629, 25.416666666666671}}; field exists=true hittable=true frame={{223.79166666666663, 74.833333333333329}, {75, 27.5}}
+f175-h60-grp IDS header.button=0 header.box=0 spike.button=1 any=21
+f175-h60-grp HIT switch 1->0 hittable=true frame={{94.625, 69}, {61.25, 38.75}}; button Tap 0->Tap 1 hittable=true frame={{163.375, 75.666666666666657}, {52.916666666666629, 25.416666666666671}}; field exists=true hittable=true frame={{223.79166666666663, 74.833333333333329}, {75, 27.5}}
+f175-h60-grprepE IDS header.button=0 header.box=0 spike.button=1 any=19
+f175-h60-grprepE HIT switch 1->0 hittable=true frame={{94.625, 69}, {61.25, 38.75}}; button Tap 0->Tap 1 hittable=true frame={{163.375, 75.666666666666657}, {52.916666666666629, 25.416666666666671}}; field exists=true hittable=true frame={{223.79166666666663, 74.833333333333329}, {75, 27.5}}

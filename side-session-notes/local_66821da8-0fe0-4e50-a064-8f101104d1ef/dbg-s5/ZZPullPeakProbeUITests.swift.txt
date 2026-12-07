@@ -1,0 +1,46 @@
+import XCTest
+
+/// TEMPORARY probe (DBG-s5, not committed): the peak pull of a top-edge pull (and whether it refreshed) per pan attach mode.
+final class ZZPullPeakProbeUITests: XCTestCase {
+    private var forced: Bool { ProcessInfo.processInfo.environment["ZS_DEMO_FORCED"] == "1" }
+    private var modes: [String] {
+        (ProcessInfo.processInfo.environment["ZS_PROBE_MODES"] ?? "simultaneous adaptive").split(separator: " ").map(String.init)
+    }
+    private var runs: Int { Int(ProcessInfo.processInfo.environment["ZS_PROBE_RUNS"] ?? "") ?? 8 }
+    override func setUp() { continueAfterFailure = true }
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    func testPullPeaks() {
+        for m in modes {
+            for run in 0..<runs {
+                let app = XCUIApplication()
+                app.launchArguments = ["-ZTronScreen", "refresh", "-ZTronRefreshSection", "overlay", "-ZTronPanGestureMode", m] + (forced ? ["-ZTronForceAllFallbacks"] : [])
+                app.launch()
+                app.buttons["Reset"].tap()
+                Thread.sleep(forTimeInterval: 1.0)
+                let list = element(app, "refresh.list")
+                let a = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
+                let b = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92))
+                a.press(forDuration: 0.05, thenDragTo: b, withVelocity: .default, thenHoldForDuration: 0.4)
+                var refreshed = false
+                let end = Date().addingTimeInterval(2.5)
+                while Date() < end {
+                    if ((element(app, "ztron.refresh.a11y.top").value as? String) ?? "") == "Refreshing" { refreshed = true; break }
+                    Thread.sleep(forTimeInterval: 0.1)
+                }
+                app.buttons["Info"].tap()
+                Thread.sleep(forTimeInterval: 0.4)
+                let trace = app.staticTexts["refresh.trace"].value as? String ?? ""
+                var peak = 0.0
+                for line in trace.components(separatedBy: "\n") where line.contains(" rf leaf top pull=") {
+                    if let r = line.range(of: "rf leaf top pull="), let v = Double(line[r.upperBound...].prefix { "0123456789.".contains($0) }) { peak = max(peak, v) }
+                }
+                print("PULLPEAK \(forced ? "forced" : "preferred") mode=\(m) run=\(run) refreshed=\(refreshed) peak=\(peak)")
+                app.terminate()
+            }
+        }
+    }
+}

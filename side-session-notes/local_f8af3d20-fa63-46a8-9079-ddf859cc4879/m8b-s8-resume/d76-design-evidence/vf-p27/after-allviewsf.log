@@ -1,0 +1,456 @@
+RASTER probe moved to window true
+SPIKE28 pull start t=18666.2961
+RASTER container tick t=18666.3341 s=1.0003 hops=2 holdsBoundary=0 rule=- bounds=(402.00,240.00)
+RASTER class bundle com.apple.SwiftUI foreign=false
+RASTER class bundle com.apple.SwiftUI foreign=false
+RASTER apply tick t=18666.3346 s=1.0003 f=1.0003 d=3.001 drawn=0 changed=0 bytes=0 visit=0.428ms disp=0.000ms
+RASTER container tick t=18666.3353 s=1.0003 hops=2 holdsBoundary=0 rule=- bounds=(402.00,240.00)
+RASTER apply tick t=18666.3353 s=1.0003 f=1.0003 d=3.001 drawn=0 changed=0 bytes=0 visit=0.005ms disp=0.000ms
+RASTER container layout t=18666.3359 s=1.0003 hops=2 holdsBoundary=0 rule=- bounds=(402.00,240.06)
+RASTER raised layout y=167.7..196.4 x=110.6..291.7 cs=3.001
+RASTER class bundle com.apple.SwiftUI foreign=false
+RASTER class bundle com.apple.SwiftUI foreign=false
+RASTER class bundle com.apple.UIKitCore foreign=true
+RASTER class bundle com.apple.UIKitCore foreign=true
+RASTER class bundle com.apple.UIKitCore foreign=true
+RASTER apply layout t=18666.3359 s=1.0003 f=1.0003 d=3.001 drawn=1 changed=1 bytes=189312 visit=2.423ms disp=0.000ms
+RASTER container tick t=18666.3513 s=1.0011 hops=2 holdsBoundary=0 rule=- bounds=(402.00,240.06)
+RASTER raised tick y=167.7..196.4 x=110.6..291.7 cs=3.003
+RASTER apply tick t=18666.3514 s=1.0011 f=1.0011 d=3.003 drawn=1 changed=1 bytes=189312 visit=1.150ms disp=0.000ms
+RASTER container tick t=18666.3528 s=1.0011 hops=2 holdsBoundary=0 rule=- bounds=(402.00,240.06)
+RASTER raised tick y=167.7..196.4 x=110.6..291.7 cs=3.003
+RASTER apply tick t=18666.3528 s=1.0011 f=1.0011 d=3.003 drawn=1 changed=0 bytes=189312 visit=0.038ms disp=0.000ms
+RASTER container layout t=18666.3534 s=1.0011 hops=2 holdsBoundary=0 rule=- bounds=(402.00,240.26)
+RASTER raised layout y=167.8..196.5 x=110.6..291.8 cs=3.003
+RASTER commit t=18666.3540 m=1.0011 cs=1.0011 nd=0 px=(331.711,503.338) cr=(0.00000,0.00000)
+RASTER container tick t=18666.3841 s=1.0024 hops=2 holdsBoundary=0 rule=- bounds=(402.00,240.26)
+RASTER raised tick y=167.8..196.5 x=110.6..291.8 cs=3.007
+RASTER apply tick t=18666.3841 s=1.0024 f=1.0024 d=3.007 drawn=1 changed=1 bytes=189660 visit=0.153ms disp=0.000ms
+RASTER container tick t=18666.3844 s=1.0024 hops=2 holdsBoundary=0 rule=- bounds=(402.00,240.26)
+RASTER raised tick y=167.8..196.5 x=110.6..291.8 cs=3.007
+RASTER apply tick t=18666.3845 s=1.0024 f=1.0024 d=3.007 drawn=1 changed=0 bytes=189660 visit=0.035ms disp=0.000ms
+RASTER container layout t=18666.3850 s=1.0024 hops=2 holdsBoundary=0 rule=- bounds=(402.00,240.58)
+RASTER raised layout y=167.9..196.7 x=110.4..291.9 cs=3.007
+RASTER commit t=18666.3857 m=1.0024 cs=1.0024 nd=0 px=(331.346,503.765) cr=(0.00000,0.00000)
+RASTER container tick t=18666.4007 s=1.0043 hops=2 holdsBoundary=0 rule=- bounds=(402.00,240.58)
+RASTER raised tick y=167.9..196.7 x=110.4..291.9 cs=3.013
+RASTER apply tick t=18666.4007 s=1.0043 f=1.0043 d=3.013 drawn=1 changed=1 bytes=190008 visit=0.087ms disp=0.000ms
+RASTER container tick t=18666.4009 s=1.0043 hops=2 holdsBoundary=0 rule=- bounds=(402.00,240.58)
+RASTER raised tick y=167.9..196.7 x=110.4..291.9 cs=3.013
+RASTER apply tick t=18666.4009 s=1.0043 f=1.0043 d=3.013 drawn=1 changed=0 bytes=190008 visit=0.036ms disp=0.000ms
+RASTER container layout t=18666.4014 s=1.0043 hops=2 holdsBoundary=0 rule=- bounds=(402.00,241.04)
+RASTER raised layout y=168.1..196.9 x=110.3..292.1 cs=3.013
+RASTER commit t=18666.4020 m=1.0043 cs=1.0043 nd=0 px=(330.828,504.371) cr=(0.00000,0.00000)
+RASTER container tick t=18666.4173 s=1.0068 hops=2 holdsBoundary=0 rule=- bounds=(402.00,241.04)
+RASTER raised tick y=168.1..196.9 x=110.3..292.1 cs=3.020
+RASTER apply tick t=18666.4174 s=1.0068 f=1.0068 d=3.020 drawn=1 changed=1 bytes=190356 visit=0.090ms disp=0.000ms
+RASTER container tick t=18666.4176 s=1.0068 hops=2 holdsBoundary=0 rule=- bounds=(402.00,241.04)
+RASTER raised tick y=168.1..196.9 x=110.3..292.1 cs=3.020
+RASTER apply tick t=18666.4176 s=1.0068 f=1.0068 d=3.020 drawn=1 changed=0 bytes=190356 visit=0.036ms disp=0.000ms
+RASTER container layout t=18666.4180 s=1.0068 hops=2 holdsBoundary=0 rule=- bounds=(402.00,241.63)
+RASTER raised layout y=168.4..197.2 x=110.1..292.3 cs=3.020
+RASTER commit t=18666.4186 m=1.0068 cs=1.0068 nd=0 px=(330.157,505.156) cr=(0.00000,0.00000)
+RASTER container tick t=18666.4339 s=1.0099 hops=2 holdsBoundary=0 rule=- bounds=(402.00,241.63)
+RASTER raised tick y=168.4..197.2 x=110.1..292.3 cs=3.030
+RASTER apply tick t=18666.4340 s=1.0099 f=1.0099 d=3.030 drawn=1 changed=1 bytes=191052 visit=0.088ms disp=0.000ms
+RASTER container tick t=18666.4342 s=1.0099 hops=2 holdsBoundary=0 rule=- bounds=(402.00,241.63)
+RASTER raised tick y=168.4..197.2 x=110.1..292.3 cs=3.030
+RASTER apply tick t=18666.4342 s=1.0099 f=1.0099 d=3.030 drawn=1 changed=0 bytes=191052 visit=0.045ms disp=0.000ms
+RASTER container layout t=18666.4347 s=1.0099 hops=2 holdsBoundary=0 rule=- bounds=(402.00,242.37)
+RASTER raised layout y=168.7..197.7 x=109.8..292.6 cs=3.030
+RASTER commit t=18666.4353 m=1.0099 cs=1.0099 nd=0 px=(329.328,506.126) cr=(0.00000,0.00000)
+RASTER container tick t=18666.4507 s=1.0135 hops=2 holdsBoundary=0 rule=- bounds=(402.00,242.37)
+RASTER raised tick y=168.7..197.7 x=109.8..292.6 cs=3.041
+RASTER apply tick t=18666.4507 s=1.0135 f=1.0135 d=3.041 drawn=1 changed=1 bytes=193952 visit=0.103ms disp=0.000ms
+RASTER container tick t=18666.4509 s=1.0135 hops=2 holdsBoundary=0 rule=- bounds=(402.00,242.37)
+RASTER raised tick y=168.7..197.7 x=109.8..292.6 cs=3.041
+RASTER apply tick t=18666.4510 s=1.0135 f=1.0135 d=3.041 drawn=1 changed=0 bytes=193952 visit=0.052ms disp=0.000ms
+RASTER container layout t=18666.4515 s=1.0135 hops=2 holdsBoundary=0 rule=- bounds=(402.00,243.24)
+RASTER raised layout y=169.1..198.1 x=109.4..292.9 cs=3.041
+RASTER commit t=18666.4523 m=1.0135 cs=1.0135 nd=0 px=(328.339,507.282) cr=(0.00000,0.00000)
+RASTER container tick t=18666.4676 s=1.0178 hops=2 holdsBoundary=0 rule=- bounds=(402.00,243.24)
+RASTER raised tick y=169.1..198.1 x=109.4..292.9 cs=3.053
+RASTER apply tick t=18666.4677 s=1.0178 f=1.0178 d=3.053 drawn=1 changed=1 bytes=194656 visit=0.224ms disp=0.000ms
+RASTER container tick t=18666.4682 s=1.0178 hops=2 holdsBoundary=0 rule=- bounds=(402.00,243.24)
+RASTER raised tick y=169.1..198.1 x=109.4..292.9 cs=3.053
+RASTER apply tick t=18666.4682 s=1.0178 f=1.0178 d=3.053 drawn=1 changed=0 bytes=194656 visit=0.055ms disp=0.000ms
+RASTER container layout t=18666.4688 s=1.0178 hops=2 holdsBoundary=0 rule=- bounds=(402.00,244.26)
+RASTER raised layout y=169.5..198.7 x=109.1..293.3 cs=3.053
+RASTER commit t=18666.4701 m=1.0178 cs=1.0178 nd=0 px=(327.188,508.628) cr=(0.00000,0.00000)
+RASTER container tick t=18666.4844 s=1.0226 hops=2 holdsBoundary=0 rule=- bounds=(402.00,244.26)
+RASTER raised tick y=169.5..198.7 x=109.1..293.3 cs=3.068
+RASTER apply tick t=18666.4845 s=1.0226 f=1.0226 d=3.068 drawn=1 changed=1 bytes=195712 visit=0.222ms disp=0.000ms
+RASTER container tick t=18666.4850 s=1.0226 hops=2 holdsBoundary=0 rule=- bounds=(402.00,244.26)
+RASTER raised tick y=169.5..198.7 x=109.1..293.3 cs=3.068
+RASTER apply tick t=18666.4851 s=1.0226 f=1.0226 d=3.068 drawn=1 changed=0 bytes=195712 visit=0.064ms disp=0.000ms
+RASTER container layout t=18666.4858 s=1.0226 hops=2 holdsBoundary=0 rule=- bounds=(402.00,245.43)
+RASTER raised layout y=170.1..199.4 x=108.6..293.7 cs=3.068
+RASTER commit t=18666.4870 m=1.0226 cs=1.0226 nd=0 px=(325.874,510.166) cr=(0.00000,0.00000)
+RASTER container tick t=18666.5013 s=1.0281 hops=2 holdsBoundary=0 rule=- bounds=(402.00,245.43)
+RASTER raised tick y=170.1..199.4 x=108.6..293.7 cs=3.084
+RASTER apply tick t=18666.5014 s=1.0281 f=1.0281 d=3.084 drawn=1 changed=1 bytes=199004 visit=0.448ms disp=0.000ms
+RASTER container tick t=18666.5022 s=1.0281 hops=2 holdsBoundary=0 rule=- bounds=(402.00,245.43)
+RASTER raised tick y=170.1..199.4 x=108.6..293.7 cs=3.084
+RASTER apply tick t=18666.5023 s=1.0281 f=1.0281 d=3.084 drawn=1 changed=0 bytes=199004 visit=0.078ms disp=0.000ms
+RASTER container layout t=18666.5032 s=1.0281 hops=2 holdsBoundary=0 rule=- bounds=(402.00,246.74)
+RASTER raised layout y=170.6..200.1 x=108.1..294.2 cs=3.084
+RASTER commit t=18666.5042 m=1.0281 cs=1.0281 nd=0 px=(324.394,511.897) cr=(0.00000,0.00000)
+RASTER container tick t=18666.5180 s=1.0341 hops=2 holdsBoundary=0 rule=- bounds=(402.00,246.74)
+RASTER raised tick y=170.6..200.1 x=108.1..294.2 cs=3.102
+RASTER apply tick t=18666.5181 s=1.0341 f=1.0341 d=3.102 drawn=1 changed=1 bytes=200072 visit=0.315ms disp=0.000ms
+RASTER container tick t=18666.5188 s=1.0341 hops=2 holdsBoundary=0 rule=- bounds=(402.00,246.74)
+RASTER raised tick y=170.6..200.1 x=108.1..294.2 cs=3.102
+RASTER apply tick t=18666.5188 s=1.0341 f=1.0341 d=3.102 drawn=1 changed=0 bytes=200072 visit=0.074ms disp=0.000ms
+RASTER container layout t=18666.5197 s=1.0341 hops=2 holdsBoundary=0 rule=- bounds=(402.00,248.19)
+RASTER raised layout y=171.3..200.9 x=107.6..294.8 cs=3.102
+RASTER commit t=18666.5210 m=1.0341 cs=1.0341 nd=0 px=(322.748,513.822) cr=(0.00000,0.00000)
+RASTER container tick t=18666.5347 s=1.0408 hops=2 holdsBoundary=0 rule=- bounds=(402.00,248.19)
+RASTER raised tick y=171.3..200.9 x=107.6..294.8 cs=3.122
+RASTER apply tick t=18666.5348 s=1.0408 f=1.0408 d=3.122 drawn=1 changed=1 bytes=203760 visit=0.303ms disp=0.000ms
+RASTER container tick t=18666.5355 s=1.0408 hops=2 holdsBoundary=0 rule=- bounds=(402.00,248.19)
+RASTER raised tick y=171.3..200.9 x=107.6..294.8 cs=3.122
+RASTER apply tick t=18666.5355 s=1.0408 f=1.0408 d=3.122 drawn=1 changed=0 bytes=203760 visit=0.072ms disp=0.000ms
+RASTER container layout t=18666.5365 s=1.0408 hops=2 holdsBoundary=0 rule=- bounds=(402.00,249.80)
+RASTER raised layout y=172.0..201.8 x=107.0..295.4 cs=3.122
+RASTER commit t=18666.5379 m=1.0408 cs=1.0408 nd=0 px=(320.935,515.943) cr=(0.00000,0.00000)
+RASTER container tick t=18666.5513 s=1.0481 hops=2 holdsBoundary=0 rule=- bounds=(402.00,249.80)
+RASTER raised tick y=172.0..201.8 x=107.0..295.4 cs=3.144
+RASTER apply tick t=18666.5516 s=1.0481 f=1.0481 d=3.144 drawn=1 changed=1 bytes=207480 visit=0.525ms disp=0.000ms
+RASTER container tick t=18666.5525 s=1.0481 hops=2 holdsBoundary=0 rule=- bounds=(402.00,249.80)
+RASTER raised tick y=172.0..201.8 x=107.0..295.4 cs=3.144
+RASTER apply tick t=18666.5525 s=1.0481 f=1.0481 d=3.144 drawn=1 changed=0 bytes=207480 visit=0.105ms disp=0.000ms
+RASTER container layout t=18666.5534 s=1.0481 hops=2 holdsBoundary=0 rule=- bounds=(402.00,251.55)
+RASTER raised layout y=172.8..202.8 x=106.3..296.0 cs=3.144
+RASTER commit t=18666.5546 m=1.0481 cs=1.0481 nd=0 px=(318.955,518.259) cr=(0.00000,0.00000)
+RASTER container tick t=18666.5679 s=1.0561 hops=2 holdsBoundary=0 rule=- bounds=(402.00,251.55)
+RASTER raised tick y=172.8..202.8 x=106.3..296.0 cs=3.168
+RASTER apply tick t=18666.5682 s=1.0561 f=1.0561 d=3.168 drawn=1 changed=1 bytes=208936 visit=0.370ms disp=0.000ms
+RASTER apply tick t=18666.5689 s=1.0561 f=1.0561 d=3.168 drawn=1 changed=0 bytes=208936 visit=0.041ms disp=0.000ms
+RASTER commit t=18666.5710 m=1.0561 cs=1.0561 nd=0 px=(316.809,520.769) cr=(0.00000,0.00000)
+RASTER apply tick t=18666.5846 s=1.0646 f=1.0646 d=3.194 drawn=1 changed=1 bytes=213072 visit=0.331ms disp=0.000ms
+RASTER apply tick t=18666.5857 s=1.0646 f=1.0646 d=3.194 drawn=1 changed=0 bytes=213072 visit=0.043ms disp=0.000ms
+RASTER commit t=18666.5878 m=1.0646 cs=1.0646 nd=0 px=(314.499,523.472) cr=(0.00043,-0.00272)
+RASTER apply tick t=18666.6013 s=1.0737 f=1.0737 d=3.221 drawn=1 changed=1 bytes=217248 visit=0.385ms disp=0.000ms
+RASTER apply tick t=18666.6021 s=1.0737 f=1.0737 d=3.221 drawn=1 changed=0 bytes=217248 visit=0.039ms disp=0.000ms
+RASTER commit t=18666.6043 m=1.0737 cs=1.0737 nd=0 px=(312.026,526.365) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.6180 s=1.0834 f=1.0834 d=3.250 drawn=1 changed=1 bytes=221464 visit=0.323ms disp=0.000ms
+RASTER apply tick t=18666.6188 s=1.0834 f=1.0834 d=3.250 drawn=1 changed=0 bytes=221464 visit=0.046ms disp=0.000ms
+RASTER commit t=18666.6211 m=1.0834 cs=1.0834 nd=0 px=(309.394,529.443) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.6343 s=1.0937 f=1.0937 d=3.281 drawn=1 changed=1 bytes=225720 visit=0.241ms disp=0.000ms
+RASTER apply tick t=18666.6350 s=1.0937 f=1.0937 d=3.281 drawn=1 changed=0 bytes=225720 visit=0.035ms disp=0.000ms
+RASTER commit t=18666.6369 m=1.0937 cs=1.0937 nd=0 px=(306.608,532.702) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.6512 s=1.1045 f=1.1045 d=3.314 drawn=1 changed=1 bytes=228000 visit=0.461ms disp=0.000ms
+RASTER apply tick t=18666.6523 s=1.1045 f=1.1045 d=3.314 drawn=1 changed=0 bytes=228000 visit=0.041ms disp=0.000ms
+RASTER commit t=18666.6544 m=1.1045 cs=1.1045 nd=0 px=(303.673,536.136) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.6679 s=1.1159 f=1.1159 d=3.348 drawn=1 changed=1 bytes=232704 visit=0.332ms disp=0.000ms
+RASTER apply tick t=18666.6690 s=1.1159 f=1.1159 d=3.348 drawn=1 changed=0 bytes=232704 visit=0.042ms disp=0.000ms
+RASTER commit t=18666.6711 m=1.1159 cs=1.1159 nd=0 px=(300.594,539.736) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.6848 s=1.1277 f=1.1277 d=3.383 drawn=1 changed=1 bytes=237844 visit=0.237ms disp=0.000ms
+RASTER apply tick t=18666.6855 s=1.1277 f=1.1277 d=3.383 drawn=1 changed=0 bytes=237844 visit=0.038ms disp=0.000ms
+RASTER commit t=18666.6875 m=1.1277 cs=1.1277 nd=0 px=(297.382,543.494) cr=(0.00000,-0.00258)
+RASTER apply tick t=18666.7010 s=1.1401 f=1.1401 d=3.420 drawn=1 changed=1 bytes=245520 visit=0.241ms disp=0.000ms
+RASTER apply tick t=18666.7017 s=1.1401 f=1.1401 d=3.420 drawn=1 changed=0 bytes=245520 visit=0.036ms disp=0.000ms
+RASTER commit t=18666.7035 m=1.1401 cs=1.1401 nd=0 px=(294.043,547.400) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.7176 s=1.1528 f=1.1528 d=3.458 drawn=1 changed=1 bytes=250400 visit=0.214ms disp=0.000ms
+RASTER apply tick t=18666.7184 s=1.1528 f=1.1528 d=3.458 drawn=1 changed=0 bytes=250400 visit=0.041ms disp=0.000ms
+RASTER commit t=18666.7202 m=1.1528 cs=1.1528 nd=0 px=(290.589,551.441) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.7343 s=1.1659 f=1.1659 d=3.498 drawn=1 changed=1 bytes=256136 visit=0.268ms disp=0.000ms
+RASTER apply tick t=18666.7350 s=1.1659 f=1.1659 d=3.498 drawn=1 changed=0 bytes=256136 visit=0.034ms disp=0.000ms
+RASTER commit t=18666.7368 m=1.1659 cs=1.1659 nd=0 px=(287.030,555.604) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.7510 s=1.1794 f=1.1794 d=3.538 drawn=1 changed=1 bytes=261528 visit=0.265ms disp=0.000ms
+RASTER apply tick t=18666.7517 s=1.1794 f=1.1794 d=3.538 drawn=1 changed=0 bytes=261528 visit=0.044ms disp=0.000ms
+RASTER commit t=18666.7539 m=1.1794 cs=1.1794 nd=0 px=(283.379,559.874) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.7678 s=1.1932 f=1.1932 d=3.580 drawn=1 changed=1 bytes=266976 visit=0.221ms disp=0.000ms
+RASTER apply tick t=18666.7684 s=1.1932 f=1.1932 d=3.580 drawn=1 changed=0 bytes=266976 visit=0.038ms disp=0.000ms
+RASTER commit t=18666.7707 m=1.1932 cs=1.1932 nd=0 px=(279.650,564.236) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.7844 s=1.2072 f=1.2072 d=3.622 drawn=1 changed=1 bytes=272896 visit=0.270ms disp=0.000ms
+RASTER apply tick t=18666.7850 s=1.2072 f=1.2072 d=3.622 drawn=1 changed=0 bytes=272896 visit=0.033ms disp=0.000ms
+RASTER commit t=18666.7873 m=1.2072 cs=1.2072 nd=0 px=(275.857,568.673) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.8012 s=1.2213 f=1.2213 d=3.664 drawn=1 changed=1 bytes=281536 visit=0.306ms disp=0.000ms
+RASTER apply tick t=18666.8020 s=1.2213 f=1.2213 d=3.664 drawn=1 changed=0 bytes=281536 visit=0.077ms disp=0.000ms
+RASTER commit t=18666.8051 m=1.2213 cs=1.2213 nd=0 px=(272.015,573.166) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.8180 s=1.2356 f=1.2356 d=3.707 drawn=1 changed=1 bytes=287188 visit=0.324ms disp=0.000ms
+RASTER apply tick t=18666.8189 s=1.2356 f=1.2356 d=3.707 drawn=1 changed=0 bytes=287188 visit=0.082ms disp=0.000ms
+RASTER commit t=18666.8215 m=1.2356 cs=1.2356 nd=0 px=(268.141,577.699) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.8345 s=1.2500 f=1.2500 d=3.750 drawn=1 changed=1 bytes=293328 visit=0.317ms disp=0.000ms
+RASTER apply tick t=18666.8356 s=1.2500 f=1.2500 d=3.750 drawn=1 changed=0 bytes=293328 visit=0.043ms disp=0.000ms
+RASTER commit t=18666.8376 m=1.2500 cs=1.2500 nd=0 px=(264.250,582.250) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.8513 s=1.2644 f=1.2644 d=3.793 drawn=1 changed=1 bytes=299532 visit=0.509ms disp=0.000ms
+RASTER apply tick t=18666.8523 s=1.2644 f=1.2644 d=3.793 drawn=1 changed=0 bytes=299532 visit=0.041ms disp=0.000ms
+RASTER commit t=18666.8545 m=1.2644 cs=1.2644 nd=0 px=(260.359,586.801) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.8677 s=1.2787 f=1.2787 d=3.836 drawn=1 changed=1 bytes=305800 visit=0.208ms disp=0.000ms
+RASTER apply tick t=18666.8683 s=1.2787 f=1.2787 d=3.836 drawn=1 changed=0 bytes=305800 visit=0.037ms disp=0.000ms
+RASTER commit t=18666.8710 m=1.2787 cs=1.2787 nd=0 px=(256.485,591.334) cr=(0.00036,-0.00000)
+RASTER apply tick t=18666.8843 s=1.2928 f=1.2928 d=3.878 drawn=1 changed=1 bytes=314944 visit=0.211ms disp=0.000ms
+RASTER apply tick t=18666.8849 s=1.2928 f=1.2928 d=3.878 drawn=1 changed=0 bytes=314944 visit=0.042ms disp=0.000ms
+RASTER commit t=18666.8869 m=1.2928 cs=1.2928 nd=0 px=(252.643,595.827) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.9010 s=1.3068 f=1.3068 d=3.920 drawn=1 changed=1 bytes=320920 visit=0.244ms disp=0.000ms
+RASTER apply tick t=18666.9016 s=1.3068 f=1.3068 d=3.920 drawn=1 changed=0 bytes=320920 visit=0.034ms disp=0.000ms
+RASTER commit t=18666.9036 m=1.3068 cs=1.3068 nd=0 px=(248.850,600.264) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.9180 s=1.3206 f=1.3206 d=3.962 drawn=1 changed=1 bytes=327408 visit=0.305ms disp=0.000ms
+RASTER apply tick t=18666.9189 s=1.3206 f=1.3206 d=3.962 drawn=1 changed=0 bytes=327408 visit=0.065ms disp=0.000ms
+RASTER commit t=18666.9213 m=1.3206 cs=1.3206 nd=0 px=(245.121,604.626) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.9347 s=1.3341 f=1.3341 d=4.002 drawn=1 changed=1 bytes=333500 visit=0.368ms disp=0.000ms
+RASTER apply tick t=18666.9357 s=1.3341 f=1.3341 d=4.002 drawn=1 changed=0 bytes=333500 visit=0.076ms disp=0.000ms
+RASTER commit t=18666.9387 m=1.3341 cs=1.3341 nd=0 px=(241.470,608.896) cr=(0.00034,-0.00000)
+RASTER apply tick t=18666.9514 s=1.3472 f=1.3472 d=4.042 drawn=1 changed=1 bytes=339648 visit=0.328ms disp=0.000ms
+RASTER apply tick t=18666.9523 s=1.3472 f=1.3472 d=4.042 drawn=1 changed=0 bytes=339648 visit=0.068ms disp=0.000ms
+RASTER commit t=18666.9543 m=1.3472 cs=1.3472 nd=0 px=(237.911,613.059) cr=(0.00000,-0.00000)
+RASTER apply tick t=18666.9682 s=1.3599 f=1.3599 d=4.080 drawn=1 changed=1 bytes=345852 visit=0.328ms disp=0.000ms
+RASTER apply tick t=18666.9692 s=1.3599 f=1.3599 d=4.080 drawn=1 changed=0 bytes=345852 visit=0.086ms disp=0.000ms
+RASTER commit t=18666.9715 m=1.3599 cs=1.3599 nd=0 px=(234.457,617.100) cr=(0.00034,-0.00000)
+RASTER apply tick t=18666.9846 s=1.3723 f=1.3723 d=4.117 drawn=1 changed=1 bytes=355096 visit=0.344ms disp=0.000ms
+RASTER apply tick t=18666.9856 s=1.3723 f=1.3723 d=4.117 drawn=1 changed=0 bytes=355096 visit=0.068ms disp=0.000ms
+RASTER commit t=18666.9876 m=1.3723 cs=1.3723 nd=0 px=(231.118,621.006) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.0012 s=1.3841 f=1.3841 d=4.152 drawn=1 changed=1 bytes=360960 visit=0.322ms disp=0.000ms
+RASTER apply tick t=18667.0021 s=1.3841 f=1.3841 d=4.152 drawn=1 changed=0 bytes=360960 visit=0.068ms disp=0.000ms
+RASTER commit t=18667.0043 m=1.3841 cs=1.3841 nd=0 px=(227.906,624.764) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.0178 s=1.3955 f=1.3955 d=4.186 drawn=1 changed=1 bytes=366872 visit=0.286ms disp=0.000ms
+RASTER apply tick t=18667.0186 s=1.3955 f=1.3955 d=4.186 drawn=1 changed=0 bytes=366872 visit=0.063ms disp=0.000ms
+RASTER commit t=18667.0209 m=1.3955 cs=1.3955 nd=0 px=(224.827,628.364) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.0345 s=1.4063 f=1.4063 d=4.219 drawn=1 changed=1 bytes=369776 visit=0.305ms disp=0.000ms
+RASTER apply tick t=18667.0354 s=1.4063 f=1.4063 d=4.219 drawn=1 changed=0 bytes=369776 visit=0.062ms disp=0.000ms
+RASTER commit t=18667.0376 m=1.4063 cs=1.4063 nd=0 px=(221.892,631.798) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.0511 s=1.4166 f=1.4166 d=4.250 drawn=1 changed=1 bytes=375760 visit=0.296ms disp=0.000ms
+RASTER apply tick t=18667.0519 s=1.4166 f=1.4166 d=4.250 drawn=1 changed=0 bytes=375760 visit=0.036ms disp=0.000ms
+RASTER commit t=18667.0542 m=1.4166 cs=1.4166 nd=0 px=(219.106,635.057) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.0678 s=1.4263 f=1.4263 d=4.279 drawn=1 changed=1 bytes=381300 visit=0.285ms disp=0.000ms
+RASTER apply tick t=18667.0686 s=1.4263 f=1.4263 d=4.279 drawn=1 changed=0 bytes=381300 visit=0.031ms disp=0.000ms
+RASTER commit t=18667.0707 m=1.4263 cs=1.4263 nd=0 px=(216.474,638.135) cr=(0.00032,-0.00000)
+RASTER apply tick t=18667.0845 s=1.4354 f=1.4354 d=4.306 drawn=1 changed=1 bytes=386880 visit=0.311ms disp=0.000ms
+RASTER apply tick t=18667.0853 s=1.4354 f=1.4354 d=4.306 drawn=1 changed=0 bytes=386880 visit=0.036ms disp=0.000ms
+RASTER commit t=18667.0874 m=1.4354 cs=1.4354 nd=0 px=(214.001,641.028) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.1010 s=1.4439 f=1.4439 d=4.332 drawn=1 changed=1 bytes=392500 visit=0.244ms disp=0.000ms
+RASTER apply tick t=18667.1018 s=1.4439 f=1.4439 d=4.332 drawn=1 changed=0 bytes=392500 visit=0.037ms disp=0.000ms
+RASTER commit t=18667.1038 m=1.4439 cs=1.4439 nd=0 px=(211.691,643.731) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.1178 s=1.4519 f=1.4519 d=4.356 drawn=1 changed=1 bytes=394500 visit=0.314ms disp=0.000ms
+RASTER apply tick t=18667.1188 s=1.4519 f=1.4519 d=4.356 drawn=1 changed=0 bytes=394500 visit=0.076ms disp=0.000ms
+RASTER commit t=18667.1213 m=1.4519 cs=1.4519 nd=0 px=(209.545,646.241) cr=(0.00032,-0.00000)
+RASTER apply tick t=18667.1345 s=1.4592 f=1.4592 d=4.378 drawn=1 changed=1 bytes=399672 visit=0.297ms disp=0.000ms
+RASTER apply tick t=18667.1353 s=1.4592 f=1.4592 d=4.378 drawn=1 changed=0 bytes=399672 visit=0.069ms disp=0.000ms
+RASTER commit t=18667.1373 m=1.4592 cs=1.4592 nd=0 px=(207.565,648.557) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.1510 s=1.4659 f=1.4659 d=4.398 drawn=1 changed=1 bytes=404368 visit=0.205ms disp=0.000ms
+RASTER apply tick t=18667.1517 s=1.4659 f=1.4659 d=4.398 drawn=1 changed=0 bytes=404368 visit=0.067ms disp=0.000ms
+RASTER commit t=18667.1539 m=1.4659 cs=1.4659 nd=0 px=(205.752,650.678) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.1676 s=1.4719 f=1.4719 d=4.416 drawn=1 changed=1 bytes=406400 visit=0.207ms disp=0.000ms
+RASTER apply tick t=18667.1682 s=1.4719 f=1.4719 d=4.416 drawn=1 changed=0 bytes=406400 visit=0.038ms disp=0.000ms
+RASTER commit t=18667.1700 m=1.4719 cs=1.4719 nd=0 px=(204.106,652.603) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.1846 s=1.4774 f=1.4774 d=4.432 drawn=1 changed=1 bytes=411136 visit=0.322ms disp=0.000ms
+RASTER apply tick t=18667.1854 s=1.4774 f=1.4774 d=4.432 drawn=1 changed=0 bytes=411136 visit=0.036ms disp=0.000ms
+RASTER commit t=18667.1873 m=1.4774 cs=1.4774 nd=0 px=(202.626,654.334) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.2010 s=1.4822 f=1.4822 d=4.447 drawn=1 changed=1 bytes=412160 visit=0.268ms disp=0.000ms
+RASTER apply tick t=18667.2017 s=1.4822 f=1.4822 d=4.447 drawn=1 changed=0 bytes=412160 visit=0.025ms disp=0.000ms
+RASTER commit t=18667.2036 m=1.4822 cs=1.4822 nd=0 px=(201.312,655.872) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.2178 s=1.4865 f=1.4865 d=4.459 drawn=1 changed=1 bytes=413696 visit=0.287ms disp=0.000ms
+RASTER apply tick t=18667.2186 s=1.4865 f=1.4865 d=4.459 drawn=1 changed=0 bytes=413696 visit=0.030ms disp=0.000ms
+RASTER commit t=18667.2208 m=1.4865 cs=1.4865 nd=0 px=(200.161,657.218) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.2345 s=1.4901 f=1.4901 d=4.470 drawn=1 changed=1 bytes=417960 visit=0.290ms disp=0.000ms
+RASTER apply tick t=18667.2352 s=1.4901 f=1.4901 d=4.470 drawn=1 changed=0 bytes=417960 visit=0.041ms disp=0.000ms
+RASTER commit t=18667.2372 m=1.4901 cs=1.4901 nd=0 px=(199.172,658.374) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.2512 s=1.4932 f=1.4932 d=4.480 drawn=1 changed=1 bytes=418476 visit=0.299ms disp=0.000ms
+RASTER apply tick t=18667.2520 s=1.4932 f=1.4932 d=4.480 drawn=1 changed=0 bytes=418476 visit=0.066ms disp=0.000ms
+RASTER commit t=18667.2545 m=1.4932 cs=1.4932 nd=0 px=(198.343,659.344) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.2678 s=1.4957 f=1.4957 d=4.487 drawn=1 changed=1 bytes=419508 visit=0.289ms disp=0.000ms
+RASTER apply tick t=18667.2686 s=1.4957 f=1.4957 d=4.487 drawn=1 changed=0 bytes=419508 visit=0.032ms disp=0.000ms
+RASTER commit t=18667.2706 m=1.4957 cs=1.4957 nd=0 px=(197.672,660.129) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.2845 s=1.4976 f=1.4976 d=4.493 drawn=1 changed=1 bytes=420024 visit=0.252ms disp=0.000ms
+RASTER apply tick t=18667.2852 s=1.4976 f=1.4976 d=4.493 drawn=1 changed=0 bytes=420024 visit=0.034ms disp=0.000ms
+RASTER commit t=18667.2874 m=1.4976 cs=1.4976 nd=0 px=(197.154,660.735) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.3012 s=1.4989 f=1.4989 d=4.497 drawn=1 changed=1 bytes=420024 visit=0.306ms disp=0.000ms
+RASTER apply tick t=18667.3020 s=1.4989 f=1.4989 d=4.497 drawn=1 changed=0 bytes=420024 visit=0.036ms disp=0.000ms
+RASTER commit t=18667.3040 m=1.4989 cs=1.4989 nd=0 px=(196.789,661.162) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.3178 s=1.4997 f=1.4997 d=4.499 drawn=1 changed=1 bytes=420540 visit=0.284ms disp=0.000ms
+RASTER apply tick t=18667.3186 s=1.4997 f=1.4997 d=4.499 drawn=1 changed=0 bytes=420540 visit=0.032ms disp=0.000ms
+RASTER commit t=18667.3208 m=1.4997 cs=1.4997 nd=0 px=(196.572,661.416) cr=(0.00000,-0.00000)
+RASTER apply tick t=18667.3345 s=1.5000 f=1.5000 d=4.500 drawn=1 changed=1 bytes=420540 visit=0.282ms disp=0.000ms
+RASTER apply tick t=18667.3352 s=1.5000 f=1.5000 d=4.500 drawn=1 changed=0 bytes=420540 visit=0.035ms disp=0.000ms
+RASTER commit t=18667.3374 m=1.5000 cs=1.5000 nd=0 px=(196.500,661.500) cr=(0.00031,-0.00194)
+RASTER apply tick t=18667.3530 s=1.5000 f=1.5000 d=4.500 drawn=1 changed=0 bytes=420540 visit=0.071ms disp=0.000ms
+RASTER kvo reset t=18667.3543 4.500 -> 3.000 (ours 4.500)
+RASTER kvo fixed t=18667.3544
+RASTER commit t=18667.3556 m=1.5000 cs=1.5000 nd=0 px=(196.500,661.500) cr=(0.00031,-0.00194)
+SPIKE28 release start t=18669.4913
+RASTER apply tick t=18669.4958 s=1.5000 f=1.5000 d=4.500 drawn=1 changed=0 bytes=420540 visit=0.103ms disp=0.000ms
+RASTER kvo reset t=18669.4964 4.500 -> 3.000 (ours 4.500)
+RASTER kvo fixed t=18669.4964
+RASTER commit t=18669.4977 m=1.5000 cs=1.5000 nd=0 px=(196.500,661.500) cr=(0.00031,-0.00194)
+RASTER apply tick t=18669.5182 s=1.4997 f=1.4997 d=4.499 drawn=1 changed=1 bytes=420540 visit=0.198ms disp=0.000ms
+RASTER apply tick t=18669.5188 s=1.4997 f=1.4997 d=4.499 drawn=1 changed=0 bytes=420540 visit=0.044ms disp=0.000ms
+RASTER commit t=18669.5207 m=1.4997 cs=1.4997 nd=0 px=(196.572,661.416) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.5510 s=1.4989 f=1.4989 d=4.497 drawn=1 changed=1 bytes=420024 visit=0.303ms disp=0.000ms
+RASTER apply tick t=18669.5517 s=1.4989 f=1.4989 d=4.497 drawn=1 changed=0 bytes=420024 visit=0.052ms disp=0.000ms
+RASTER commit t=18669.5533 m=1.4989 cs=1.4989 nd=0 px=(196.789,661.162) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.5678 s=1.4976 f=1.4976 d=4.493 drawn=1 changed=1 bytes=420024 visit=0.245ms disp=0.000ms
+RASTER apply tick t=18669.5685 s=1.4976 f=1.4976 d=4.493 drawn=1 changed=0 bytes=420024 visit=0.038ms disp=0.000ms
+RASTER commit t=18669.5701 m=1.4976 cs=1.4976 nd=0 px=(197.154,660.735) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.5846 s=1.4957 f=1.4957 d=4.487 drawn=1 changed=1 bytes=419508 visit=0.343ms disp=0.000ms
+RASTER apply tick t=18669.5858 s=1.4957 f=1.4957 d=4.487 drawn=1 changed=0 bytes=419508 visit=0.071ms disp=0.000ms
+RASTER commit t=18669.5875 m=1.4957 cs=1.4957 nd=0 px=(197.672,660.129) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.6013 s=1.4932 f=1.4932 d=4.480 drawn=1 changed=1 bytes=418476 visit=0.473ms disp=0.000ms
+RASTER apply tick t=18669.6024 s=1.4932 f=1.4932 d=4.480 drawn=1 changed=0 bytes=418476 visit=0.060ms disp=0.000ms
+RASTER commit t=18669.6045 m=1.4932 cs=1.4932 nd=0 px=(198.343,659.344) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.6177 s=1.4901 f=1.4901 d=4.470 drawn=1 changed=1 bytes=417960 visit=0.250ms disp=0.000ms
+RASTER apply tick t=18669.6185 s=1.4901 f=1.4901 d=4.470 drawn=1 changed=0 bytes=417960 visit=0.057ms disp=0.000ms
+RASTER commit t=18669.6203 m=1.4901 cs=1.4901 nd=0 px=(199.172,658.374) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.6342 s=1.4865 f=1.4865 d=4.459 drawn=1 changed=1 bytes=413696 visit=0.213ms disp=0.000ms
+RASTER apply tick t=18669.6348 s=1.4865 f=1.4865 d=4.459 drawn=1 changed=0 bytes=413696 visit=0.036ms disp=0.000ms
+RASTER commit t=18669.6362 m=1.4865 cs=1.4865 nd=0 px=(200.161,657.218) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.6510 s=1.4822 f=1.4822 d=4.447 drawn=1 changed=1 bytes=412160 visit=0.091ms disp=0.000ms
+RASTER apply tick t=18669.6513 s=1.4822 f=1.4822 d=4.447 drawn=1 changed=0 bytes=412160 visit=0.020ms disp=0.000ms
+RASTER commit t=18669.6521 m=1.4822 cs=1.4822 nd=0 px=(201.312,655.872) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.6672 s=1.4774 f=1.4774 d=4.432 drawn=1 changed=1 bytes=411136 visit=0.043ms disp=0.000ms
+RASTER apply tick t=18669.6674 s=1.4774 f=1.4774 d=4.432 drawn=1 changed=0 bytes=411136 visit=0.014ms disp=0.000ms
+RASTER commit t=18669.6679 m=1.4774 cs=1.4774 nd=0 px=(202.626,654.334) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.6839 s=1.4719 f=1.4719 d=4.416 drawn=1 changed=1 bytes=406400 visit=0.048ms disp=0.000ms
+RASTER apply tick t=18669.6841 s=1.4719 f=1.4719 d=4.416 drawn=1 changed=0 bytes=406400 visit=0.014ms disp=0.000ms
+RASTER commit t=18669.6846 m=1.4719 cs=1.4719 nd=0 px=(204.106,652.603) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.7005 s=1.4659 f=1.4659 d=4.398 drawn=1 changed=1 bytes=404368 visit=0.032ms disp=0.000ms
+RASTER apply tick t=18669.7006 s=1.4659 f=1.4659 d=4.398 drawn=1 changed=0 bytes=404368 visit=0.011ms disp=0.000ms
+RASTER commit t=18669.7010 m=1.4659 cs=1.4659 nd=0 px=(205.752,650.678) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.7172 s=1.4592 f=1.4592 d=4.378 drawn=1 changed=1 bytes=399672 visit=0.026ms disp=0.000ms
+RASTER apply tick t=18669.7173 s=1.4592 f=1.4592 d=4.378 drawn=1 changed=0 bytes=399672 visit=0.010ms disp=0.000ms
+RASTER commit t=18669.7176 m=1.4592 cs=1.4592 nd=0 px=(207.565,648.557) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.7339 s=1.4519 f=1.4519 d=4.356 drawn=1 changed=1 bytes=394500 visit=0.026ms disp=0.000ms
+RASTER apply tick t=18669.7339 s=1.4519 f=1.4519 d=4.356 drawn=1 changed=0 bytes=394500 visit=0.009ms disp=0.000ms
+RASTER commit t=18669.7345 m=1.4519 cs=1.4519 nd=0 px=(209.545,646.241) cr=(0.00032,-0.00000)
+RASTER apply tick t=18669.7505 s=1.4439 f=1.4439 d=4.332 drawn=1 changed=1 bytes=392500 visit=0.039ms disp=0.000ms
+RASTER apply tick t=18669.7507 s=1.4439 f=1.4439 d=4.332 drawn=1 changed=0 bytes=392500 visit=0.012ms disp=0.000ms
+RASTER commit t=18669.7513 m=1.4439 cs=1.4439 nd=0 px=(211.691,643.731) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.7672 s=1.4354 f=1.4354 d=4.306 drawn=1 changed=1 bytes=386880 visit=0.028ms disp=0.000ms
+RASTER apply tick t=18669.7673 s=1.4354 f=1.4354 d=4.306 drawn=1 changed=0 bytes=386880 visit=0.010ms disp=0.000ms
+RASTER commit t=18669.7678 m=1.4354 cs=1.4354 nd=0 px=(214.001,641.028) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.7839 s=1.4263 f=1.4263 d=4.279 drawn=1 changed=1 bytes=381300 visit=0.031ms disp=0.000ms
+RASTER apply tick t=18669.7840 s=1.4263 f=1.4263 d=4.279 drawn=1 changed=0 bytes=381300 visit=0.011ms disp=0.000ms
+RASTER commit t=18669.7846 m=1.4263 cs=1.4263 nd=0 px=(216.474,638.135) cr=(0.00032,-0.00000)
+RASTER apply tick t=18669.8006 s=1.4166 f=1.4166 d=4.250 drawn=1 changed=1 bytes=375760 visit=0.050ms disp=0.000ms
+RASTER apply tick t=18669.8007 s=1.4166 f=1.4166 d=4.250 drawn=1 changed=0 bytes=375760 visit=0.010ms disp=0.000ms
+RASTER commit t=18669.8013 m=1.4166 cs=1.4166 nd=0 px=(219.106,635.057) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.8173 s=1.4063 f=1.4063 d=4.219 drawn=1 changed=1 bytes=369776 visit=0.057ms disp=0.000ms
+RASTER apply tick t=18669.8175 s=1.4063 f=1.4063 d=4.219 drawn=1 changed=0 bytes=369776 visit=0.010ms disp=0.000ms
+RASTER commit t=18669.8181 m=1.4063 cs=1.4063 nd=0 px=(221.892,631.798) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.8339 s=1.3955 f=1.3955 d=4.186 drawn=1 changed=1 bytes=366872 visit=0.034ms disp=0.000ms
+RASTER apply tick t=18669.8340 s=1.3955 f=1.3955 d=4.186 drawn=1 changed=0 bytes=366872 visit=0.011ms disp=0.000ms
+RASTER commit t=18669.8346 m=1.3955 cs=1.3955 nd=0 px=(224.827,628.364) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.8506 s=1.3841 f=1.3841 d=4.152 drawn=1 changed=1 bytes=360960 visit=0.029ms disp=0.000ms
+RASTER apply tick t=18669.8507 s=1.3841 f=1.3841 d=4.152 drawn=1 changed=0 bytes=360960 visit=0.011ms disp=0.000ms
+RASTER commit t=18669.8512 m=1.3841 cs=1.3841 nd=0 px=(227.906,624.764) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.8673 s=1.3723 f=1.3723 d=4.117 drawn=1 changed=1 bytes=355096 visit=0.044ms disp=0.000ms
+RASTER apply tick t=18669.8674 s=1.3723 f=1.3723 d=4.117 drawn=1 changed=0 bytes=355096 visit=0.014ms disp=0.000ms
+RASTER commit t=18669.8681 m=1.3723 cs=1.3723 nd=0 px=(231.118,621.006) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.8839 s=1.3599 f=1.3599 d=4.080 drawn=1 changed=1 bytes=345852 visit=0.038ms disp=0.000ms
+RASTER apply tick t=18669.8840 s=1.3599 f=1.3599 d=4.080 drawn=1 changed=0 bytes=345852 visit=0.014ms disp=0.000ms
+RASTER commit t=18669.8847 m=1.3599 cs=1.3599 nd=0 px=(234.457,617.100) cr=(0.00034,-0.00000)
+RASTER apply tick t=18669.9006 s=1.3472 f=1.3472 d=4.042 drawn=1 changed=1 bytes=339648 visit=0.041ms disp=0.000ms
+RASTER apply tick t=18669.9007 s=1.3472 f=1.3472 d=4.042 drawn=1 changed=0 bytes=339648 visit=0.015ms disp=0.000ms
+RASTER commit t=18669.9014 m=1.3472 cs=1.3472 nd=0 px=(237.911,613.059) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.9172 s=1.3341 f=1.3341 d=4.002 drawn=1 changed=1 bytes=333500 visit=0.038ms disp=0.000ms
+RASTER apply tick t=18669.9174 s=1.3341 f=1.3341 d=4.002 drawn=1 changed=0 bytes=333500 visit=0.015ms disp=0.000ms
+RASTER commit t=18669.9181 m=1.3341 cs=1.3341 nd=0 px=(241.470,608.896) cr=(0.00034,-0.00000)
+RASTER apply tick t=18669.9341 s=1.3206 f=1.3206 d=3.962 drawn=1 changed=1 bytes=327408 visit=0.139ms disp=0.000ms
+RASTER apply tick t=18669.9345 s=1.3206 f=1.3206 d=3.962 drawn=1 changed=0 bytes=327408 visit=0.022ms disp=0.000ms
+RASTER commit t=18669.9360 m=1.3206 cs=1.3206 nd=0 px=(245.121,604.626) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.9507 s=1.3068 f=1.3068 d=3.920 drawn=1 changed=1 bytes=320920 visit=0.089ms disp=0.000ms
+RASTER apply tick t=18669.9510 s=1.3068 f=1.3068 d=3.920 drawn=1 changed=0 bytes=320920 visit=0.020ms disp=0.000ms
+RASTER commit t=18669.9521 m=1.3068 cs=1.3068 nd=0 px=(248.850,600.264) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.9675 s=1.2928 f=1.2928 d=3.878 drawn=1 changed=1 bytes=314944 visit=0.114ms disp=0.000ms
+RASTER apply tick t=18669.9678 s=1.2928 f=1.2928 d=3.878 drawn=1 changed=0 bytes=314944 visit=0.027ms disp=0.000ms
+RASTER commit t=18669.9691 m=1.2928 cs=1.2928 nd=0 px=(252.643,595.827) cr=(0.00000,-0.00000)
+RASTER apply tick t=18669.9840 s=1.2787 f=1.2787 d=3.836 drawn=1 changed=1 bytes=305800 visit=0.082ms disp=0.000ms
+RASTER apply tick t=18669.9843 s=1.2787 f=1.2787 d=3.836 drawn=1 changed=0 bytes=305800 visit=0.026ms disp=0.000ms
+RASTER commit t=18669.9855 m=1.2787 cs=1.2787 nd=0 px=(256.485,591.334) cr=(0.00036,-0.00000)
+RASTER apply tick t=18670.0008 s=1.2644 f=1.2644 d=3.793 drawn=1 changed=1 bytes=299532 visit=0.110ms disp=0.000ms
+RASTER apply tick t=18670.0011 s=1.2644 f=1.2644 d=3.793 drawn=1 changed=0 bytes=299532 visit=0.025ms disp=0.000ms
+RASTER commit t=18670.0024 m=1.2644 cs=1.2644 nd=0 px=(260.359,586.801) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.0174 s=1.2500 f=1.2500 d=3.750 drawn=1 changed=1 bytes=293328 visit=0.113ms disp=0.000ms
+RASTER apply tick t=18670.0177 s=1.2500 f=1.2500 d=3.750 drawn=1 changed=0 bytes=293328 visit=0.030ms disp=0.000ms
+RASTER commit t=18670.0193 m=1.2500 cs=1.2500 nd=0 px=(264.250,582.250) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.0344 s=1.2356 f=1.2356 d=3.707 drawn=1 changed=1 bytes=287188 visit=0.216ms disp=0.000ms
+RASTER apply tick t=18670.0352 s=1.2356 f=1.2356 d=3.707 drawn=1 changed=0 bytes=287188 visit=0.098ms disp=0.000ms
+RASTER commit t=18670.0372 m=1.2356 cs=1.2356 nd=0 px=(268.141,577.699) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.0513 s=1.2213 f=1.2213 d=3.664 drawn=1 changed=1 bytes=281536 visit=0.256ms disp=0.000ms
+RASTER apply tick t=18670.0520 s=1.2213 f=1.2213 d=3.664 drawn=1 changed=0 bytes=281536 visit=0.034ms disp=0.000ms
+RASTER commit t=18670.0536 m=1.2213 cs=1.2213 nd=0 px=(272.015,573.166) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.0676 s=1.2072 f=1.2072 d=3.622 drawn=1 changed=1 bytes=272896 visit=0.214ms disp=0.000ms
+RASTER apply tick t=18670.0683 s=1.2072 f=1.2072 d=3.622 drawn=1 changed=0 bytes=272896 visit=0.064ms disp=0.000ms
+RASTER commit t=18670.0702 m=1.2072 cs=1.2072 nd=0 px=(275.857,568.673) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.0843 s=1.1932 f=1.1932 d=3.580 drawn=1 changed=1 bytes=266976 visit=0.209ms disp=0.000ms
+RASTER apply tick t=18670.0850 s=1.1932 f=1.1932 d=3.580 drawn=1 changed=0 bytes=266976 visit=0.059ms disp=0.000ms
+RASTER commit t=18670.0867 m=1.1932 cs=1.1932 nd=0 px=(279.650,564.236) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.1010 s=1.1794 f=1.1794 d=3.538 drawn=1 changed=1 bytes=261528 visit=0.200ms disp=0.000ms
+RASTER apply tick t=18670.1016 s=1.1794 f=1.1794 d=3.538 drawn=1 changed=0 bytes=261528 visit=0.032ms disp=0.000ms
+RASTER commit t=18670.1041 m=1.1794 cs=1.1794 nd=0 px=(283.379,559.874) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.1177 s=1.1659 f=1.1659 d=3.498 drawn=1 changed=1 bytes=256136 visit=0.234ms disp=0.000ms
+RASTER apply tick t=18670.1183 s=1.1659 f=1.1659 d=3.498 drawn=1 changed=0 bytes=256136 visit=0.038ms disp=0.000ms
+RASTER commit t=18670.1202 m=1.1659 cs=1.1659 nd=0 px=(287.030,555.604) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.1343 s=1.1528 f=1.1528 d=3.458 drawn=1 changed=1 bytes=250400 visit=0.211ms disp=0.000ms
+RASTER apply tick t=18670.1349 s=1.1528 f=1.1528 d=3.458 drawn=1 changed=0 bytes=250400 visit=0.027ms disp=0.000ms
+RASTER commit t=18670.1371 m=1.1528 cs=1.1528 nd=0 px=(290.589,551.441) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.1510 s=1.1401 f=1.1401 d=3.420 drawn=1 changed=1 bytes=245520 visit=0.252ms disp=0.000ms
+RASTER apply tick t=18670.1516 s=1.1401 f=1.1401 d=3.420 drawn=1 changed=0 bytes=245520 visit=0.057ms disp=0.000ms
+RASTER commit t=18670.1536 m=1.1401 cs=1.1401 nd=0 px=(294.043,547.400) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.1677 s=1.1277 f=1.1277 d=3.383 drawn=1 changed=1 bytes=237844 visit=0.234ms disp=0.000ms
+RASTER apply tick t=18670.1683 s=1.1277 f=1.1277 d=3.383 drawn=1 changed=0 bytes=237844 visit=0.033ms disp=0.000ms
+RASTER commit t=18670.1708 m=1.1277 cs=1.1277 nd=0 px=(297.382,543.494) cr=(0.00000,-0.00258)
+RASTER apply tick t=18670.1845 s=1.1159 f=1.1159 d=3.348 drawn=1 changed=1 bytes=232704 visit=0.279ms disp=0.000ms
+RASTER apply tick t=18670.1854 s=1.1159 f=1.1159 d=3.348 drawn=1 changed=0 bytes=232704 visit=0.064ms disp=0.000ms
+RASTER commit t=18670.1880 m=1.1159 cs=1.1159 nd=0 px=(300.594,539.736) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.2013 s=1.1045 f=1.1045 d=3.314 drawn=1 changed=1 bytes=228000 visit=0.458ms disp=0.000ms
+RASTER apply tick t=18670.2022 s=1.1045 f=1.1045 d=3.314 drawn=1 changed=0 bytes=228000 visit=0.042ms disp=0.000ms
+RASTER commit t=18670.2043 m=1.1045 cs=1.1045 nd=0 px=(303.673,536.136) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.2179 s=1.0937 f=1.0937 d=3.281 drawn=1 changed=1 bytes=225720 visit=0.443ms disp=0.000ms
+RASTER apply tick t=18670.2188 s=1.0937 f=1.0937 d=3.281 drawn=1 changed=0 bytes=225720 visit=0.043ms disp=0.000ms
+RASTER commit t=18670.2208 m=1.0937 cs=1.0937 nd=0 px=(306.608,532.702) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.2347 s=1.0834 f=1.0834 d=3.250 drawn=1 changed=1 bytes=221464 visit=0.249ms disp=0.000ms
+RASTER apply tick t=18670.2354 s=1.0834 f=1.0834 d=3.250 drawn=1 changed=0 bytes=221464 visit=0.040ms disp=0.000ms
+RASTER commit t=18670.2376 m=1.0834 cs=1.0834 nd=0 px=(309.394,529.443) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.2516 s=1.0737 f=1.0737 d=3.221 drawn=1 changed=1 bytes=217248 visit=0.327ms disp=0.000ms
+RASTER apply tick t=18670.2525 s=1.0737 f=1.0737 d=3.221 drawn=1 changed=0 bytes=217248 visit=0.070ms disp=0.000ms
+RASTER commit t=18670.2547 m=1.0737 cs=1.0737 nd=0 px=(312.026,526.365) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.2680 s=1.0646 f=1.0646 d=3.194 drawn=1 changed=1 bytes=213072 visit=0.361ms disp=0.000ms
+RASTER apply tick t=18670.2690 s=1.0646 f=1.0646 d=3.194 drawn=1 changed=0 bytes=213072 visit=0.067ms disp=0.000ms
+RASTER commit t=18670.2718 m=1.0646 cs=1.0646 nd=0 px=(314.499,523.472) cr=(0.00043,-0.00272)
+RASTER apply tick t=18670.2847 s=1.0561 f=1.0561 d=3.168 drawn=1 changed=1 bytes=208936 visit=0.335ms disp=0.000ms
+RASTER apply tick t=18670.2857 s=1.0561 f=1.0561 d=3.168 drawn=1 changed=0 bytes=208936 visit=0.045ms disp=0.000ms
+RASTER commit t=18670.2876 m=1.0561 cs=1.0561 nd=0 px=(316.809,520.769) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.3011 s=1.0481 f=1.0481 d=3.144 drawn=1 changed=1 bytes=207480 visit=0.303ms disp=0.000ms
+RASTER apply tick t=18670.3020 s=1.0481 f=1.0481 d=3.144 drawn=1 changed=0 bytes=207480 visit=0.070ms disp=0.000ms
+RASTER commit t=18670.3044 m=1.0481 cs=1.0481 nd=0 px=(318.955,518.259) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.3178 s=1.0408 f=1.0408 d=3.122 drawn=1 changed=1 bytes=203760 visit=0.296ms disp=0.000ms
+RASTER apply tick t=18670.3186 s=1.0408 f=1.0408 d=3.122 drawn=1 changed=0 bytes=203760 visit=0.038ms disp=0.000ms
+RASTER commit t=18670.3203 m=1.0408 cs=1.0408 nd=0 px=(320.935,515.943) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.3343 s=1.0341 f=1.0341 d=3.102 drawn=1 changed=1 bytes=200072 visit=0.250ms disp=0.000ms
+RASTER apply tick t=18670.3349 s=1.0341 f=1.0341 d=3.102 drawn=1 changed=0 bytes=200072 visit=0.036ms disp=0.000ms
+RASTER commit t=18670.3367 m=1.0341 cs=1.0341 nd=0 px=(322.748,513.822) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.3510 s=1.0281 f=1.0281 d=3.084 drawn=1 changed=1 bytes=199004 visit=0.215ms disp=0.000ms
+RASTER apply tick t=18670.3517 s=1.0281 f=1.0281 d=3.084 drawn=1 changed=0 bytes=199004 visit=0.042ms disp=0.000ms
+RASTER commit t=18670.3541 m=1.0281 cs=1.0281 nd=0 px=(324.394,511.897) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.3676 s=1.0226 f=1.0226 d=3.068 drawn=1 changed=1 bytes=195712 visit=0.247ms disp=0.000ms
+RASTER apply tick t=18670.3683 s=1.0226 f=1.0226 d=3.068 drawn=1 changed=0 bytes=195712 visit=0.034ms disp=0.000ms
+RASTER commit t=18670.3701 m=1.0226 cs=1.0226 nd=0 px=(325.874,510.166) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.3845 s=1.0178 f=1.0178 d=3.053 drawn=1 changed=1 bytes=194656 visit=0.325ms disp=0.000ms
+RASTER apply tick t=18670.3853 s=1.0178 f=1.0178 d=3.053 drawn=1 changed=0 bytes=194656 visit=0.064ms disp=0.000ms
+RASTER commit t=18670.3883 m=1.0178 cs=1.0178 nd=0 px=(327.188,508.628) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.4010 s=1.0135 f=1.0135 d=3.041 drawn=1 changed=1 bytes=193952 visit=0.206ms disp=0.000ms
+RASTER apply tick t=18670.4016 s=1.0135 f=1.0135 d=3.041 drawn=1 changed=0 bytes=193952 visit=0.047ms disp=0.000ms
+RASTER commit t=18670.4034 m=1.0135 cs=1.0135 nd=0 px=(328.339,507.282) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.4180 s=1.0099 f=1.0099 d=3.030 drawn=1 changed=1 bytes=191052 visit=0.271ms disp=0.000ms
+RASTER apply tick t=18670.4188 s=1.0099 f=1.0099 d=3.030 drawn=1 changed=0 bytes=191052 visit=0.051ms disp=0.000ms
+RASTER commit t=18670.4213 m=1.0099 cs=1.0099 nd=0 px=(329.328,506.126) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.4346 s=1.0068 f=1.0068 d=3.020 drawn=1 changed=1 bytes=190356 visit=0.373ms disp=0.000ms
+RASTER apply tick t=18670.4355 s=1.0068 f=1.0068 d=3.020 drawn=1 changed=0 bytes=190356 visit=0.043ms disp=0.000ms
+RASTER commit t=18670.4375 m=1.0068 cs=1.0068 nd=0 px=(330.157,505.156) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.4514 s=1.0043 f=1.0043 d=3.013 drawn=1 changed=1 bytes=190008 visit=0.351ms disp=0.000ms
+RASTER apply tick t=18670.4524 s=1.0043 f=1.0043 d=3.013 drawn=1 changed=0 bytes=190008 visit=0.066ms disp=0.000ms
+RASTER commit t=18670.4550 m=1.0043 cs=1.0043 nd=0 px=(330.828,504.371) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.4681 s=1.0024 f=1.0024 d=3.007 drawn=1 changed=1 bytes=189660 visit=0.319ms disp=0.000ms
+RASTER apply tick t=18670.4691 s=1.0024 f=1.0024 d=3.007 drawn=1 changed=0 bytes=189660 visit=0.067ms disp=0.000ms
+RASTER commit t=18670.4711 m=1.0024 cs=1.0024 nd=0 px=(331.346,503.765) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.4848 s=1.0011 f=1.0011 d=3.003 drawn=1 changed=1 bytes=189312 visit=0.421ms disp=0.000ms
+RASTER apply tick t=18670.4860 s=1.0011 f=1.0011 d=3.003 drawn=1 changed=0 bytes=189312 visit=0.042ms disp=0.000ms
+RASTER commit t=18670.4878 m=1.0011 cs=1.0011 nd=0 px=(331.711,503.338) cr=(0.00000,-0.00000)
+RASTER apply tick t=18670.5012 s=1.0003 f=1.0003 d=3.001 drawn=1 changed=1 bytes=189312 visit=0.303ms disp=0.000ms
+RASTER apply tick t=18670.5020 s=1.0003 f=1.0003 d=3.001 drawn=1 changed=0 bytes=189312 visit=0.066ms disp=0.000ms
+RASTER commit t=18670.5050 m=1.0003 cs=1.0003 nd=0 px=(331.928,503.084) cr=(0.00000,-0.00000)
+RASTER restore views n=3
+RASTER restore tick n=2
+dev.ztron.ZTronScrollViewDemo: 36176

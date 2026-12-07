@@ -1,0 +1,120 @@
+SPIKE28 at0.9 BEGIN screen.scale=3.0 traits.displayScale=3.0
+SPIKE28 at0.9 UIWindowLayer d=UIWindow fr=(0.00,0.00,393.00,852.00) b=(393.00,852.00) cs=1.00 opaque dDraw cflipped lid=15033645
+SPIKE28 at0.9  CALayer d=UITransitionView fr=(0.00,0.00,393.00,852.00) b=(393.00,852.00) cs=1.00 opaque dDraw cflipped lid=10256654
+SPIKE28 at0.9   CALayer d=UIDropShadowView fr=(0.00,0.00,393.00,852.00) b=(393.00,852.00) cs=1.00 opaque dDraw cflipped lid=10167647
+SPIKE28 at0.9    UIHostingViewDebugLayer d=_UIHostingView<ModifiedContent<AnyView, RootModifier>> fr=(0.00,0.00,393.00,852.00) b=(393.00,852.00) cs=1.00 noGroupOpacity bg=["1.00", "1.00"] dDraw cflipped lid=15656608
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(0.00,0.00,393.00,852.00) b=(393.00,852.00) cs=1.00 opaque bg=["0.00", "0.00", "1.00", "1.00"] dDraw cflipped lid=14764829
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(-3.67,59.00,20.33,759.00) b=(20.33,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=4171123
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(16.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=183533
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(36.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=8790702
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(56.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=10457027
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(76.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=8351602
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(96.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=16274930
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(116.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=6013288
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(136.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=3758143
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(156.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=6735017
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(176.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=4439198
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(196.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=12811047
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(216.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=4132389
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(236.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=15772535
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(256.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=1588778
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(276.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=8722090
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(296.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=9877080
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(316.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=1792702
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(336.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=4124782
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(356.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=9492982
+SPIKE28 at0.9     CALayer d=_UIGraphicsView fr=(376.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=577031
+SPIKE28 at0.9     CALayer d=_UIInheritedView fr=(0.00,59.00,393.00,759.00) b=(393.00,759.00) cs=1.00 clip noGroupOpacity opaque dDraw cflipped lid=15128501
+SPIKE28 at0.9      CALayer d=_UIGraphicsView fr=(0.00,299.00,393.00,2480.00) b=(393.00,2480.00) cs=1.00 opaque bg=["0.00", "0.00", "1.00", "1.00"] dDraw cflipped lid=747081
+SPIKE28 at0.9      CALayer d=_UIGraphicsView fr=(0.00,299.00,393.00,80.00) b=(393.00,80.00) cs=1.00 opaque bg=["0.00", "1.00", "0.00", "1.00"] dDraw cflipped lid=8706597
+SPIKE28 at0.9      CALayer d=_UIGraphicsView fr=(0.00,379.00,393.00,60.00) b=(393.00,60.00) cs=1.00 opaque bg=["1.00", "1.00", "0.00", "1.00"] dDraw cflipped lid=1444289
+SPIKE28 at0.9      CALayer d=_UIGraphicsView fr=(0.00,439.00,393.00,60.00) b=(393.00,60.00) cs=1.00 opaque bg=["1.00", "0.00", "1.00", "1.00"] dDraw cflipped lid=12165321
+SPIKE28 at0.9      CALayer d=_UIGraphicsView fr=(0.00,499.00,393.00,60.00) b=(393.00,60.00) cs=1.00 opaque bg=["1.00", "1.00", "0.00", "1.00"] dDraw cflipped lid=2112788
+SPIKE28 at0.9     CALayer d=_UIInheritedView fr=(0.00,59.00,393.00,759.00) b=(393.00,759.00) cs=1.00 clip noGroupOpacity opaque dDraw cflipped lid=13143085
+SPIKE28 at0.9      CALayer d=_UIGraphicsView fr=(0.00,59.00,393.00,240.00) b=(393.00,240.00) cs=1.00 opaque bg=["1.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=2712684
+SPIKE28 at0.9      CGDrawingLayer d=CGDrawingView fr=(106.00,164.67,181.00,28.67) b=(181.00,28.67) cs=3.00 contents=__NSCFType DRAWN ovDraw dDraw grav=bottomLeft fmt=Automatic cflipped cid=3284196 lid=13452240
+SPIKE28 at0.9      CALayer d=_UIInheritedView fr=(0.00,59.00,393.00,240.00) b=(393.00,240.00) cs=1.00 clip noGroupOpacity opaque dDraw cflipped lid=11269085
+SPIKE28 at0.9       CGDrawingLayer d=CGDrawingView fr=(107.89,62.90,79.82,37.20) b=(77.00,21.67) T=(a 0.98 d 0.98 tx 0.00 ty 0.00) cs=3.00 contents=__NSCFType DRAWN ovDraw dDraw grav=bottomLeft fmt=Automatic cflipped cid=15396721 lid=5229370
+SPIKE28 at0.9      CALayer d=_UIInheritedView fr=(0.00,59.00,393.00,240.00) b=(393.00,240.00) cs=1.00 clip noGroupOpacity opaque dDraw cflipped lid=7170774
+SPIKE28 at0.9       CGDrawingLayer d=CGDrawingView fr=(203.79,70.58,68.75,21.50) b=(91.67,28.67) T=(a 0.75 d 0.75 tx 0.00 ty 0.00) cs=3.00 contents=__NSCFType DRAWN ovDraw dDraw grav=bottomLeft fmt=Automatic cflipped cid=933799 lid=2334008
+SPIKE28 at0.9 END
+SPIKE28 pull start t=85553.4872
+SPIKE28 at3.0 BEGIN screen.scale=3.0 traits.displayScale=3.0
+SPIKE28 at3.0 UIWindowLayer d=UIWindow fr=(0.00,0.00,393.00,852.00) b=(393.00,852.00) cs=1.00 opaque dDraw cflipped lid=15033645
+SPIKE28 at3.0  CALayer d=UITransitionView fr=(0.00,0.00,393.00,852.00) b=(393.00,852.00) cs=1.00 opaque dDraw cflipped lid=10256654
+SPIKE28 at3.0   CALayer d=UIDropShadowView fr=(0.00,0.00,393.00,852.00) b=(393.00,852.00) cs=1.00 opaque dDraw cflipped lid=10167647
+SPIKE28 at3.0    UIHostingViewDebugLayer d=_UIHostingView<ModifiedContent<AnyView, RootModifier>> fr=(0.00,0.00,393.00,852.00) b=(393.00,852.00) cs=1.00 noGroupOpacity bg=["1.00", "1.00"] dDraw cflipped lid=15656608
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(0.00,0.00,393.00,852.00) b=(393.00,852.00) cs=1.00 opaque bg=["0.00", "0.00", "1.00", "1.00"] dDraw cflipped lid=14764829
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(-3.67,59.00,20.33,759.00) b=(20.33,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=4171123
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(16.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=183533
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(36.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=8790702
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(56.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=10457027
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(76.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=8351602
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(96.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=16274930
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(116.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=6013288
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(136.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=3758143
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(156.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=6735017
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(176.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=4439198
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(196.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=12811047
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(216.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=4132389
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(236.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=15772535
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(256.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=1588778
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(276.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=8722090
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(296.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=9877080
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(316.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=1792702
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(336.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=4124782
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(356.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=9492982
+SPIKE28 at3.0     CALayer d=_UIGraphicsView fr=(376.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=577031
+SPIKE28 at3.0     CALayer d=_UIInheritedView fr=(0.00,59.00,393.00,759.00) b=(393.00,759.00) cs=1.00 clip noGroupOpacity opaque dDraw cflipped lid=15128501
+SPIKE28 at3.0      CALayer d=_UIGraphicsView fr=(0.00,419.00,393.00,2480.00) b=(393.00,2480.00) cs=1.00 opaque bg=["0.00", "0.00", "1.00", "1.00"] dDraw cflipped lid=747081
+SPIKE28 at3.0      CALayer d=_UIGraphicsView fr=(0.00,419.00,393.00,80.00) b=(393.00,80.00) cs=1.00 opaque bg=["0.00", "1.00", "0.00", "1.00"] dDraw cflipped lid=8706597
+SPIKE28 at3.0      CALayer d=_UIGraphicsView fr=(0.00,499.00,393.00,60.00) b=(393.00,60.00) cs=1.00 opaque bg=["1.00", "1.00", "0.00", "1.00"] dDraw cflipped lid=1444289
+SPIKE28 at3.0     CALayer d=_UIInheritedView fr=(0.00,59.00,393.00,759.00) b=(393.00,759.00) cs=1.00 clip noGroupOpacity opaque dDraw cflipped lid=13143085
+SPIKE28 at3.0      CALayer d=_UIInheritedView fr=(0.00,59.00,393.00,360.00) b=(393.00,360.00) cs=1.00 clip noGroupOpacity opaque dDraw cflipped lid=924871
+SPIKE28 at3.0       CALayer d=_UIGraphicsView fr=(-98.25,59.00,589.50,360.00) b=(393.00,240.00) T=(a 1.50 d 1.50 tx 0.00 ty 0.00) cs=1.00 opaque bg=["1.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=2712684
+SPIKE28 at3.0       CGDrawingLayer d=CGDrawingView fr=(60.75,217.50,271.50,43.00) b=(181.00,28.67) T=(a 1.50 d 1.50 tx 0.00 ty 0.00) cs=3.00 contents=__NSCFType DRAWN ovDraw dDraw grav=bottomLeft fmt=Automatic cflipped cid=3284196 lid=13452240
+SPIKE28 at3.0       CGDrawingLayer d=CGDrawingView fr=(63.58,64.84,119.73,55.80) b=(77.00,21.67) T=(a 1.47 d 1.47 tx 0.00 ty 0.00) cs=3.00 contents=__NSCFType DRAWN ovDraw dDraw grav=bottomLeft fmt=Automatic cflipped cid=15396721 lid=5229370
+SPIKE28 at3.0       CGDrawingLayer d=CGDrawingView fr=(207.44,76.38,103.12,32.25) b=(91.67,28.67) T=(a 1.12 d 1.12 tx 0.00 ty 0.00) cs=3.00 contents=__NSCFType DRAWN ovDraw dDraw grav=bottomLeft fmt=Automatic cflipped cid=933799 lid=2334008
+SPIKE28 at3.0 END
+SPIKE28 release start t=85556.6870
+SPIKE28 at7.5 BEGIN screen.scale=3.0 traits.displayScale=3.0
+SPIKE28 at7.5 UIWindowLayer d=UIWindow fr=(0.00,0.00,393.00,852.00) b=(393.00,852.00) cs=1.00 opaque dDraw cflipped lid=15033645
+SPIKE28 at7.5  CALayer d=UITransitionView fr=(0.00,0.00,393.00,852.00) b=(393.00,852.00) cs=1.00 opaque dDraw cflipped lid=10256654
+SPIKE28 at7.5   CALayer d=UIDropShadowView fr=(0.00,0.00,393.00,852.00) b=(393.00,852.00) cs=1.00 opaque dDraw cflipped lid=10167647
+SPIKE28 at7.5    UIHostingViewDebugLayer d=_UIHostingView<ModifiedContent<AnyView, RootModifier>> fr=(0.00,0.00,393.00,852.00) b=(393.00,852.00) cs=1.00 noGroupOpacity bg=["1.00", "1.00"] dDraw cflipped lid=15656608
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(0.00,0.00,393.00,852.00) b=(393.00,852.00) cs=1.00 opaque bg=["0.00", "0.00", "1.00", "1.00"] dDraw cflipped lid=14764829
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(-3.67,59.00,20.33,759.00) b=(20.33,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=4171123
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(16.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=183533
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(36.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=8790702
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(56.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=10457027
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(76.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=8351602
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(96.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=16274930
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(116.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=6013288
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(136.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=3758143
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(156.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=6735017
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(176.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=4439198
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(196.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=12811047
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(216.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=4132389
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(236.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=15772535
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(256.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=1588778
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(276.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=8722090
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(296.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=9877080
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(316.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=1792702
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(336.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=4124782
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(356.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["0.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=9492982
+SPIKE28 at7.5     CALayer d=_UIGraphicsView fr=(376.67,59.00,20.00,759.00) b=(20.00,759.00) cs=1.00 opaque bg=["1.00", "1.00", "1.00", "1.00"] dDraw cflipped lid=577031
+SPIKE28 at7.5     CALayer d=_UIInheritedView fr=(0.00,59.00,393.00,759.00) b=(393.00,759.00) cs=1.00 clip noGroupOpacity opaque dDraw cflipped lid=15128501
+SPIKE28 at7.5      CALayer d=_UIGraphicsView fr=(0.00,299.00,393.00,2480.00) b=(393.00,2480.00) cs=1.00 opaque bg=["0.00", "0.00", "1.00", "1.00"] dDraw cflipped lid=747081
+SPIKE28 at7.5      CALayer d=_UIGraphicsView fr=(0.00,299.00,393.00,80.00) b=(393.00,80.00) cs=1.00 opaque bg=["0.00", "1.00", "0.00", "1.00"] dDraw cflipped lid=8706597
+SPIKE28 at7.5      CALayer d=_UIGraphicsView fr=(0.00,379.00,393.00,60.00) b=(393.00,60.00) cs=1.00 opaque bg=["1.00", "1.00", "0.00", "1.00"] dDraw cflipped lid=1444289
+SPIKE28 at7.5      CALayer d=_UIGraphicsView fr=(0.00,439.00,393.00,60.00) b=(393.00,60.00) cs=1.00 opaque bg=["1.00", "0.00", "1.00", "1.00"] dDraw cflipped lid=12165321
+SPIKE28 at7.5      CALayer d=_UIGraphicsView fr=(0.00,499.00,393.00,60.00) b=(393.00,60.00) cs=1.00 opaque bg=["1.00", "1.00", "0.00", "1.00"] dDraw cflipped lid=2112788
+SPIKE28 at7.5     CALayer d=_UIInheritedView fr=(0.00,59.00,393.00,759.00) b=(393.00,759.00) cs=1.00 clip noGroupOpacity opaque dDraw cflipped lid=13143085
+SPIKE28 at7.5      CALayer d=_UIGraphicsView fr=(0.00,59.00,393.00,240.00) b=(393.00,240.00) cs=1.00 opaque bg=["1.00", "0.00", "0.00", "1.00"] dDraw cflipped lid=2712684
+SPIKE28 at7.5      CGDrawingLayer d=CGDrawingView fr=(106.00,164.67,181.00,28.67) b=(181.00,28.67) cs=3.00 contents=__NSCFType DRAWN ovDraw dDraw grav=bottomLeft fmt=Automatic cflipped cid=3284196 lid=13452240
+SPIKE28 at7.5      CALayer d=_UIInheritedView fr=(0.00,59.00,393.00,240.00) b=(393.00,240.00) cs=1.00 clip noGroupOpacity opaque dDraw cflipped lid=7357867
+SPIKE28 at7.5       CGDrawingLayer d=CGDrawingView fr=(107.89,62.90,79.82,37.20) b=(77.00,21.67) T=(a 0.98 d 0.98 tx 0.00 ty 0.00) cs=3.00 contents=__NSCFType DRAWN ovDraw dDraw grav=bottomLeft fmt=Automatic cflipped cid=15396721 lid=5229370
+SPIKE28 at7.5      CALayer d=_UIInheritedView fr=(0.00,59.00,393.00,240.00) b=(393.00,240.00) cs=1.00 clip noGroupOpacity opaque dDraw cflipped lid=6116938
+SPIKE28 at7.5       CGDrawingLayer d=CGDrawingView fr=(203.79,70.58,68.75,21.50) b=(91.67,28.67) T=(a 0.75 d 0.75 tx 0.00 ty 0.00) cs=3.00 contents=__NSCFType DRAWN ovDraw dDraw grav=bottomLeft fmt=Automatic cflipped cid=933799 lid=2334008
+SPIKE28 at7.5 END
+dev.ztron.ZTronScrollViewDemo: 62688

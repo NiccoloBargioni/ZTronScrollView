@@ -1,0 +1,35 @@
+UICTL info phase=0 y=110 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+UICTL measure compactDrag y=110
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testCompactDatePickerDragMeasure]' passed (6.103 seconds).
+UICTL info phase=0 y=50 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+XCTExpectFailure: matcher accepted Assertion Failure at UIKitControlsUITests.swift:195: XCTAssertEqual failed: ("Optional(50)") is not equal to ("Optional(0)") - a wheel drag did not scroll the content (y=50)
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel]' passed (6.204 seconds).
+UICTL info phase=0 y=50 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+XCTExpectFailure: matcher accepted Assertion Failure at UIKitControlsUITests.swift:236: XCTAssertEqual failed: ("Optional("50")") is not equal to ("Optional("0")") - a month wheel drag did not scroll the content
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedDatePicker]' passed (6.192 seconds).
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Demo/ZTronScrollViewDemoUITests/UIKitControlsUITests.swift:245: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedPicker] : XCTAssertGreaterThan failed: ("0") is not greater than ("0") - dragging the wheel picker up picks a later item
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedPicker]' failed (8.607 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedSlider]' passed (6.898 seconds).
+UICTL info phase=0 y=50 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+XCTExpectFailure: matcher accepted Assertion Failure at UIKitControlsUITests.swift:236: XCTAssertEqual failed: ("Optional("50")") is not equal to ("Optional("0")") - a month wheel drag did not scroll the content
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerDatePicker]' passed (6.281 seconds).
+UICTL info phase=0 y=0 ox=384 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerFillerSwipePages]' passed (7.146 seconds).
+UICTL info phase=0 y=0 ox=384 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+UICTL measure wheelSwipe ox=384 pick=0
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerHorizontalSwipeOnTheWheelMeasure]' passed (6.965 seconds).
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Demo/ZTronScrollViewDemoUITests/UIKitControlsUITests.swift:245: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerPicker] : XCTAssertGreaterThan failed: ("0") is not greater than ("0") - dragging the wheel picker up picks a later item
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerPicker]' failed (8.699 seconds).
+UICTL info phase=0 y=50 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+XCTExpectFailure: matcher accepted Assertion Failure at UIKitControlsUITests.swift:236: XCTAssertEqual failed: ("Optional("50")") is not equal to ("Optional("0")") - a month wheel drag did not scroll the content
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainDatePicker]' passed (6.104 seconds).
+UICTL info phase=0 y=240 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainFillerDragScrolls]' passed (6.942 seconds).
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/gallant-rubin-fc758d/Demo/ZTronScrollViewDemoUITests/UIKitControlsUITests.swift:245: error: -[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainPicker] : XCTAssertGreaterThan failed: ("0") is not greater than ("0") - dragging the wheel picker up picks a later item
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainPicker]' failed (8.416 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=0 decl=0 | chain=- missed=-
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainSlider]' passed (6.696 seconds).
+	 Executed 13 tests, with 3 failures (0 unexpected) in 91.253 (91.266) seconds
+	 Executed 13 tests, with 3 failures (0 unexpected) in 91.253 (91.267) seconds
+	 Executed 13 tests, with 3 failures (0 unexpected) in 91.253 (91.267) seconds

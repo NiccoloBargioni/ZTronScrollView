@@ -1,0 +1,5 @@
+14:12:56 ab preferred start on 175a (80676CA7)
+14:15:09 preferred variant=P (17fc47a) round=1 pass=0 fail=5 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.ze3Ub8NknT
+14:17:05 preferred variant=M (5b9a6f7) round=1 pass=0 fail=5 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.0qDLKm5zn1
+14:18:03 preferred variant=H (b091ab1) round=1 pass=0 fail=5 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.L5o2XOWLo5
+14:18:59 preferred variant=H (b091ab1) round=2 pass=0 fail=5 log=/var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.NhXpOzzbdQ

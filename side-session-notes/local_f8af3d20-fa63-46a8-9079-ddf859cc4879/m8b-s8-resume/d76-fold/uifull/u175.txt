@@ -1,0 +1,27 @@
+	 Executed 4 tests, with 4 tests skipped and 0 failures (0 unexpected) in 0.418 (0.420) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 95.286 (95.288) seconds
+	 Executed 20 tests, with 0 failures (0 unexpected) in 293.839 (293.860) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 38.913 (38.916) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 59.906 (59.911) seconds
+	 Executed 13 tests, with 0 failures (0 unexpected) in 165.394 (165.404) seconds
+	 Executed 3 tests, with 1 test skipped and 0 failures (0 unexpected) in 20.683 (20.685) seconds
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Demo/ZTronScrollViewDemoUITests/PagerUITests.swift:69: error: -[ZTronScrollViewDemoUITests.PagerUITests testPagerArbitration] : XCTAssertEqual failed: ("0") is not equal to ("1") - swipe at the trailing edge pages
+Test Case '-[ZTronScrollViewDemoUITests.PagerUITests testPagerArbitration]' failed (25.336 seconds).
+	 Executed 1 test, with 1 failure (0 unexpected) in 25.336 (25.337) seconds
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Demo/ZTronScrollViewDemoUITests/PanUITests.swift:139: error: -[ZTronScrollViewDemoUITests.PanUITests testControlsUsable] : XCTAssertEqual failed: ("Optional("Text")") is not equal to ("Optional("a")") - text field takes input
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testControlsUsable]' failed (6.847 seconds).
+	 Executed 7 tests, with 1 failure (0 unexpected) in 55.597 (55.603) seconds
+	 Executed 6 tests, with 0 failures (0 unexpected) in 41.246 (41.251) seconds
+	 Executed 17 tests, with 0 failures (0 unexpected) in 208.663 (208.676) seconds
+	 Executed 13 tests, with 0 failures (0 unexpected) in 140.948 (140.962) seconds
+	 Executed 12 tests, with 0 failures (0 unexpected) in 157.466 (157.474) seconds
+	 Executed 13 tests, with 0 failures (0 unexpected) in 151.490 (151.500) seconds
+	 Executed 61 tests, with 0 failures (0 unexpected) in 848.309 (848.351) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 125.960 (125.964) seconds
+	 Executed 8 tests, with 0 failures (0 unexpected) in 66.197 (66.203) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 66.774 (66.780) seconds
+	 Executed 207 tests, with 5 tests skipped and 2 failures (0 unexpected) in 2562.424 (2562.600) seconds
+	 Executed 207 tests, with 5 tests skipped and 2 failures (0 unexpected) in 2562.424 (2562.601) seconds
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.INl0bonSk3
+rc=65

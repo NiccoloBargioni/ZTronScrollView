@@ -1,0 +1,17 @@
+{
+ "udid": "9D2BCEF4-F3F3-4A21-A7DC-EFCDBE8F5169",
+ "name": "i15b-175",
+ "deviceType": "iPhone-15-Pro",
+ "runtime": "iOS-17-5",
+ "scale": 3,
+ "test": "width",
+ "launchArgs": [
+  "-ZTronHeaderSize",
+  "fit",
+  "-ZTronSeamStart",
+  "half",
+  "-ZTronHeaderBehavior",
+  "preserve"
+ ],
+ "forced": false
+}

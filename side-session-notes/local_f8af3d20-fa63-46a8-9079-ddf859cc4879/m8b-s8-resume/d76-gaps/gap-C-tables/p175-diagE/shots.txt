@@ -1,0 +1,8 @@
+off-rest 04:52:39 load0 130.69 load1 122.63 attempt 1
+des-after-log 04:52:48 load0 122.63 load1 106.98 attempt 1
+off-after 04:52:58 load0 106.98 load1 93.36 attempt 1
+des-redraw 04:53:05 load0 93.36 load1 87.81 attempt 1
+des-redrawall 04:53:12 load0 83.02 load1 78.37 attempt 1
+des-scale 04:53:21 load0 78.37 load1 68.47 attempt 1
+des-scale1 04:53:29 load0 68.47 load1 64.03 attempt 1
+off-rest2 04:53:37 load0 59.94 load1 56.10 attempt 1

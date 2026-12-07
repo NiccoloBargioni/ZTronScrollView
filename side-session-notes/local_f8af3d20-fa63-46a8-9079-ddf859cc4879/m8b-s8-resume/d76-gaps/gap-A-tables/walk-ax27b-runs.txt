@@ -1,0 +1,8 @@
+h60-off 00:15:59 load 397.97 354.10 234.92 
+rest-off 00:16:35 load 677.95 427.35 266.97 
+h60-des 00:16:46 load 764.91 454.23 278.38 
+rest-des 00:16:58 load 846.57 481.91 290.25 elements=8 nodes=15 voiceOver=0 
+h60-repE 00:17:16 load 988.74 537.84 314.76 
+rest-repE 00:17:26 load 996.27 554.58 323.32 
+h60-swhid 00:17:36 load 917.60 552.46 325.28 
+rest-swhid 00:17:46 load 874.81 555.29 328.93 elements=8 nodes=13 voiceOver=0 

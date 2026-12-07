@@ -1,0 +1,126 @@
+import Foundation
+import SwiftUI
+import Testing
+import UIKit
+@testable import ZTronScrollView
+
+// cost6-H scratch diagnostics (not folded).
+@MainActor
+@Suite(.serialized)
+struct HT6DiagTests {
+    enum Rig: String, CaseIterable { case host200, driven200, undriven200, driven874 }
+
+    func make(_ rig: Rig, _ path: OSPath, _ s: ZTronScrollState, _ c: BodyCount) -> UIWindow {
+        let v = ScrollToTests.Column(state: s, counts: c)
+        return withOSPath(path) {
+            switch rig {
+            case .host200: return host(v)
+            case .driven200: return hostDriven(v, size: CGSize(width: 200, height: 200))
+            case .undriven200: return hostDriven(v, driven: false, size: CGSize(width: 200, height: 200))
+            case .driven874: return hostDriven(v)
+            }
+        }
+    }
+
+    @Test(arguments: Rig.allCases, OSPath.allCases) func ambient(rig: Rig, path: OSPath) {
+        let s = makeState(path)
+        s.contentInsetAdjustmentBehavior = .never
+        let c = BodyCount()
+        let w = make(rig, path, s, c)
+        pump(0.2)
+        ZTronRenderCounters.reset()
+        let t0 = Date()
+        _ = withAnimation(.linear(duration: 0.5)) { s.scrollTo(id: 6, anchor: .top, animation: nil, ambient: true) }
+        let target = s.peek.targetOffset.y
+        var idleAt = -1.0
+        var trace: [String] = []
+        for i in 0..<60 {
+            pump(0.05)
+            trace.append(String(format: "%.0f", s.peek.presentationOffset.y))
+            if idleAt < 0, s.phase == .idle { idleAt = Date().timeIntervalSince(t0); _ = i }
+        }
+        print("HT6DIAG ambient rig=\(rig.rawValue) path=\(path) target=\(target) final=\(s.contentOffset.y) phase=\(s.phase) clock=\(s.isClockRunning) idleAt=\(String(format: "%.2f", idleAt)) effect=\(ZTronRenderCounters.value("transform.effect")) tick=\(ZTronRenderCounters.value("clock.tick")) trace=\(trace.joined(separator: ","))")
+        unhost(w)
+    }
+
+    @Test(arguments: [Rig.host200, Rig.driven200], OSPath.allCases) func layoutHost(rig: Rig, path: OSPath) {
+        let s = makeState(path)
+        let c = BodyCount()
+        let v = ZTronScrollView(.vertical, state: s) { StatefulContent(counts: c) }
+        let w = withOSPath(path) { rig == .host200 ? host(v) : hostDriven(v, size: CGSize(width: 200, height: 200)) }
+        ZTronRenderCounters.reset()
+        let t0 = Date()
+        withAnimation(.linear(duration: 0.5)) { s.scroll(to: CGPoint(x: 0, y: 300)) }
+        var idleAt = -1.0
+        var trace: [String] = []
+        for _ in 0..<40 {
+            pump(0.05)
+            trace.append(String(format: "%.0f", s.peek.presentationOffset.y))
+            if idleAt < 0, s.phase == .idle { idleAt = Date().timeIntervalSince(t0) }
+        }
+        print("HT6DIAG layout rig=\(rig.rawValue) path=\(path) final=\(s.contentOffset.y) phase=\(s.phase) clock=\(s.isClockRunning) idleAt=\(String(format: "%.2f", idleAt)) effect=\(ZTronRenderCounters.value("transform.effect")) tick=\(ZTronRenderCounters.value("clock.tick")) trace=\(trace.joined(separator: ","))")
+        unhost(w)
+    }
+
+    func trace(_ b: ZTronScrollState, _ n: Int) -> String {
+        var t: [String] = []
+        for _ in 0..<n {
+            pump(0.05)
+            t.append(String(format: "%.0f%@%@%@", b.peek.presentationOffset.y, b.phase == .idle ? "i" : "a",
+                            b.isClockRunning ? "c" : "", b.activeTransactionToken != nil ? "t" : ""))
+        }
+        return t.joined(separator: ",")
+    }
+
+    @Test(arguments: OSPath.allCases) func proxy(path: OSPath) {
+        let a = makeState(path), b = makeState(path), box = ProxyBox()
+        a.contentInsetAdjustmentBehavior = .never; b.contentInsetAdjustmentBehavior = .never
+        let w = withOSPath(path) { host(TwoScrollers(a: a, b: b, box: box)) }
+        pump(0.3)
+        box.proxy?.scrollTo("b2", anchor: .top, animation: nil)
+        pump(0.2)
+        box.proxy?.scrollTo("b8", anchor: .top, animation: .uikit)
+        pump(1.5)
+        ZTronRenderCounters.reset()
+        box.proxy?.scrollTo("b1", anchor: .top, animation: .swiftUI(.linear(duration: 0.3)))
+        let t1 = trace(b, 20)
+        let e1 = ZTronRenderCounters.value("transform.effect")
+        ZTronRenderCounters.reset()
+        withAnimation(.linear(duration: 0.3)) { box.proxy?.scrollTo("b6", anchor: .top) }
+        let t2 = trace(b, 30)
+        print("HT6DIAG proxy path=\(path) e1=\(e1) t1=\(t1) e2=\(ZTronRenderCounters.value("transform.effect")) t2=\(t2)")
+        unhost(w)
+    }
+
+    final class PBox { var p: ScrollViewProxy? }
+    struct NativeColumn: View {
+        let box: PBox
+        var body: some View {
+            ScrollViewReader { proxy in
+                ScrollView(.vertical) {
+                    VStack(spacing: 0) {
+                        ForEach(0..<10, id: \.self) { i in Color(white: CGFloat(i) / 10).frame(height: 100).id(i) }
+                    }
+                }
+                .onAppear { box.p = proxy }
+            }
+        }
+    }
+    func findScroll(_ v: UIView) -> UIScrollView? {
+        if let s = v as? UIScrollView { return s }
+        for c in v.subviews { if let s = findScroll(c) { return s } }
+        return nil
+    }
+
+    @Test func native() {
+        let box = PBox()
+        let w = host(NativeColumn(box: box).ignoresSafeArea())
+        pump(0.3)
+        let sv = findScroll(w)
+        withAnimation(.linear(duration: 0.5)) { box.p?.scrollTo(6, anchor: .top) }
+        var t: [String] = []
+        for _ in 0..<30 { pump(0.05); t.append(String(format: "%.0f", sv?.contentOffset.y ?? -1)) }
+        print("HT6DIAG native found=\(sv != nil) inset=\(sv?.adjustedContentInset.top ?? -1) trace=\(t.joined(separator: ","))")
+        unhost(w)
+    }
+}

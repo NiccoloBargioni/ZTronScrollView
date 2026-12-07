@@ -1,0 +1,6 @@
+rest-1 13:13:09 load0 11.57 load1 10.97 attempt 1
+coll-1 13:13:15 load0 10.97 load1 10.57 attempt 1
+y600-1 13:13:21 load0 10.57 load1 10.60 attempt 1
+rest-2 13:13:27 load0 10.60 load1 10.15 attempt 1
+coll-2 13:13:33 load0 9.74 load1 9.20 attempt 1
+y600-2 13:13:40 load0 9.20 load1 8.86 attempt 1

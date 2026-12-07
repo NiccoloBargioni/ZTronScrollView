@@ -1,0 +1,31 @@
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+2026-11-10 16:12:49.813351+0100 xctest[87017:44893920] Error: BSLogAddStateCaptureBlockWithTitle(EventDeferringState:6DFB89C8-43B6-4BAA-AFB4-A521647864EE) state data format error: <NSError: 0x600000c7d5c0; domain: BSSharedStateCapturing; code: 1; "Input generated no data"> {
+2026-11-10 16:13:50.362817+0100 xctest[87017:44893920] Error: BSLogAddStateCaptureBlockWithTitle(EventDeferringState:18720219-3AFE-4C33-81FA-9D5B3B4E7166) state data format error: <NSError: 0x600000c36e20; domain: BSSharedStateCapturing; code: 1; "Input generated no data"> {
+2026-11-10 16:14:48.721955+0100 xctest[87017:44893920] Error: BSLogAddStateCaptureBlockWithTitle(EventDeferringState:4AABCD78-15A8-4DFF-AC6D-4F93AA16DBC2) state data format error: <NSError: 0x600000c7b5d0; domain: BSSharedStateCapturing; code: 1; "Input generated no data"> {
+✘ Test rowChangeTicks(path:header:) recorded an issue with 2 arguments path → preferred, header → .slideBehind at ContentAnimationTickTests.swift:337:17: Expectation failed: r.uval >= 20
+✘ Test rowChangeTicks(path:header:) recorded an issue with 2 arguments path → preferred, header → .slideBehind at ContentAnimationTickTests.swift:338:17: Expectation failed: r.uframe >= 20
+✘ Test rowChangeTicks(path:header:) recorded an issue with 2 arguments path → preferred, header → .slideBehind at ContentAnimationTickTests.swift:339:17: Expectation failed: r.drawn >= 20
+✘ Test rowChangeTicks(path:header:) recorded an issue with 2 arguments path → preferred, header → .slideBehind at ContentAnimationTickTests.swift:341:38: Expectation failed: r.hval >= 20
+✘ Test rowChangeTicks(path:header:) with 6 test cases failed after 321.708 seconds with 8 issues.
+✘ Test aSwitchDuringAFingerPullKeepsTheSeam(path:) recorded an issue with 1 argument path → preferred at HeaderStretchContentTests.swift:260:9: Expectation failed: unsynced <= 3
+✘ Test aSwitchDuringAFingerPullKeepsTheSeam(path:) with 2 test cases failed after 83.050 seconds with 1 issue.
+✘ Suite HeaderStretchContentTests failed after 666.951 seconds with 1 issue.
+✘ Suite ContentAnimationTickTests failed after 808.473 seconds with 8 issues.
+2026-11-10 16:24:31.968013+0100 xctest[87017:44893920] Error: BSLogAddStateCaptureBlockWithTitle(EventDeferringState:CA28262F-FF17-4B22-A72A-A844BDDB9268) state data format error: <NSError: 0x600000cd8210; domain: BSSharedStateCapturing; code: 1; "Input generated no data"> {
+2026-11-10 16:26:27.699816+0100 xctest[87017:44893920] Error: BSLogAddStateCaptureBlockWithTitle(EventDeferringState:67B9F804-167B-4F81-8686-E2198C210C52) state data format error: <NSError: 0x600000cf99e0; domain: BSSharedStateCapturing; code: 1; "Input generated no data"> {
+2026-11-10 16:28:29.570581+0100 xctest[87017:44893920] Error: BSLogAddStateCaptureBlockWithTitle(EventDeferringState:158B4FED-8ABE-4DE7-9002-AE96BA5F07FE) state data format error: <NSError: 0x600000d0eca0; domain: BSSharedStateCapturing; code: 1; "Input generated no data"> {
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → preferred, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → forcedFallback, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) with 4 test cases failed after 23.683 seconds with 4 issues.
+✘ Suite HeaderFallbackSlotTests failed after 1231.142 seconds with 4 issues.
+✘ Test aStretchingHeaderFollowsRowChangesAcrossTheKink(path:content:) recorded an issue with 2 arguments path → preferred, content → .keepTextSize at HeaderFittingContentTests.swift:924:13: Expectation failed: abs(h.total - pad5) < 0.5 && h.movesIn500 >= 20 && h.maxStepFraction <= 0.25
+​✘ Test aStretchingHeaderFollowsRowChangesAcrossTheKink(path:content:) with 4 test cases failed after 21.164 seconds with 1 issue.
+✘ Test aResetThatSwiftUIAnimatesCarriesTheIndicatorWithTheContent(path:) recorded an issue with 1 argument path → preferred at RefreshRetractTests.swift:443:9: Expectation failed: zip(retracting, retracting.dropFirst()).allSatisfy { $1.vis <= $0.vis + 0.001 }
+✘ Test aResetThatSwiftUIAnimatesCarriesTheIndicatorWithTheContent(path:) recorded an issue with 1 argument path → forcedFallback at RefreshRetractTests.swift:443:9: Expectation failed: zip(retracting, retracting.dropFirst()).allSatisfy { $1.vis <= $0.vis + 0.001 }
+​✘ Test aResetThatSwiftUIAnimatesCarriesTheIndicatorWithTheContent(path:) with 2 test cases failed after 21.081 seconds with 2 issues.
+✘ Suite RefreshRetractTests failed after 1407.996 seconds with 2 issues.
+✘ Suite HeaderFittingContentTests failed after 1532.447 seconds with 1 issue.
+✘ Test run with 933 tests in 91 suites failed after 1542.863 seconds with 24 issues (including 8 known issues).
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.aFVEIJu2Or
+rc=65

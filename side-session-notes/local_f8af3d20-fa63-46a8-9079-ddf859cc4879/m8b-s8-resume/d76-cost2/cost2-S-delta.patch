@@ -1,0 +1,248 @@
+diff --git a/Demo/ZTronScrollViewDemo/DemoApp.swift b/Demo/ZTronScrollViewDemo/DemoApp.swift
+index 317f875..ac5970a 100644
+--- a/Demo/ZTronScrollViewDemo/DemoApp.swift
++++ b/Demo/ZTronScrollViewDemo/DemoApp.swift
+@@ -1,5 +1,6 @@
+ import SwiftUI
+ import ZTronScrollView
++import QuartzCore
+ 
+ @main
+ struct DemoApp: App {
+@@ -49,6 +50,7 @@ struct DemoApp: App {
+             case "seamlab": SeamLabScreen()
+             case "gvnative": GapVNativeScreen()   // gap-V scratch: native counterparts
+             case "costnative": CostNativeScreen()   // cost-K scratch: native cost references
++            case "s2vec": S2VecScreen()   // cost2-S scratch
+             default: ProofScreen()
+             }
+     }
+@@ -67,7 +69,10 @@ struct CostScreenDelay<Content: View>: View {
+     var body: some View {
+         if shown { content() } else {
+             Color.white.ignoresSafeArea().task {
++                // cost2-S `-ZTronS2MeterEarly <dur>`: the busy meter from the white screen on (covers the screen's appear).
++                if let d = Spike28Lab.arg("-ZTronS2MeterEarly").flatMap(Double.init) { GapCBusyMeter.shared.start(after: 0, for: d) }
+                 try? await Task.sleep(nanoseconds: UInt64((CostScreenDelay.delay ?? 0) * 1_000_000_000))
++                print(String(format: "S2APPEAR t=%.4f", CACurrentMediaTime()))
+                 shown = true
+             }
+         }
+diff --git a/Demo/ZTronScrollViewDemo/S2VecLab.swift b/Demo/ZTronScrollViewDemo/S2VecLab.swift
+new file mode 100644
+index 0000000..e5fad43
+--- /dev/null
++++ b/Demo/ZTronScrollViewDemo/S2VecLab.swift
+@@ -0,0 +1,68 @@
++import SwiftUI
++import QuartzCore
++import os
++
++/// cost2-S (scratch): the first animation of an Animatable modifier, by animatable-data kind, in plain SwiftUI.
++/// `-ZTronScreen s2vec -S2Kind cg|vec|pair|vec2 [-S2N <modifiers>]`: rows offset by `-S2N` (default 1) DISTINCT modifier
++/// types animated 1 s after appear (`-ZTronSpikePullDelay`), 1 s long, back after 2 s. cg = CGFloat, vec = a 7-scalar custom
++/// VectorArithmetic (ContentTransform's shape), pair = AnimatablePair<CGFloat, CGFloat>.
++struct S2Vec: VectorArithmetic {
++    var a: CGFloat = 0, b: CGFloat = 0, c: CGFloat = 0, d: CGFloat = 0, e: CGFloat = 0, f: CGFloat = 0, g: CGFloat = 0
++    static var zero: S2Vec { S2Vec() }
++    static func + (l: Self, r: Self) -> Self { Self(a: l.a + r.a, b: l.b + r.b, c: l.c + r.c, d: l.d + r.d, e: l.e + r.e, f: l.f + r.f, g: l.g + r.g) }
++    static func - (l: Self, r: Self) -> Self { Self(a: l.a - r.a, b: l.b - r.b, c: l.c - r.c, d: l.d - r.d, e: l.e - r.e, f: l.f - r.f, g: l.g - r.g) }
++    mutating func scale(by k: Double) { let k = CGFloat(k); a *= k; b *= k; c *= k; d *= k; e *= k; f *= k; g *= k }
++    var magnitudeSquared: Double { Double(a * a + b * b + c * c + d * d + e * e + f * f + g * g) }
++}
++struct S2CG<Tag>: GeometryEffect {
++    var y: CGFloat
++    var animatableData: CGFloat { get { y } set { y = newValue } }
++    func effectValue(size: CGSize) -> ProjectionTransform { ProjectionTransform(CGAffineTransform(translationX: 0, y: y)) }
++}
++struct S2V<Tag>: GeometryEffect {
++    var y: CGFloat
++    var animatableData: S2Vec { get { S2Vec(a: y) } set { y = newValue.a } }
++    func effectValue(size: CGSize) -> ProjectionTransform { ProjectionTransform(CGAffineTransform(translationX: 0, y: y)) }
++}
++struct S2P<Tag>: GeometryEffect {
++    var y: CGFloat
++    var animatableData: AnimatablePair<CGFloat, CGFloat> { get { .init(y, 0) } set { y = newValue.first } }
++    func effectValue(size: CGSize) -> ProjectionTransform { ProjectionTransform(CGAffineTransform(translationX: 0, y: y)) }
++}
++enum T1 {}; enum T2 {}; enum T3 {}; enum T4 {}
++
++struct S2VecScreen: View {
++    let kind = Spike28Lab.arg("-S2Kind") ?? "cg"
++    let n = Int(Spike28Lab.arg("-S2N") ?? "1") ?? 1
++    @State private var y: CGFloat = 0
++
++    var body: some View {
++        VStack(spacing: 0) {
++            ForEach(0..<12, id: \.self) { i in
++                Text("Row \(i)").frame(maxWidth: .infinity, minHeight: 60).background(i % 2 == 0 ? Color.yellow : Color.green)
++            }
++        }
++        .modifier(Mod(kind: kind, n: n, y: y))
++        .task {
++            VerifyLab.start()
++            let delay = Spike28Lab.arg("-ZTronSpikePullDelay").flatMap(Double.init) ?? 1
++            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
++            print(String(format: "SPIKE28 pull start t=%.4f", CACurrentMediaTime()))
++            withAnimation(.easeInOut(duration: 1)) { y = 100 }
++            try? await Task.sleep(nanoseconds: 2_000_000_000)
++            print(String(format: "SPIKE28 release start t=%.4f", CACurrentMediaTime()))
++            withAnimation(.easeInOut(duration: 1)) { y = 0 }
++        }
++    }
++
++    struct Mod: ViewModifier {
++        let kind: String, n: Int, y: CGFloat
++        @ViewBuilder func body(content: Content) -> some View {
++            switch kind {
++            case "vec": content.modifier(S2V<T1>(y: y)).modifier(S2V<T2>(y: n > 1 ? y : 0)).modifier(S2V<T3>(y: n > 2 ? y : 0)).modifier(S2V<T4>(y: n > 3 ? y : 0))
++            case "pair": content.modifier(S2P<T1>(y: y)).modifier(S2P<T2>(y: n > 1 ? y : 0)).modifier(S2P<T3>(y: n > 2 ? y : 0)).modifier(S2P<T4>(y: n > 3 ? y : 0))
++            default: content.modifier(S2CG<T1>(y: y)).modifier(S2CG<T2>(y: n > 1 ? y : 0)).modifier(S2CG<T3>(y: n > 2 ? y : 0)).modifier(S2CG<T4>(y: n > 3 ? y : 0))
++            }
++        }
++    }
++}
+diff --git a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+index 7ec6e8c..1271ff4 100644
+--- a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
++++ b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+@@ -250,6 +250,19 @@ struct SeamLabScreen: View {
+                     print(String(format: "COSTNUDGE t=%.4f", t0))
+                 }
+             }
++            // cost2-S `-ZTronS2Nudge <t>,<pt>,<dur>`: at t, an ANIMATED scroll by -pt over dur s and back (C2 diagnostic).
++            if let spec = Spike28Lab.arg("-ZTronS2Nudge") {
++                let v = spec.split(separator: ",").compactMap { Double($0) }
++                Task { @MainActor in
++                    try? await Task.sleep(nanoseconds: UInt64((v.first ?? 0.3) * 1_000_000_000))
++                    let top = -state.adjustedContentInset.top
++                    let d = v.count > 2 ? v[2] : 0.05
++                    print(String(format: "S2WARM t=%.4f", CACurrentMediaTime()))
++                    withAnimation(.linear(duration: d)) { state.scroll(to: CGPoint(x: 0, y: top - CGFloat(v.count > 1 ? v[1] : 0.5))) }
++                    try? await Task.sleep(nanoseconds: UInt64((d + 0.05) * 1_000_000_000))
++                    withAnimation(.linear(duration: d)) { state.scroll(to: CGPoint(x: 0, y: top)) }
++                }
++            }
+             if let pt = Spike28Lab.arg("-ZTronSpikePull").flatMap(Double.init) {
+                 // d76:uikit: -ZTronSpikePullDelay / -ZTronSpikePullDur / -ZTronSpikePullHold (defaults 1 / 1 / 2 s)
+                 let delay = Spike28Lab.arg("-ZTronSpikePullDelay").flatMap(Double.init) ?? 1
+diff --git a/Demo/ZTronScrollViewDemo/VerifyLab.swift b/Demo/ZTronScrollViewDemo/VerifyLab.swift
+index 826f364..4196180 100644
+--- a/Demo/ZTronScrollViewDemo/VerifyLab.swift
++++ b/Demo/ZTronScrollViewDemo/VerifyLab.swift
+@@ -42,8 +42,39 @@ let costPOI = OSLog(subsystem: "dev.ztron.cost", category: .pointsOfInterest)
+         if let s = arg("-ZTronVerifyA11yDump").flatMap(Double.init) {
+             DispatchQueue.main.asyncAfter(deadline: .now() + s) { a11yDump() }
+         }
++        // cost2-S `-ZTronS2Layers <t1,t2,...>`: the key window's layer count (total, with contents, transform != identity)
++        // at each time after start, printed "S2LAYERS t= n= contents= xf= sel=" (C2 diagnostic: does a first pull create layers?).
++        if let spec = arg("-ZTronS2Layers") {
++            for at in spec.split(separator: ",").compactMap({ Double($0) }) {
++                DispatchQueue.main.asyncAfter(deadline: .now() + at) {
++                    guard let w = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
++                        .flatMap({ $0.windows }).first(where: { $0.isKeyWindow }) else { return }
++                    var n = 0, c = 0, x = 0
++                    var kinds: [String: Int] = [:]
++                    func walk(_ l: CALayer) {
++                        n += 1
++                        if l.contents != nil { c += 1 }
++                        if !CATransform3DIsIdentity(l.transform) { x += 1 }
++                        kinds[String(describing: type(of: l)), default: 0] += 1
++                        l.sublayers?.forEach(walk)
++                    }
++                    walk(w.layer)
++                    let top = kinds.sorted { $0.value > $1.value }.prefix(6).map { "\($0.key)=\($0.value)" }.joined(separator: ",")
++                    print(String(format: "S2LAYERS t=%.4f at=%.2f n=%d contents=%d xf=%d ", CACurrentMediaTime(), at, n, c, x) + top)
++                }
++            }
++        }
++        // cost2-S `-ZTronS2Counters <t1,t2,...>`: the render counters whose key holds "body", "builder" or "frame" (S4 check).
++        if let spec = arg("-ZTronS2Counters") {
++            for at in spec.split(separator: ",").compactMap({ Double($0) }) {
++                DispatchQueue.main.asyncAfter(deadline: .now() + at) {
++                    let s = ZTronRenderCounters.snapshot.filter { $0.key.contains("body") || $0.key.contains("builder") || $0.key.contains("frame") }
++                    print(String(format: "S2COUNT at=%.2f ", at) + s.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "))
++                }
++            }
++        }
+         // gap-C `-ZTronGapCBusy <start>,<dur>`: main-thread busy time per frame (demo diagnostics).
+-        if let spec = arg("-ZTronGapCBusy") {
++        if let spec = arg("-ZTronGapCBusy"), arg("-ZTronS2MeterEarly") == nil {
+             let v = spec.split(separator: ",").compactMap { Double($0) }
+             if v.count == 2 { GapCBusyMeter.shared.start(after: v[0], for: v[1]) }
+         }
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+index 8abb8bd..3bccbb9 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+@@ -91,6 +91,27 @@ struct HeaderFrameModifier: ViewModifier {
+     /// layout's (16+ placement, 15 `HeaderTranslation`), animated with the header offset, and moves the fade with the
+     /// header. The fade, the scale and the clip read the same `live` the leaf hands the slot in the same body (no frame
+     /// lag) and interpolate `o′` in a transaction-driven scroll exactly as the slot does.
++    #if !ZTRON_SPIKE_VARIANTS
++    /// cost2-S (C2): ONE static chain. The spike's `switch` over ~20 variant chains made the chrome's type a deep
++    /// `_ConditionalContent` tree: the first header update after appear (the first pull) had SwiftUI check `View` /
++    /// `DynamicView` conformance for every branch type, ~30 Swift runtime conformance-cache misses (lldb, 27.0). This
++    /// chain removes them; alone it does not move the start frame measurably (27.0 p, 8 reps): SwiftUI's own first-use
++    /// lookups for the container's leaves remain (cost2-S.md). The engine's parts are slots that draw nothing without an
++    /// engine; with one, the structure is the design branch's (`-ZTronSpikeRasterBound`). The variants: ZTRON_SPIKE_VARIANTS.
++    static func chrome<V: View>(_ framed: V, live: HeaderLiveInput, fade: ZTronHeaderFade?, visible: Bool,
++                                group: Bool, base: CGFloat = 3, raster: HeaderRasterEngine? = nil) -> some View {
++        let faded = framed.modifier(HeaderFadeOverlay(live: costNoFade && !HeaderFadeMath.draws(fade) ? HeaderLiveInput() : live,
++                                                      fade: fade))
++        let effect = HeaderStretchEffect(live: live.geometry), clip = HeaderStretchClip(live: live.geometry)
++        return faded
++            .background(HeaderRasterProbeSlot(engine: raster), alignment: .topLeading)
++            .modifier(HeaderRasterTickSlot(live: live.geometry, engine: raster))
++            .modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++            .background(HeaderRasterBoundarySlot(engine: raster), alignment: .topLeading)
++            .allowsHitTesting(visible)
++            .accessibilityHidden(!visible)
++    }
++    #else
+     static func chrome<V: View>(_ framed: V, live: HeaderLiveInput, fade: ZTronHeaderFade?, visible: Bool,
+                                 group: Bool, base: CGFloat = 3, raster: HeaderRasterEngine? = nil) -> some View {
+         // cost-K K5 `-ZTronCostNoFade`: a fade that draws nothing gets a constant input, so its animatable modifier's
+@@ -168,6 +189,7 @@ struct HeaderFrameModifier: ViewModifier {
+         .allowsHitTesting(visible)
+         .accessibilityHidden(!visible)
+     }
++    #endif
+ 
+     /// The state's half of the live frame. Bit-stability is the point: the animated layout pass of an app-driven resize lays
+     /// the header out with the values of the last render, then the unanimated commit re-renders this leaf; any change in
+@@ -661,3 +683,34 @@ struct ProbeA11yModifier: ViewModifier {
+         }
+     }
+ }
++
++/// cost2-S: the inner raster probe's slot (nothing without an engine; `-ZTronSpikeRasterBound` design placement).
++struct HeaderRasterProbeSlot: View {
++    let engine: HeaderRasterEngine?
++    var body: some View {
++        if let engine {
++            HeaderRasterProbe(engine: engine).frame(width: 0, height: 0)
++                .modifier(ProbeA11yModifier()).modifier(GapAProbeA11y(tokens: GapA.probe))
++        }
++    }
++}
++
++/// cost2-S: the outer boundary probe's slot (only with an engine and `-ZTronSpikeRasterBound`).
++struct HeaderRasterBoundarySlot: View {
++    let engine: HeaderRasterEngine?
++    var body: some View {
++        if let engine, SpikeRaster.bound != nil {
++            HeaderRasterBoundaryProbe(engine: engine).frame(width: 0, height: 0)
++                .modifier(ProbeA11yModifier()).modifier(GapAProbeA11y(tokens: GapA.probe))
++        }
++    }
++}
++
++/// cost2-S: the per-frame raster tick, or nothing without an engine.
++struct HeaderRasterTickSlot: ViewModifier {
++    let live: HeaderLiveInput
++    let engine: HeaderRasterEngine?
++    func body(content: Content) -> some View {
++        if let engine { content.modifier(HeaderRasterTick(live: live, engine: engine)) } else { content }
++    }
++}

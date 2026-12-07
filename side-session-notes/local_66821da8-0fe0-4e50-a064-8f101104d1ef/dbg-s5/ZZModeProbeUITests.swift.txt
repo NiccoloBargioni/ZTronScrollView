@@ -1,0 +1,47 @@
+import XCTest
+
+/// TEMPORARY probe (DBG-s5, not committed): the month wheel under each pan attach mode, one app launch per mode.
+final class ZZModeProbeUITests: XCTestCase {
+    private var forced: Bool { ProcessInfo.processInfo.environment["ZS_DEMO_FORCED"] == "1" }
+    private var modes: [String?] {
+        let s = ProcessInfo.processInfo.environment["ZS_PROBE_MODES"] ?? "default gesture gesturePan gestureArmed high"
+        return s.split(separator: " ").map { $0 == "default" ? nil : String($0) }
+    }
+    override func setUp() { continueAfterFailure = true }
+
+    private func readout(_ app: XCUIApplication) -> (y: String, wheel: String, stepper: String) {
+        var y = "?"
+        for _ in 0..<3 {
+            app.buttons["Info"].tap()
+            Thread.sleep(forTimeInterval: 0.3)
+            let s = app.staticTexts["stateInfo"].value as? String ?? ""
+            if let f = s.components(separatedBy: " ").first(where: { $0.hasPrefix("y=") }) { y = String(f.dropFirst(2)); break }
+        }
+        var wheel = "?", stepper = "?"
+        for pair in (app.staticTexts["values"].value as? String ?? "").components(separatedBy: " ") {
+            let kv = pair.components(separatedBy: "=")
+            if kv.count == 2, kv[0] == "wheel" { wheel = kv[1] }
+            if kv.count == 2, kv[0] == "stepper" { stepper = kv[1] }
+        }
+        return (y, wheel, stepper)
+    }
+
+    func testWheelPerMode() {
+        for mode in modes {
+            for (label, velocity, dy) in [("slow60", XCUIGestureVelocity.slow, -60.0), ("fast120", XCUIGestureVelocity.fast, -120.0)] {
+                let app = XCUIApplication()
+                app.launchArguments = ["-ZTronScreen", "uikitControls"] + (forced ? ["-ZTronForceAllFallbacks"] : [])
+                    + (mode.map { ["-ZTronPanGestureMode", $0] } ?? [])
+                app.launch()
+                let month = app.datePickers["ctl.date.wheel"].pickerWheels.matching(NSPredicate(format: "NOT (value MATCHES %@)", "[0-9]+")).firstMatch
+                XCTAssertTrue(month.waitForExistence(timeout: 8))
+                let a = month.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: velocity, thenHoldForDuration: 0.3)
+                Thread.sleep(forTimeInterval: 1.0)
+                let r = readout(app)
+                print("MODEPROBE \(UIDevice.current.systemVersion) \(forced ? "forced" : "preferred") mode=\(mode ?? "default") drag=\(label) y=\(r.y) wheel=\(r.wheel)")
+                app.terminate()
+            }
+        }
+    }
+}

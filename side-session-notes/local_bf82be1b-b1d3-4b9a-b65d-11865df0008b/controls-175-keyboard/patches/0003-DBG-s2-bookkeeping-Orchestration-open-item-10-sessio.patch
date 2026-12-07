@@ -1,0 +1,42 @@
+From ef69afa059618e96e7cac41e6f19eeca974626ec Mon Sep 17 00:00:00 2001
+From: = <niccolo.dellarocca@gmail.com>
+Date: Tue, 20 Oct 2026 16:47:28 +0200
+Subject: [PATCH 3/3] DBG-s2 bookkeeping: Orchestration open item 10 + session
+ log row, STATE row (append-only lines; they conflict textually with other
+ sessions' appends, keep both)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ Orchestration.md       | 2 ++
+ docs/progress/STATE.md | 1 +
+ 2 files changed, 3 insertions(+)
+
+diff --git a/Orchestration.md b/Orchestration.md
+index ca2d2d4..4ebea1b 100644
+--- a/Orchestration.md
++++ b/Orchestration.md
+@@ -163,6 +163,7 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
+    after M7 session 1 (hub; not re-checked in s1, the hub reads no tracked values); suspect the hosted test windows, not the library.
+ 8. N-a/N-b handoffs: `docs/progress/NESTED-s1.md`, `NESTED-s2.md` (N-b done 2026-10-20; SPEC S11/S12 amendment + parity row written). Still open: user device check of the pager + zoomer on `.innerWhenZoomed` incl. a second finger landing during an outer-owned drag (not scriptable in XCUITest), ZTronPages adoption (R6), three-level phase 2.
+ 9. M6 s3 leftovers (`docs/progress/M6-s3.md`): R5 on 17.5 (SwiftUI's `scrollPosition(id:)` reported 0 in the aligned comparison, only ours is asserted there); `scrollTo(point:)` is an offset, not SwiftUI's content-space point (untested against native); native `ScrollPosition` bridge exercised on 18+ only through a hosted `ScrollView` (edge); lazy content (R2) is M9's; the full demo UI suite was not re-run (TargetsUITests only).
++10. ~~`PanUITests.testControlsUsable` red on 17.5 since 8ad77c2 (focused TextField loses the keyboard)~~ RESOLVED 2026-10-20 (`docs/progress/DBG-s2.md`, e8c5674): `PositionTicket` was a `GeometryEffect` WRAPPING the container; SwiftUI then interpolated the keyboard-avoidance layout, the viewport observer read the new inset with the old frame, the resize watch went `.animating`, `TransformHost`'s `allowsHitTesting(false)` disabled the field and UIKit resigned it (17.5 and 18.5 at dbee893; 27.0 unaffected). Now a background leaf (`PositionTicketLeaf`), new `testFocusedTextFieldKeepsKeyboardThroughAvoidance`. New open: (a) the M3b content gate resigns a focused UIKit text field whenever it closes: measured for a resize watch (an app-level `.scaleEffect` / `.rotationEffect` around a `ZTronScrollView` still reproduces this bug) and for a plain drag (17.5 + 27.0; a native `ScrollView` keeps the focus), a job for the M8 keyboard session (DBG-s2 Open 1); (b) iOS 18.5: `testControlsUsable` fails earlier, at the slider drag (b0ab38a, dbee893, patched; 17.5 / 26.5 / 27.0 pass), not investigated.
+ 
+ ## Decisions (keep)
+ - D1 Naming map in CLAUDE.md (ZoomScroll → ZTronScroll, `ztronScroll…` modifiers; matches ZTronPages' `ztronPage()`).
+@@ -345,3 +346,4 @@ Xcode 27.0 (27A266a), Swift 6.4, macOS 27, 8 cores / 24 GB (≤ 2 simulators at
+ | 2026-10-20 | Sonnet 5.5 side session M8-1 (Builder) | chrome exemplar: `Chrome/{ChromeConfig,ChromeLeaf,ScrollIndicators,NativeChromeBridges}`, indicators (member + twin + mirror + hot leaf + fade controller + state API), 3 hunks in `ZTronScrollView` / `ZTronScrollState` / `ScrollMetrics`; `showsIndicators:` order measured on a hosted native ScrollView; 79 new tests; verified in a clean worktree at e650494 (other sessions had in-flight edits in the shared files) | all 48% · Fable 85% at the end (all sessions together; this one is Sonnet, ~530 K context tokens, mostly waiting on shared simulators) |
+ | 2026-10-20 | Sonnet 5.5 side session M6-s3 (Builder) | M6 session 3: Position driver + `scrollPosition` ×2, `defaultScrollAnchor` + roles, bridges, TargetsScreen/TargetsUITests; R4 (D32), R5, Open 4 closed; found and fixed a 17.5 xctest crash (iOS 18 type in a class's stored property); verified in a clean worktree because M7/M8 edits were live in the shared checkout | not measured |
+ | 2026-10-20 | Sonnet 5.5 side session UIKIT-s1 (Builder, session (a)) | D31 core: `TouchObserverCore` + `TouchObserverCoreTests` (core 100 %), `uikitTouchObserver` capability + `forceUIKitTouchObserver`, state `let`; two deviations from the design sketch (batch time parameter; magnification continuous across pair changes); coverage must be read with llvm-cov (xccov omits library files); unit 520/520 ×2 in a clean worktree |
++| 2026-10-20 | Sonnet 5.5 side session DBG-s2 (Debugger) | open item 10: `PanUITests.testControlsUsable` on 17.5 (and 18.5) traced from the UIKit stack (`setUserInteractionEnabled:` from SwiftUI → resign) back to the `PositionTicket` wrapper; ticket → background leaf; regression test; unit 547/547 on 27.0 + 17.5; full demo UI (63 executed, 4 skipped) 27.0 preferred + forced 59/59, 17.5 preferred + forced 58/59 (the known Q3 pager case only); verified on private simulator clones; measured the drag/gate and app-wrapper hazards (DBG-s2 Open 1) | not measured |
+diff --git a/docs/progress/STATE.md b/docs/progress/STATE.md
+index 92c198d..2912f76 100644
+--- a/docs/progress/STATE.md
++++ b/docs/progress/STATE.md
+@@ -24,3 +24,4 @@ Device feedback queue:
+ | N-a | done | 3–4 | | nested ZTronScrollView arbitration API (docs/design/NESTED-arbitration.md, D28); SPEC amendment written with N-b (docs/progress/NESTED-s1.md) |
+ | N-b | done | 1.5–2 | | nested demo `NestedPagerScreen` + `NestedPagerUITests` 13/13 on 27.0 + 17.5 both paths; D30 measurement isolation fix; SPEC S11/S12 + parity row (docs/progress/NESTED-s2.md) |
+ | UIKIT-a | done | 1 | | D31 session (a): pure `TouchObserverCore` (100 % lines), `uikitTouchObserver` capability + DEBUG force switch, state flag; unit 520/520 on 27.0 + 17.5 (docs/progress/UIKIT-s1.md, 5aba0db); next (b) shell + wiring + UI tests + gate scripts |
++| DBG-s2 | done | 0.5–1 | | `PanUITests.testControlsUsable` 17.5 regression (8ad77c2): the `PositionTicket` wrapper made SwiftUI interpolate the keyboard avoidance → spurious resize → `.animating` → `TransformHost` disabled the focused field; ticket is a background leaf now, new `testFocusedTextFieldKeepsKeyboardThroughAvoidance`; unit 547/547 on 27.0 + 17.5, full demo UI 59/59 on 27.0 and 58/59 on 17.5 (Q3 pager only), both paths (docs/progress/DBG-s2.md, e8c5674); open: the content gate resigns a focused field on drag/resize (M8 keyboard), 18.5 slider step |
+-- 
+2.54.0 (Apple Git-157)
+

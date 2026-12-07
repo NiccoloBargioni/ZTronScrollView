@@ -1,0 +1,32 @@
+p175-end60-des-1             vs off: 0 px
+p175-end60-des-2             vs off: 0 px
+p175-end60-repE-1            vs off: 0 px | vs des: 0 px
+p175-end60-repE-2            vs off: 0 px | vs des: 0 px
+p175-h120-des-1              vs off: 17625 px max 237/255 box x 61-330 y 84-252 pt
+p175-h120-des-2              vs off: 17625 px max 237/255 box x 61-330 y 84-252 pt
+p175-h120-repE-1             vs off: 17625 px max 237/255 box x 61-330 y 84-252 pt | vs des: 0 px
+p175-h120-repE-2             vs off: 17625 px max 237/255 box x 61-330 y 84-252 pt | vs des: 0 px
+p175-h60-des-1               vs off: 12422 px max 205/255 box x 84-307 y 80-220 pt
+p175-h60-des-2               vs off: 12422 px max 205/255 box x 84-307 y 80-220 pt
+p175-h60-grp-1               vs off: 0 px
+p175-h60-grp-2               vs off: 0 px
+p175-h60-grprepE-1           vs off: 0 px | vs grp: 0 px
+p175-h60-grprepE-2           vs off: 0 px | vs grp: 0 px
+p175-h60-obs-1               vs off: 0 px
+p175-h60-obs-2               vs off: 0 px
+p175-h60-obsrepE-1           vs off: 0 px | vs obs: 0 px
+p175-h60-obsrepE-2           vs off: 0 px | vs obs: 0 px
+p175-h60-repE-1              vs off: 12422 px max 205/255 box x 84-307 y 80-220 pt | vs des: 0 px
+p175-h60-repE-2              vs off: 12422 px max 205/255 box x 84-307 y 80-220 pt | vs des: 0 px
+p175-rest-des-1              vs off: 0 px
+p175-rest-des-2              vs off: 0 px
+p175-rest-grp-1              vs off: 0 px
+p175-rest-grp-2              vs off: 0 px
+p175-rest-grprepE-1          vs off: 0 px | vs grp: 0 px
+p175-rest-grprepE-2          vs off: 0 px | vs grp: 0 px
+p175-rest-obs-1              vs off: 0 px
+p175-rest-obs-2              vs off: 0 px
+p175-rest-obsrepE-1          vs off: 0 px | vs obs: 0 px
+p175-rest-obsrepE-2          vs off: 0 px | vs obs: 0 px
+p175-rest-repE-1             vs off: 0 px | vs des: 0 px
+p175-rest-repE-2             vs off: 0 px | vs des: 0 px

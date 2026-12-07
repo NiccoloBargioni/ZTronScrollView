@@ -1,0 +1,8 @@
+# DBG-s11 · pull-past-the-top overscroll and refresh trigger vs native (2026-11-01)
+- Branch `claude/unruffled-hopper-8214fb` (main f40b1cc + `claude/dbg-refresh-reversal` merged), handoff `docs/progress/DBG-s11.md`, Orchestration open item 22 + session row. Measurement only, no library change.
+- DBG-s10's native 60–74 pt = artifact: `contentInsets.top` 0 → 60 at the trigger (offset continuous) makes `-(offset + inset)` stop at the trigger value.
+- No refresh control: native = ours = UIKit band (c 0.55, d = viewport) on 27.0 + 17.5, ≤ 0.8 pt.
+- `.refreshable`: native 1:1 for 60 pt past the hysteresis, then the band (rms 0.07 pt). Trigger at shown ≈ max(75, 0.2·d) (240–760 pt). Ours: plain band, trigger 100.
+- Proposals for the user: P1 free 60 pt before the band at a refresher edge; P2 automatic default trigger. Both needed for finger-travel parity.
+- Raw JSON: `dbg-s11/` here (cal27 = 27.0; cal175 = 17.5 first run, native invalid because the finger observer blocks native scrolling on 17.5; cal175b = 17.5 native without the observer + hold; cal175c = hit tests). Report: `scripts/compare-pull.py <dir> --curve`.
+- Part 2 (2026-11-01, commit 0e2c03d, same branch, D67 = user's choice): P1 at every pushing refresher edge (end edges mirror the top, run = whole hold incl. loadMorePadding; overlays plain band) + P2 `triggerDistance: CGFloat?` nil = max(75, 0.2·d). Re-measured 27.0 slow pulls 240–760: = native to 1 pt before the trigger. Physics 117/117, unit 27.0 + 17.5 green, HeaderUITests green, RefreshUITests 27.0 16/16 / 17.5 15/16 (refreshable blocked by host load). Consequence: a drag ≈ 85 pt past a `.loadMore` end now loads more (RefreshUITests setup changed). Handoff `docs/progress/DBG-s11.md`.

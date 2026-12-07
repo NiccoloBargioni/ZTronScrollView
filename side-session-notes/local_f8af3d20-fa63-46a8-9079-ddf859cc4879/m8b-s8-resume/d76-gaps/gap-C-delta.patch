@@ -1,0 +1,702 @@
+diff -ruN b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+--- b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift	2026-11-04 06:18:40
++++ a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift	2026-11-04 06:18:40
+@@ -243,11 +243,21 @@
+                 Task { @MainActor in
+                     try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                     let top = -state.adjustedContentInset.top
+-                    print(String(format: "SPIKE28 pull start t=%.4f", CACurrentMediaTime()))
+-                    withAnimation(.easeInOut(duration: dur)) { state.scroll(to: CGPoint(x: 0, y: top - CGFloat(pt))) }
+-                    try? await Task.sleep(nanoseconds: UInt64((dur + hold) * 1_000_000_000))
+-                    print(String(format: "SPIKE28 release start t=%.4f", CACurrentMediaTime()))
+-                    withAnimation(.easeInOut(duration: dur)) { state.scroll(to: CGPoint(x: 0, y: top)) }
++                    // gap-C `-ZTronGapCPullRepeat <n>` (default 1) cycles, `-ZTronGapCPullGap <s>` (default 2) at rest between them.
++                    let cycles = Int(Spike28Lab.arg("-ZTronGapCPullRepeat") ?? "1") ?? 1
++                    let gap = Spike28Lab.arg("-ZTronGapCPullGap").flatMap(Double.init) ?? 2
++                    for c in 0..<max(1, cycles) {
++                        if c > 0 { try? await Task.sleep(nanoseconds: UInt64(gap * 1_000_000_000)) }
++                        print(String(format: "SPIKE28 pull start t=%.4f", CACurrentMediaTime()))
++                        withAnimation(.easeInOut(duration: dur)) { state.scroll(to: CGPoint(x: 0, y: top - CGFloat(pt))) }
++                        try? await Task.sleep(nanoseconds: UInt64((dur + hold) * 1_000_000_000))
++                        print(String(format: "SPIKE28 release start t=%.4f", CACurrentMediaTime()))
++                        withAnimation(.easeInOut(duration: dur)) { state.scroll(to: CGPoint(x: 0, y: top)) }
++                        if Spike28Lab.arg("-ZTronGapCMemAfter") == "1" {
++                            try? await Task.sleep(nanoseconds: UInt64((dur + 1) * 1_000_000_000))
++                            print(String(format: "VERIFY mem cycle=%d after+1s footprint=%.2f MB", c, VerifyLab.footprintMB()))
++                        }
++                    }
+                 }
+             }
+             if let t = Spike28Lab.arg("-ZTronSpikeAutoWidth").flatMap(Double.init) {
+@@ -456,6 +466,7 @@
+             content.overlay { SpikeHeaderText() }
+                 .overlay(alignment: .top) { if !SeamLab.extras.isEmpty { Spike28Extras().padding(.top, 8) } }
+                 .overlay(alignment: .bottom) { if VerifyLab.para { VerifyPara().padding(.bottom, 8) } }
++                .overlay(alignment: .bottom) { if let t = VerifyLab.nativePara { GapCNativePara(target: t).padding(.bottom, 8) } }
+                 .overlay { if SeamLab.extras.contains("matover") { Color.clear.frame(width: 120, height: 60).background(.ultraThinMaterial).offset(x: -60) } }
+         } else {
+             content
+@@ -632,6 +643,11 @@
+                 case "uitext": VerifyUIText().frame(width: 110, height: 22)
+                 case "rot": Text("Rot 0123").font(.system(size: 18, weight: .bold)).foregroundColor(.black).rotationEffect(.degrees(12))
+                 case "scaled": Text("Sc 0123").font(.system(size: 24, weight: .bold)).foregroundColor(.black).scaleEffect(0.75)
++                // gap-C: native references for group E held at s (rotated 18·s pt text; 24·s pt text scaled 0.75), resting optical size
++                case "rotref125", "rotref15":
++                    Text("Rot 0123").font(Font(GapBFont.pinned(size: 18 * (e == "rotref15" ? 1.5 : 1.25), opsz: 18))).foregroundColor(.black).rotationEffect(.degrees(12))
++                case "scaledref125", "scaledref15":
++                    Text("Sc 0123").font(Font(GapBFont.pinned(size: 24 * (e == "scaledref15" ? 1.5 : 1.25), opsz: 24))).foregroundColor(.black).scaleEffect(0.75)
+                 // d76:verify native references at the magnified sizes (s 1.25 / 1.5) for the platform-view meters
+                 case "fieldref125": TextField("f", text: $text).font(.system(size: 17 * 1.25)).frame(width: 75).background(Color.white)
+                 case "fieldref15": TextField("f", text: $text).font(.system(size: 17 * 1.5)).frame(width: 90).background(Color.white)
+diff -ruN b/Demo/ZTronScrollViewDemo/VerifyLab.swift a/Demo/ZTronScrollViewDemo/VerifyLab.swift
+--- b/Demo/ZTronScrollViewDemo/VerifyLab.swift	2026-11-04 06:18:40
++++ a/Demo/ZTronScrollViewDemo/VerifyLab.swift	2026-11-04 06:18:40
+@@ -23,6 +23,9 @@
+     static var style: Bool { arg("-ZTronVerifyStyle") == "1" }
+     static var para: Bool { arg("-ZTronVerifyPara") == "1" }
+     static var twin: Bool { arg("-ZTronVerifyTwin") == "1" }
++    /// gap-C `-ZTronGapCNativePara <s>`: the 12-sentence paragraph grown NATIVELY (font 15·s pt in a 360·s pt frame, animated
++    /// 1 → s over 1 s after 1 s, held 1 s, back over 1 s; no pull): the cost of crisp text growth without the engine.
++    static var nativePara: CGFloat? { arg("-ZTronGapCNativePara").flatMap(Double.init).map { CGFloat($0) } }
+ 
+     static func start() {
+         if let spec = arg("-ZTronVerifyFrames") {
+@@ -35,6 +38,11 @@
+         if let s = arg("-ZTronVerifyA11yDump").flatMap(Double.init) {
+             DispatchQueue.main.asyncAfter(deadline: .now() + s) { a11yDump() }
+         }
++        // gap-C `-ZTronGapCBusy <start>,<dur>`: main-thread busy time per frame (demo diagnostics).
++        if let spec = arg("-ZTronGapCBusy") {
++            let v = spec.split(separator: ",").compactMap { Double($0) }
++            if v.count == 2 { GapCBusyMeter.shared.start(after: v[0], for: v[1]) }
++        }
+         if let list = arg("-ZTronVerifyMem") {
+             for t in list.split(separator: ",").compactMap({ Double($0) }) {
+                 DispatchQueue.main.asyncAfter(deadline: .now() + t) {
+@@ -42,6 +50,15 @@
+                 }
+             }
+         }
++        // gap-C `-ZTronGapCRelief <t>`: at t, malloc_zone_pressure_relief (what the system does under memory pressure):
++        // how much of the footprint after a release is freed-but-dirty malloc memory (diagnostic only, demo side).
++        if let t = arg("-ZTronGapCRelief").flatMap({ Double($0) }) {
++            DispatchQueue.main.asyncAfter(deadline: .now() + t) {
++                let before = footprintMB()
++                let released = malloc_zone_pressure_relief(nil, 0)
++                print(String(format: "VERIFY relief t=%.1f before=%.2f MB released=%.2f MB after=%.2f MB", t, before, Double(released) / 1_048_576, footprintMB()))
++            }
++        }
+     }
+ 
+     static func a11yDump() {
+@@ -461,4 +478,107 @@
+ struct VerifyUITick: UIViewRepresentable {
+     func makeUIView(context: Context) -> VerifyUITickView { VerifyUITickView(frame: CGRect(x: 0, y: 0, width: 110, height: 22)) }
+     func updateUIView(_ view: VerifyUITickView, context: Context) {}
++}
++
++// MARK: gap-C (redraw cost, scratch): main-thread busy time per frame
++
++/// `-ZTronGapCBusy <start>,<dur>`: run-loop observers on the main run loop (wake = after-waiting at the lowest order,
++/// sleep = before-waiting at the highest order) sum the main thread's busy time; a CADisplayLink (demo only) closes each
++/// frame interval. Observers just before / after Core Animation's commit observer (order 2 000 000) time the commit.
++/// Lines `BUSY t dt busy commit iters` go to <tmp>/busy.log (written at the end, nothing printed per frame), then a summary.
++@MainActor final class GapCBusyMeter: NSObject {
++    static let shared = GapCBusyMeter()
++    private var link: CADisplayLink?
++    private var end: CFTimeInterval = 0
++    private var wake: CFTimeInterval = 0
++    private var busy: CFTimeInterval = 0
++    private var commitStart: CFTimeInterval = 0
++    private var commit: CFTimeInterval = 0
++    private var iters = 0
++    private var last: CFTimeInterval = 0
++    private var lines: [String] = []
++    private var observers: [CFRunLoopObserver] = []
++    private var dts: [Double] = []
++    private var busys: [Double] = []
++
++    func start(after delay: Double, for duration: Double) {
++        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { self.begin(duration) }
++    }
++
++    private func observer(_ activity: CFRunLoopActivity, _ order: CFIndex, _ body: @escaping @MainActor (CFTimeInterval) -> Void) -> CFRunLoopObserver {
++        let o = CFRunLoopObserverCreateWithHandler(nil, activity.rawValue, true, order) { _, _ in
++            let t = CACurrentMediaTime()
++            MainActor.assumeIsolated { body(t) }
++        }!
++        CFRunLoopAddObserver(CFRunLoopGetMain(), o, .commonModes)
++        return o
++    }
++
++    private func begin(_ duration: Double) {
++        wake = CACurrentMediaTime()
++        observers = [
++            observer(.afterWaiting, CFIndex.min) { t in self.wake = t; self.iters += 1 },
++            observer(.beforeWaiting, CFIndex.max) { t in self.busy += t - self.wake; self.wake = t },
++            observer(.beforeWaiting, 1_999_999) { t in self.commitStart = t },
++            observer(.beforeWaiting, 2_000_001) { t in if self.commitStart > 0 { self.commit += t - self.commitStart; self.commitStart = 0 } },
++        ]
++        end = CACurrentMediaTime() + duration
++        let l = CADisplayLink(target: self, selector: #selector(tick(_:)))
++        l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
++        l.add(to: .main, forMode: .common)
++        link = l
++    }
++
++    @objc func tick(_ l: CADisplayLink) {
++        let now = CACurrentMediaTime()
++        busy += now - wake
++        wake = now
++        if last > 0 {
++            let dt = (l.timestamp - last) * 1000
++            lines.append(String(format: "BUSY t=%.4f dt=%.2f busy=%.3f commit=%.3f iters=%d\n", l.timestamp, dt, busy * 1000, commit * 1000, iters))
++            dts.append(dt); busys.append(busy * 1000)
++        }
++        last = l.timestamp
++        busy = 0; commit = 0; iters = 0
++        guard l.timestamp >= end else { return }
++        l.invalidate(); link = nil
++        for o in observers { CFRunLoopRemoveObserver(CFRunLoopGetMain(), o, .commonModes) }
++        observers.removeAll()
++        let sd = dts.sorted(), sb = busys.sorted()
++        let med = sd.isEmpty ? 0 : sd[sd.count / 2]
++        let hitches = dts.filter { $0 > med * 1.5 }
++        func q(_ v: [Double], _ k: Double) -> Double { v.isEmpty ? 0 : v[min(v.count - 1, Int(k * Double(v.count)))] }
++        let summary = String(format: "BUSY SUMMARY n=%d dtMedian=%.2f dtMax=%.2f hitches=%d sumHitch=%.1f busyMedian=%.3f busyP95=%.3f busyMax=%.3f\n",
++                             dts.count, med, sd.last ?? 0, hitches.count, hitches.reduce(0, +), q(sb, 0.5), q(sb, 0.95), sb.last ?? 0)
++        let url = FileManager.default.temporaryDirectory.appendingPathComponent("busy.log")
++        try? (lines.joined() + summary).write(to: url, atomically: true, encoding: .utf8)
++        print(summary, terminator: "")
++        lines.removeAll(); dts.removeAll(); busys.removeAll()
++    }
++}
++
++/// gap-C: the paragraph's font size animated natively (SwiftUI re-lays out and redraws the text every frame).
++struct GapCNativePara: View {
++    let target: CGFloat
++    @State private var s: CGFloat = 1
++    var body: some View {
++        Text(String(repeating: "The quick brown fox jumps over the lazy dog. ", count: 12))
++            .modifier(GapCAnimFont(s: s))
++            .task {
++                try? await Task.sleep(nanoseconds: 1_000_000_000)
++                print(String(format: "SPIKE28 pull start t=%.4f", CACurrentMediaTime()))
++                withAnimation(.easeInOut(duration: 1)) { s = target }
++                try? await Task.sleep(nanoseconds: 2_000_000_000)
++                print(String(format: "SPIKE28 release start t=%.4f", CACurrentMediaTime()))
++                withAnimation(.easeInOut(duration: 1)) { s = 1 }
++            }
++    }
++}
++
++nonisolated struct GapCAnimFont: ViewModifier, Animatable {
++    var s: CGFloat
++    var animatableData: CGFloat { get { s } set { s = newValue } }
++    func body(content: Content) -> some View {
++        content.font(.system(size: 15 * s)).foregroundColor(.black).multilineTextAlignment(.leading).frame(width: 360 * s)
++    }
+ }
+diff -ruN b/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift a/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift
+--- b/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift	2026-11-04 06:18:40
++++ a/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift	2026-11-04 06:18:40
+@@ -100,6 +100,67 @@
+     static let gapBShift: CGFloat = arg("-ZTronGapBShift").flatMap { Double($0) }.map { CGFloat($0) } ?? 0
+     /// gap-B: `-ZTronGapBRound 1`: each drawn layer's density rounded so that `bounds.width × density` is whole pixels.
+     static let gapBRound: Bool = arg("-ZTronGapBRound") == "1"
++    // MARK: gap-C (redraw cost and 17.5 rest identity, scratch)
++    /// `-ZTronGapCCost 1`: per-apply cost records kept in memory (no print in the timed region), printed after the restore
++    /// or at `-ZTronGapCFlushAt <s>`; `2`: also force the display of every layer the apply re-rasterized (SwiftUI's drawn
++    /// layers and the platform views) inside the apply and time it apart (the redraw the engine causes).
++    static let gcCost: String = arg("-ZTronGapCCost") ?? "0"
++    static let gcFlushAt: Double? = arg("-ZTronGapCFlushAt").flatMap { Double($0) }
++    /// `-ZTronGapCQuant <rel>`: hysteresis: a raised layer keeps its density while |exact / kept − 1| ≤ rel; a settle
++    /// (50 ms without a new scale) writes the exact density.
++    static let gcQuant: CGFloat = arg("-ZTronGapCQuant").flatMap { Double($0) }.map { CGFloat($0) } ?? 0
++    /// `-ZTronGapCBias <rel>`: every raised SwiftUI layer drawn at exact × (1 + rel) (static look of a quantized frame).
++    static let gcBias: CGFloat = arg("-ZTronGapCBias").flatMap { Double($0) }.map { CGFloat($0) } ?? 0
++    /// `-ZTronGapCFilter nearest|linear|auto` (default auto: the design's isOneToOne rule) for the raised SwiftUI layers.
++    static let gcFilter: String = arg("-ZTronGapCFilter") ?? "auto"
++    /// `-ZTronGapCCull 1`: a drawn layer entirely outside the container's bounds (+ `-ZTronGapCCullMargin` pt) is not raised.
++    static let gcCull: Bool = arg("-ZTronGapCCull") == "1"
++    static let gcCullMargin: CGFloat = arg("-ZTronGapCCullMargin").flatMap { Double($0) }.map { CGFloat($0) } ?? 8
++    /// `-ZTronGapCAsync 1`: raised SwiftUI drawn layers get `drawsAsynchronously = true` while raised (recorded, restored).
++    static let gcAsync: Bool = arg("-ZTronGapCAsync") == "1"
++    /// `-ZTronGapCLeaveRefused 1`: a drawn layer `isOneToOne` refuses (an extra user transform) keeps its own density.
++    static let gcLeaveRefused: Bool = arg("-ZTronGapCLeaveRefused") == "1"
++    /// `-ZTronGapCRefLog 1`: the state of every refused layer at its raise and after its restore.
++    static let gcRefLog: Bool = arg("-ZTronGapCRefLog") == "1"
++    /// `-ZTronGapCRedrawAt <s>`: at rest, s seconds after the probe reaches the window, `setNeedsDisplay` on every drawn
++    /// layer of the header (no scale change): does SwiftUI's own redraw reproduce the original bitmap?
++    static let gcRedrawAt: Double? = arg("-ZTronGapCRedrawAt").flatMap { Double($0) }
++    /// `-ZTronGapCScaleAt <s>,<k>[,<hold>]`: at rest: contentsScale × k on the header's drawn layers (`-ZTronGapCScaleOnly
++    /// refused|all`, default refused), restored `hold` s later (default 1): the raise / restore cycle without any pull.
++    static let gcScaleAt: [Double] = (arg("-ZTronGapCScaleAt") ?? "").split(separator: ",").compactMap { Double($0) }
++    static let gcScaleOnly: String = arg("-ZTronGapCScaleOnly") ?? "refused"
++    /// `-ZTronGapCRestoreMode redraw|keep|reassert`: how a refused layer is put back (default redraw = the design).
++    static let gcRestoreMode: String = arg("-ZTronGapCRestoreMode") ?? "redraw"
++    /// `-ZTronGapCRefusedMode redraw1`: a refused layer keeps its density but is redrawn once at its first raise and again
++    /// at the restore (does any redraw, without a density change, leave the 17.5 difference?).
++    static let gcRefusedMode: String = arg("-ZTronGapCRefusedMode") ?? "raise"
++    /// `-ZTronGapCRestoreNil 1` (diagnostic, outside the rule text): a refused layer's contents set to nil before its
++    /// restore redraw (a fresh store instead of the reused one).
++    static let gcRestoreNil: Bool = arg("-ZTronGapCRestoreNil") == "1"
++    /// `-ZTronGapCNilCheck 1`: a refused layer's contents / needsDisplay printed at its restore (before and after the
++    /// writes) and after the commit, without `render(in:)` (which would display the layer itself).
++    static let gcNilCheck: Bool = arg("-ZTronGapCNilCheck") == "1"
++    /// `-ZTronGapCDispTwice 1` (with cost 2): after the timed display, a second display at the same density, timed apart
++    /// (the redraw without a store-size change: what the store allocation costs).
++    static let gcDispTwice: Bool = arg("-ZTronGapCDispTwice") == "1"
++    /// `-ZTronGapCWarm 1`: once per process, when the first probe reaches a window, observe a throwaway `CALayer`'s
++    /// `contentsScale` and invalidate it (KVO's one-time setup off the first pulled frame); timed, printed `GAPC warm`.
++    static let gcWarm: Bool = arg("-ZTronGapCWarm") == "1"
++    /// `-ZTronGapCWarm 2`: 0.5 s after the probe reaches a window (rest), the first SwiftUI drawn layer under the probe's
++    /// superlayer is observed once and the observation invalidated (the KVO subclass of SwiftUI's drawing-layer class is
++    /// created then, not at the first raise); timed, printed `GAPC warm2`.
++    static let gcWarm2: Bool = arg("-ZTronGapCWarm") == "2"
++    nonisolated(unsafe) static var gcWarmed = false
++    static func gcWarmKVO() {
++        guard gcWarm, !gcWarmed else { return }
++        gcWarmed = true
++        let t0 = CACurrentMediaTime()
++        let layer = CALayer()
++        var o: NSKeyValueObservation? = layer.observe(\.contentsScale, options: [.old, .new]) { _, _ in }
++        o?.invalidate()
++        o = nil
++        print(String(format: "GAPC warm kvo=%.4f", (CACurrentMediaTime() - t0) * 1000))
++    }
+     static var probeOn: Bool { mode != "off" }
+     static var active: Bool { mode == "exact" || mode == "fixed" || mode == "quant" }
+ 
+@@ -127,6 +188,33 @@
+     override func didMoveToWindow() {
+         super.didMoveToWindow()
+         if SpikeRaster.log { print("RASTER probe moved to window \(window != nil)") }
++        if window != nil { engine?.gcScheduleRestDiagnostics(); SpikeRaster.gcWarmKVO() }
++        if window != nil && SpikeRaster.gcWarm2 && !SpikeRaster.gcWarmed {
++            SpikeRaster.gcWarmed = true
++            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
++                MainActor.assumeIsolated {
++                    guard var root = self?.layer.superlayer else { print("GAPC warm2 no superlayer"); return }
++                    let t0 = CACurrentMediaTime()
++                    var found: CALayer?
++                    var n = 0, up = 0
++                    while true {
++                        HeaderRasterEngine.visit(root, skip: self?.layer) { l in
++                            n += 1
++                            if found == nil, n < 400, !HeaderRasterEngine.isForeign(l), HeaderRasterEngine.isDrawn(l) { found = l }
++                        }
++                        guard found == nil, up < 4, n < 400, let next = root.superlayer else { break }
++                        root = next; up += 1
++                    }
++                    let t1 = CACurrentMediaTime()
++                    if let l = found {
++                        var o: NSKeyValueObservation? = l.observe(\.contentsScale, options: [.old, .new]) { _, _ in }
++                        o?.invalidate()
++                        o = nil
++                    }
++                    print(String(format: "GAPC warm2 visit=%.4f kvo=%.4f found=%d n=%d up=%d", (t1 - t0) * 1000, (CACurrentMediaTime() - t1) * 1000, found != nil ? 1 : 0, n, up))
++                }
++            }
++        }
+     }
+ 
+     /// r3 `-ZTronVerifyProbeA11yHidden 3`: hide the hosting superview's accessibility too (public UIView API on whatever
+@@ -202,6 +290,150 @@
+     /// Each raised layer's state before the first raise (restored at rest).
+     private var originalState: [ObjectIdentifier: (scale: CGFloat, mag: CALayerContentsFilter, min: CALayerContentsFilter, rect: CGRect)] = [:]
+ 
++    // MARK: gap-C state (scratch)
++    struct GCRec { var t: Double; var origin: String; var s: CGFloat; var visit: Double; var disp: Double; var changed: Int
++                   var drawn: Int; var bytes: Int; var plat: Int; var kept: Int; var culled: Int
++                   var disp2: Double = 0; var kvo: Double = 0; var find: Double = 0 }
++    private var gcRecs: [GCRec] = []
++    private var gcRestoreDisp: Double = 0
++    private var gcForceExact = false
++    private var gcSettleToken = 0
++    private var gcSettles = 0
++    private var gcKVOFixes = 0
++    private var gcDiagScheduled = false
++    /// Layers `isOneToOne` refused at their first raise (an extra user transform), and layers set to draw asynchronously.
++    private var refusedIDs = Set<ObjectIdentifier>()
++    private var asyncIDs = Set<ObjectIdentifier>()
++
++    func gcFlush() {
++        guard !gcRecs.isEmpty else { return }
++        var out = ""
++        for r in gcRecs {
++            out += String(format: "GAPC apply %@ t=%.4f s=%.5f visit=%.4f disp=%.4f changed=%d drawn=%d plat=%d bytes=%d kept=%d culled=%d disp2=%.4f kvo=%.4f find=%.4f\n",
++                          r.origin, r.t, r.s, r.visit, r.disp, r.changed, r.drawn, r.plat, r.bytes, r.kept, r.culled, r.disp2, r.kvo, r.find)
++        }
++        out += String(format: "GAPC flush n=%d settles=%d kvofixes=%d\n", gcRecs.count, gcSettles, gcKVOFixes)
++        print(out, terminator: "")
++        gcRecs.removeAll()
++    }
++
++    /// gap-C quant: 50 ms without a new scale (the motion stopped): write the exact density once.
++    private func gcScheduleSettle() {
++        gcSettleToken += 1
++        let token = gcSettleToken, s = pending
++        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
++            MainActor.assumeIsolated {
++                guard let self, token == self.gcSettleToken, self.pending == s, self.factor != 1 else { return }
++                self.gcForceExact = true
++                self.gcSettles += 1
++                self.probe?.setNeedsLayout()
++            }
++        }
++    }
++
++    /// gap-C: one layer put back (cull, leave-refused).
++    private func restoreOne(_ layer: CALayer) {
++        let lid = ObjectIdentifier(layer)
++        let wasApplying = applying
++        applying = true
++        defer { applying = wasApplying }
++        if let before = originalState.removeValue(forKey: lid) {
++            layer.contentsScale = before.scale
++            layer.magnificationFilter = before.mag
++            layer.minificationFilter = before.min
++            layer.contentsRect = before.rect
++        }
++        if asyncIDs.remove(lid) != nil { layer.drawsAsynchronously = false }
++        layer.setNeedsDisplay()
++        touched.remove(layer)
++        unobserve(layer)
++        layerTarget[lid] = nil
++        refusedIDs.remove(lid)
++    }
++
++    /// gap-C `-ZTronGapCRefLog 1`: a layer's raster state and a checksum of its store (drawn with `render(in:)` at 3×, so
++    /// two checksums differ only if the store's pixels differ).
++    func gcLogLayer(_ layer: CALayer, phase: String, window: CALayer) {
++        let r = layer.convert(layer.bounds, to: window)
++        let b = layer.bounds
++        var sum: UInt64 = 0, hash: UInt64 = 1469598103934665603, nz = 0
++        let w = max(1, Int((b.width * 3).rounded(.up))), h = max(1, Int((b.height * 3).rounded(.up)))
++        if let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
++                               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue), let data = ctx.data {
++            ctx.scaleBy(x: 3, y: 3)
++            ctx.translateBy(x: -b.minX, y: -b.minY)
++            layer.render(in: ctx)
++            let p = data.bindMemory(to: UInt8.self, capacity: w * h * 4)
++            for i in 0..<(w * h * 4) { let v = UInt64(p[i]); sum &+= v; hash = (hash ^ v) &* 1099511628211; if v != 0 { nz += 1 } }
++        }
++        let cid = layer.contents.map { ObjectIdentifier($0 as AnyObject).hashValue & 0xffffff } ?? 0
++        print(String(format: "GAPC ref %@ t=%.4f lid=%06x cid=%06x cs=%.4f b=(%.3f,%.3f,%.3f,%.3f) fr=(%.3f,%.3f,%.3f,%.3f) nd=%d mag=%@ min=%@ cr=(%.4f,%.4f,%.4f,%.4f) fmt=%@ async=%d aa=%d edge=%d grav=%@ T=(%.4f,%.4f,%.4f,%.4f,%.3f,%.3f) sum=%llu hash=%016llx nz=%d",
++                     phase, CACurrentMediaTime(), ObjectIdentifier(layer).hashValue & 0xffffff, cid, layer.contentsScale, b.minX, b.minY, b.width, b.height,
++                     r.minX, r.minY, r.width, r.height, layer.needsDisplay() ? 1 : 0, layer.magnificationFilter.rawValue, layer.minificationFilter.rawValue,
++                     layer.contentsRect.minX, layer.contentsRect.minY, layer.contentsRect.width, layer.contentsRect.height, layer.contentsFormat.rawValue,
++                     layer.drawsAsynchronously ? 1 : 0, layer.allowsEdgeAntialiasing ? 1 : 0, Int(layer.edgeAntialiasingMask.rawValue),
++                     layer.contentsGravity.rawValue, layer.transform.m11, layer.transform.m12, layer.transform.m21, layer.transform.m22,
++                     layer.transform.m41, layer.transform.m42, sum, hash, nz))
++    }
++
++    /// gap-C rest diagnostics (`-ZTronGapCRedrawAt`, `-ZTronGapCScaleAt`), scheduled once when the probe reaches its window.
++    func gcScheduleRestDiagnostics() {
++        guard !gcDiagScheduled else { return }
++        gcDiagScheduled = true
++        if let t = SpikeRaster.gcFlushAt {
++            DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in MainActor.assumeIsolated { self?.gcFlush() } }
++        }
++        if let t = SpikeRaster.gcRedrawAt {
++            DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in MainActor.assumeIsolated { self?.gcRestVisit(scale: 1, tag: "redraw") } }
++        }
++        if SpikeRaster.gcScaleAt.count >= 2 {
++            let t = SpikeRaster.gcScaleAt[0], k = CGFloat(SpikeRaster.gcScaleAt[1])
++            let hold = SpikeRaster.gcScaleAt.count >= 3 ? SpikeRaster.gcScaleAt[2] : 1
++            DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in MainActor.assumeIsolated { self?.gcRestVisit(scale: k, tag: "scale") } }
++            DispatchQueue.main.asyncAfter(deadline: .now() + t + hold) { [weak self] in MainActor.assumeIsolated { self?.gcRestVisit(scale: 1, tag: "unscale") } }
++        }
++    }
++
++    private var gcRestScaled: [ObjectIdentifier: (layer: CALayer, scale: CGFloat)] = [:]
++    private func gcRestVisit(scale k: CGFloat, tag: String) {
++        guard let probe, let window = probe.window else { print("GAPC rest \(tag) no window"); return }
++        let native = window.screen.scale
++        let found = Self.containerChecked(of: probe, boundary: boundary)
++        guard let root = found.layer, !found.holdsBoundary else { print("GAPC rest \(tag) no rest container (holdsBoundary=\(found.holdsBoundary))"); return }
++        var n = 0
++        if tag == "unscale" {
++            for (_, rec) in gcRestScaled {
++                rec.layer.contentsScale = rec.scale; rec.layer.setNeedsDisplay(); n += 1
++                if SpikeRaster.gcRefLog { gcLogLayer(rec.layer, phase: "unscaled", window: window.layer) }
++                let l = rec.layer
++                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self, weak l] in
++                    MainActor.assumeIsolated { if let self, let l, let w = self.probe?.window?.layer, SpikeRaster.gcRefLog { self.gcLogLayer(l, phase: "unscaled-after", window: w) } }
++                }
++            }
++            gcRestScaled.removeAll()
++            print("GAPC rest unscale n=\(n)")
++            return
++        }
++        Self.visit(root, skip: probe.layer) { layer in
++            guard !Self.isForeign(layer), Self.isDrawn(layer) else { return }
++            let refused = !Self.isOneToOne(layer, density: native, native: native, window: window.layer)
++            guard SpikeRaster.gcScaleOnly == "all" || refused else { return }
++            if SpikeRaster.gcRefLog { self.gcLogLayer(layer, phase: tag + "-before", window: window.layer) }
++            if tag == "scale" {
++                self.gcRestScaled[ObjectIdentifier(layer)] = (layer, layer.contentsScale)
++                layer.contentsScale = layer.contentsScale * k
++            }
++            layer.setNeedsDisplay()
++            n += 1
++            if tag == "redraw" {
++                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self, weak layer] in
++                    MainActor.assumeIsolated { if let self, let layer, let w = self.probe?.window?.layer, SpikeRaster.gcRefLog { self.gcLogLayer(layer, phase: "redraw-after", window: w) } }
++                }
++            }
++        }
++        print("GAPC rest \(tag) n=\(n) hops=\(found.hops)")
++    }
++
+     /// The per-frame entry point (`HeaderRasterTick`): `s` is the stretch scale drawn in this update.
+     func tick(scale s: CGFloat) {
+         pending = s
+@@ -214,8 +446,11 @@
+         apply(scale: pending, origin: "layout")
+     }
+ 
++    private var gcKVOTime: Double = 0
+     private func observe(_ layer: CALayer) {
+         guard SpikeRaster.kvo != "0", observations[ObjectIdentifier(layer)] == nil else { return }
++        let tK = CACurrentMediaTime()
++        defer { gcKVOTime += CACurrentMediaTime() - tK }
+         observations[ObjectIdentifier(layer)] = layer.observe(\.contentsScale, options: [.old, .new]) { [weak self] observed, change in
+             nonisolated(unsafe) let layer = observed
+             MainActor.assumeIsolated {
+@@ -223,6 +458,7 @@
+                       abs(new - (self.layerTarget[ObjectIdentifier(layer)] ?? self.lastDensity)) > 0.000_1 else { return }
+                 print(String(format: "RASTER kvo reset t=%.4f %.3f -> %.3f (ours %.3f)", CACurrentMediaTime(), change.oldValue ?? -1, new, self.lastDensity))
+                 if SpikeRaster.kvo == "fix" {
++                    self.gcKVOFixes += 1
+                     self.applying = true
+                     layer.contentsScale = self.layerTarget[ObjectIdentifier(layer)] ?? self.lastDensity
+                     layer.setNeedsDisplay()
+@@ -256,19 +492,32 @@
+         applying = true
+         defer { applying = false }
+         guard SpikeRaster.active else { return }
++        let tA = CACurrentMediaTime()
+         let f = SpikeRaster.factor(s)
+         // At rest and not raised: nothing to do (zero UIKit work at rest and during collapse).
+-        if f == 1 && factor == 1 && touched.count == 0 { return }
++        if f == 1 && factor == 1 && touched.count == 0 && foreignViews.isEmpty { return }
+         // Back at rest: put every raised layer back from its own record, without a visit (SwiftUI may have moved the
+         // leaves out of the clip container by now).
+-        if f == 1 { restore(reason: origin); return }
++        if f == 1 {
++            gcRestoreDisp = 0
++            let n = touched.count + foreignViews.count
++            restore(reason: origin)
++            if SpikeRaster.gcCost != "0" {
++                gcRecs.append(GCRec(t: tA, origin: "rest-" + origin, s: s, visit: (CACurrentMediaTime() - tA - gcRestoreDisp) * 1000,
++                                    disp: gcRestoreDisp * 1000, changed: n, drawn: 0, bytes: 0, plat: 0, kept: 0, culled: 0))
++                DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.gcFlush() } }
++            }
++            return
++        }
+         guard let probe, let window = probe.window else {
+             if SpikeRaster.log { print("RASTER apply s=\(s) no probe/window") }
+             return
+         }
+         let native = window.screen.scale
+         let density = native * f
++        let tF = CACurrentMediaTime()
+         let found = Self.containerChecked(of: probe, boundary: boundary)
++        let findTime = CACurrentMediaTime() - tF
+         if SpikeRaster.log && logApplies < 40 {
+             print(String(format: "RASTER container %@ t=%.4f s=%.4f hops=%d holdsBoundary=%d rule=%@ bounds=(%.2f,%.2f)", origin, CACurrentMediaTime(), s,
+                          found.hops, found.holdsBoundary ? 1 : 0, SpikeRaster.bound ?? "-", found.layer?.bounds.width ?? -1, found.layer?.bounds.height ?? -1))
+@@ -280,6 +529,9 @@
+         let t0 = CACurrentMediaTime()
+         if SpikeRaster.csf, let v = root.delegate as? UIView, v.contentScaleFactor != density { v.contentScaleFactor = density }
+         var changed = 0, drawn = 0, bytes = 0, displayTime = 0.0
++        var platChanged = 0, culled = 0, refusedLeft = 0, quantKept = 0
++        var disp2Time = 0.0
++        gcKVOTime = 0
+         if SpikeRaster.watch && f != 1 { watchSublayers(root) }
+         Self.visit(root, skip: probe.layer) { layer in
+             if SpikeRaster.foreign.hasPrefix("allviews"), Self.isForeign(layer), let v = layer.delegate as? UIView {
+@@ -311,7 +563,15 @@
+                 // d76:design: every platform view's UIView gets contentScaleFactor = density (public), drawn or not.
+                 if f != 1, !(SpikeRaster.platSkipImageCSF && layer.contents.map { CFGetTypeID($0 as CFTypeRef) == CGImage.typeID } == true) {
+                     if self.foreignViews[ObjectIdentifier(v)] == nil { self.foreignViews[ObjectIdentifier(v)] = (v, v.contentScaleFactor) }
+-                    if abs(v.contentScaleFactor - density) > 0.000_1 { v.contentScaleFactor = density; v.setNeedsDisplay() }
++                    if abs(v.contentScaleFactor - density) > 0.000_1 {
++                        v.contentScaleFactor = density; v.setNeedsDisplay()
++                        platChanged += 1
++                        if SpikeRaster.gcCost == "2" {
++                            let d0 = CACurrentMediaTime()
++                            v.layer.displayIfNeeded()
++                            displayTime += CACurrentMediaTime() - d0
++                        }
++                    }
+                 }
+                 if SpikeRaster.platWatch && f != 1 { self.watchSublayers(layer) }
+                 return
+@@ -321,12 +581,39 @@
+             // At rest only the layers this engine raised are put back, each to the scale it had before (SwiftUI's own).
+             if f == 1 && !self.touched.contains(layer) { return }
+             let lid = ObjectIdentifier(layer)
++            // gap-C `-ZTronGapCCull 1`: a layer entirely outside the header's clip is not raised (put back if it was).
++            if SpikeRaster.gcCull && f != 1 {
++                let r = layer.convert(layer.bounds, to: root)
++                if !r.intersects(root.bounds.insetBy(dx: -SpikeRaster.gcCullMargin, dy: -SpikeRaster.gcCullMargin)) {
++                    if self.touched.contains(layer) { self.restoreOne(layer) }
++                    culled += 1
++                    return
++                }
++            }
++            // gap-C: the design's 1:1 test against the exact density, before any write (refused = an extra user transform).
++            let refused = SpikeRaster.design && f != 1 && !Self.isOneToOne(layer, density: density, native: native, window: window.layer)
++            if refused && SpikeRaster.gcLeaveRefused {
++                if self.touched.contains(layer) { self.restoreOne(layer) }
++                refusedLeft += 1
++                return
++            }
+             if f != 1 && self.originalState[lid] == nil {
+                 self.originalState[lid] = (layer.contentsScale, layer.magnificationFilter, layer.minificationFilter, layer.contentsRect)
++                if refused { self.refusedIDs.insert(lid) }
++                if SpikeRaster.gcRefLog && refused { self.gcLogLayer(layer, phase: "raise", window: window.layer) }
++                if refused && SpikeRaster.gcRefusedMode == "redraw1" { layer.setNeedsDisplay(); self.touched.add(layer) }
+             }
++            if refused && SpikeRaster.gcRefusedMode == "redraw1" { refusedLeft += 1; return }
+             let before = f == 1 ? self.originalState.removeValue(forKey: lid) : nil
+-            let density = before?.scale ?? (SpikeRaster.gapBRound && f != 1 && layer.bounds.width > 0
++            var density = before?.scale ?? (SpikeRaster.gapBRound && f != 1 && layer.bounds.width > 0
+                 ? (layer.bounds.width * density).rounded(.up) / layer.bounds.width : density)
++            if f != 1 && SpikeRaster.gcBias != 0 { density *= 1 + SpikeRaster.gcBias }
++            // gap-C `-ZTronGapCQuant <rel>`: keep the written density while the exact one stays within rel of it.
++            if f != 1, SpikeRaster.gcQuant > 0, !self.gcForceExact, let kept = self.layerTarget[lid], kept > 0,
++               abs(density / kept - 1) <= SpikeRaster.gcQuant {
++                if abs(density - kept) > 0.000_1 { quantKept += 1 }
++                density = kept
++            }
+             if f != 1 { self.layerTarget[lid] = density } else { self.layerTarget[lid] = nil }
+             drawn += 1
+             if abs(layer.contentsScale - density) > 0.000_1 || SpikeRaster.how == "self" && self.drawnAt[ObjectIdentifier(layer)] != density {
+@@ -342,13 +629,27 @@
+                 default: layer.setNeedsDisplay()
+                 }
+                 changed += 1
+-                if SpikeRaster.cost {
++                if SpikeRaster.gcAsync && f != 1 && !layer.drawsAsynchronously {
++                    self.asyncIDs.insert(lid)
++                    layer.drawsAsynchronously = true
++                }
++                if SpikeRaster.cost || SpikeRaster.gcCost == "2" {
+                     let d0 = CACurrentMediaTime()
+                     layer.displayIfNeeded()
+                     displayTime += CACurrentMediaTime() - d0
++                    if SpikeRaster.gcDispTwice {
++                        let d1 = CACurrentMediaTime()
++                        layer.setNeedsDisplay(); layer.displayIfNeeded()
++                        disp2Time += CACurrentMediaTime() - d1
++                    }
+                 }
+             }
+-            let oneToOne = !SpikeRaster.design || f == 1 || Self.isOneToOne(layer, density: density, native: native, window: window.layer)
++            let oneToOne: Bool
++            switch SpikeRaster.gcFilter {
++            case "nearest": oneToOne = !refused
++            case "linear": oneToOne = f == 1
++            default: oneToOne = !SpikeRaster.design || f == 1 || Self.isOneToOne(layer, density: density, native: native, window: window.layer)
++            }
+             if SpikeRaster.design && (SpikeRaster.ratioLog || SpikeRaster.log && self.logApplies < 40) && f != 1 {
+                 // d76:verify R2: the store's density vs the layer's on-screen scale (convert against the window's layer).
+                 let b = layer.bounds, r = layer.convert(b, to: window.layer)
+@@ -388,6 +689,15 @@
+         lastDensity = density
+         logApplies += 1
+         if f == 1 { unwatchAll() }
++        if SpikeRaster.gcQuant > 0 {
++            gcForceExact = false
++            if quantKept > 0 { gcScheduleSettle() }
++        }
++        if SpikeRaster.gcCost != "0" {
++            gcRecs.append(GCRec(t: tA, origin: origin, s: s, visit: (CACurrentMediaTime() - tA - displayTime - disp2Time) * 1000, disp: displayTime * 1000,
++                                changed: changed, drawn: drawn, bytes: bytes, plat: platChanged, kept: quantKept, culled: culled,
++                                disp2: disp2Time * 1000, kvo: gcKVOTime * 1000, find: findTime * 1000))
++        }
+         if SpikeRaster.log && (changed > 0 || origin == "tick" || SpikeRaster.logAll) {
+             print(String(format: "RASTER apply %@ t=%.4f s=%.4f f=%.4f d=%.3f drawn=%d changed=%d bytes=%d visit=%.3fms disp=%.3fms",
+                          "\(origin)", t0, s, f, density, drawn, changed, bytes, (CACurrentMediaTime() - t0) * 1000, displayTime * 1000))
+@@ -431,7 +741,10 @@
+     /// d76:design `-ZTronSpikeRasterForeign allviews`: platform views' original contentScaleFactor.
+     private var foreignViews: [ObjectIdentifier: (view: UIView, scale: CGFloat)] = [:]
+     func restore(reason: String) {
+-        for (_, rec) in foreignViews { rec.view.contentScaleFactor = rec.scale; rec.view.setNeedsDisplay() }
++        for (_, rec) in foreignViews {
++            rec.view.contentScaleFactor = rec.scale; rec.view.setNeedsDisplay()
++            if SpikeRaster.gcCost == "2" { let d0 = CACurrentMediaTime(); rec.view.layer.displayIfNeeded(); gcRestoreDisp += CACurrentMediaTime() - d0 }
++        }
+         if SpikeRaster.log { print("RASTER restore views n=\(foreignViews.count)") }
+         foreignViews.removeAll()
+         let wasApplying = applying
+@@ -440,13 +753,55 @@
+         let layers = touched.allObjects
+         for layer in layers {
+             let native = probe?.window?.screen.scale ?? layer.contentsScale / max(factor, 1)
+-            let before = originalState.removeValue(forKey: ObjectIdentifier(layer))
++            let lid = ObjectIdentifier(layer)
++            let before = originalState.removeValue(forKey: lid)
+             layer.contentsScale = before?.scale ?? native
+             layer.magnificationFilter = before?.mag ?? .linear
+             layer.minificationFilter = before?.min ?? .linear
+             layer.contentsRect = before?.rect ?? CGRect(x: 0, y: 0, width: 1, height: 1)
++            if asyncIDs.remove(lid) != nil { layer.drawsAsynchronously = false }
++            let gcPre = SpikeRaster.gcNilCheck && refusedIDs.contains(lid)
++                ? String(format: "pre contents=%d nd=%d", layer.contents != nil ? 1 : 0, layer.needsDisplay() ? 1 : 0) : ""
++            if SpikeRaster.gcRestoreNil && refusedIDs.contains(lid) { layer.contents = nil }
+             layer.setNeedsDisplay()
++            if SpikeRaster.gcNilCheck && refusedIDs.contains(lid) {
++                let t0 = CACurrentMediaTime()
++                print(String(format: "GAPC nilcheck2 restore t=%.4f %@ now contents=%d nd=%d", t0, gcPre, layer.contents != nil ? 1 : 0, layer.needsDisplay() ? 1 : 0))
++                CATransaction.begin()
++                CATransaction.setCompletionBlock { [weak layer] in
++                    print(String(format: "GAPC nilcheck2 commit t=%.4f +%.1f ms contents=%d nd=%d", t0, (CACurrentMediaTime() - t0) * 1000,
++                                 layer?.contents != nil ? 1 : 0, layer?.needsDisplay() == true ? 1 : 0))
++                }
++                CATransaction.commit()
++            }
++            if SpikeRaster.gcRestoreNil && refusedIDs.contains(lid) && SpikeRaster.gcRefLog {
++                // Post-commit check: the commit that carries the restore must also carry the new store (no blank frame).
++                let t0 = CACurrentMediaTime()
++                CATransaction.begin()
++                CATransaction.setCompletionBlock { [weak layer] in
++                    print(String(format: "GAPC nilcheck restore t=%.4f +%.1f ms contents=%d nd=%d", t0, (CACurrentMediaTime() - t0) * 1000,
++                                 layer?.contents != nil ? 1 : 0, layer?.needsDisplay() == true ? 1 : 0))
++                }
++                CATransaction.commit()
++            }
++            if SpikeRaster.gcCost == "2" { let d0 = CACurrentMediaTime(); layer.displayIfNeeded(); gcRestoreDisp += CACurrentMediaTime() - d0 }
++            if refusedIDs.contains(lid) {
++                if SpikeRaster.gcRefLog, let w = probe?.window?.layer {
++                    gcLogLayer(layer, phase: "restored", window: w)
++                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self, weak layer] in
++                        MainActor.assumeIsolated { if let self, let layer, let w = self.probe?.window?.layer { self.gcLogLayer(layer, phase: "after", window: w) } }
++                    }
++                }
++                if SpikeRaster.gcRestoreMode == "reassert" {
++                    let scale = layer.contentsScale
++                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak layer] in
++                        MainActor.assumeIsolated { layer?.contentsScale = scale; layer?.setNeedsDisplay() }
++                    }
++                }
++            }
+         }
++        refusedIDs.removeAll()
++        asyncIDs.removeAll()
+         originalState.removeAll()
+         touched.removeAllObjects()
+         unwatchAll()
+@@ -557,7 +912,7 @@
+     static func visit(_ layer: CALayer, skip: CALayer?, _ body: (CALayer) -> Void) {
+         if layer === skip { return }
+         if SpikeRaster.foreign == "skip", isForeign(layer) { return }
+-        if SpikeRaster.design, layer is CAMetalLayer || layer.drawsAsynchronously { return }   // d76:verify §4.3 stop row
++        if SpikeRaster.design, layer is CAMetalLayer || layer.drawsAsynchronously && !SpikeRaster.gcAsync { return }   // d76:verify §4.3 stop row (gap-C async: our own)
+         body(layer)
+         for sub in layer.sublayers ?? [] { visit(sub, skip: skip, body) }
+     }

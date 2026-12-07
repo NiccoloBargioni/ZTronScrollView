@@ -1,0 +1,19 @@
+{
+ "udid": "AE663D66-DCC8-421F-912D-223959EBEB01",
+ "name": "d100-seam-175",
+ "deviceType": "iPhone-15-Pro",
+ "runtime": "iOS-17-5",
+ "scale": 3,
+ "test": "drag",
+ "launchArgs": [
+  "-ZTronSeamRows",
+  "3",
+  "-ZTronSeamFittingScroll",
+  "collapse",
+  "-ZTronSeamAlign",
+  "center",
+  "-ZTronSeamFitting",
+  "top"
+ ],
+ "forced": false
+}

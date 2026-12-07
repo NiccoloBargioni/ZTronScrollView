@@ -1,0 +1,25 @@
+  rest-1    off vs des:      0 px (max   0) below the status bar / above home; whole frame 2221 px
+  rest-2    off vs des:      0 px (max   0) below the status bar / above home; whole frame 2221 px
+  rest-3    off vs des:      0 px (max   0) below the status bar / above home; whole frame 2221 px
+  after     off vs des:      0 px (max   0) below the status bar / above home; whole frame 2221 px
+  endhold   off vs des:      0 px (max   0) below the status bar / above home; whole frame 2221 px
+  afterfast off vs des:      0 px (max   0) below the status bar / above home; whole frame 0 px
+  h120c     off vs des:  13353 px (max 240) below the status bar / above home; whole frame 15574 px
+  counters des-after      t=6 content.body=1 header.builder=1 header.content=1
+  counters des-after      t=251 content.body=1 header.builder=1 header.content=1
+  counters des-afterfast  t=7 content.body=1 header.builder=1 header.content=1
+  counters des-afterfast  t=82 content.body=1 header.builder=1 header.content=1
+  counters des-endhold    t=95 content.body=1 header.builder=1 header.content=1
+  counters des-h120c      t=91 content.body=1 header.builder=1 header.content=1
+  counters des-rest-1     t=6 content.body=1 header.builder=1 header.content=1
+  counters des-rest-2     t=6 content.body=1 header.builder=1 header.content=1
+  counters des-rest-3     t=6 content.body=1 header.builder=1 header.content=1
+  counters off-after      t=6 content.body=1 header.builder=1 header.content=1
+  counters off-after      t=251 content.body=1 header.builder=1 header.content=1
+  counters off-afterfast  t=7 content.body=1 header.builder=1 header.content=1
+  counters off-afterfast  t=82 content.body=1 header.builder=1 header.content=1
+  counters off-endhold    t=98 content.body=1 header.builder=1 header.content=1
+  counters off-h120c      t=91 content.body=1 header.builder=1 header.content=1
+  counters off-rest-1     t=6 content.body=1 header.builder=1 header.content=1
+  counters off-rest-2     t=6 content.body=1 header.builder=1 header.content=1
+  counters off-rest-3     t=6 content.body=1 header.builder=1 header.content=1

@@ -1,0 +1,20 @@
+MIXED exp=[-ZTronExpPickers both] 27.0 preferred mode=default ztron-page horizontal-on-carousel: page=0 cx=0 ly=0
+MIXED exp=[-ZTronExpPickers both] 27.0 preferred mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED exp=[-ZTronExpPickers both] 27.0 preferred mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+variant [-ZTronExpPickers both]: 2 passed, 1 failed
+MIXED exp=[-ZTronExpPickers none] 27.0 preferred mode=default ztron-page horizontal-on-carousel: page=0 cx=70 ly=0
+MIXED exp=[-ZTronExpPickers none] 27.0 preferred mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED exp=[-ZTronExpPickers none] 27.0 preferred mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+variant [-ZTronExpPickers none]: 3 passed, 0 failed
+MIXED exp=[-ZTronExpPickers outer] 27.0 preferred mode=default ztron-page horizontal-on-carousel: page=0 cx=70 ly=0
+MIXED exp=[-ZTronExpPickers outer] 27.0 preferred mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED exp=[-ZTronExpPickers outer] 27.0 preferred mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+variant [-ZTronExpPickers outer]: 3 passed, 0 failed
+MIXED exp=[-ZTronExpPickers inner] 27.0 preferred mode=default ztron-page horizontal-on-carousel: page=0 cx=0 ly=0
+MIXED exp=[-ZTronExpPickers inner] 27.0 preferred mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED exp=[-ZTronExpPickers inner] 27.0 preferred mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+variant [-ZTronExpPickers inner]: 2 passed, 1 failed
+MIXED exp=[-ZTronExpPickers both -ZTronExpNoWindowRecognizer] 27.0 preferred mode=default ztron-page horizontal-on-carousel: page=0 cx=0 ly=0
+MIXED exp=[-ZTronExpPickers both -ZTronExpNoWindowRecognizer] 27.0 preferred mode=default ztron-page vertical-on-list: page=0 cx=0 ly=50
+MIXED exp=[-ZTronExpPickers both -ZTronExpNoWindowRecognizer] 27.0 preferred mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0
+variant [-ZTronExpPickers both -ZTronExpNoWindowRecognizer]: 2 passed, 1 failed

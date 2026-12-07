@@ -1,0 +1,2 @@
+start 07:52:41 load 25.03 94.29 90.19
+end 08:02:19 rc=0 load 7.11 19.78 49.15 	 Executed 1 test, with 0 failures (0 unexpected) in 569.614 (569.617) seconds 	 Executed 1 test, with 0 failures (0 unexpected) in 569.614 (569.618) seconds 

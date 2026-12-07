@@ -1,0 +1,143 @@
+diff --git a/Demo/ZTronScrollViewDemo/ControlsScreen.swift b/Demo/ZTronScrollViewDemo/ControlsScreen.swift
+index aa12b39..e894454 100644
+--- a/Demo/ZTronScrollViewDemo/ControlsScreen.swift
++++ b/Demo/ZTronScrollViewDemo/ControlsScreen.swift
+@@ -24,11 +24,30 @@ struct ControlsScreen: View {
+     @State private var state = ZTronScrollState()
+     @State private var stateInfo = ""
+ 
++    // EXPERIMENT: an app-level effect wrapper around the scroll view
++    private var wrap: String {
++        let a = ProcessInfo.processInfo.arguments
++        if let i = a.firstIndex(of: "-ZTronControlsWrap"), i + 1 < a.count { return a[i + 1] }
++        return "none"
++    }
++    @ViewBuilder private var scroller: some View {
++        let sv = ZTronScrollView(.vertical, state: state) { ControlsContent() }
++        switch wrap {
++        case "offset": sv.offset(x: 0, y: 0)
++        case "scale": sv.scaleEffect(1)
++        case "rotation": sv.rotationEffect(.zero)
++        case "opacity": sv.opacity(1)
++        case "compositing": sv.compositingGroup()
++        case "native": ScrollView { ControlsContent() }
++        default: sv
++        }
++    }
++
+     var body: some View {
+         VStack(spacing: 6) {
+             Button("Info") { stateInfo = "phase=\(state.phase.rawValue) y=\(Int(state.contentOffset.y))" }
+                 .accessibilityIdentifier("Info")
+-            ZTronScrollView(.vertical, state: state) { ControlsContent() }
++            scroller
+                 .frame(height: 360)
+                 .border(Color.gray)
+             Text(stateInfo).font(.caption2).accessibilityIdentifier("stateInfo").accessibilityValue(stateInfo)
+diff --git a/Demo/ZTronScrollViewDemoUITests/PanUITests.swift b/Demo/ZTronScrollViewDemoUITests/PanUITests.swift
+index ed74b84..af26d73 100644
+--- a/Demo/ZTronScrollViewDemoUITests/PanUITests.swift
++++ b/Demo/ZTronScrollViewDemoUITests/PanUITests.swift
+@@ -10,6 +10,7 @@ final class PanUITests: XCTestCase {
+         let app = XCUIApplication()
+         app.launchArguments = ["-ZTronScreen", screen] + (forced ? ["-ZTronForceAllFallbacks"] : [])
+             + (mode.map { ["-ZTronPanGestureMode", $0] } ?? [])
++            + (ProcessInfo.processInfo.environment["ZS_CTL_WRAP"].map { ["-ZTronControlsWrap", $0] } ?? [])
+         app.launch()
+         return app
+     }
+@@ -138,6 +139,39 @@ final class PanUITests: XCTestCase {
+         field.typeText("a"); XCTAssertEqual(field.value as? String, "a", "text field takes input")
+     }
+ 
++    /// Regression (M6 s3, iOS 17.5): a focused TextField inside the scroll view keeps the keyboard while the layout avoids it.
++    /// The position ticket wrapped the container in a `GeometryEffect`, SwiftUI interpolated the avoidance, the viewport observer
++    /// read the keyboard inset before the frame had moved, the resize watch reported `.animating` and the blocked content was
++    /// disabled, which made UIKit resign the field. The pause lets the avoidance and the watch finish before the second input.
++    func testFocusedTextFieldKeepsKeyboardThroughAvoidance() {
++        let app = launch("controls")
++        let field = app.textFields["ctl.text"]
++        field.tap()
++        field.typeText("a")
++        Thread.sleep(forTimeInterval: 1.5)
++        field.typeText("b")
++        XCTAssertEqual(field.value as? String, "ab", "the field keeps focus through the keyboard avoidance")
++        app.buttons["Info"].tap()
++        let s = app.staticTexts["stateInfo"].value as? String ?? ""
++        XCTAssertTrue(s.contains("phase=0 y=0"), "the keyboard left the scroll view idle at the top: \(s)")
++    }
++
++    /// EXPERIMENT (not committed): does a drag on the scroll view resign a focused text field?
++    func testZZDragWhileFocusedKeepsKeyboard() {
++        let app = launch("controls")
++        let field = app.textFields["ctl.text"]
++        field.tap()
++        field.typeText("a")
++        Thread.sleep(forTimeInterval: 1.0)
++        let row = app.staticTexts["Filler 1"]
++        let a = row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
++        a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: 0, dy: -60)), withVelocity: .slow, thenHoldForDuration: 0.2)
++        Thread.sleep(forTimeInterval: 1.5)
++        print("ZZ keyboards after drag: \(app.keyboards.count)")
++        field.typeText("b")
++        XCTAssertEqual(field.value as? String, "ab", "a drag keeps the focused field")
++    }
++
+     func testVerticalDragOnSliderScrolls() {
+         let app = launch("controls")
+         let slider = app.sliders["ctl.slider"]
+diff --git a/Sources/ZTronScrollView/Position/PositionDriver.swift b/Sources/ZTronScrollView/Position/PositionDriver.swift
+index 8cc9ff8..75850f0 100644
+--- a/Sources/ZTronScrollView/Position/PositionDriver.swift
++++ b/Sources/ZTronScrollView/Position/PositionDriver.swift
+@@ -263,7 +263,8 @@ extension TargetRegistry {
+ 
+ /// An animatable that changes with every new position request, so that an update made inside `withAnimation` evaluates the
+ /// transaction at the container (`.transaction` runs only for animating descendants) and the driver can take the animation.
+-/// It draws nothing; its `body` runs a few times during the animation, which is nothing next to a scroll.
++/// It draws nothing; its `body` runs a few times during the animation, which is nothing next to a scroll. Apply it through
++/// ``PositionTicketLeaf``, never to the container or to anything that holds the content.
+ struct PositionTicket: GeometryEffect {
+     var ticket: Double
+     var animatableData: Double {
+@@ -272,3 +273,14 @@ struct PositionTicket: GeometryEffect {
+     }
+     func effectValue(size: CGSize) -> ProjectionTransform { ProjectionTransform() }
+ }
++
++/// ``PositionTicket`` on a clear leaf in the container's background. As a wrapper of the container, even with a ticket that
++/// never changed, it made SwiftUI on iOS 17.5 interpolate the layout under it in the keyboard's transaction: the first frame
++/// paired the new keyboard inset with the old frame (the viewport observer read 360 pt + a 230 pt inset), the resize watch
++/// reported `.animating`, `TransformHost` blocked its content (`allowsHitTesting(false)`), UIKit disabled user interaction on
++/// the focused `TextField` and it resigned (`PanUITests.testControlsUsable`, M6 s3). The leaf sees the same transaction and
++/// moves nothing but itself.
++struct PositionTicketLeaf: View {
++    let ticket: Double
++    var body: some View { Color.clear.modifier(PositionTicket(ticket: ticket)).allowsHitTesting(false) }
++}
+diff --git a/Sources/ZTronScrollView/Render/ContentTransform.swift b/Sources/ZTronScrollView/Render/ContentTransform.swift
+index cda7bd7..ead3ff6 100644
+--- a/Sources/ZTronScrollView/Render/ContentTransform.swift
++++ b/Sources/ZTronScrollView/Render/ContentTransform.swift
+@@ -198,7 +198,7 @@ struct TransformHost: ViewModifier {
+         // Content is not hit-testable while it moves without a finger (a catching touch must not fire a Button) or
+         // while a drag is recognized (a Button under the finger is cancelled instead of firing on lift).
+         // A leaf modifier change on the placeholder: content bodies are not re-evaluated.
+-        let blocked = (storage.phase == .decelerating || storage.phase == .animating) && !storage.isTracking || storage.isDragging
++        let blocked = (storage.phase == .decelerating || (storage.phase == .animating && !metrics.resize.isOpen)) && !storage.isTracking || storage.isDragging   // EXP H1
+         return content
+             .allowsHitTesting(!blocked)
+             .disabled(blocked)
+diff --git a/Sources/ZTronScrollView/ZTronScrollView.swift b/Sources/ZTronScrollView/ZTronScrollView.swift
+index 340be58..b998267 100644
+--- a/Sources/ZTronScrollView/ZTronScrollView.swift
++++ b/Sources/ZTronScrollView/ZTronScrollView.swift
+@@ -145,7 +145,7 @@ struct ScrollContainer<Content: View>: View {
+                                         nestedPolicy: nestedPolicy))
+             .modifier(ObserverRegistration(state: state, boxes: observerBoxes))
+             .onAppear { state.zoomLimits = effectiveLimits }
+-            .modifier(PositionTicket(ticket: ticket))
++            .background(PositionTicketLeaf(ticket: ticket))   // a leaf, never a wrapper of the container
+             .transaction { state.positionDriver.noteTransaction($0) }
+             .onAppear { state.positionDriver.receive(position) }
+             .onChangeCompat(of: position) { state.positionDriver.receive($0) }

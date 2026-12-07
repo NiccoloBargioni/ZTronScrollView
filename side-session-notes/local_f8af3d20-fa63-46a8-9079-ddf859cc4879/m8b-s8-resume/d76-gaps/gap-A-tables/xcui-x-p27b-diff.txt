@@ -1,0 +1,18 @@
+p27-h120-des vs off: DIFFER 2 lines
+    >                 Other, 0x, {{-100.5, 62.0}, {0.0, 0.0}}
+    >                 Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+p27-h120-repE vs off: IDENTICAL (      22 lines)
+p27-h60-des vs off: DIFFER 2 lines
+    >                 Other, 0x, {{-50.2, 62.0}, {0.0, 0.0}}
+    >                 Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+p27-h60-obs vs off: DIFFER 1 lines
+    >               Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+p27-h60-obsrepE vs off: IDENTICAL (      22 lines)
+p27-h60-repE vs off: IDENTICAL (      22 lines)
+p27-rest-des vs off: DIFFER 2 lines
+    >                 Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+    >                 Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+p27-rest-obs vs off: DIFFER 1 lines
+    >               Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+p27-rest-obsrepE vs off: IDENTICAL (      20 lines)
+p27-rest-repE vs off: IDENTICAL (      20 lines)

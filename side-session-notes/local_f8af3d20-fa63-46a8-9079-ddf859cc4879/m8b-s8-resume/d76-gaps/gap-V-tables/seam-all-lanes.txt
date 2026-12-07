@@ -1,0 +1,23 @@
+== /private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-keen-lichterman-cfa1e6/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s8/d76-gaps/gap-V/out/seam-s175
+  FAIL aspect-rest-stretch-fling-hold-text-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall seam gap 0.500 overlap 71.167 | lateral 0.000 | jumps 0.13 / 0.13 / 0.09 | frames 423 measured 284 rejected 0
+  FAIL aspect-rest-stretch-fling-hold-text-rxoff                                  seam gap 0.500 overlap 71.167 | lateral 0.000 | jumps 0.13 / 0.13 / 0.07 | frames 425 measured 285 rejected 0
+  PASS aspect-rest-stretch-pull-refit-appbanner-text-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall seam gap 0.500 overlap 0.000 | lateral 0.000 | jumps 0.11 / 0.11 / 0.11 | frames 241 measured 97 rejected 0
+  PASS fixed-rest-stretch-pull-text-ctext-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall seam gap 0.167 overlap 0.000 | lateral 0.000 | jumps 0.03 / 0.03 / 0.03 | frames 262 measured 104 rejected 0
+  PASS fixed-rest-stretch-pull-text-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall    seam gap 0.167 overlap 0.000 | lateral 0.000 | jumps 0.14 / 0.14 / 0.14 | frames 266 measured 106 rejected 0
+  PASS fixed-rest-stretch-pull-text-rxoff                                         seam gap 0.167 overlap 0.167 | lateral 0.000 | jumps 0.03 / 0.03 / 0.03 | frames 248 measured 98 rejected 0
+  PASS fixed-rest-stretch-rotate-hold-text-hh120-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall seam gap 0.167 overlap 0.087 | lateral 0.307 | jumps 0.07 / 0.10 / 0.13 | frames 294 measured 151 rejected 0
+  PASS fixed-rest-stretch-width-hold-text-hh60-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall seam gap 0.167 overlap 0.000 | lateral 0.269 | jumps 0.07 / 0.07 / 0.07 | frames 364 measured 217 rejected 0
+  flick-all-x.vf frames 770 magnified 267 (max s 1.573) | magnified off 1:1 8 | any layer off 1:1 8
+  flick-all.vf frames 779 magnified 266 (max s 1.572) | magnified off 1:1 0 | any layer off 1:1 0
+  flick-off-x.vf frames 768 magnified 265 (max s 1.573) | magnified off 1:1 230 | any layer off 1:1 230
+  flick-off.vf frames 784 magnified 267 (max s 1.572) | magnified off 1:1 230 | any layer off 1:1 230
+== /private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-keen-lichterman-cfa1e6/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s8/d76-gaps/gap-V/out/seam-p27
+  FAIL aspect-rest-stretch-fling-hold-text-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall seam gap 0.500 overlap 73.667 | lateral 0.000 | jumps 0.19 / 0.19 / 0.07 | frames 405 measured 272 rejected 0
+  FAIL aspect-rest-stretch-fling-hold-text-rxoff                                  seam gap 0.500 overlap 79.333 | lateral 0.000 | jumps 0.13 / 0.13 / 0.07 | frames 515 measured 337 rejected 0
+  PASS fixed-rest-stretch-pull-text-ctext-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall seam gap 0.167 overlap 0.167 | lateral 0.000 | jumps 0.03 / 0.03 / 0.04 | frames 229 measured 95 rejected 0
+  PASS fixed-rest-stretch-pull-text-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall    seam gap 0.167 overlap 0.000 | lateral 0.000 | jumps 0.13 / 0.13 / 0.13 | frames 226 measured 83 rejected 0
+== /private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-keen-lichterman-cfa1e6/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s8/d76-gaps/gap-V/out/seam-f27
+  FAIL aspect-rest-stretch-fling-hold-text-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall-forced seam gap 0.500 overlap 79.333 | lateral 0.000 | jumps 0.30 / 0.30 / 0.30 | frames 408 measured 273 rejected 0
+  FAIL aspect-rest-stretch-fling-hold-text-rxoff-forced                           seam gap 0.500 overlap 72.000 | lateral 0.000 | jumps 0.30 / 0.30 / 0.30 | frames 418 measured 281 rejected 0
+  PASS fixed-rest-stretch-pull-text-ctext-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall-forced seam gap 0.167 overlap 0.000 | lateral 0.000 | jumps 0.06 / 0.06 / 0.06 | frames 240 measured 106 rejected 0
+  PASS fixed-rest-stretch-pull-text-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall-forced seam gap 0.167 overlap 0.000 | lateral 0.000 | jumps 0.07 / 0.07 / 0.07 | frames 237 measured 101 rejected 0

@@ -1,0 +1,21 @@
+{
+ "udid": "AE79FD1E-AF14-4240-8CF0-59E4259235BF",
+ "name": "i28-blur-175",
+ "deviceType": "iPhone-15-Pro",
+ "runtime": "iOS-17-5",
+ "scale": 3,
+ "test": "pull",
+ "launchArgs": [
+  "-ZTronHeaderSize",
+  "fixed",
+  "-ZTronSeamStart",
+  "rest",
+  "-ZTronHeaderBehavior",
+  "stretch",
+  "-ZTronSeamHeaderText",
+  "1",
+  "-ZTronSpike28",
+  "dg2"
+ ],
+ "forced": false
+}

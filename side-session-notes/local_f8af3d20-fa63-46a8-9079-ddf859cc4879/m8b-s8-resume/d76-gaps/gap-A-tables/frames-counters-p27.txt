@@ -1,0 +1,158 @@
+== vf
+fast-fix2-1.vf             frames  196 magnified   99 (max s 1.500) | off 1:1 >0.5%    0, >2%    0 | any layer off >0.5%    0 | q 1.0000..1.0000
+fast-fix2-2.vf             frames  210 magnified   95 (max s 1.500) | off 1:1 >0.5%    0, >2%    0 | any layer off >0.5%    0 | q 1.0000..1.0000
+fast-off-1.vf              frames  170 magnified   96 (max s 1.500) | off 1:1 >0.5%   95, >2%   92 | any layer off >0.5%   95 | q 0.6667..0.9970
+fast-off-2.vf              frames  215 magnified   96 (max s 1.500) | off 1:1 >0.5%   94, >2%   92 | any layer off >0.5%   94 | q 0.6667..0.9981
+fast-repE-1.vf             frames  214 magnified   99 (max s 1.500) | off 1:1 >0.5%    0, >2%    0 | any layer off >0.5%    0 | q 1.0000..1.0000
+fast-repE-2.vf             frames  214 magnified   95 (max s 1.500) | off 1:1 >0.5%    0, >2%    0 | any layer off >0.5%    0 | q 1.0000..1.0000
+h120-fix2-1.vf             frames  103 magnified  103 (max s 1.500) | off 1:1 >0.5%    0, >2%    0 | any layer off >0.5%    0 | q 1.0000..1.0000
+h120-fix2-2.vf             frames  136 magnified  136 (max s 1.500) | off 1:1 >0.5%    0, >2%    0 | any layer off >0.5%    0 | q 1.0000..1.0000
+h120-off-1.vf              frames  142 magnified  142 (max s 1.500) | off 1:1 >0.5%  142, >2%  142 | any layer off >0.5%  142 | q 0.6667..0.6667
+h120-off-2.vf              frames  157 magnified  157 (max s 1.500) | off 1:1 >0.5%  157, >2%  157 | any layer off >0.5%  157 | q 0.6667..0.6667
+h120-repE-1.vf             frames  156 magnified  156 (max s 1.500) | off 1:1 >0.5%    0, >2%    0 | any layer off >0.5%    0 | q 1.0000..1.0000
+h120-repE-2.vf             frames  155 magnified  155 (max s 1.500) | off 1:1 >0.5%    0, >2%    0 | any layer off >0.5%    0 | q 1.0000..1.0000
+h60-fix2-1.vf              frames  154 magnified  154 (max s 1.250) | off 1:1 >0.5%    0, >2%    0 | any layer off >0.5%    0 | q 1.0000..1.0000
+h60-fix2-2.vf              frames  156 magnified  156 (max s 1.250) | off 1:1 >0.5%    0, >2%    0 | any layer off >0.5%    0 | q 1.0000..1.0000
+h60-off-1.vf               frames  146 magnified  146 (max s 1.250) | off 1:1 >0.5%  146, >2%  146 | any layer off >0.5%  146 | q 0.8000..0.8000
+h60-off-2.vf               frames  161 magnified  161 (max s 1.250) | off 1:1 >0.5%  161, >2%  161 | any layer off >0.5%  161 | q 0.8000..0.8000
+h60-repE-1.vf              frames  152 magnified  152 (max s 1.250) | off 1:1 >0.5%    0, >2%    0 | any layer off >0.5%    0 | q 1.0000..1.0000
+h60-repE-2.vf              frames  140 magnified  140 (max s 1.250) | off 1:1 >0.5%    0, >2%    0 | any layer off >0.5%    0 | q 1.0000..1.0000
+norm-fix2-1.vf             frames  276 magnified  183 (max s 1.500) | off 1:1 >0.5%    0, >2%    0 | any layer off >0.5%    0 | q 1.0000..1.0000
+norm-fix2-2.vf             frames  265 magnified  177 (max s 1.500) | off 1:1 >0.5%    0, >2%    0 | any layer off >0.5%    0 | q 1.0000..1.0000
+norm-off-1.vf              frames  278 magnified  179 (max s 1.500) | off 1:1 >0.5%  173, >2%  165 | any layer off >0.5%  173 | q 0.6667..0.9989
+norm-off-2.vf              frames  273 magnified  182 (max s 1.500) | off 1:1 >0.5%  176, >2%  168 | any layer off >0.5%  176 | q 0.6667..0.9989
+norm-repE-1.vf             frames  279 magnified  183 (max s 1.500) | off 1:1 >0.5%    0, >2%    0 | any layer off >0.5%    0 | q 1.0000..1.0000
+norm-repE-2.vf             frames  273 magnified  183 (max s 1.500) | off 1:1 >0.5%    0, >2%    0 | any layer off >0.5%    0 | q 1.0000..1.0000
+== vf loads
+h60-off-1 00:33:12 attempt 1 load 42.88 -> 62.41
+h120-off-1 00:33:21 attempt 1 load 80.40 -> 103.67
+fast-off-1 00:33:29 attempt 1 load 123.47 -> 116.63
+norm-off-1 00:33:38 attempt 1 load 116.63 -> 99.39
+h60-fix2-1 00:33:46 attempt 1 load 99.39 -> 92.07
+h120-fix2-1 00:33:53 attempt 1 load 92.07 -> 79.22
+fast-fix2-1 00:34:01 attempt 1 load 79.22 -> 73.36
+norm-fix2-1 00:34:09 attempt 1 load 67.72 -> 62.70
+h60-repE-1 00:34:17 attempt 1 load 62.70 -> 53.67
+h120-repE-1 00:34:25 attempt 1 load 53.67 -> 50.02
+fast-repE-1 00:34:32 attempt 1 load 50.02 -> 43.24
+norm-repE-1 00:34:41 attempt 1 load 43.24 -> 40.34
+h60-off-2 00:34:49 attempt 1 load 37.35 -> 34.76
+h120-off-2 00:34:56 attempt 1 load 34.76 -> 32.46
+fast-off-2 00:35:04 attempt 1 load 30.26 -> 28.23
+norm-off-2 00:35:12 attempt 1 load 28.23 -> 24.35
+h60-fix2-2 00:35:20 attempt 1 load 24.35 -> 22.80
+h120-fix2-2 00:35:28 attempt 1 load 22.80 -> 20.14
+fast-fix2-2 00:35:35 attempt 1 load 20.14 -> 22.05
+norm-fix2-2 00:35:44 attempt 1 load 22.05 -> 19.57
+h60-repE-2 00:35:51 attempt 1 load 19.57 -> 19.12
+h120-repE-2 00:35:59 attempt 1 load 17.99 -> 16.79
+fast-repE-2 00:36:07 attempt 1 load 16.79 -> 15.85
+norm-repE-2 00:36:15 attempt 1 load 14.90 -> 14.11
+== vf counters
+fast-fix2-1      
+fast-fix2-2      
+fast-off-1       
+fast-off-2       
+fast-repE-1      
+fast-repE-2      
+h120-fix2-1      
+h120-fix2-2      
+h120-off-1       
+h120-off-2       
+h120-repE-1      
+h120-repE-2      
+h60-fix2-1       
+h60-fix2-2       
+h60-off-1        
+h60-off-2        
+h60-repE-1       
+h60-repE-2       
+norm-fix2-1      
+norm-fix2-2      
+norm-off-1       
+norm-off-2       
+norm-repE-1      
+norm-repE-2      
+== ctr
+after-fix2-1     t=0.8 content.body=1 header.builder=1 header.content=1 t=7 t=7 | t=7.5 content.body=1 header.builder=1 header.content=1 t=263 t=263 |  t7.5 #0 layouts=122 lookups=366 hops={2:366} misses=0 refusals=0 noWindow=0 factor=1.0 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<P
+
+after-fix2-2     t=0.8 content.body=1 header.builder=1 header.content=1 t=7 t=7 | t=7.5 content.body=1 header.builder=1 header.content=1 t=252 t=252 |  t7.5 #0 layouts=121 lookups=361 hops={2:361} misses=0 refusals=0 noWindow=0 factor=1.0 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<P
+
+after-fix2-3     t=0.8 content.body=1 header.builder=1 header.content=1 t=7 t=7 | t=7.5 content.body=1 header.builder=1 header.content=1 t=252 t=252 |  t7.5 #0 layouts=121 lookups=361 hops={2:361} misses=0 refusals=0 noWindow=0 factor=1.0 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<P
+
+after-off-1      t=0.8 content.body=1 header.builder=1 header.content=1 t=7 t=7 | t=7.5 content.body=1 header.builder=1 header.content=1 t=263 t=263 |  t7.5 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe[no-probe] boundary[no-boundary]
+
+after-off-2      t=0.8 content.body=1 header.builder=1 header.content=1 t=7 t=7 | t=7.5 content.body=1 header.builder=1 header.content=1 t=263 t=263 |  t7.5 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe[no-probe] boundary[no-boundary]
+
+after-off-3      t=0.8 content.body=1 header.builder=1 header.content=1 t=7 t=7 | t=7.5 content.body=1 header.builder=1 header.content=1 t=252 t=252 |  t7.5 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe[no-probe] boundary[no-boundary]
+
+after-repE-1     t=0.8 content.body=1 header.builder=1 header.content=1 t=7 t=7 | t=7.5 content.body=1 header.builder=1 header.content=1 t=257 t=257 |  t7.5 #0 layouts=121 lookups=361 hops={2:361} misses=0 refusals=0 noWindow=0 factor=1.0 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<P
+
+after-repE-2     t=0.8 content.body=1 header.builder=1 header.content=1 t=7 t=7 | t=7.5 content.body=1 header.builder=1 header.content=1 t=252 t=252 |  t7.5 #0 layouts=121 lookups=361 hops={2:361} misses=0 refusals=0 noWindow=0 factor=1.0 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<P
+
+after-repE-3     t=0.8 content.body=1 header.builder=1 header.content=1 t=7 t=7 | t=7.5 content.body=1 header.builder=1 header.content=1 t=252 t=252 |  t7.5 #0 layouts=121 lookups=361 hops={2:361} misses=0 refusals=0 noWindow=0 factor=1.0 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<P
+
+h120-fix2-1      t=5.5 content.body=1 header.builder=1 header.content=1 t=93 t=93 |  t5.5 #0 layouts=42 lookups=128 hops={2:128} misses=0 refusals=0 noWindow=0 factor=1.5 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<Pl
+
+h120-fix2-2      t=5.5 content.body=1 header.builder=1 header.content=1 t=93 t=93 |  t5.5 #0 layouts=42 lookups=128 hops={2:128} misses=0 refusals=0 noWindow=0 factor=1.5 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<Pl
+
+h120-fix2-3      t=5.5 content.body=1 header.builder=1 header.content=1 t=93 t=93 |  t5.5 #0 layouts=42 lookups=128 hops={2:128} misses=0 refusals=0 noWindow=0 factor=1.5 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<Pl
+
+h120-off-1       t=5.5 content.body=1 header.builder=1 header.content=1 t=93 t=93 |  t5.5 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe[no-probe] boundary[no-boundary]
+
+h120-off-2       t=5.5 content.body=1 header.builder=1 header.content=1 t=93 t=93 |  t5.5 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe[no-probe] boundary[no-boundary]
+
+h120-off-3       t=5.5 content.body=1 header.builder=1 header.content=1 t=93 t=93 |  t5.5 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe[no-probe] boundary[no-boundary]
+
+h120-repE-1      t=5.5 content.body=1 header.builder=1 header.content=1 t=91 t=91 |  t5.5 #0 layouts=41 lookups=125 hops={2:125} misses=0 refusals=0 noWindow=0 factor=1.5 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<Pl
+
+h120-repE-2      t=5.5 content.body=1 header.builder=1 header.content=1 t=93 t=93 |  t5.5 #0 layouts=42 lookups=128 hops={2:128} misses=0 refusals=0 noWindow=0 factor=1.5 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<Pl
+
+h120-repE-3      t=5.5 content.body=1 header.builder=1 header.content=1 t=94 t=94 |  t5.5 #0 layouts=43 lookups=130 hops={2:130} misses=0 refusals=0 noWindow=0 factor=1.5 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<Pl
+
+rest-fix2-1      t=4.5 content.body=1 header.builder=1 header.content=1 t=7 t=7 |  t4.5 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<PlatformVi
+
+rest-fix2-2      t=4.5 content.body=1 header.builder=1 header.content=1 t=7 t=7 |  t4.5 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<PlatformVi
+
+rest-fix2-3      t=4.5 content.body=1 header.builder=1 header.content=1 t=7 t=7 |  t4.5 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<PlatformVi
+
+rest-off-1       t=4.5 content.body=1 header.builder=1 header.content=1 t=7 t=7 |  t4.5 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe[no-probe] boundary[no-boundary]
+
+rest-off-2       t=4.5 content.body=1 header.builder=1 header.content=1 t=7 t=7 |  t4.5 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe[no-probe] boundary[no-boundary]
+
+rest-off-3       t=4.5 content.body=1 header.builder=1 header.content=1 t=7 t=7 |  t4.5 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe[no-probe] boundary[no-boundary]
+
+rest-repE-1      t=4.5 content.body=1 header.builder=1 header.content=1 t=7 t=7 |  t4.5 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<PlatformVi
+
+rest-repE-2      t=4.5 content.body=1 header.builder=1 header.content=1 t=7 t=7 |  t4.5 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<PlatformVi
+
+rest-repE-3      t=4.5 content.body=1 header.builder=1 header.content=1 t=7 t=7 |  t4.5 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe[axh=1 el=0 hid=0 hostHid=0 win=1 hostClass=UIKitPlatformViewHost<PlatformVi
+
+== ctr loads
+rest-off-1 00:36:48 attempt 1 load 19.12 -> 44.62
+h120-off-1 00:36:57 attempt 1 load 44.62 -> 76.42
+after-off-1 00:37:12 attempt 1 load 76.42 -> 92.54
+rest-fix2-1 00:37:32 attempt 1 load 116.68 -> 211.43
+h120-fix2-1 00:37:44 attempt 1 load 244.79 -> 300.39
+after-fix2-1 00:38:01 attempt 1 load 300.39 -> 396.62
+rest-repE-1 00:38:13 attempt 1 load 422.51 -> 441.21
+h120-repE-1 00:38:28 attempt 1 load 467.06 -> 510.14
+after-repE-1 00:38:41 attempt 1 load 530.07 -> 553.27
+rest-off-2 00:38:51 attempt 1 load 560.54 -> 558.49
+h120-off-2 00:39:02 attempt 1 load 544.44 -> 533.99
+after-off-2 00:39:15 attempt 1 load 521.50 -> 499.32
+rest-fix2-2 00:39:24 attempt 1 load 499.32 -> 495.83
+h120-fix2-2 00:39:34 attempt 1 load 495.83 -> 435.58
+after-fix2-2 00:39:46 attempt 1 load 435.58 -> 389.12
+rest-repE-2 00:39:55 attempt 1 load 389.12 -> 348.82
+h120-repE-2 00:40:05 attempt 1 load 348.82 -> 322.77
+after-repE-2 00:40:17 attempt 1 load 322.77 -> 291.68
+rest-off-3 00:40:27 attempt 1 load 291.68 -> 282.35
+h120-off-3 00:40:37 attempt 1 load 282.35 -> 269.42
+after-off-3 00:40:49 attempt 1 load 253.94 -> 257.25
+rest-fix2-3 00:40:58 attempt 1 load 257.25 -> 238.14
+h120-fix2-3 00:41:08 attempt 1 load 238.14 -> 212.22
+after-fix2-3 00:41:19 attempt 1 load 212.22 -> 193.63
+rest-repE-3 00:41:28 attempt 1 load 193.63 -> 178.98
+h120-repE-3 00:41:38 attempt 1 load 178.98 -> 165.68
+after-repE-3 00:41:49 attempt 1 load 165.68 -> 147.89

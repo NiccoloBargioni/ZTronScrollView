@@ -1,0 +1,19 @@
+{
+ "udid": "4E63F009-E464-4A4F-8DD3-997C37276FAA",
+ "name": "i29-27",
+ "deviceType": "iPhone-18-Pro",
+ "runtime": "iOS-27-0",
+ "scale": 3,
+ "test": "rotate",
+ "launchArgs": [
+  "-ZTronHeaderSize",
+  "aspect",
+  "-ZTronSeamStart",
+  "half",
+  "-ZTronHeaderBehavior",
+  "preserve",
+  "-ZTronSeamCollapse",
+  "slideBehind"
+ ],
+ "forced": true
+}

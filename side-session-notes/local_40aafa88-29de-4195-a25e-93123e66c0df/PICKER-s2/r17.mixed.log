@@ -1,0 +1,7 @@
+MIXED 17.5 preferred mode=default native-page horizontal-on-carousel: page=0 cx=58 ly=0
+MIXED 17.5 preferred mode=default native-page vertical-on-native-band: page=50 cx=0 ly=0
+MIXED 17.5 preferred mode=default native-page vertical-on-carousel: page=50 cx=0 ly=0
+MIXED 17.5 preferred mode=default native-page vertical-on-list: page=50 cx=0 ly=1
+MIXED 17.5 preferred mode=default ztron-page horizontal-on-carousel: page=0 cx=0 ly=0
+MIXED 17.5 preferred mode=default ztron-page vertical-on-list: page=50 cx=0 ly=1
+MIXED 17.5 preferred mode=default ztron-page vertical-on-carousel: page=50 cx=0 ly=0

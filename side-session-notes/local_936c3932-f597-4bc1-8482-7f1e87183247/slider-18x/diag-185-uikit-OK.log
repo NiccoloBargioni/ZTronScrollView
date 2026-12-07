@@ -1,0 +1,151 @@
+  -0.000 probe in window; os=18.5
+   0.053 slider found; chain=UISlider<PlatformViewHost<PlatformViewRepresentableAdaptor<SystemSlider>><_UIInheritedView<_UIHostingView<ModifiedContent<AnyView, RootModifier>><UIDropShadowView<UITransitionView<UIWindow<
+   0.054 slider frame=(-2.0, 0.0, 357.0, 32.0) inWindow=(18.0, 308.66666666666663, 357.0, 32.0)
+   0.054 CHG g3 _UIHostingView<ModifiedContent<AnyView, RootModifier>>.UIKitHoverGestureRecognizer #2647: - -> state=0 cancelsTouches=true delaysBegan=false enabled=true name=-
+   0.054 CHG g6 UIWindow.WindowTouchLogger #2056: - -> state=0 cancelsTouches=false delaysBegan=false enabled=true name=-
+   0.054 CHG v2 _UIInheritedView: - -> uie=true hidden=false
+   0.054 CHG g6 UIWindow._UIHomeAffordanceGateGestureRecognizer #3739: - -> state=0 cancelsTouches=true delaysBegan=false enabled=true name=com.apple.UIKit.HomeAffordanceGate
+   0.054 CHG win UIKitTouchObserverRecognizer #3594: - -> state=0 cancels=false
+   0.054 CHG v5 UITransitionView: - -> uie=true hidden=false
+   0.054 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #2873: - -> state=0 cancelsTouches=true delaysBegan=false enabled=true name=-
+   0.054 CHG slider: - -> tracking=false touchInside=false value=0.2 enabled=true uie=true hidden=false alpha=1.0
+   0.054 CHG v6 UIWindow: - -> uie=true hidden=false
+   0.054 CHG win _UIHomeAffordanceGateGestureRecognizer #3739: - -> state=0 cancels=true
+   0.054 CHG g6 UIWindow.UIKitTouchObserverRecognizer #3594: - -> state=0 cancelsTouches=false delaysBegan=false enabled=true name=-
+   0.054 CHG win _UISystemGestureGateGestureRecognizer #383: - -> state=0 cancels=true
+   0.054 CHG win _UISystemGestureGateGestureRecognizer #2873: - -> state=0 cancels=true
+   0.054 CHG v1 PlatformViewHost<PlatformViewRepresentableAdaptor<SystemSlider>>: - -> uie=true hidden=false
+   0.055 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #383: - -> state=0 cancelsTouches=true delaysBegan=true enabled=true name=-
+   0.055 CHG v4 UIDropShadowView: - -> uie=true hidden=false
+   0.055 CHG v0 UISlider: - -> uie=true hidden=false
+   0.055 CHG v3 _UIHostingView<ModifiedContent<AnyView, RootModifier>>: - -> uie=true hidden=false
+   1.310 WIN touch began (348,277) hitView=UIView phase=0 grs=[UILongPressGestureRecognizer[st=0 c=true d=false v=UISwitchModernVisualElement], UIPanGestureRecognizer[st=0 c=true d=false v=UISwitchModernVisualElement], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], _UISystemGestureGateGestureRecognizer[st=0 c=true d=false v=UIWindow], _UISystemGestureGateGestureRecognizer[st=0 c=true d=true v=UIWindow], _UIHomeAffordanceGateGestureRecognizer[st=5 c=true d=false v=UIWindow], WindowTouchLogger[st=0 c=false d=false v=UIWindow], UIKitTouchObserverRecognizer[st=0 c=false d=false v=UIWindow]]
+   1.353 CHG win _UISystemGestureGateGestureRecognizer #2873: state=0 cancels=true -> state=5 cancels=true
+   1.353 CHG win _UISystemGestureGateGestureRecognizer #383: state=0 cancels=true -> state=5 cancels=true
+   1.353 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #383: state=0 cancelsTouches=true delaysBegan=true enabled=true name=- -> state=5 cancelsTouches=true delaysBegan=true enabled=true name=-
+   1.353 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #2873: state=0 cancelsTouches=true delaysBegan=false enabled=true name=- -> state=5 cancelsTouches=true delaysBegan=false enabled=true name=-
+   1.370 WIN touch ended (348,277) hitView=nil phase=3 grs=[UILongPressGestureRecognizer[st=3 c=true d=false v=UISwitchModernVisualElement], UIPanGestureRecognizer[st=5 c=true d=false v=UISwitchModernVisualElement], UIKitResponderGestureRecognizer[st=5 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=5 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], WindowTouchLogger[st=0 c=false d=false v=UIWindow], UIKitTouchObserverRecognizer[st=0 c=false d=false v=UIWindow]]
+   1.371 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #2873: state=5 cancelsTouches=true delaysBegan=false enabled=true name=- -> state=0 cancelsTouches=true delaysBegan=false enabled=true name=-
+   1.372 CHG win _UISystemGestureGateGestureRecognizer #383: state=5 cancels=true -> state=0 cancels=true
+   1.372 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #383: state=5 cancelsTouches=true delaysBegan=true enabled=true name=- -> state=0 cancelsTouches=true delaysBegan=true enabled=true name=-
+   1.372 CHG win _UISystemGestureGateGestureRecognizer #2873: state=5 cancels=true -> state=0 cancels=true
+   1.754 WIN touch began (90,324) hitView=UISlider phase=0 grs=[UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], _UISystemGestureGateGestureRecognizer[st=0 c=true d=false v=UIWindow], _UIHomeAffordanceGateGestureRecognizer[st=5 c=true d=false v=UIWindow], WindowTouchLogger[st=0 c=false d=false v=UIWindow], UIKitTouchObserverRecognizer[st=0 c=false d=false v=UIWindow]]
+   1.754 SLIDER event touchDown value=0.19989772
+   1.754 SLIDER event valueChanged value=0.19989772
+   1.755 CHG slider: tracking=false touchInside=false value=0.2 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.19989772 enabled=true uie=true hidden=false alpha=1.0
+   1.803 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #2873: state=0 cancelsTouches=true delaysBegan=false enabled=true name=- -> state=5 cancelsTouches=true delaysBegan=false enabled=true name=-
+   1.803 CHG win _UISystemGestureGateGestureRecognizer #383: state=0 cancels=true -> state=5 cancels=true
+   1.803 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #383: state=0 cancelsTouches=true delaysBegan=true enabled=true name=- -> state=5 cancelsTouches=true delaysBegan=true enabled=true name=-
+   1.803 CHG win _UISystemGestureGateGestureRecognizer #2873: state=0 cancels=true -> state=5 cancels=true
+   1.819 CHG win _UISystemGestureGateGestureRecognizer #383: state=5 cancels=true -> state=0 cancels=true
+   1.820 CHG win _UISystemGestureGateGestureRecognizer #2873: state=5 cancels=true -> state=0 cancels=true
+   1.820 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #383: state=5 cancelsTouches=true delaysBegan=true enabled=true name=- -> state=0 cancelsTouches=true delaysBegan=true enabled=true name=-
+   1.820 CHG g6 UIWindow._UISystemGestureGateGestureRecognizer #2873: state=5 cancelsTouches=true delaysBegan=false enabled=true name=- -> state=0 cancelsTouches=true delaysBegan=false enabled=true name=-
+   1.836 WIN touch moved#1 (96,324) hitView=UISlider phase=1 grs=[UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], WindowTouchLogger[st=0 c=false d=false v=UIWindow], UIKitTouchObserverRecognizer[st=0 c=false d=false v=UIWindow]]
+   1.837 SLIDER event valueChanged value=0.21830262
+   1.837 SLIDER event dragInside value=0.21830262
+   1.837 CHG slider: tracking=true touchInside=true value=0.19989772 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.21830262 enabled=true uie=true hidden=false alpha=1.0
+   1.853 WIN touch moved#2 (103,324) hitView=UISlider phase=1 grs=[UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], WindowTouchLogger[st=0 c=false d=false v=UIWindow], UIKitTouchObserverRecognizer[st=0 c=false d=false v=UIWindow]]
+   1.853 SLIDER event valueChanged value=0.23977502
+   1.854 SLIDER event dragInside value=0.23977502
+   1.854 CHG slider: tracking=true touchInside=true value=0.21830262 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.23977502 enabled=true uie=true hidden=false alpha=1.0
+   1.869 WIN touch moved#3 (111,324) hitView=UISlider phase=1 grs=[UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], WindowTouchLogger[st=0 c=false d=false v=UIWindow], UIKitTouchObserverRecognizer[st=0 c=false d=false v=UIWindow]]
+   1.870 SLIDER event valueChanged value=0.26329243
+   1.870 SLIDER event dragInside value=0.26329243
+   1.870 CHG slider: tracking=true touchInside=true value=0.23977502 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.26329243 enabled=true uie=true hidden=false alpha=1.0
+   1.886 SLIDER event valueChanged value=0.2868098
+   1.887 SLIDER event dragInside value=0.2868098
+   1.887 CHG slider: tracking=true touchInside=true value=0.26329243 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.2868098 enabled=true uie=true hidden=false alpha=1.0
+   1.903 SLIDER event valueChanged value=0.31237218
+   1.903 SLIDER event dragInside value=0.31237218
+   1.903 CHG slider: tracking=true touchInside=true value=0.2868098 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.31237218 enabled=true uie=true hidden=false alpha=1.0
+   1.920 SLIDER event valueChanged value=0.33895704
+   1.920 SLIDER event dragInside value=0.33895704
+   1.920 CHG slider: tracking=true touchInside=true value=0.31237218 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.33895704 enabled=true uie=true hidden=false alpha=1.0
+   1.936 SLIDER event valueChanged value=0.36656442
+   1.937 SLIDER event dragInside value=0.36656442
+   1.937 CHG slider: tracking=true touchInside=true value=0.33895704 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.36656442 enabled=true uie=true hidden=false alpha=1.0
+   1.953 SLIDER event valueChanged value=0.39417177
+   1.953 SLIDER event dragInside value=0.39417177
+   1.953 CHG slider: tracking=true touchInside=true value=0.36656442 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.39417177 enabled=true uie=true hidden=false alpha=1.0
+   1.970 SLIDER event valueChanged value=0.4228016
+   1.970 SLIDER event dragInside value=0.4228016
+   1.970 CHG slider: tracking=true touchInside=true value=0.39417177 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.4228016 enabled=true uie=true hidden=false alpha=1.0
+   1.987 SLIDER event valueChanged value=0.45143145
+   1.987 SLIDER event dragInside value=0.45143145
+   1.987 CHG slider: tracking=true touchInside=true value=0.4228016 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.45143145 enabled=true uie=true hidden=false alpha=1.0
+   2.003 SLIDER event valueChanged value=0.48006135
+   2.003 SLIDER event dragInside value=0.48006135
+   2.003 CHG slider: tracking=true touchInside=true value=0.45143145 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.48006135 enabled=true uie=true hidden=false alpha=1.0
+   2.020 SLIDER event valueChanged value=0.5086912
+   2.020 SLIDER event dragInside value=0.5086912
+   2.020 CHG slider: tracking=true touchInside=true value=0.48006135 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.5086912 enabled=true uie=true hidden=false alpha=1.0
+   2.036 SLIDER event valueChanged value=0.53834355
+   2.037 SLIDER event dragInside value=0.53834355
+   2.037 CHG slider: tracking=true touchInside=true value=0.5086912 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.53834355 enabled=true uie=true hidden=false alpha=1.0
+   2.053 SLIDER event valueChanged value=0.5679959
+   2.054 SLIDER event dragInside value=0.5679959
+   2.054 CHG slider: tracking=true touchInside=true value=0.53834355 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.5679959 enabled=true uie=true hidden=false alpha=1.0
+   2.069 SLIDER event valueChanged value=0.59662575
+   2.070 SLIDER event dragInside value=0.59662575
+   2.070 CHG slider: tracking=true touchInside=true value=0.5679959 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.59662575 enabled=true uie=true hidden=false alpha=1.0
+   2.086 SLIDER event valueChanged value=0.6262781
+   2.086 SLIDER event dragInside value=0.6262781
+   2.086 CHG slider: tracking=true touchInside=true value=0.59662575 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.6262781 enabled=true uie=true hidden=false alpha=1.0
+   2.103 SLIDER event valueChanged value=0.654908
+   2.103 SLIDER event dragInside value=0.654908
+   2.103 CHG slider: tracking=true touchInside=true value=0.6262781 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.654908 enabled=true uie=true hidden=false alpha=1.0
+   2.119 SLIDER event valueChanged value=0.68353784
+   2.120 SLIDER event dragInside value=0.68353784
+   2.120 CHG slider: tracking=true touchInside=true value=0.654908 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.68353784 enabled=true uie=true hidden=false alpha=1.0
+   2.136 SLIDER event valueChanged value=0.7121677
+   2.137 SLIDER event dragInside value=0.7121677
+   2.137 CHG slider: tracking=true touchInside=true value=0.68353784 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.7121677 enabled=true uie=true hidden=false alpha=1.0
+   2.153 SLIDER event valueChanged value=0.7407975
+   2.153 SLIDER event dragInside value=0.7407975
+   2.154 CHG slider: tracking=true touchInside=true value=0.7121677 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.7407975 enabled=true uie=true hidden=false alpha=1.0
+   2.170 SLIDER event valueChanged value=0.7684049
+   2.170 SLIDER event dragInside value=0.7684049
+   2.170 CHG slider: tracking=true touchInside=true value=0.7407975 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.7684049 enabled=true uie=true hidden=false alpha=1.0
+   2.186 SLIDER event valueChanged value=0.79498976
+   2.187 SLIDER event dragInside value=0.79498976
+   2.187 CHG slider: tracking=true touchInside=true value=0.7684049 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.79498976 enabled=true uie=true hidden=false alpha=1.0
+   2.203 SLIDER event valueChanged value=0.8205522
+   2.203 SLIDER event dragInside value=0.8205522
+   2.204 CHG slider: tracking=true touchInside=true value=0.79498976 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.8205522 enabled=true uie=true hidden=false alpha=1.0
+   2.219 SLIDER event valueChanged value=0.84611446
+   2.220 SLIDER event dragInside value=0.84611446
+   2.220 CHG slider: tracking=true touchInside=true value=0.8205522 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.84611446 enabled=true uie=true hidden=false alpha=1.0
+   2.236 SLIDER event valueChanged value=0.87065434
+   2.236 SLIDER event dragInside value=0.87065434
+   2.237 CHG slider: tracking=true touchInside=true value=0.84611446 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.87065434 enabled=true uie=true hidden=false alpha=1.0
+   2.253 SLIDER event valueChanged value=0.89314926
+   2.253 SLIDER event dragInside value=0.89314926
+   2.253 CHG slider: tracking=true touchInside=true value=0.87065434 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.89314926 enabled=true uie=true hidden=false alpha=1.0
+   2.269 SLIDER event valueChanged value=0.91462165
+   2.270 SLIDER event dragInside value=0.91462165
+   2.270 CHG slider: tracking=true touchInside=true value=0.89314926 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.91462165 enabled=true uie=true hidden=false alpha=1.0
+   2.286 SLIDER event valueChanged value=0.93302655
+   2.287 SLIDER event dragInside value=0.93302655
+   2.287 CHG slider: tracking=true touchInside=true value=0.91462165 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.93302655 enabled=true uie=true hidden=false alpha=1.0
+   2.303 SLIDER event valueChanged value=0.9493865
+   2.303 SLIDER event dragInside value=0.9493865
+   2.303 CHG slider: tracking=true touchInside=true value=0.93302655 enabled=true uie=true hidden=false alpha=1.0 -> tracking=true touchInside=true value=0.9493865 enabled=true uie=true hidden=false alpha=1.0
+   2.320 SLIDER event valueChanged value=0.95756644
+   2.320 SLIDER event dragInside value=0.95756644
+   2.321 WIN touch ended (337,324) hitView=UISlider phase=3 grs=[UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], WindowTouchLogger[st=0 c=false d=false v=UIWindow], UIKitTouchObserverRecognizer[st=0 c=false d=false v=UIWindow]]
+   2.321 SLIDER event valueChanged value=0.95756644
+   2.322 SLIDER event upInside value=0.95756644
+   2.322 CHG slider: tracking=true touchInside=true value=0.9493865 enabled=true uie=true hidden=false alpha=1.0 -> tracking=false touchInside=false value=0.95756644 enabled=true uie=true hidden=false alpha=1.0
+   2.621 WIN touch began (196,245) hitView=_UIHostingView<ModifiedContent<AnyView, RootModifier>> phase=0 grs=[UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=5 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], _UISystemGestureGateGestureRecognizer[st=0 c=true d=false v=UIWindow], _UIHomeAffordanceGateGestureRecognizer[st=5 c=true d=false v=UIWindow], WindowTouchLogger[st=0 c=false d=false v=UIWindow], UIKitTouchObserverRecognizer[st=0 c=false d=false v=UIWindow]]
+   2.686 WIN touch ended (196,245) hitView=nil phase=3 grs=[UIKitResponderGestureRecognizer[st=3 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=5 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], _UISystemGestureGateGestureRecognizer[st=5 c=true d=false v=UIWindow], WindowTouchLogger[st=0 c=false d=false v=UIWindow], UIKitTouchObserverRecognizer[st=0 c=false d=false v=UIWindow]]
+   3.070 WIN touch began (196,416) hitView=_UIHostingView<ModifiedContent<AnyView, RootModifier>> phase=0 grs=[UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], _UISystemGestureGateGestureRecognizer[st=0 c=true d=false v=UIWindow], _UISystemGestureGateGestureRecognizer[st=0 c=true d=true v=UIWindow], _UIHomeAffordanceGateGestureRecognizer[st=0 c=true d=false v=UIWindow], WindowTouchLogger[st=0 c=false d=false v=UIWindow], UIKitTouchObserverRecognizer[st=0 c=false d=false v=UIWindow]]
+   3.136 WIN touch ended (196,416) hitView=nil phase=3 grs=[UIKitResponderGestureRecognizer[st=1 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=5 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=5 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=5 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], _UISystemGestureGateGestureRecognizer[st=5 c=true d=false v=UIWindow], WindowTouchLogger[st=0 c=false d=false v=UIWindow], UIKitTouchObserverRecognizer[st=0 c=false d=false v=UIWindow]]
+   3.404 WIN touch began (196,373) hitView=UITextField phase=0 grs=[UITextMultiTapRecognizer[st=0 c=true d=false v=UITextField], UITapAndAHalfRecognizer[st=0 c=true d=false v=UITextField], UIVariableDelayLoupeGesture[st=0 c=true d=false v=UITextField], _UIPanOrFlickGestureRecognizer[st=0 c=true d=false v=UITextField], UITextTapRecognizer[st=0 c=true d=false v=UITextField], _UIDragLiftGestureRecognizer[st=0 c=false d=false v=UITextField], _UIRelationshipGestureRecognizer[st=0 c=true d=false v=UITextField], _UIRelationshipGestureRecognizer[st=0 c=true d=false v=UITextField], _UITouchDurationObservingGestureRecognizer[st=0 c=false d=false v=UITextField], _UISecondaryClickDriverGestureRecognizer[st=0 c=true d=false v=UITextField], _UIRelationshipGestureRecognizer[st=0 c=true d=false v=UITextField], _UIRelationshipGestureRecognizer[st=0 c=true d=false v=UITextField], _UIRelationshipGestureRecognizer[st=0 c=true d=false v=UITextField], _UIRelationshipGestureRecognizer[st=0 c=true d=false v=UITextField], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], _UISystemGestureGateGestureRecognizer[st=0 c=true d=false v=UIWindow], _UIHomeAffordanceGateGestureRecognizer[st=5 c=true d=false v=UIWindow], WindowTouchLogger[st=0 c=false d=false v=UIWindow], UIKitTouchObserverRecognizer[st=0 c=false d=false v=UIWindow]]
+   3.484 WIN touch ended (196,373) hitView=UITextField phase=3 grs=[UITextMultiTapRecognizer[st=1 c=true d=false v=UITextField], UITapAndAHalfRecognizer[st=0 c=true d=false v=UITextField], UIVariableDelayLoupeGesture[st=5 c=true d=false v=UITextField], _UIPanOrFlickGestureRecognizer[st=0 c=true d=false v=UITextField], _UIDragLiftGestureRecognizer[st=5 c=false d=false v=UITextField], _UIRelationshipGestureRecognizer[st=0 c=true d=false v=UITextField], _UIRelationshipGestureRecognizer[st=0 c=true d=false v=UITextField], _UITouchDurationObservingGestureRecognizer[st=5 c=false d=false v=UITextField], _UIRelationshipGestureRecognizer[st=5 c=true d=false v=UITextField], _UIRelationshipGestureRecognizer[st=5 c=true d=false v=UITextField], _UIRelationshipGestureRecognizer[st=0 c=true d=false v=UITextField], _UIRelationshipGestureRecognizer[st=0 c=true d=false v=UITextField], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], UIKitResponderGestureRecognizer[st=0 c=true d=false v=_UIHostingView<ModifiedContent<AnyView, RootModifier>>], _UISystemGestureGateGestureRecognizer[st=5 c=true d=false v=UIWindow], WindowTouchLogger[st=0 c=false d=false v=UIWindow], UIKitTouchObserverRecognizer[st=0 c=false d=false v=UIWindow]]
+   3.936 CHG v2 _UIInheritedView: uie=true hidden=false -> uie=false hidden=false
+   3.937 CHG v1 PlatformViewHost<PlatformViewRepresentableAdaptor<SystemSlider>>: uie=true hidden=false -> uie=false hidden=false
+   3.937 CHG slider: tracking=false touchInside=false value=0.95756644 enabled=true uie=true hidden=false alpha=1.0 -> tracking=false touchInside=false value=0.95756644 enabled=false uie=true hidden=false alpha=1.0
+   3.953 CHG v1 PlatformViewHost<PlatformViewRepresentableAdaptor<SystemSlider>>: uie=false hidden=false -> uie=true hidden=false
+   3.953 CHG slider: tracking=false touchInside=false value=0.95756644 enabled=false uie=true hidden=false alpha=1.0 -> tracking=false touchInside=false value=0.95756644 enabled=true uie=true hidden=false alpha=1.0
+   3.953 CHG v2 _UIInheritedView: uie=false hidden=false -> uie=true hidden=false

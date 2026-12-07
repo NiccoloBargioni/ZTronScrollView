@@ -1,0 +1,71 @@
+Q7 alignment-guide experiment (M9-s1, 2026-11-03). x/y = row origin in the scroll view's space; rows 100x30 (V) / 30x100 (H); guide: even +30, odd -20 from default. Custom ID default = width/4, explicit 80/10.
+== mech27
+VStack x0.0 x70.0 x0.0
+LazyVStack x0.0 x0.0 x0.0
+frameMaxWidthLeading x-50.0 x20.0 x-50.0
+leading VStack x0.0 x50.0 x0.0
+leading LazyVStack x0.0 x0.0 x0.0
+leading LazyVGrid x0.0 x0.0 x0.0
+leading ZTronLazyVStack preferred x0.0 x0.0 x0.0
+leading ZTronLazyVStack forcedFallback x-30.0 x20.0 x-30.0
+center VStack x0.0 x50.0 x0.0
+center LazyVStack x145.0 x145.0 x145.0
+center LazyVGrid x145.0 x145.0 x145.0
+center ZTronLazyVStack preferred x145.0 x145.0 x145.0
+center ZTronLazyVStack forcedFallback x115.0 x165.0 x115.0
+trailing VStack x0.0 x50.0 x0.0
+trailing LazyVStack x290.0 x290.0 x290.0
+trailing LazyVGrid x290.0 x290.0 x290.0
+trailing ZTronLazyVStack preferred x290.0 x290.0 x290.0
+trailing ZTronLazyVStack forcedFallback x260.0 x310.0 x260.0
+top LazyHStack y0.0 y0.0 y0.0
+top HStack y0.0 y50.0 y0.0
+bottom LazyHStack y678.0 y678.0 y678.0
+bottom HStack y0.0 y50.0 y0.0
+frameLeading x-30.0 x20.0 x-30.0
+onGeometryChangeFrameLeading x-30.0 x20.0 x-30.0
+bgReaderFrameLeading x-30.0 x20.0 x-30.0
+baseline HStack y0.0 y21.0 y0.0
+baseline LazyHStack y737.3333333333334 y763.6666666666666 y737.3333333333334
+baseline LazyHStack lastText y737.3333333333334 y763.6666666666666 y737.3333333333334
+baseline ZTronLazyHStack preferred y745.6666666666666 y766.6666666666666 y745.6666666666666
+baseline ZTronLazyHStack forcedFallback y745.6666666666666 y766.6666666666666 y745.6666666666666
+custom VStack default x0.0 x0.0 x0.0
+custom VStack explicit x0.0 x70.0 x0.0
+custom LazyVStack default x72.5 x72.5 x72.5
+custom LazyVStack explicit x72.5 x72.5 x72.5
+== mech175
+VStack x0.0 x70.0 x0.0
+LazyVStack x0.0 x0.0 x0.0
+frameMaxWidthLeading x-50.0 x20.0 x-50.0
+leading VStack x0.0 x50.0 x0.0
+leading LazyVStack x0.0 x0.0 x0.0
+leading LazyVGrid x0.0 x0.0 x0.0
+leading ZTronLazyVStack preferred x0.0 x0.0 x0.0
+leading ZTronLazyVStack forcedFallback x-30.0 x20.0 x-30.0
+center VStack x0.0 x50.0 x0.0
+center LazyVStack x145.0 x145.0 x145.0
+center LazyVGrid x145.0 x145.0 x145.0
+center ZTronLazyVStack preferred x145.0 x145.0 x145.0
+center ZTronLazyVStack forcedFallback x115.0 x165.0 x115.0
+trailing VStack x0.0 x50.0 x0.0
+trailing LazyVStack x290.0 x290.0 x290.0
+trailing LazyVGrid x290.0 x290.0 x290.0
+trailing ZTronLazyVStack preferred x290.0 x290.0 x290.0
+trailing ZTronLazyVStack forcedFallback x260.0 x310.0 x260.0
+top LazyHStack y0.0 y0.0 y0.0
+top HStack y0.0 y50.0 y0.0
+bottom LazyHStack y659.0 y659.0 y659.0
+bottom HStack y0.0 y50.0 y0.0
+frameLeading x-30.0 x20.0 x-30.0
+onGeometryChangeFrameLeading x-30.0 x20.0 x-30.0
+bgReaderFrameLeading x-30.0 x20.0 x-30.0
+baseline HStack y0.0 y21.0 y0.0
+baseline LazyHStack y718.3333333333334 y744.6666666666666 y718.3333333333334
+baseline LazyHStack lastText y718.3333333333334 y744.6666666666666 y718.3333333333334
+baseline ZTronLazyHStack preferred y726.6666666666666 y747.6666666666666 y726.6666666666666
+baseline ZTronLazyHStack forcedFallback y726.6666666666666 y747.6666666666666 y726.6666666666666
+custom VStack default x0.0 x0.0 x0.0
+custom VStack explicit x0.0 x70.0 x0.0
+custom LazyVStack default x72.5 x72.5 x72.5
+custom LazyVStack explicit x72.5 x72.5 x72.5

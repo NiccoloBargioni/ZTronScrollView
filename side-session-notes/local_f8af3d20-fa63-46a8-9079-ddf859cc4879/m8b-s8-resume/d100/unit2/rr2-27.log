@@ -1,0 +1,8 @@
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.004) seconds
+✘ Test aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve(path:change:) recorded an issue with 2 arguments path → preferred, change → .external at HeaderFittingContentTests.swift:320:13: Expectation failed: c.movesIn500 >= 20 && c.maxStepFraction <= 0.25
+​✘ Test aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve(path:change:) with 4 test cases failed after 11.421 seconds with 2 issues.
+✘ Suite HeaderFittingContentTests failed after 335.077 seconds with 2 issues.
+✘ Test run with 28 tests in 1 suite failed after 335.077 seconds with 2 issues.
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.jiMOEqolOL

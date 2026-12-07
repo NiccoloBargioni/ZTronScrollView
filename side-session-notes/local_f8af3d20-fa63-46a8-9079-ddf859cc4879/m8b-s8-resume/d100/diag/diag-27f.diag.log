@@ -1,0 +1,354 @@
+DIAG 1794829539.514 LAUNCH pid 3082 -ZTronScreen shortContent -ZTronShortScroll collapse -ZTronShortRows 2 -ZTronShortCollapse compress -ZTronShortFitting top -ZTronShortPull preserve -ZTronStretchContent magnified -ZTronForceAllFallbacks -ZTronDiag
+DIAG 1794829542.183 ShortZTronScreen.body
+ShortZTronScreen: @self, @identity, __state, __info, __snapshot, __fitting, __stretch, __stretchContent, __rows, __zoomable, __scroll, __collapse, __position changed.
+DIAG 1794829542.233 ZTronScrollView.body
+ZTronScrollView<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _holder changed.
+DIAG 1794829542.234 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _envLimits, _envDoubleTap, _envConfig, _proxyScope, _coordinator, _observerStore, _refreshHolder changed.
+DIAG 1794829542.443 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829542.465 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829542.477 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829542.576 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829542.577 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829542.577 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829542.775 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829542.780 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829542.780 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829545.365 RESET
+DIAG 1794829549.812 INFO
+DIAG 1794829553.295 INFO
+DIAG 1794829556.695 INFO
+DIAG 1794829559.121 LAUNCH pid 3193 -ZTronScreen shortContent -ZTronShortScroll collapse -ZTronShortRows 2 -ZTronShortCollapse slide1 -ZTronShortFitting follows -ZTronShortPull preserve -ZTronStretchContent magnified -ZTronForceAllFallbacks -ZTronDiag
+DIAG 1794829562.941 ShortZTronScreen.body
+ShortZTronScreen: @self, @identity, __state, __info, __snapshot, __fitting, __stretch, __stretchContent, __rows, __zoomable, __scroll, __collapse, __position changed.
+DIAG 1794829562.973 ZTronScrollView.body
+ZTronScrollView<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _holder changed.
+DIAG 1794829562.974 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _envLimits, _envDoubleTap, _envConfig, _proxyScope, _coordinator, _observerStore, _refreshHolder changed.
+DIAG 1794829563.159 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829563.167 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829563.227 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829563.255 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829563.256 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829563.256 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829563.259 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829563.459 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829563.463 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829563.463 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829563.464 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829566.095 RESET
+DIAG 1794829570.762 INFO
+DIAG 1794829574.345 INFO
+DIAG 1794829577.779 INFO
+DIAG 1794829580.604 LAUNCH pid 3328 -ZTronScreen shortContent -ZTronShortScroll collapse -ZTronShortRows 2 -ZTronShortCollapse compress -ZTronShortFitting top -ZTronShortPull preserve -ZTronStretchContent magnified -ZTronForceAllFallbacks -ZTronDiag
+DIAG 1794829582.955 ShortZTronScreen.body
+ShortZTronScreen: @self, @identity, __state, __info, __snapshot, __fitting, __stretch, __stretchContent, __rows, __zoomable, __scroll, __collapse, __position changed.
+DIAG 1794829582.974 ZTronScrollView.body
+ZTronScrollView<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _holder changed.
+DIAG 1794829582.975 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _envLimits, _envDoubleTap, _envConfig, _proxyScope, _coordinator, _observerStore, _refreshHolder changed.
+DIAG 1794829583.107 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829583.124 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829583.134 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829583.208 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829583.208 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829583.208 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829583.319 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829583.323 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829583.323 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829585.696 RESET
+DIAG 1794829590.162 INFO
+DIAG 1794829593.629 INFO
+DIAG 1794829597.062 INFO
+DIAG 1794829599.381 LAUNCH pid 3415 -ZTronScreen shortContent -ZTronShortScroll collapse -ZTronShortRows 2 -ZTronShortCollapse slide1 -ZTronShortFitting follows -ZTronShortPull preserve -ZTronStretchContent magnified -ZTronForceAllFallbacks -ZTronDiag
+DIAG 1794829601.334 ShortZTronScreen.body
+ShortZTronScreen: @self, @identity, __state, __info, __snapshot, __fitting, __stretch, __stretchContent, __rows, __zoomable, __scroll, __collapse, __position changed.
+DIAG 1794829601.356 ZTronScrollView.body
+ZTronScrollView<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _holder changed.
+DIAG 1794829601.357 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _envLimits, _envDoubleTap, _envConfig, _proxyScope, _coordinator, _observerStore, _refreshHolder changed.
+DIAG 1794829601.476 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829601.483 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829601.543 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829601.566 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829601.673 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829604.012 RESET
+DIAG 1794829608.429 INFO
+DIAG 1794829611.362 INFO
+DIAG 1794829614.829 INFO
+DIAG 1794829617.323 LAUNCH pid 3508 -ZTronScreen shortContent -ZTronShortScroll collapse -ZTronShortRows 2 -ZTronShortCollapse compress -ZTronShortFitting top -ZTronShortPull preserve -ZTronStretchContent magnified -ZTronForceAllFallbacks -ZTronDiag
+DIAG 1794829619.268 ShortZTronScreen.body
+ShortZTronScreen: @self, @identity, __state, __info, __snapshot, __fitting, __stretch, __stretchContent, __rows, __zoomable, __scroll, __collapse, __position changed.
+DIAG 1794829619.288 ZTronScrollView.body
+ZTronScrollView<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _holder changed.
+DIAG 1794829619.289 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _envLimits, _envDoubleTap, _envConfig, _proxyScope, _coordinator, _observerStore, _refreshHolder changed.
+DIAG 1794829619.419 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829619.432 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829619.439 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829619.497 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829619.497 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829619.497 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829619.497 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829619.617 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829619.620 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829619.620 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829619.620 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829621.962 RESET
+DIAG 1794829626.379 INFO
+DIAG 1794829629.362 INFO
+DIAG 1794829632.779 INFO
+DIAG 1794829635.161 LAUNCH pid 3600 -ZTronScreen shortContent -ZTronShortScroll collapse -ZTronShortRows 2 -ZTronShortCollapse slide1 -ZTronShortFitting follows -ZTronShortPull preserve -ZTronStretchContent magnified -ZTronForceAllFallbacks -ZTronDiag
+DIAG 1794829637.060 ShortZTronScreen.body
+ShortZTronScreen: @self, @identity, __state, __info, __snapshot, __fitting, __stretch, __stretchContent, __rows, __zoomable, __scroll, __collapse, __position changed.
+DIAG 1794829637.077 ZTronScrollView.body
+ZTronScrollView<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _holder changed.
+DIAG 1794829637.078 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _envLimits, _envDoubleTap, _envConfig, _proxyScope, _coordinator, _observerStore, _refreshHolder changed.
+DIAG 1794829637.173 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829637.180 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829637.223 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829637.240 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829637.241 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829637.241 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829637.244 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829637.370 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829637.374 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829637.374 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829637.374 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829639.745 RESET
+DIAG 1794829644.162 INFO
+DIAG 1794829647.145 INFO
+DIAG 1794829650.629 INFO
+DIAG 1794829653.125 LAUNCH pid 3684 -ZTronScreen shortContent -ZTronShortScroll collapse -ZTronShortRows 2 -ZTronShortCollapse compress -ZTronShortFitting top -ZTronShortPull preserve -ZTronStretchContent magnified -ZTronForceAllFallbacks -ZTronDiag
+DIAG 1794829655.049 ShortZTronScreen.body
+ShortZTronScreen: @self, @identity, __state, __info, __snapshot, __fitting, __stretch, __stretchContent, __rows, __zoomable, __scroll, __collapse, __position changed.
+DIAG 1794829655.065 ZTronScrollView.body
+ZTronScrollView<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _holder changed.
+DIAG 1794829655.066 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _envLimits, _envDoubleTap, _envConfig, _proxyScope, _coordinator, _observerStore, _refreshHolder changed.
+DIAG 1794829655.169 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829655.184 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829655.191 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829655.249 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829655.250 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829655.250 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829655.250 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829655.461 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829655.465 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829655.465 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829655.465 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829657.762 RESET
+DIAG 1794829662.229 INFO
+DIAG 1794829665.212 INFO
+DIAG 1794829668.612 INFO
+DIAG 1794829670.982 LAUNCH pid 3773 -ZTronScreen shortContent -ZTronShortScroll collapse -ZTronShortRows 2 -ZTronShortCollapse slide1 -ZTronShortFitting follows -ZTronShortPull preserve -ZTronStretchContent magnified -ZTronForceAllFallbacks -ZTronDiag
+DIAG 1794829672.886 ShortZTronScreen.body
+ShortZTronScreen: @self, @identity, __state, __info, __snapshot, __fitting, __stretch, __stretchContent, __rows, __zoomable, __scroll, __collapse, __position changed.
+DIAG 1794829672.905 ZTronScrollView.body
+ZTronScrollView<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _holder changed.
+DIAG 1794829672.906 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _envLimits, _envDoubleTap, _envConfig, _proxyScope, _coordinator, _observerStore, _refreshHolder changed.
+DIAG 1794829673.004 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829673.013 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829673.067 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829673.090 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829673.090 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829673.090 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829673.094 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829673.251 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829675.645 RESET
+DIAG 1794829680.079 INFO
+DIAG 1794829683.612 INFO
+DIAG 1794829687.062 INFO
+DIAG 1794829689.531 LAUNCH pid 3884 -ZTronScreen shortContent -ZTronShortScroll collapse -ZTronShortRows 2 -ZTronShortCollapse compress -ZTronShortFitting top -ZTronShortPull preserve -ZTronStretchContent magnified -ZTronForceAllFallbacks -ZTronDiag
+DIAG 1794829691.369 ShortZTronScreen.body
+ShortZTronScreen: @self, @identity, __state, __info, __snapshot, __fitting, __stretch, __stretchContent, __rows, __zoomable, __scroll, __collapse, __position changed.
+DIAG 1794829691.386 ZTronScrollView.body
+ZTronScrollView<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _holder changed.
+DIAG 1794829691.386 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _envLimits, _envDoubleTap, _envConfig, _proxyScope, _coordinator, _observerStore, _refreshHolder changed.
+DIAG 1794829691.482 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829691.495 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829691.501 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829691.549 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829691.550 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829691.550 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829691.726 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829691.730 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829691.730 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829694.095 RESET
+DIAG 1794829698.545 INFO
+DIAG 1794829701.512 INFO
+DIAG 1794829704.945 INFO
+DIAG 1794829707.298 LAUNCH pid 3955 -ZTronScreen shortContent -ZTronShortScroll collapse -ZTronShortRows 2 -ZTronShortCollapse slide1 -ZTronShortFitting follows -ZTronShortPull preserve -ZTronStretchContent magnified -ZTronForceAllFallbacks -ZTronDiag
+DIAG 1794829709.139 ShortZTronScreen.body
+ShortZTronScreen: @self, @identity, __state, __info, __snapshot, __fitting, __stretch, __stretchContent, __rows, __zoomable, __scroll, __collapse, __position changed.
+DIAG 1794829709.157 ZTronScrollView.body
+ZTronScrollView<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _holder changed.
+DIAG 1794829709.158 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _envLimits, _envDoubleTap, _envConfig, _proxyScope, _coordinator, _observerStore, _refreshHolder changed.
+DIAG 1794829709.259 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829709.267 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829709.312 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829709.330 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829709.331 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829709.331 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829709.334 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829709.483 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829709.486 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829709.487 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829709.487 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829711.862 RESET
+DIAG 1794829716.429 INFO
+DIAG 1794829719.395 INFO
+DIAG 1794829722.862 INFO
+DIAG 1794829725.385 LAUNCH pid 4044 -ZTronScreen shortContent -ZTronShortScroll collapse -ZTronShortRows 2 -ZTronShortCollapse compress -ZTronShortFitting top -ZTronShortPull preserve -ZTronStretchContent magnified -ZTronForceAllFallbacks -ZTronDiag
+DIAG 1794829727.306 ShortZTronScreen.body
+ShortZTronScreen: @self, @identity, __state, __info, __snapshot, __fitting, __stretch, __stretchContent, __rows, __zoomable, __scroll, __collapse, __position changed.
+DIAG 1794829727.323 ZTronScrollView.body
+ZTronScrollView<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _holder changed.
+DIAG 1794829727.324 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _envLimits, _envDoubleTap, _envConfig, _proxyScope, _coordinator, _observerStore, _refreshHolder changed.
+DIAG 1794829727.422 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829727.434 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829727.440 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829727.488 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829727.489 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829727.489 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829727.489 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829727.667 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829727.673 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829727.673 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829730.046 RESET
+DIAG 1794829734.512 INFO
+DIAG 1794829737.445 INFO
+DIAG 1794829740.879 INFO
+DIAG 1794829743.260 LAUNCH pid 4122 -ZTronScreen shortContent -ZTronShortScroll collapse -ZTronShortRows 2 -ZTronShortCollapse slide1 -ZTronShortFitting follows -ZTronShortPull preserve -ZTronStretchContent magnified -ZTronForceAllFallbacks -ZTronDiag
+DIAG 1794829745.116 ShortZTronScreen.body
+ShortZTronScreen: @self, @identity, __state, __info, __snapshot, __fitting, __stretch, __stretchContent, __rows, __zoomable, __scroll, __collapse, __position changed.
+DIAG 1794829745.136 ZTronScrollView.body
+ZTronScrollView<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _holder changed.
+DIAG 1794829745.137 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: @self, @identity, _envLimits, _envDoubleTap, _envConfig, _proxyScope, _coordinator, _observerStore, _refreshHolder changed.
+DIAG 1794829745.254 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829745.261 HeaderHost.body
+HeaderHost: @self changed.
+DIAG 1794829745.311 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829745.328 ScrollContainer.body
+ScrollContainer<VStack<ForEach<Range<Int>, Int, HeaderRow>>>: _envConfig changed.
+DIAG 1794829745.329 HeaderOverlay.body behind=true
+HeaderOverlay: @self changed.
+DIAG 1794829745.332 HeaderOverlay.body behind=false
+HeaderOverlay: @self changed.
+DIAG 1794829747.762 RESET
+DIAG 1794829752.245 INFO
+DIAG 1794829755.229 INFO
+DIAG 1794829758.745 INFO

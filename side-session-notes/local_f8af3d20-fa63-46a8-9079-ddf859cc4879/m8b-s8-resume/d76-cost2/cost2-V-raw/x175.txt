@@ -1,0 +1,17 @@
+C15n-cost | frames 122 redrawFrames 120 redraws 240 (77/s) smax 1.500 | visit med 0.314 p95 0.396 max 0.791 | disp med 0.000 p95 0.000 max 0.000 | total med 0.314 p95 0.396 max 0.791 first 0.791
+C25L-cost | frames 122 redrawFrames 120 redraws 240 (77/s) smax 2.500 | visit med 0.237 p95 0.397 max 1.320 | disp med 0.000 p95 0.000 max 0.000 | total med 0.237 p95 0.397 max 1.320 first 1.320
+C25f-cost | frames 38 redrawFrames 36 redraws 72 (43/s) smax 2.500 | visit med 0.276 p95 1.136 max 1.267 | disp med 0.000 p95 0.000 max 0.000 | total med 0.276 p95 1.136 max 1.267 first 1.136
+C25n-cost | frames 122 redrawFrames 120 redraws 240 (77/s) smax 2.500 | visit med 0.250 p95 0.491 max 1.356 | disp med 0.000 p95 0.000 max 0.000 | total med 0.250 p95 0.491 max 1.356 first 1.356
+C15n-cost.log: applies 241 s 1.0003..1.5000 rest~2747691 B, bytes at smax 6168300 (6.17 MB), ratio to s2*rest min 0.9975 max 1.0000
+C25L-cost.log: applies 241 s 1.0008..2.5000 rest~2744781 B, bytes at smax 17130280 (17.13 MB), ratio to s2*rest min 0.9984 max 1.0008
+C25f-cost.log: applies 73 s 1.0090..2.5000 rest~2744172 B, bytes at smax 17130280 (17.13 MB), ratio to s2*rest min 0.9988 max 1.0003
+C25n-cost.log: applies 241 s 1.0008..2.5000 rest~2744781 B, bytes at smax 17130280 (17.13 MB), ratio to s2*rest min 0.9984 max 1.0008
+C-mem-1.log t=0.8 footprint=17.97 t=2.5 footprint=32.06 t=6.0 footprint=26.00 t=13.0 footprint=25.91 
+C-mem-2.log t=0.8 footprint=18.03 t=2.5 footprint=33.88 t=6.0 footprint=23.75 t=13.0 footprint=23.66 
+K-mem-1.log t=0.8 footprint=17.92 t=2.5 footprint=35.94 t=6.0 footprint=26.88 t=13.0 footprint=26.75 
+K-mem-2.log t=0.8 footprint=18.42 t=2.5 footprint=35.13 t=6.0 footprint=25.55 t=13.0 footprint=25.42 
+N25-mem-1.log t=0.8 footprint=17.96 t=2.5 footprint=28.97 t=6.0 footprint=25.69 t=13.0 footprint=25.56 
+N25-mem-2.log t=0.8 footprint=17.88 t=2.5 footprint=29.88 t=6.0 footprint=26.71 t=13.0 footprint=26.58 
+off-mem-1.log t=0.8 footprint=17.83 t=2.5 footprint=18.13 t=6.0 footprint=18.74 t=13.0 footprint=18.67 
+off-mem-2.log t=0.8 footprint=17.86 t=2.5 footprint=18.19 t=6.0 footprint=18.78 t=13.0 footprint=18.72 
+C25n-cost 12.18 11.90;C25f-cost 11.90 11.35;C15n-cost 11.35 11.16;C25L-cost 10.59 10.30;N25-mem-1 10.30 9.17;off-mem-1 9.08 8.22;C-mem-1 8.04 7.49;K-mem-1 7.21 7.45;N25-mem-2 7.45 6.39;off-mem-2 6.39 5.87;C-mem-2 5.87 5.23;K-mem-2 5.23 4.87;

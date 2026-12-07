@@ -1,0 +1,57 @@
+From 546095ab19ba817065e5310a93daae0b4f05f1fc Mon Sep 17 00:00:00 2001
+From: = <niccolo.dellarocca@gmail.com>
+Date: Tue, 20 Oct 2026 14:33:21 +0200
+Subject: [PATCH] Demo UI full-suite check at b091ab1 (M8-1 overlay): 27.0 both
+ paths 0 failures; 17.5 known Q3 pager case + new testControlsUsable (first
+ bad commit 8ad77c2, not the overlay)
+
+M8-s1 Open 6 closed and the four results added to its Tests line; Orchestration step 3b gets the re-run.
+62 executed per run (55 + TargetsUITests 7, 4 Calibrate skips). 27.0 preferred/forced 58 passed, 0 failed;
+17.5 preferred/forced 56 passed, 2 failed (PagerUITests.testPagerArbitration = spike Q3; PanUITests.testControlsUsable,
+keyboard focus lost after the tap, bisected on 17.5 clones: 89bbe55 and b0ab38a pass 5/5, 8ad77c2/17fc47a/5b9a6f7/b091ab1 fail).
+First forced attempts were killed by other sessions' UI runs on the shared simulators; forced numbers are clean re-runs on private simctl clones.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ Orchestration.md       | 6 ++++++
+ docs/progress/M8-s1.md | 4 ++--
+ 2 files changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/Orchestration.md b/Orchestration.md
+index ca2d2d4..6356bb4 100644
+--- a/Orchestration.md
++++ b/Orchestration.md
+@@ -103,6 +103,12 @@ physics 111 · arbitration 39. Designs: `docs/design/{design-note,M1-physics,MC-
+ 3b. [x] **Integrated verification after the 2026-10-20 fan-out** — done at f985f95 (`docs/progress/ORCH-s1.md` addendum): unit 349/349 on 27.0 and 17.5; demo UI 55 executed per run,
+    27.0 preferred + forced 0 failures, 17.5 preferred + forced only the known Q3 pager case; `NestedPagerUITests` 13/13 everywhere; ZoomUITests/PanUITests green with D29. Two test-runner
+    agents were cut off by the 5-hour limit mid-run; the xcodebuild processes finished on their own and the logs were read directly.
++   **Re-run at b091ab1** (after M7 s1, M6 s3 and M8-1; `docs/progress/M8-s1.md` Tests): demo UI **62 executed per run** (the 55 + `TargetsUITests` 7; 4 Calibrate skips by design):
++   27.0 preferred + forced 0 failures (58 passed each), so the M8-1 scroll-indicator overlay broke nothing; 17.5 preferred + forced 56 passed / 2 failed = the known Q3 pager case
++   plus **a new `PanUITests.testControlsUsable`** (`typeText` into `ctl.text`: "Neither element nor any descendant has keyboard focus"), bisected on 17.5 clones to **8ad77c2
++   (M6 s3 position)** — 89bbe55 and b0ab38a 5/5 pass; 8ad77c2, 17fc47a, 5b9a6f7, b091ab1 fail 5/5 (10/10) — so not the overlay; unowned and unfixed (M6 s3's area; needs an open item).
++   The first forced attempts were killed by other sessions' UI runs on the shared simulators 897F9D8D / 7279872B; the forced numbers are clean re-runs on private `simctl clone`s:
++   parallel sessions should each clone a simulator (`xcrun simctl clone <udid> <name>`, source shut down).
+ 4. [ ] M5 (b) remainder (PanCoordinator resize rebase, adjusted insets into pan/pinch env) → M6–M9 builds from the
+    ready designs (`docs/design/M6…M9`), M10. Sequencing per each design's resolutions.
+    M6 (a) done 2026-10-20 (`docs/progress/M6-s1.md`, 7243121), D27 in 96671ed, M6 (b) done 2026-10-20 (`docs/progress/M6-s2.md`, 612b068) → M6 (c) session 3 done 2026-10-20 (`docs/progress/M6-s3.md`, 07d8f54): M6 is complete (open: R5 on 17.5, lazy content = M9). M7 (a) done 2026-10-20 (`docs/progress/M7-s1.md`, b0ab38a) → next = M7 session 2 (phase ×2 with every `storage.phase =` site through the queue, target visibility, `EventLogScreen`) and M8-8 on the same hub. M8b-1 done 2026-10-20 (`docs/progress/M8b-s1.md`); M8 (1) chrome exemplar done 2026-10-20 (`docs/progress/M8-s1.md`) → next in the M8b split: M8b-2 (refresher API, indicators on `ChromeLeaf`, demo; wires the coordinator into the container), M8b-3; next in M8: M8-2 (ContentMargins, ContainerRelativeFrame, ClipAndBackground) on the M8-1 pattern.
+diff --git a/docs/progress/M8-s1.md b/docs/progress/M8-s1.md
+index 56aa528..d18f703 100644
+--- a/docs/progress/M8-s1.md
++++ b/docs/progress/M8-s1.md
+@@ -24,11 +24,11 @@ Open:
+ 3. The track is physical (right / bottom edge): no layout-direction handling yet (same note as M8b-1's leading / trailing). `scrollIndicatorInsets` is one inset, UIKit also has `vertical` / `horizontalScrollIndicatorInsets`.
+ 4. A `ZTronScrollView` whose parent re-evaluates rebuilds only the cold host (config comparisons are by value); nothing measured on a device.
+ 5. Thumb dragging (UIKit direct manipulation) stays a documented gap; `ChromeConfig.indicatorInsets` has no producer until M8-2.
+-6. Of the demo UI suite only `ZoomUITests` (7/7 on 27.0) was re-run with the overlay, which sits in every screen: it is `allowsHitTesting(false)` + `accessibilityHidden(true)` and the demo screens' own counters do not see it, so Pan / Resize / Pager / Image should be untouched, but a step-3-style full demo UI pass (55 tests, both OS, both paths) is the real integration check and is still to do.
++6. Of the demo UI suite only `ZoomUITests` (7/7 on 27.0) was re-run with the overlay, which sits in every screen: it is `allowsHitTesting(false)` + `accessibilityHidden(true)` and the demo screens' own counters do not see it, so Pan / Resize / Pager / Image should be untouched, but a step-3-style full demo UI pass (55 tests, both OS, both paths) is the real integration check — **done after the fact, see Tests: the overlay broke nothing; one unrelated 17.5 regression from 8ad77c2 turned up.**
+ Next:
+ 1. M8-2 (`ContentMargins`, `ContainerRelativeFrame`, `ClipAndBackground`) on this pattern: append fields to `ChromeConfig`, member + twin + mirror in `NativeChromeBridges.swift`, state value in `ScrollMetrics` if a leaf must follow it.
+ 2. M8b-2 (refresher indicators and header host on `ChromeLeaf`), M8-3…M8-8 per the design; the demo `ChromeScreen` + `ChromeUITests` (M8-7) should show the thumbs (`-ZTronScreen chrome`).
+ 3. Device pass for risk 3 in the user's ZTronTesting app.
+-Tests: the six new suites alone → **79 tests passed on iOS 27.0 (iPhone 17) and on iOS 17.5**, final sources; `scripts/test.sh -only-testing:ZTronScrollViewTests` → **477 tests in 41 suites passed** on iOS 27.0 (iPhone 17, 2nd 27.0 device because the iPhone 18 Pro was busy) at 8ad77c2 + M8-1, and on iOS 17.5 at 8ad77c2 + M8-1 with a worktree-only workaround for M6 s3's `NativePositionBridge.Cache` crash (below); earlier at e650494 + M8-1: 453/453 on both; `scripts/build.sh` ok (Debug, Release and the shared checkout with the other sessions' in-flight work); demo smoke `scripts/test-demo-ui.sh <27.0 iPhone 17> -only-testing:ZTronScrollViewDemoUITests/ZoomUITests` → 7/7 (the overlay is in every demo screen); visual check on the existing PanScreen (throwaway XCUITest, not committed; iOS 27.0, screenshots in the notes folder): no thumb at rest, a ~36 pt grey capsule at the right edge inside the scroller box while the content decelerates (content greyed = hit-testing off), gone 5 s after the swipe. **Final, the committed tree 5b9a6f7 (M6 s3's 17fc47a included, no workaround): 477 tests in 41 suites passed on iOS 27.0 (iPhone 17) and on iOS 17.5.**
++Tests: the six new suites alone → **79 tests passed on iOS 27.0 (iPhone 17) and on iOS 17.5**, final sources; `scripts/test.sh -only-testing:ZTronScrollViewTests` → **477 tests in 41 suites passed** on iOS 27.0 (iPhone 17, 2nd 27.0 device because the iPhone 18 Pro was busy) at 8ad77c2 + M8-1, and on iOS 17.5 at 8ad77c2 + M8-1 with a worktree-only workaround for M6 s3's `NativePositionBridge.Cache` crash (below); earlier at e650494 + M8-1: 453/453 on both; `scripts/build.sh` ok (Debug, Release and the shared checkout with the other sessions' in-flight work); demo smoke `scripts/test-demo-ui.sh <27.0 iPhone 17> -only-testing:ZTronScrollViewDemoUITests/ZoomUITests` → 7/7 (the overlay is in every demo screen); visual check on the existing PanScreen (throwaway XCUITest, not committed; iOS 27.0, screenshots in the notes folder): no thumb at rest, a ~36 pt grey capsule at the right edge inside the scroller box while the content decelerates (content greyed = hit-testing off), gone 5 s after the swipe. **Final, the committed tree 5b9a6f7 (M6 s3's 17fc47a included, no workaround): 477 tests in 41 suites passed on iOS 27.0 (iPhone 17) and on iOS 17.5.** **Full demo UI suite after the fact (the integration check of Open 6; Orchestration step 3b)**: clean worktree at b091ab1 (= 5b9a6f7 + M6 s3 session 3's 07d8f54, docs above), `scripts/test-demo-ui.sh <dest> [--forced]`, **62 executed per run** (f985f95's 55 + `TargetsUITests` 7; the 4 `CalibrateUITests` skip by design): **iOS 27.0 preferred 58 passed / 0 failed; 27.0 forced 58 / 0; iOS 17.5 preferred 56 passed / 2 failed; 17.5 forced 56 / 2.** The overlay broke nothing: Image 4, Nested 13, Proof 6, Resize 13, Targets 7 and Zoom 7 are green on both OS and both paths; Pan 7/7 and Pager 1/1 on 27.0, Pan 6/7 and Pager 0/1 on 17.5. The two 17.5 failures are identical on both paths: `PagerUITests.testPagerArbitration` "swipe at the trailing edge pages" (0 vs 1) = the known spike-Q3 case, and **new, not the overlay**: `PanUITests.testControlsUsable` (PanUITests.swift:138, `field.typeText` into `ctl.text`: "Failed to synthesize event: Neither element nor any descendant has keyboard focus"; the tap starts the keyboard-avoidance shift, then the field loses focus and no keyboard ever appears, visible in the 17.5 screen recording). Bisect on private clones of the 17.5 device, preferred path, 5 runs each: 89bbe55 5/5 pass, b0ab38a (M7 s1) 5/5 pass, **8ad77c2 (M6 s3 position) 5/5 fail**, 17fc47a (the commit under the overlay) 5/5 fail on both clones, 5b9a6f7 (overlay) 5/5 fail, b091ab1 10/10 fail → first bad commit 8ad77c2 (candidate, not investigated: the `PositionTicket` GeometryEffect, the `.transaction` hook and the position wiring in `ScrollContainer.body`); owner M6 s3, not fixed here (verification only). Run hygiene: other sessions' UI runs on the same two simulators (897F9D8D, 7279872B) killed my first forced attempts at 13:54 (27.0: runner SIGKILL after 47 passes, `ZoomUITests` never ran; 17.5: runner killed in `ProofUITests.testWithAnimationScroll`, the other 61 results as above); the forced numbers are the clean re-runs on private `simctl clone`s (27.0 of the iPhone 17, 17.5 of the iPhone 15 Pro) with `-collect-test-diagnostics never` (no 600 s diagnostics wait); the two preferred runs had no runner restarts.
+ Found on the way (not mine, fixed by its owner in 17fc47a): at 8ad77c2 the whole `ZTronScrollViewTests` bundle crashed at bootstrap on iOS 17.5 (XCTest realizes every class; `NativePositionBridge.Cache` stored an iOS 18 `ScrollPosition` → segfault in the metadata completion; each attempt then waited 600 s for diagnostics). Details and the rule of thumb (no stored property of a newer-OS type in any class) in the notes folder `M8-1-findings.md`.
+ Usage: weekly all-models 48% · Fable 85% at the end (all sessions together; the start was not read, the previous entry says 40% · 72%); this session is Sonnet, ~530 K context tokens (53%), 5-hour window 39%, mostly waiting on xcodebuild shared with up to three other sessions (two 600 s bootstrap timeouts on 17.5 from the M6 s3 crash cost ~20 min of wall clock, no tokens)
+-- 
+2.54.0 (Apple Git-157)
+

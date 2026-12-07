@@ -1,0 +1,11 @@
+device d100-seam-27h iPhone-18-Pro iOS-27-0 scale 3
+2026-11-16 16:28:17.336 appintentsmetadataprocessor[20091:9363341] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+	 Executed 1 test, with 0 failures (0 unexpected) in 15.634 (15.636) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 15.634 (15.640) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 15.634 (15.643) seconds
+** TEST SUCCEEDED **
+exit=0 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.MTErz1xcC2
+{"frames": 218, "measuredFrames": 37, "transitionFrames": 0, "seamFrames": 37, "unattributedFrames": 0, "headerOnlyFrames": {"content": 0, "edge": 0}, "ambiguousFrames": 0, "splitFrames": 0, "rejectedFrames": 0, "maxGapMinContentOffscreen": null, "maxGap": 0.0, "maxGapFrame": null, "maxOverlap": 0.333, "maxOverlapFrame": 180, "maxLatMis": null, "maxLatMisMin": null, "restSeam": {"median": 0.0, "min": 0.0, "max": 0.0, "count": 33}, "firstRestSeam": {"median": 0.0, "min": 0.0, "max": 0.0, "count": 21}, "hdrJumpFraction": null, "hdrBotJumpFraction": null, "contentTopJumpFraction": null}
+rest {"frames": [159, 179], "count": 21, "seamMedian": 0.0, "seamMin": 0.0, "seamMax": 0.0, "hdrMedian": 64.0, "headerOnly": {"content": 0, "edge": 0}, "maxGapMinContentOffscreen": null}
+rest {"frames": [184, 195], "count": 12, "seamMedian": 0.0, "seamMin": 0.0, "seamMax": 0.0, "hdrMedian": 64.0, "headerOnly": {"content": 0, "edge": 0}, "maxGapMinContentOffscreen": null}
+segment {"frames": [180, 183], "count": 4, "maxGap": 0.0, "maxOverlap": 0.333, "maxOverlapFrame": 180, "maxLatMis": null, "maxLatMisMin": null, "headerOnly": {"content": 0, "edge": 0}, "ambiguousFrames": 0, "rejectedFrames": 0, "maxGapMinContentOffscreen": null} hdrJump {"from": 64.0, "to": 64.0, "totalChange": 0.0, "maxStep": 0.0, "atFrame": 184, "unmeasured": 0, "partial": false, "fraction": null, "fractionPerVsync": null} hdrBotJump {"from": -311.0, "to": -311.0, "totalChange": 0.0, "maxStep": 0.333, "atFrame": 183, "unmeasured": 0, "partial": false, "fraction": null, "fractionPerVsync": null} contentTopJump {"from": -311.0, "to": -311.0, "totalChange": 0.0, "maxStep": 0.0, "atFrame": 184, "unmeasured": 0, "partial": false, "fraction": null, "fractionPerVsync": null}

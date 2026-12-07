@@ -1,0 +1,67 @@
+  fast-des-1-001-1793755379724.png   s=1.500 h 1.378 v 1.295 pn x1.002 x0.999 x0.991 x0.997 d 0.33 raw/widest-near-native x1.015 raw/widest-near-refo x1.053
+  fast-des-1-002-1793755380384.png   s=1.488 h 1.333 v 1.310 pn x0.997 x0.999 x0.979 x1.006 d 0.31 raw/widest-near-native x1.026 raw/widest-near-refo x1.065
+fast-des-1 pulled frames   2 (s 1.488..1.500): worst pn x1.006; worst raw vs the widest nearby native x1.026; vs the widest nearby resting-opsz native x1.065
+  fast-des-2-001-1793755384737.png   s=1.500 h 1.378 v 1.295 pn x1.002 x0.999 x0.991 x0.997 d 0.33 raw/widest-near-native x1.015 raw/widest-near-refo x1.053
+  fast-des-2-002-1793755385321.png   s=1.343 h 1.346 v 1.297 pn x0.999 x0.997 x0.992 x0.995 d 0.31 raw/widest-near-native x1.003 raw/widest-near-refo x1.011
+fast-des-2 pulled frames   2 (s 1.343..1.500): worst pn x1.002; worst raw vs the widest nearby native x1.015; vs the widest nearby resting-opsz native x1.053
+  fast-des-3-001-1793755390333.png   s=1.500 h 1.378 v 1.295 pn x1.002 x0.999 x0.991 x0.997 d 0.33 raw/widest-near-native x1.015 raw/widest-near-refo x1.053
+  fast-des-3-002-1793755390927.png   s=1.012 h 1.347 v 1.321 pn x1.000 x1.000 x1.003 x1.001 d 0.31 raw/widest-near-native x1.003 raw/widest-near-refo x1.018
+fast-des-3 pulled frames   2 (s 1.012..1.500): worst pn x1.003; worst raw vs the widest nearby native x1.015; vs the widest nearby resting-opsz native x1.053
+  fast-des-4-000-1793755395384.png   s=1.012 h 1.347 v 1.321 pn x1.000 x1.000 x1.003 x1.001 d 0.31 raw/widest-near-native x1.003 raw/widest-near-refo x1.018
+  fast-des-4-001-1793755395973.png   s=1.500 h 1.378 v 1.295 pn x1.002 x0.999 x0.991 x0.997 d 0.33 raw/widest-near-native x1.015 raw/widest-near-refo x1.053
+fast-des-4 pulled frames   2 (s 1.012..1.500): worst pn x1.003; worst raw vs the widest nearby native x1.015; vs the widest nearby resting-opsz native x1.053
+  fast-des-5-000-1793755400950.png   s=1.343 h 1.346 v 1.297 pn x0.999 x0.997 x0.992 x0.995 d 0.31 raw/widest-near-native x1.003 raw/widest-near-refo x1.011
+  fast-des-5-001-1793755401527.png   s=1.500 h 1.378 v 1.295 pn x1.002 x0.999 x0.991 x0.997 d 0.33 raw/widest-near-native x1.015 raw/widest-near-refo x1.053
+fast-des-5 pulled frames   2 (s 1.343..1.500): worst pn x1.002; worst raw vs the widest nearby native x1.015; vs the widest nearby resting-opsz native x1.053
+  fast-des-6-000-1793755406474.png   s=1.500 h 1.378 v 1.295 pn x1.002 x0.999 x0.991 x0.997 d 0.33 raw/widest-near-native x1.015 raw/widest-near-refo x1.053
+  fast-des-6-001-1793755407066.png   s=1.472 h 1.427 v 1.317 pn x1.006 x0.998 x1.004 x0.993 d 0.36 raw/widest-near-native x1.031 raw/widest-near-refo x1.037
+fast-des-6 pulled frames   2 (s 1.472..1.500): worst pn x1.006; worst raw vs the widest nearby native x1.031; vs the widest nearby resting-opsz native x1.053
+  norm-des-1-001-1793755411938.png   s=1.104 h 1.325 v 1.271 pn x1.000 x0.999 x1.004 x1.007 d 0.30 raw/widest-near-native x0.959 raw/widest-near-refo x0.968
+  norm-des-1-002-1793755412541.png   s=1.490 h 1.350 v 1.314 pn x1.000 x1.000 x1.000 x1.008 d 0.32 raw/widest-near-native x1.030 raw/widest-near-refo x1.068
+  norm-des-1-003-1793755413128.png   s=1.500 h 1.378 v 1.295 pn x1.002 x0.999 x0.991 x0.997 d 0.33 raw/widest-near-native x1.015 raw/widest-near-refo x1.053
+  norm-des-1-004-1793755413727.png   s=1.293 h 1.335 v 1.236 pn x1.002 x1.002 x0.998 x1.007 d 0.30 raw/widest-near-native x0.955 raw/widest-near-refo x0.987
+norm-des-1 pulled frames   4 (s 1.104..1.500): worst pn x1.008; worst raw vs the widest nearby native x1.030; vs the widest nearby resting-opsz native x1.068
+  norm-des-2-001-1793755418680.png   s=1.207 h 1.354 v 1.281 pn x1.002 x0.999 x0.999 x1.004 d 0.31 raw/widest-near-native x0.990 raw/widest-near-refo x0.985
+  norm-des-2-002-1793755419293.png   s=1.500 h 1.378 v 1.295 pn x1.002 x0.999 x0.991 x0.997 d 0.33 raw/widest-near-native x1.015 raw/widest-near-refo x1.053
+  norm-des-2-003-1793755419850.png   s=1.500 h 1.378 v 1.295 pn x1.002 x0.999 x0.991 x0.997 d 0.33 raw/widest-near-native x1.015 raw/widest-near-refo x1.053
+  norm-des-2-004-1793755420451.png   s=1.193 h 1.390 v 1.300 pn x0.999 x1.001 x1.003 x1.009 d 0.34 raw/widest-near-native x0.997 raw/widest-near-refo x0.999
+norm-des-2 pulled frames   4 (s 1.193..1.500): worst pn x1.009; worst raw vs the widest nearby native x1.015; vs the widest nearby resting-opsz native x1.053
+  norm-des-3-001-1793755425590.png   s=1.360 h 1.416 v 1.284 pn x0.998 x1.000 x0.999 x1.013 d 0.35 raw/widest-near-native x1.023 raw/widest-near-refo x1.000
+  norm-des-3-002-1793755426196.png   s=1.500 h 1.378 v 1.295 pn x1.002 x0.999 x0.991 x0.997 d 0.33 raw/widest-near-native x1.015 raw/widest-near-refo x1.053
+  norm-des-3-003-1793755426755.png   s=1.472 h 1.427 v 1.317 pn x1.006 x0.998 x1.004 x0.993 d 0.36 raw/widest-near-native x1.031 raw/widest-near-refo x1.037
+norm-des-3 pulled frames   3 (s 1.360..1.500): worst pn x1.013; worst raw vs the widest nearby native x1.031; vs the widest nearby resting-opsz native x1.053
+  norm-des-4-000-1793755432592.png   s=1.033 h 1.326 v 1.266 pn x1.001 x0.999 x1.011 x0.990 d 0.30 raw/widest-near-native x0.987 raw/widest-near-refo x1.003
+  norm-des-4-001-1793755433186.png   s=1.443 h 1.403 v 1.277 pn x0.997 x0.998 x0.993 x0.991 d 0.34 raw/widest-near-native x1.014 raw/widest-near-refo x1.019
+  norm-des-4-002-1793755433793.png   s=1.500 h 1.378 v 1.295 pn x1.002 x0.999 x0.991 x0.997 d 0.33 raw/widest-near-native x1.015 raw/widest-near-refo x1.053
+  norm-des-4-003-1793755434376.png   s=1.426 h 1.322 v 1.233 pn x1.001 x1.001 x0.988 x1.007 d 0.30 raw/widest-near-native x0.957 raw/widest-near-refo x0.971
+  norm-des-4-004-1793755434962.png   s=1.028 h 1.386 v 1.268 pn x0.999 x1.000 x0.996 x0.996 d 0.33 raw/widest-near-native x1.032 raw/widest-near-refo x1.048
+norm-des-4 pulled frames   5 (s 1.028..1.500): worst pn x1.011; worst raw vs the widest nearby native x1.032; vs the widest nearby resting-opsz native x1.053
+  slow-des-1-001-1793755439740.png   s=1.033 h 1.350 v 1.262 pn x1.000 x1.000 x0.988 x0.985 d 0.31 raw/widest-near-native x1.005 raw/widest-near-refo x1.020
+  slow-des-1-002-1793755440511.png   s=1.193 h 1.390 v 1.300 pn x0.999 x1.001 x1.003 x1.009 d 0.34 raw/widest-near-native x0.997 raw/widest-near-refo x0.999
+  slow-des-1-003-1793755441194.png   s=1.376 h 1.320 v 1.244 pn x0.996 x1.000 x1.009 x1.008 d 0.29 raw/widest-near-native x0.976 raw/widest-near-refo x0.970
+  slow-des-1-004-1793755441822.png   s=1.481 h 1.331 v 1.236 pn x0.999 x1.000 x0.989 x0.994 d 0.30 raw/widest-near-native x0.969 raw/widest-near-refo x1.005
+  slow-des-1-005-1793755442440.png   s=1.500 h 1.378 v 1.295 pn x1.002 x0.999 x0.991 x0.997 d 0.33 raw/widest-near-native x1.015 raw/widest-near-refo x1.053
+  slow-des-1-006-1793755443061.png   s=1.489 h 1.342 v 1.310 pn x1.002 x0.998 x0.999 x1.001 d 0.31 raw/widest-near-native x1.026 raw/widest-near-refo x1.065
+  slow-des-1-007-1793755443627.png   s=1.410 h 1.333 v 1.312 pn x0.995 x1.000 x0.991 x1.008 d 0.30 raw/widest-near-native x1.018 raw/widest-near-refo x1.033
+  slow-des-1-008-1793755444230.png   s=1.254 h 1.226 v 1.300 pn x1.001 x0.999 x0.992 x1.009 d 0.24 raw/widest-near-native x1.005 raw/widest-near-refo x1.024
+  slow-des-1-009-1793755444871.png   s=1.086 h 1.325 v 1.249 pn x1.008 x1.002 x1.015 x0.991 d 0.30 raw/widest-near-native x0.953 raw/widest-near-refo x0.968
+slow-des-1 pulled frames   9 (s 1.033..1.500): worst pn x1.015; worst raw vs the widest nearby native x1.026; vs the widest nearby resting-opsz native x1.065
+  slow-des-2-002-1793755450631.png   s=1.074 h 1.210 v 1.319 pn x0.997 x1.001 x0.995 x1.003 d 0.23 raw/widest-near-native x0.994 raw/widest-near-refo x1.011
+  slow-des-2-003-1793755451201.png   s=1.211 h 1.353 v 1.253 pn x0.998 x1.002 x0.991 x0.996 d 0.31 raw/widest-near-native x0.968 raw/widest-near-refo x0.965
+  slow-des-2-004-1793755451790.png   s=1.376 h 1.320 v 1.244 pn x0.996 x1.000 x1.009 x1.008 d 0.29 raw/widest-near-native x0.976 raw/widest-near-refo x0.970
+  slow-des-2-005-1793755452406.png   s=1.481 h 1.331 v 1.236 pn x0.999 x1.000 x0.989 x0.994 d 0.30 raw/widest-near-native x0.969 raw/widest-near-refo x1.005
+  slow-des-2-006-1793755453007.png   s=1.500 h 1.378 v 1.295 pn x1.002 x0.999 x0.991 x0.997 d 0.33 raw/widest-near-native x1.015 raw/widest-near-refo x1.053
+  slow-des-2-007-1793755453604.png   s=1.497 h 1.381 v 1.303 pn x1.000 x0.998 x0.991 x1.003 d 0.34 raw/widest-near-native x1.021 raw/widest-near-refo x1.059
+  slow-des-2-008-1793755454186.png   s=1.440 h 1.386 v 1.272 pn x1.000 x1.000 x1.002 x0.992 d 0.33 raw/widest-near-native x1.001 raw/widest-near-refo x1.007
+  slow-des-2-009-1793755454782.png   s=1.301 h 1.355 v 1.222 pn x1.002 x1.000 x1.001 x0.998 d 0.32 raw/widest-near-native x0.969 raw/widest-near-refo x0.979
+  slow-des-2-010-1793755455373.png   s=1.140 h 1.352 v 1.272 pn x1.005 x0.998 x1.001 x0.996 d 0.31 raw/widest-near-native x0.972 raw/widest-near-refo x0.960
+  slow-des-2-011-1793755455973.png   s=1.028 h 1.386 v 1.268 pn x0.999 x1.000 x0.996 x0.996 d 0.33 raw/widest-near-native x1.032 raw/widest-near-refo x1.048
+slow-des-2 pulled frames  10 (s 1.028..1.500): worst pn x1.009; worst raw vs the widest nearby native x1.032; vs the widest nearby resting-opsz native x1.059
+  fast-off-1-001-1793755460791.png   s=1.500 h 2.282 v 2.283 pn x1.850 x1.957 x1.772 x1.856 d 0.25 raw/widest-near-native x1.789 raw/widest-near-refo x1.856
+  fast-off-1-002-1793755461374.png   s=1.500 h 2.282 v 2.283 pn x1.850 x1.957 x1.772 x1.856 d 0.25 raw/widest-near-native x1.789 raw/widest-near-refo x1.856
+fast-off-1 pulled frames   2 (s 1.500..1.500): worst pn x1.957; worst raw vs the widest nearby native x1.789; vs the widest nearby resting-opsz native x1.856
+  norm-off-1-001-1793755465565.png   s=1.083 h 1.851 v 1.786 pn x1.499 x1.329 x1.399 x1.355 d 0.24 raw/widest-near-native x1.347 raw/widest-near-refo x1.352
+  norm-off-1-002-1793755466152.png   s=1.482 h 2.223 v 2.191 pn x1.782 x1.866 x1.716 x1.781 d 0.25 raw/widest-near-native x1.717 raw/widest-near-refo x1.781
+  norm-off-1-003-1793755466753.png   s=1.500 h 2.282 v 2.283 pn x1.850 x1.957 x1.772 x1.856 d 0.25 raw/widest-near-native x1.789 raw/widest-near-refo x1.856
+  norm-off-1-004-1793755467356.png   s=1.347 h 2.074 v 2.062 pn x1.709 x1.757 x1.621 x1.627 d 0.23 raw/widest-near-native x1.594 raw/widest-near-refo x1.607
+norm-off-1 pulled frames   4 (s 1.083..1.500): worst pn x1.957; worst raw vs the widest nearby native x1.789; vs the widest nearby resting-opsz native x1.856

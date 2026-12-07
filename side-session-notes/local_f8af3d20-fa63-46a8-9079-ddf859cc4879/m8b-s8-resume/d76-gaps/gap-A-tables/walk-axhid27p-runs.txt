@@ -1,0 +1,11 @@
+bcoll-off 07:42:14 load-start 130.84 36.52 33.65 load-end 135.82 42.04 35.66 dumps=2 t4.5 elements=10 nodes=33 voiceOver=0 t6.5 elements=10 nodes=33 voiceOver=0 
+bcoll-des 07:42:33 load-start 155.78 47.73 37.70 load-end 193.55 59.38 41.95 dumps=2 t4.5 elements=10 nodes=35 voiceOver=0 t6.5 elements=10 nodes=35 voiceOver=0 
+bcoll-repE 07:42:47 load-start 209.60 64.94 44.02 load-end 210.78 70.13 46.11 dumps=2 t4.5 elements=10 nodes=33 voiceOver=0 t6.5 elements=10 nodes=33 voiceOver=0 
+bcoll-obs 07:42:57 load-start 210.78 70.13 46.11 load-end 182.99 68.81 45.92 dumps=2 t4.5 elements=10 nodes=34 voiceOver=0 t6.5 elements=10 nodes=34 voiceOver=0 
+bcoll-obsrepE 07:43:08 load-start 182.99 68.81 45.92 load-end 159.07 67.45 45.71 dumps=2 t4.5 elements=10 nodes=33 voiceOver=0 t6.5 elements=10 nodes=33 voiceOver=0 
+bh60-off 07:43:19 load-start 148.33 66.74 45.59 load-end 128.43 65.17 45.27 dumps=2 t4.5 elements=12 nodes=35 voiceOver=0 t6.5 elements=12 nodes=35 voiceOver=0 
+bh60-des 07:43:30 load-start 128.43 65.17 45.27 load-end 110.60 63.43 44.89 dumps=2 t4.5 elements=12 nodes=37 voiceOver=0 t6.5 elements=12 nodes=37 voiceOver=0 
+bh60-repE 07:43:41 load-start 110.60 63.43 44.89 load-end 102.23 63.15 45.00 dumps=2 t4.5 elements=12 nodes=35 voiceOver=0 t6.5 elements=12 nodes=35 voiceOver=0 
+bh60-obs 07:43:54 load-start 102.23 63.15 45.00 load-end 128.49 70.83 48.06 dumps=2 t4.5 elements=12 nodes=36 voiceOver=0 t6.5 elements=12 nodes=36 voiceOver=0 
+bh60-obsrepE 07:44:07 load-start 128.49 70.83 48.06 load-end 154.45 78.34 50.99 dumps=2 t4.5 elements=12 nodes=35 voiceOver=0 t6.5 elements=12 nodes=35 voiceOver=0 
+AXHID DONE 07:44:08

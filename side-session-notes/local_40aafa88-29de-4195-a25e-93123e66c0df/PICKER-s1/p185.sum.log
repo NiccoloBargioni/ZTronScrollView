@@ -1,0 +1,73 @@
+Test Case '-[ZTronScrollViewDemoUITests.ButtonDragUITests testDragFromAButtonMovesLikeFromTheBackground]' passed (18.667 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ButtonDragUITests testDragRunningOffTheScreenEdgeFlingsLikeNative]' passed (19.188 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ButtonDragUITests testNativeDragFromAButtonMovesLikeFromTheBackground]' passed (20.932 seconds).
+	 Executed 3 tests, with 0 failures (0 unexpected) in 58.787 (58.790) seconds
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testAnimatedScrollKeepsFocusedTextField]' passed (8.070 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testButtonTapFires]' passed (5.916 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testCatchDuringDecelerationDoesNotFireButton]' passed (10.179 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testCatchOfAFlingThatStartedOffAButtonDoesNotFireButton]' passed (7.023 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testCatchWhileATextInputIsEditedDoesNotFireButton]' passed (9.058 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testControlsUsable]' passed (6.496 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testDragKeepsFocusedTextField]' passed (8.625 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testFlingKeepsFocusedTextField]' passed (9.735 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testFlingThenRest]' passed (11.243 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testFocusedTextFieldKeepsKeyboardInRotationEffectWrapper]' passed (7.337 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testFocusedTextFieldKeepsKeyboardInScaleEffectWrapper]' passed (6.951 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testFocusedTextFieldKeepsKeyboardThroughAvoidance]' passed (6.564 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testNativeScrollViewKeepsFocusedTextFieldOnDrag]' passed (8.493 seconds).
+XCTExpectFailure: matcher accepted Assertion Failure at PanUITests.swift:208: XCTAssertEqual failed: ("Optional(1)") is not equal to ("Optional(0)")
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testPanStartingOnAButtonWhileATextInputIsEditedScrolls]' passed (10.594 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testPanStartingOnButtonScrollsWithoutFiring]' passed (8.396 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testRubberBandAtTopReturns]' passed (9.171 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testSliderDragWorksAgainAfterTheContentMoved]' passed (13.315 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testSliderHorizontalDragMovesSliderNotScroller]' passed (4.700 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testTapOnUIKitControlsIsBlockedWhileContentIsLocked]' passed (9.911 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testVerticalDragOnSliderScrolls]' passed (6.443 seconds).
+	 Executed 20 tests, with 0 failures (0 unexpected) in 168.222 (168.236) seconds
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=3 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testColorPickerOpensAndReportsAColor]' passed (10.719 seconds).
+UICTL info phase=0 y=110 ox=0 oy=0 hit=0 miss=2 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+UICTL measure compactDrag y=110
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testCompactDatePickerDragMeasure]' passed (6.446 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=4 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testCompactDatePickerPicksADay]' passed (7.114 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=2 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testMenuPressDragReleasePicksAnItem]' passed (5.709 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=3 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testMenuTapPicksAnItem]' passed (6.418 seconds).
+XCTExpectFailure: matcher accepted Assertion Failure at UIKitControlsUITests.swift:146: XCTAssertEqual failed: ("Optional("0")") is not equal to ("Optional("2")") - dragging from segment One to Three selects Three
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerDragBetweenSegments]' passed (7.399 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=3 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testSegmentedPickerTapSelectsSegment]' passed (5.160 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=2 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testStepperPressAndHoldAutoRepeats]' passed (7.462 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=4 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testStepperTapIncrementsAndDecrements]' passed (5.499 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=1 miss=1 decl=1 | chain=UIPickerTableViewWrapperCell>UIPickerTableView>UIView>UIPickerColumnView>UIView>_UIDatePickerView missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelDatePickerTurnsTheMonthWheel]' passed (6.124 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=2 miss=2 decl=2 | chain=UIPickerTableViewWrapperCell>UIPickerTableView>UIView>UIPickerColumnView>UIView>_UIDatePickerView missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedDatePicker]' passed (6.174 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=2 miss=2 decl=2 | chain=UIPickerTableViewWrapperCell>UIPickerTableView>UIView>UIPickerColumnView>UIView>UIKitPickerView missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedPicker]' passed (6.352 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=4 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsNestedSlider]' passed (6.965 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=4 miss=4 decl=2 | chain=UIPickerTableViewWrapperCell>UIPickerTableView>UIView>UIPickerColumnView>UIView>_UIDatePickerView missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerDatePicker]' passed (6.499 seconds).
+UICTL info phase=0 y=0 ox=384 oy=0 hit=0 miss=8 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerFillerSwipePages]' passed (7.405 seconds).
+UICTL info phase=0 y=0 ox=384 oy=0 hit=4 miss=4 decl=0 | chain=UIPickerTableViewWrapperCell>UIPickerTableView>UIView>UIPickerColumnView>UIView>UIKitPickerView missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+UICTL measure wheelSwipe ox=384 pick=0
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerHorizontalSwipeOnTheWheelMeasure]' passed (6.970 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=4 miss=4 decl=2 | chain=UIPickerTableViewWrapperCell>UIPickerTableView>UIView>UIPickerColumnView>UIView>UIKitPickerView missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPagerPicker]' passed (6.209 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=1 miss=1 decl=1 | chain=UIPickerTableViewWrapperCell>UIPickerTableView>UIView>UIPickerColumnView>UIView>_UIDatePickerView missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainDatePicker]' passed (6.096 seconds).
+UICTL info phase=0 y=240 ox=0 oy=0 hit=0 miss=2 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainFillerDragScrolls]' passed (7.026 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=1 miss=1 decl=1 | chain=UIPickerTableViewWrapperCell>UIPickerTableView>UIView>UIPickerColumnView>UIView>UIKitPickerView missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainPicker]' passed (6.225 seconds).
+UICTL info phase=0 y=0 ox=0 oy=0 hit=0 miss=2 decl=0 | chain=- missed=_UIHostingView<ModifiedContent<AnyView, RootModifier>>>UIDropShadowView>UITransitionView
+Test Case '-[ZTronScrollViewDemoUITests.UIKitControlsUITests testWheelsPlainSlider]' passed (7.000 seconds).
+	 Executed 21 tests, with 0 failures (0 unexpected) in 140.970 (140.989) seconds
+	 Executed 44 tests, with 0 failures (0 unexpected) in 367.980 (368.021) seconds
+	 Executed 44 tests, with 0 failures (0 unexpected) in 367.980 (368.022) seconds

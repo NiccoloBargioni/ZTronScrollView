@@ -1,0 +1,154 @@
+# gcsum
+P15-f-onD      frame total med 2.47 p95 3.27 max 4.22 (rep p95/max 3.03/3.26 3.55/4.22) | busy pulled med 3.69 p95 4.84 max 11.23 hitches [0, 0] | mem rest 18.81 hold +3.41 after +0.65 | load 6-7
+P15-f-q100     frame total med 2.24 p95 3.53 max 4.47 (rep p95/max 3.34/3.53 3.69/4.47) | busy pulled med 3.79 p95 5.57 max 21.31 hitches [0, 0] | mem rest 18.78 hold +3.56 after +1.12 | load 6-7
+P15-f-q200     frame total med 2.18 p95 3.64 max 5.23 (rep p95/max 3.64/3.96 4.61/5.23) | busy pulled med 3.29 p95 5.85 max 17.55 hitches [0, 0] | mem rest 18.90 hold +3.53 after +1.00 | load 6-7
+P15-f-q25      frame total med 2.34 p95 3.58 max 10.54 (rep p95/max 3.63/3.68 3.13/10.54) | busy pulled med 3.65 p95 10.84 max 71.85 hitches [0, 1] | mem rest 18.84 hold +3.32 after +0.68 | load 6-7
+P15-f-q50      frame total med 2.33 p95 3.60 max 6.13 (rep p95/max 3.65/4.08 3.60/6.13) | busy pulled med 3.43 p95 5.38 max 11.83 hitches [0, 0] | mem rest 18.75 hold +3.38 after +0.63 | load 6-7
+P15-n-onD      frame total med 2.38 p95 3.66 max 133.38 (rep p95/max 3.70/133.38 3.51/5.01) | busy pulled med 3.71 p95 5.50 max 150.31 hitches [1, 0] | mem rest 18.81 hold +1.30 after +0.82 | load 6-9
+P15-n-q100     frame total med 1.83 p95 3.54 max 4.05 (rep p95/max 3.46/3.98 3.66/4.05) | busy pulled med 3.10 p95 4.93 max 9.25 hitches [0, 0] | mem rest 18.84 hold +1.66 after +0.46 | load 6-8
+P15-n-q200     frame total med 0.24 p95 3.55 max 4.86 (rep p95/max 3.35/3.81 3.62/4.86) | busy pulled med 1.72 p95 4.95 max 11.49 hitches [0, 0] | mem rest 18.81 hold +1.72 after +0.63 | load 6-8
+P15-n-q25      frame total med 2.56 p95 3.91 max 9.27 (rep p95/max 4.02/9.27 3.61/4.79) | busy pulled med 4.03 p95 5.92 max 17.10 hitches [0, 0] | mem rest 18.78 hold +1.46 after +0.46 | load 6-9
+P15-n-q50      frame total med 2.09 p95 3.32 max 5.06 (rep p95/max 3.35/5.06 3.29/3.80) | busy pulled med 3.27 p95 4.85 max 12.08 hitches [0, 0] | mem rest 18.80 hold +1.54 after +0.52 | load 6-9
+P25-f-onD      frame total med 2.63 p95 4.69 max 8.61 (rep p95/max 3.48/3.50 4.94/8.61) | busy pulled med 3.75 p95 6.24 max 18.95 hitches [0, 0] | mem rest 18.82 hold +4.61 after +0.63 | load 6-8
+P25-f-q100     frame total med 2.45 p95 4.32 max 5.60 (rep p95/max 4.24/5.60 4.47/5.56) | busy pulled med 3.46 p95 5.71 max 11.82 hitches [0, 0] | mem rest 18.88 hold +8.42 after +0.54 | load 6-8
+P25-f-q200     frame total med 2.84 p95 4.73 max 6.44 (rep p95/max 6.11/6.44 4.73/6.07) | busy pulled med 4.10 p95 7.70 max 12.54 hitches [0, 0] | mem rest 18.80 hold +8.52 after +0.64 | load 6-8
+P25-f-q25      frame total med 2.76 p95 4.87 max 5.78 (rep p95/max 5.03/5.78 4.49/5.56) | busy pulled med 3.91 p95 7.84 max 22.95 hitches [0, 0] | mem rest 18.84 hold +4.55 after +0.52 | load 6-8
+P25-f-q50      frame total med 2.89 p95 4.28 max 5.52 (rep p95/max 4.49/5.52 4.22/4.52) | busy pulled med 4.01 p95 6.08 max 11.85 hitches [0, 0] | mem rest 18.81 hold +8.43 after +0.60 | load 6-8
+P25-n-onD      frame total med 3.01 p95 4.24 max 4.53 (rep p95/max 4.25/4.50 4.20/4.53) | busy pulled med 4.20 p95 5.39 max 11.68 hitches [0, 0] | mem rest 18.88 hold +3.87 after +0.71 | load 6-7
+P25-n-q100     frame total med 2.78 p95 4.55 max 5.93 (rep p95/max 4.55/5.93 4.25/5.91) | busy pulled med 3.91 p95 5.75 max 14.14 hitches [0, 0] | mem rest 18.81 hold +3.85 after +0.65 | load 6-8
+P25-n-q200     frame total med 1.02 p95 5.00 max 6.23 (rep p95/max 5.14/6.23 4.99/6.19) | busy pulled med 1.73 p95 6.63 max 14.85 hitches [1, 0] | mem rest 18.83 hold +3.84 after +0.61 | load 6-8
+P25-n-q25      frame total med 2.84 p95 4.20 max 5.93 (rep p95/max 4.28/5.93 4.15/5.48) | busy pulled med 3.97 p95 5.34 max 11.39 hitches [0, 0] | mem rest 18.80 hold +3.93 after +0.80 | load 6-7
+P25-n-q50      frame total med 2.77 p95 4.21 max 5.54 (rep p95/max 4.35/5.50 4.08/5.54) | busy pulled med 3.90 p95 5.56 max 12.31 hitches [0, 0] | mem rest 18.93 hold +3.97 after +0.70 | load 6-8
+T-f-onD        frame total med 0.67 p95 1.49 max 2.12 (rep p95/max 1.83/2.12 0.74/1.15) | busy pulled med 2.09 p95 3.61 max 17.27 hitches [0, 0] | mem rest 18.38 hold +1.11 after +0.69 | load 6-12
+T-f-q100       frame total med 0.65 p95 1.78 max 1.99 (rep p95/max 1.68/1.99 1.87/1.93) | busy pulled med 2.05 p95 3.39 max 10.88 hitches [0, 0] | mem rest 18.17 hold +0.89 after +0.79 | load 7-10
+T-f-q200       frame total med 0.51 p95 1.33 max 1.83 (rep p95/max 0.92/1.26 1.35/1.83) | busy pulled med 1.69 p95 4.29 max 10.76 hitches [0, 0] | mem rest 18.00 hold +0.89 after +1.58 | load 6-9
+T-f-q25        frame total med 0.65 p95 1.50 max 2.42 (rep p95/max 1.50/2.28 1.79/2.42) | busy pulled med 2.11 p95 3.56 max 10.74 hitches [0, 0] | mem rest 18.02 hold +1.06 after +0.87 | load 6-11
+T-f-q50        frame total med 0.70 p95 1.71 max 2.45 (rep p95/max 1.71/2.28 1.84/2.45) | busy pulled med 2.25 p95 3.68 max 11.57 hitches [0, 0] | mem rest 18.02 hold +1.12 after +0.94 | load 6-10
+T-n-onD        frame total med 1.07 p95 1.42 max 2.54 (rep p95/max 1.41/1.60 1.42/2.54) | busy pulled med 2.53 p95 2.99 max 14.50 hitches [0, 0] | mem rest 18.38 hold +0.81 after +0.07 | load 6-9
+T-n-q100       frame total med 0.60 p95 1.51 max 2.71 (rep p95/max 1.33/2.24 1.55/2.71) | busy pulled med 2.25 p95 3.61 max 21.41 hitches [0, 0] | mem rest 18.05 hold +1.21 after +0.42 | load 6-8
+T-n-q200       frame total med 0.21 p95 1.44 max 2.42 (rep p95/max 1.45/2.38 1.42/2.42) | busy pulled med 1.84 p95 3.38 max 11.91 hitches [0, 0] | mem rest 18.10 hold +0.96 after +0.74 | load 6-12
+T-n-q25        frame total med 1.09 p95 1.41 max 2.58 (rep p95/max 1.49/2.58 1.39/2.16) | busy pulled med 2.55 p95 3.05 max 10.34 hitches [0, 0] | mem rest 18.06 hold +0.78 after +0.27 | load 6-9
+T-n-q50        frame total med 0.59 p95 1.40 max 3.51 (rep p95/max 1.14/1.46 1.64/3.51) | busy pulled med 1.77 p95 3.27 max 10.71 hitches [0, 0] | mem rest 18.05 hold +0.79 after +0.16 | load 6-9
+# gcfirst
+P15-f-onD      first4 busy max [11.1, 11.2] dt max [16.7, 16.7] hitch [0, 0] | end busy [8.8, 9.5] hitch [0, 0] | mid hitch [0, 0] | frames [44, 43]
+P15-f-q100     first4 busy max [6.1, 21.3] dt max [16.7, 16.7] hitch [0, 0] | end busy [6.5, 11.6] hitch [0, 0] | mid hitch [0, 0] | frames [43, 43]
+P15-f-q200     first4 busy max [13.5, 17.5] dt max [16.7, 16.7] hitch [0, 0] | end busy [8.1, 11.7] hitch [0, 0] | mid hitch [0, 0] | frames [43, 43]
+P15-f-q25      first4 busy max [10.8, 11.9] dt max [16.7, 16.7] hitch [0, 0] | end busy [8.6, 29.2] hitch [0, 0] | mid hitch [0, 1] | frames [43, 36]
+P15-f-q50      first4 busy max [11.3, 11.8] dt max [16.7, 16.7] hitch [0, 0] | end busy [8.7, 9.5] hitch [0, 0] | mid hitch [0, 0] | frames [43, 44]
+P15-n-onD      first4 busy max [11.5, 7.4] dt max [16.7, 16.7] hitch [0, 0] | end busy [59.5, 12.6] hitch [1, 0] | mid hitch [1, 0] | frames [114, 127]
+P15-n-q100     first4 busy max [5.2, 9.3] dt max [16.7, 16.7] hitch [0, 0] | end busy [11.0, 11.0] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+P15-n-q200     first4 busy max [11.1, 11.5] dt max [16.7, 16.7] hitch [0, 0] | end busy [11.5, 11.1] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+P15-n-q25      first4 busy max [17.1, 15.9] dt max [16.7, 16.7] hitch [0, 0] | end busy [10.9, 9.8] hitch [0, 0] | mid hitch [0, 0] | frames [127, 128]
+P15-n-q50      first4 busy max [12.1, 11.2] dt max [16.7, 16.7] hitch [0, 0] | end busy [11.1, 11.8] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+P25-f-onD      first4 busy max [19.0, 12.2] dt max [16.7, 16.7] hitch [0, 0] | end busy [9.2, 5.1] hitch [0, 0] | mid hitch [0, 0] | frames [43, 43]
+P25-f-q100     first4 busy max [10.9, 11.8] dt max [16.7, 16.7] hitch [0, 0] | end busy [9.5, 4.1] hitch [0, 0] | mid hitch [0, 0] | frames [44, 43]
+P25-f-q200     first4 busy max [12.5, 11.8] dt max [16.7, 16.7] hitch [0, 0] | end busy [7.6, 9.3] hitch [0, 0] | mid hitch [0, 0] | frames [43, 44]
+P25-f-q25      first4 busy max [5.3, 22.9] dt max [16.7, 16.7] hitch [0, 0] | end busy [9.6, 10.8] hitch [0, 0] | mid hitch [0, 0] | frames [43, 43]
+P25-f-q50      first4 busy max [3.4, 11.9] dt max [16.7, 16.7] hitch [0, 0] | end busy [6.9, 6.9] hitch [0, 0] | mid hitch [0, 0] | frames [43, 43]
+P25-n-onD      first4 busy max [10.3, 11.7] dt max [16.7, 16.7] hitch [0, 0] | end busy [10.8, 9.1] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+P25-n-q100     first4 busy max [11.8, 11.7] dt max [16.7, 16.7] hitch [0, 0] | end busy [11.7, 11.5] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+P25-n-q200     first4 busy max [11.4, 2.5] dt max [16.7, 16.7] hitch [0, 0] | end busy [11.5, 9.5] hitch [0, 0] | mid hitch [1, 0] | frames [127, 127]
+P25-n-q25      first4 busy max [11.4, 10.6] dt max [16.7, 16.7] hitch [0, 0] | end busy [11.3, 11.0] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+P25-n-q50      first4 busy max [10.7, 12.3] dt max [16.7, 16.7] hitch [0, 0] | end busy [9.4, 9.7] hitch [0, 0] | mid hitch [0, 0] | frames [127, 128]
+T-f-onD        first4 busy max [17.3, 10.7] dt max [16.7, 16.7] hitch [0, 0] | end busy [10.1, 6.4] hitch [0, 0] | mid hitch [0, 0] | frames [43, 43]
+T-f-q100       first4 busy max [10.9, 3.2] dt max [16.7, 16.7] hitch [0, 0] | end busy [6.4, 5.9] hitch [0, 0] | mid hitch [0, 0] | frames [44, 43]
+T-f-q200       first4 busy max [7.8, 10.8] dt max [16.7, 16.7] hitch [0, 0] | end busy [6.1, 6.5] hitch [0, 0] | mid hitch [0, 0] | frames [44, 44]
+T-f-q25        first4 busy max [9.5, 10.7] dt max [16.7, 16.7] hitch [0, 0] | end busy [7.1, 7.0] hitch [0, 0] | mid hitch [0, 0] | frames [44, 43]
+T-f-q50        first4 busy max [9.9, 11.6] dt max [16.7, 16.7] hitch [0, 0] | end busy [5.5, 7.3] hitch [0, 0] | mid hitch [0, 0] | frames [43, 43]
+T-n-onD        first4 busy max [14.5, 9.4] dt max [16.7, 16.7] hitch [0, 0] | end busy [7.2, 9.4] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+T-n-q100       first4 busy max [13.7, 21.4] dt max [16.7, 16.7] hitch [0, 0] | end busy [9.4, 10.7] hitch [0, 0] | mid hitch [0, 0] | frames [128, 127]
+T-n-q200       first4 busy max [11.9, 10.6] dt max [16.7, 16.7] hitch [0, 0] | end busy [15.7, 8.6] hitch [1, 0] | mid hitch [0, 0] | frames [126, 127]
+T-n-q25        first4 busy max [10.3, 9.8] dt max [16.7, 16.7] hitch [0, 0] | end busy [9.8, 9.7] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+T-n-q50        first4 busy max [4.8, 10.7] dt max [16.7, 16.7] hitch [0, 0] | end busy [8.9, 14.3] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+# gckvo
+P15-f-onD    first-raise kvo ms [1.23, 1.1] median 1.23 max 1.23 | warm-up ms [-1, -1]
+P15-f-q100   first-raise kvo ms [0.93, 0.82] median 0.93 max 0.93 | warm-up ms [-1, -1]
+P15-f-q200   first-raise kvo ms [1.34, 0.82] median 1.34 max 1.34 | warm-up ms [-1, -1]
+P15-f-q25    first-raise kvo ms [1.2, 0.96] median 1.20 max 1.20 | warm-up ms [-1, -1]
+P15-f-q50    first-raise kvo ms [1.05, 0.62] median 1.05 max 1.05 | warm-up ms [-1, -1]
+P15-n-onD    first-raise kvo ms [0.99, 0.71] median 0.99 max 0.99 | warm-up ms [-1, -1]
+P15-n-q100   first-raise kvo ms [0.62, 1.16] median 1.16 max 1.16 | warm-up ms [-1, -1]
+P15-n-q200   first-raise kvo ms [1.06, 1.19] median 1.19 max 1.19 | warm-up ms [-1, -1]
+P15-n-q25    first-raise kvo ms [7.3, 0.89] median 7.30 max 7.30 | warm-up ms [-1, -1]
+P15-n-q50    first-raise kvo ms [1.27, 1.3] median 1.30 max 1.30 | warm-up ms [-1, -1]
+P25-f-onD    first-raise kvo ms [0.66, 0.67] median 0.67 max 0.67 | warm-up ms [-1, -1]
+P25-f-q100   first-raise kvo ms [1.42, 1.16] median 1.42 max 1.42 | warm-up ms [-1, -1]
+P25-f-q200   first-raise kvo ms [1.1, 0.49] median 1.10 max 1.10 | warm-up ms [-1, -1]
+P25-f-q25    first-raise kvo ms [0.66, 0.65] median 0.66 max 0.66 | warm-up ms [-1, -1]
+P25-f-q50    first-raise kvo ms [0.49, 1.68] median 1.68 max 1.68 | warm-up ms [-1, -1]
+P25-n-onD    first-raise kvo ms [1.32, 1.39] median 1.39 max 1.39 | warm-up ms [-1, -1]
+P25-n-q100   first-raise kvo ms [0.8, 1.28] median 1.28 max 1.28 | warm-up ms [-1, -1]
+P25-n-q200   first-raise kvo ms [1.24, 0.49] median 1.24 max 1.24 | warm-up ms [-1, -1]
+P25-n-q25    first-raise kvo ms [1.13, 1.02] median 1.13 max 1.13 | warm-up ms [-1, -1]
+P25-n-q50    first-raise kvo ms [1.12, 1.38] median 1.38 max 1.38 | warm-up ms [-1, -1]
+T-f-onD      first-raise kvo ms [1.05, 0.56] median 1.05 max 1.05 | warm-up ms [-1, -1]
+T-f-q100     first-raise kvo ms [1.19, 0.82] median 1.19 max 1.19 | warm-up ms [-1, -1]
+T-f-q200     first-raise kvo ms [0.6, 0.62] median 0.62 max 0.62 | warm-up ms [-1, -1]
+T-f-q25      first-raise kvo ms [0.89, 1.18] median 1.18 max 1.18 | warm-up ms [-1, -1]
+T-f-q50      first-raise kvo ms [1.15, 1.19] median 1.19 max 1.19 | warm-up ms [-1, -1]
+T-n-onD      first-raise kvo ms [0.79, 1.24] median 1.24 max 1.24 | warm-up ms [-1, -1]
+T-n-q100     first-raise kvo ms [1.09, 0.99] median 1.09 max 1.09 | warm-up ms [-1, -1]
+T-n-q200     first-raise kvo ms [0.65, 1.06] median 1.06 max 1.06 | warm-up ms [-1, -1]
+T-n-q25      first-raise kvo ms [1.1, 0.95] median 1.10 max 1.10 | warm-up ms [-1, -1]
+T-n-q50      first-raise kvo ms [0.62, 1.23] median 1.23 max 1.23 | warm-up ms [-1, -1]
+# runs (label time load0 load1)
+T-n-onD-1 04:11:41 load0 8.83 load1 8.84
+T-n-q25-1 04:11:50 load0 8.84 load1 8.81
+T-n-q50-1 04:12:00 load0 8.81 load1 8.22
+T-n-q100-1 04:12:09 load0 8.22 load1 7.96
+T-n-q200-1 04:12:19 load0 7.96 load1 11.63
+T-f-onD-1 04:12:26 load0 11.63 load1 11.02
+T-f-q25-1 04:12:33 load0 10.54 load1 10.09
+T-f-q50-1 04:12:41 load0 10.09 load1 9.85
+T-f-q100-1 04:12:48 load0 9.54 load1 9.01
+T-f-q200-1 04:12:55 load0 9.01 load1 8.69
+P15-n-onD-1 04:13:05 load0 8.69 load1 9.47
+P15-n-q25-1 04:13:14 load0 9.47 load1 8.80
+P15-n-q50-1 04:13:23 load0 8.80 load1 7.91
+P15-n-q100-1 04:13:32 load0 7.91 load1 7.76
+P15-n-q200-1 04:13:41 load0 7.70 load1 7.48
+P15-f-onD-1 04:13:49 load0 7.20 load1 6.94
+P15-f-q25-1 04:13:56 load0 6.94 load1 7.11
+P15-f-q50-1 04:14:03 load0 7.11 load1 6.86
+P15-f-q100-1 04:14:11 load0 6.86 load1 6.64
+P15-f-q200-1 04:14:18 load0 6.64 load1 6.23
+P25-n-onD-1 04:14:27 load0 6.23 load1 6.29
+P25-n-q25-1 04:14:36 load0 6.19 load1 6.33
+P25-n-q50-1 04:14:45 load0 6.39 load1 6.19
+P25-n-q100-1 04:14:54 load0 6.19 load1 6.23
+P25-n-q200-1 04:15:04 load0 6.23 load1 6.36
+P25-f-onD-1 04:15:11 load0 6.36 load1 6.17
+P25-f-q25-1 04:15:19 load0 6.24 load1 6.06
+P25-f-q50-1 04:15:26 load0 6.06 load1 6.05
+P25-f-q100-1 04:15:34 load0 5.97 load1 5.73
+P25-f-q200-1 04:15:41 load0 5.73 load1 5.51
+T-n-onD-2 04:15:50 load0 5.51 load1 5.71
+T-n-q25-2 04:15:59 load0 5.71 load1 6.12
+T-n-q50-2 04:16:08 load0 6.12 load1 6.01
+T-n-q100-2 04:16:17 load0 6.01 load1 6.23
+T-n-q200-2 04:16:27 load0 6.23 load1 6.21
+T-f-onD-2 04:16:34 load0 6.44 load1 6.32
+T-f-q25-2 04:16:41 load0 6.32 load1 6.14
+T-f-q50-2 04:16:48 load0 6.14 load1 6.93
+T-f-q100-2 04:16:56 load0 6.93 load1 6.61
+T-f-q200-2 04:17:03 load0 6.61 load1 6.36
+P15-n-onD-2 04:17:12 load0 6.36 load1 6.43
+P15-n-q25-2 04:17:21 load0 6.43 load1 6.32
+P15-n-q50-2 04:17:30 load0 6.32 load1 6.19
+P15-n-q100-2 04:17:40 load0 6.19 load1 6.09
+P15-n-q200-2 04:17:49 load0 6.09 load1 6.08
+P15-f-onD-2 04:17:56 load0 6.08 load1 6.15
+P15-f-q25-2 04:18:04 load0 6.15 load1 5.96
+P15-f-q50-2 04:18:11 load0 5.96 load1 5.96
+P15-f-q100-2 04:18:18 load0 5.96 load1 6.86
+P15-f-q200-2 04:18:26 load0 6.86 load1 6.88
+P25-n-onD-2 04:18:35 load0 6.88 load1 6.51
+P25-n-q25-2 04:18:44 load0 6.51 load1 6.05
+P25-n-q50-2 04:18:54 load0 6.05 load1 8.02
+P25-n-q100-2 04:19:04 load0 8.02 load1 7.70
+P25-n-q200-2 04:19:13 load0 7.70 load1 7.44
+P25-f-onD-2 04:19:20 load0 7.44 load1 8.44
+P25-f-q25-2 04:19:28 load0 8.44 load1 8.21
+P25-f-q50-2 04:19:35 load0 8.21 load1 7.95
+P25-f-q100-2 04:19:42 load0 7.95 load1 7.56
+P25-f-q200-2 04:19:50 load0 7.56 load1 7.20

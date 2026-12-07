@@ -1,0 +1,11 @@
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+2026-11-16 15:18:16.884138+0100 xctest[82833:9087723] Error: BSLogAddStateCaptureBlockWithTitle(EventDeferringState:837CA5EA-DF4B-4046-8CB0-8F3233C6BCAC) state data format error: <NSError: 0x600000cb80f0; domain: BSSharedStateCapturing; code: 1; "Input generated no data"> {
+2026-11-16 15:24:47.181865+0100 xctest[82833:9087723] Error: BSLogAddStateCaptureBlockWithTitle(EventDeferringState:6CE87C78-331B-4DDB-A463-C03932140BAF) state data format error: <NSError: 0x600000c96910; domain: BSSharedStateCapturing; code: 1; "Input generated no data"> {
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → preferred, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → forcedFallback, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+​✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) with 4 test cases failed after 17.546 seconds with 4 issues.
+​✘ Suite HeaderFallbackSlotTests failed after 1119.217 seconds with 4 issues.
+✘ Test run with 253 tests in 27 suites failed after 1577.319 seconds with 12 issues (including 8 known issues).
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.PsgUySHjr4

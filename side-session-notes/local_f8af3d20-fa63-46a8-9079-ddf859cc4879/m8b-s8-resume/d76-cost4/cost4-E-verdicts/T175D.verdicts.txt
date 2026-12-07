@@ -1,0 +1,114 @@
+C3E vs off n: 11 pairs, void ['13:R load256'], maxload 28, drops 1 vs 0
+   med  11/11 p=0.000 3.89 vs 1.14 FAIL (measured to 11 reps)
+   p95  11/11 p=0.000 5.24 vs 1.90 FAIL (measured to 11 reps)
+   stL   5/11 p=0.726 med 4.85 vs 5.50 p95 89.21 vs 7.58 FAIL (measured to 11 reps)
+   stLc  5/11 p=0.726 med 4.84 vs 5.31 p95 18.52 vs 7.56 FAIL (measured to 11 reps)
+C3E vs off f: 13 pairs, void -, maxload 28, drops 0 vs 0
+   med  13/13 p=0.000 3.88 vs 1.18 FAIL (measured to 13 reps)
+   p95  10/13 p=0.046 5.60 vs 3.69 FAIL (measured to 13 reps)
+   stL   5/13 p=0.867 med 5.24 vs 4.79 p95 7.05 vs 7.72 FAIL (measured to 13 reps)
+   stLc  5/13 p=0.867 med 5.17 vs 4.67 p95 6.81 vs 7.66 FAIL (measured to 13 reps)
+C3E vs off L: 11 pairs, void ['4:R stall347'], maxload 26, drops 1 vs 0
+   med  11/11 p=0.000 4.01 vs 1.25 FAIL (measured to 11 reps)
+   p95  11/11 p=0.000 5.31 vs 2.07 FAIL (measured to 11 reps)
+   stL   7/11 p=0.274 med 5.52 vs 5.11 p95 8.42 vs 13.92 FAIL (measured to 11 reps)
+   stLc  7/11 p=0.274 med 5.25 vs 5.01 p95 8.23 vs 12.28 FAIL (measured to 11 reps)
+C3E vs off M: 12 pairs, void -, maxload 27, drops 0 vs 1
+   med  12/12 p=0.000 4.07 vs 1.27 FAIL (measured to 12 reps)
+   p95  11/12 p=0.003 5.61 vs 3.86 FAIL (measured to 12 reps)
+   stL   7/12 p=0.387 med 5.07 vs 5.08 p95 7.96 vs 74.90 PASS (measured to 12 reps)
+   stLc  7/12 p=0.387 med 5.05 vs 5.07 p95 7.79 vs 16.46 PASS (measured to 12 reps)
+C3E vs off pooled 1s (extra, decides nothing): stL 10/24 p=0.846 med 4.94 vs 5.16 p95 7.05 vs 7.58 PASS | stLc 10/24 p=0.846 med 4.93 vs 4.92 p95 6.81 vs 7.56 FAIL
+C3E vs off pooled 4s (extra, decides nothing): stL 14/23 p=0.202 med 5.15 vs 5.11 p95 7.96 vs 13.92 FAIL | stLc 14/23 p=0.202 med 5.09 vs 5.01 p95 7.79 vs 12.28 FAIL
+C3E vs offK n: 12 pairs, void -, maxload 27, drops 1 vs 1
+   med  12/12 p=0.000 3.90 vs 1.10 FAIL (measured to 12 reps)
+   p95  12/12 p=0.000 5.24 vs 1.80 FAIL (measured to 12 reps)
+   stL   4/12 p=0.927 med 4.72 vs 4.59 p95 89.21 vs 26.57 FAIL (measured to 12 reps)
+   stLc  5/12 p=0.806 med 4.72 vs 4.55 p95 18.52 vs 13.58 FAIL (measured to 12 reps)
+C3E vs offK f: 13 pairs, void -, maxload 26, drops 0 vs 0
+   med  13/13 p=0.000 3.88 vs 1.15 FAIL (measured to 13 reps)
+   p95  11/13 p=0.011 5.60 vs 3.21 FAIL (measured to 13 reps)
+   stL   7/13 p=0.500 med 5.24 vs 4.67 p95 7.05 vs 7.97 FAIL (measured to 13 reps)
+   stLc  7/13 p=0.500 med 5.17 vs 4.66 p95 6.81 vs 7.68 FAIL (measured to 13 reps)
+C3E vs offK L: 12 pairs, void -, maxload 26, drops 1 vs 0
+   med  12/12 p=0.000 4.01 vs 1.12 FAIL (measured to 12 reps)
+   p95  12/12 p=0.000 5.32 vs 1.98 FAIL (measured to 12 reps)
+   stL   8/12 p=0.194 med 5.53 vs 4.87 p95 8.42 vs 7.54 FAIL (measured to 12 reps)
+   stLc  8/12 p=0.194 med 5.38 vs 4.82 p95 8.23 vs 6.81 FAIL (measured to 12 reps)
+C3E vs offK M: 12 pairs, void -, maxload 24, drops 0 vs 0
+   med  12/12 p=0.000 4.07 vs 1.14 FAIL (measured to 12 reps)
+   p95  11/12 p=0.003 5.61 vs 3.69 FAIL (measured to 12 reps)
+   stL   5/12 p=0.806 med 5.07 vs 5.22 p95 7.96 vs 17.25 PASS (measured to 12 reps)
+   stLc  5/12 p=0.806 med 5.05 vs 5.17 p95 7.79 vs 8.60 PASS (measured to 12 reps)
+C3E vs offK pooled 1s (extra, decides nothing): stL 11/25 p=0.788 med 4.85 vs 4.65 p95 7.05 vs 10.20 FAIL | stLc 12/25 p=0.655 med 4.84 vs 4.64 p95 6.81 vs 9.18 FAIL
+C3E vs offK pooled 4s (extra, decides nothing): stL 13/24 p=0.419 med 5.18 vs 5.13 p95 7.96 vs 7.54 FAIL | stLc 13/24 p=0.419 med 5.14 vs 5.09 p95 7.79 vs 7.38 FAIL
+C3E vs NT n: 13 pairs, void -, maxload 22, drops 1 vs 0
+   med   2/13 p=0.998 3.89 vs 4.21 PASS (measured to 13 reps)
+   p95   2/13 p=0.998 5.26 vs 5.73 PASS (measured to 13 reps)
+   stL   1/13 p=1.000 med 4.68 vs 8.75 p95 89.21 vs 14.80 FAIL (measured to 13 reps)
+   stLc  3/13 p=0.989 med 4.67 vs 8.42 p95 18.52 vs 9.87 FAIL (measured to 13 reps)
+C3E vs NT f: 13 pairs, void -, maxload 28, drops 0 vs 0
+   med   5/13 p=0.867 3.88 vs 4.15 PASS (measured to 13 reps)
+   p95   3/13 p=0.989 5.60 vs 5.79 PASS (measured to 13 reps)
+   stL   2/13 p=0.998 med 5.24 vs 6.59 p95 7.05 vs 10.02 PASS (measured to 13 reps)
+   stLc  1/13 p=1.000 med 5.17 vs 6.38 p95 6.81 vs 9.93 PASS (measured to 13 reps)
+C3E vs NT L: 11 pairs, void ['9:R stall114'], maxload 26, drops 1 vs 0
+   med   0/11 p=1.000 4.01 vs 4.27 PASS (measured to 11 reps)
+   p95   0/11 p=1.000 5.32 vs 5.69 PASS (measured to 11 reps)
+   stL   0/11 p=1.000 med 5.52 vs 7.41 p95 8.42 vs 11.76 PASS (measured to 11 reps)
+   stLc  0/11 p=1.000 med 5.25 vs 7.04 p95 8.23 vs 10.77 PASS (measured to 11 reps)
+C3E vs NT M: 12 pairs, void -, maxload 26, drops 0 vs 0
+   med   5/12 p=0.806 4.07 vs 4.06 FAIL (measured to 12 reps)
+   p95   3/12 p=0.981 5.61 vs 6.21 PASS (measured to 12 reps)
+   stL   4/12 p=0.927 med 5.07 vs 6.91 p95 7.96 vs 17.92 PASS (measured to 12 reps)
+   stLc  4/12 p=0.927 med 5.05 vs 6.85 p95 7.79 vs 13.03 PASS (measured to 12 reps)
+C3E vs NT pooled 1s (extra, decides nothing): stL  3/26 p=1.000 med 4.76 vs 7.65 p95 7.05 vs 10.02 PASS | stLc  4/26 p=1.000 med 4.76 vs 7.05 p95 6.81 vs 9.87 PASS
+C3E vs NT pooled 4s (extra, decides nothing): stL  4/23 p=1.000 med 5.15 vs 7.26 p95 7.96 vs 11.76 PASS | stLc  4/23 p=1.000 med 5.09 vs 7.04 p95 7.79 vs 10.77 PASS
+C3E vs C3 n: 13 pairs, void -, maxload 26, drops 1 vs 5
+   med   7/13 p=0.500 3.89 vs 3.95 PASS (measured to 13 reps)
+   p95   5/13 p=0.867 5.26 vs 5.52 PASS (measured to 13 reps)
+   stL   4/13 p=0.954 med 4.68 vs 5.18 p95 89.21 vs 6.71 FAIL (measured to 13 reps)
+   stLc  4/13 p=0.954 med 4.67 vs 5.17 p95 18.52 vs 6.52 FAIL (measured to 13 reps)
+C3E vs C3 f: 13 pairs, void -, maxload 25, drops 0 vs 0
+   med   7/13 p=0.500 3.88 vs 4.03 PASS (measured to 13 reps)
+   p95   4/13 p=0.954 5.60 vs 5.93 PASS (measured to 13 reps)
+   stL   4/13 p=0.954 med 5.24 vs 4.98 p95 7.05 vs 7.33 FAIL (measured to 13 reps)
+   stLc  4/13 p=0.954 med 5.17 vs 4.79 p95 6.81 vs 7.27 FAIL (measured to 13 reps)
+C3E vs C3 L: 12 pairs, void -, maxload 28, drops 1 vs 1
+   med   8/12 p=0.194 4.01 vs 3.94 FAIL (measured to 12 reps)
+   p95   8/12 p=0.194 5.32 vs 5.28 FAIL (measured to 12 reps)
+   stL   6/12 p=0.613 med 5.53 vs 5.14 p95 8.42 vs 58.49 FAIL (measured to 12 reps)
+   stLc  6/12 p=0.613 med 5.38 vs 5.11 p95 8.23 vs 16.91 FAIL (measured to 12 reps)
+C3E vs C3 M: 12 pairs, void -, maxload 27, drops 0 vs 0
+   med   3/12 p=0.981 4.07 vs 4.25 PASS (measured to 12 reps)
+   p95   4/12 p=0.927 5.61 vs 6.37 PASS (measured to 12 reps)
+   stL   7/12 p=0.387 med 5.07 vs 5.43 p95 7.96 vs 7.51 FAIL (measured to 12 reps)
+   stLc  7/12 p=0.387 med 5.05 vs 5.42 p95 7.79 vs 7.04 FAIL (measured to 12 reps)
+C3E vs C3 pooled 1s (extra, decides nothing): stL  8/26 p=0.986 med 4.76 vs 5.13 p95 7.05 vs 6.71 FAIL | stLc  8/26 p=0.986 med 4.76 vs 4.96 p95 6.81 vs 6.57 FAIL
+C3E vs C3 pooled 4s (extra, decides nothing): stL 13/24 p=0.419 med 5.18 vs 5.24 p95 7.96 vs 7.51 FAIL | stLc 13/24 p=0.419 med 5.14 vs 5.20 p95 7.79 vs 7.04 FAIL
+C3 vs NT n: 13 pairs, void -, maxload 26, drops 5 vs 0
+   med   1/13 p=1.000 3.95 vs 4.21 PASS (measured to 13 reps)
+   p95   4/13 p=0.954 5.52 vs 5.73 PASS (measured to 13 reps)
+   p95x  4/13 p=0.954 5.49 vs 5.66 PASS (measured to 13 reps)
+   stL   0/13 p=1.000 med 5.18 vs 8.75 p95 6.71 vs 14.80 PASS (measured to 13 reps)
+   stLc  2/13 p=0.998 med 5.17 vs 8.42 p95 6.52 vs 9.87 PASS (measured to 13 reps)
+C3 vs NT f: 13 pairs, void -, maxload 28, drops 0 vs 0
+   med   5/13 p=0.867 4.03 vs 4.15 PASS (measured to 13 reps)
+   p95   6/13 p=0.709 5.93 vs 5.79 FAIL (measured to 13 reps)
+   p95x  9/13 p=0.133 5.95 vs 5.66 FAIL (measured to 13 reps)
+   stL   2/13 p=0.998 med 4.98 vs 6.59 p95 7.33 vs 10.02 PASS (measured to 13 reps)
+   stLc  2/13 p=0.998 med 4.79 vs 6.38 p95 7.27 vs 9.93 PASS (measured to 13 reps)
+C3 vs NT L: 11 pairs, void ['9:R stall114'], maxload 28, drops 1 vs 0
+   med   0/11 p=1.000 3.92 vs 4.27 PASS (measured to 11 reps)
+   p95   1/11 p=1.000 5.20 vs 5.69 PASS (measured to 11 reps)
+   p95x  2/11 p=0.994 5.18 vs 5.61 PASS (measured to 11 reps)
+   stL   2/11 p=0.994 med 5.24 vs 7.41 p95 58.49 vs 11.76 FAIL (measured to 11 reps)
+   stLc  3/11 p=0.967 med 5.17 vs 7.04 p95 16.91 vs 10.77 FAIL (measured to 11 reps)
+C3 vs NT M: 12 pairs, void -, maxload 27, drops 0 vs 0
+   med   7/12 p=0.387 4.25 vs 4.06 FAIL (measured to 12 reps)
+   p95   4/12 p=0.927 6.37 vs 6.21 FAIL (measured to 12 reps)
+   p95x  8/12 p=0.194 6.30 vs 5.87 FAIL (measured to 12 reps)
+   stL   3/12 p=0.981 med 5.43 vs 6.91 p95 7.51 vs 17.92 PASS (measured to 12 reps)
+   stLc  3/12 p=0.981 med 5.42 vs 6.85 p95 7.04 vs 13.03 PASS (measured to 12 reps)
+C3 vs NT pooled 1s (extra, decides nothing): stL  2/26 p=1.000 med 5.13 vs 7.65 p95 6.71 vs 10.02 PASS | stLc  4/26 p=1.000 med 4.96 vs 7.05 p95 6.57 vs 9.87 PASS
+C3 vs NT pooled 4s (extra, decides nothing): stL  5/23 p=0.999 med 5.24 vs 7.26 p95 7.51 vs 11.76 PASS | stLc  6/23 p=0.995 med 5.22 vs 7.04 p95 7.04 vs 10.77 PASS

@@ -1,0 +1,106 @@
+813.388 [lib] TransformHost.body blocked=false phase=idle tracking=false dragging=false offset=(0.0, 0.0) resizeOpen=false
+813.432 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 261.66666666666663, 377.0, 360.0)
+813.462 [lib] applyViewport size (0.0, 0.0) -> (377.0, 360.0) safe EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) -> EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) adjInset EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) -> EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) resizeOpen=false
+813.463 === launch ===
+813.463 [lib] TransformHost.body blocked=false phase=idle tracking=false dragging=false offset=(0.0, 0.0) resizeOpen=false
+813.516 [lib] TransformHost.body blocked=false phase=idle tracking=false dragging=false offset=(0.0, 0.0) resizeOpen=false
+815.868 [lib] writePhase idle -> tracking resizeOpen=false motion=false tx=false
+815.868 [lib] TransformHost.body blocked=false phase=tracking tracking=true dragging=false offset=(0.0, 0.0) resizeOpen=false
+815.869 [lib] writePhase tracking -> interacting resizeOpen=false motion=false tx=false
+815.870 [lib] writePhase interacting -> idle resizeOpen=false motion=false tx=false
+815.870 [lib] TransformHost.body blocked=false phase=idle tracking=false dragging=false offset=(0.0, 0.0) resizeOpen=false
+816.687 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 262.0, 377.0, 360.0)
+817.403 BEGIN editing tf=b658f98d45a62682 chain=UITextField@b658f98d45a62682 < PlatformViewHost<PlatformViewRepresentableAdaptor<PlatformTextFieldAdaptor>>@40f64d39e04bfcc8 < _UIInheritedView@e4ebcac2b5b090f5 < _UIHostingView<ModifiedContent<AnyView, RootModifier>>@9727dff8322d9996 < UIDropShadowView@c866a03675817a47 < UITransitionView@961b73136bfafaff < UIWindow@af86a1a8ca0232ec
+817.777 KB UIKeyboardWillShowNotification
+817.784 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 230.0, trailing: 0.0) global=(8.0, 262.0, 377.0, 360.0)
+817.784 [lib] applyViewport size (377.0, 360.0) -> (377.0, 590.0) safe EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) -> EdgeInsets(top: 0.0, leading: 0.0, bottom: 230.0, trailing: 0.0) adjInset EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) -> EdgeInsets(top: 0.0, leading: 0.0, bottom: 230.0, trailing: 0.0) resizeOpen=false
+817.784 [lib] TransformHost.body blocked=false phase=idle tracking=false dragging=false offset=(0.0, 0.0) resizeOpen=true
+817.786 [lib] resizeTick probe=(377.0, 360.0) viewport=(377.0, 590.0) animating=true
+817.786 [lib] writePhase idle -> animating resizeOpen=true motion=false tx=false
+817.786 [lib] TransformHost.body blocked=true phase=animating tracking=false dragging=false offset=(0.0, 0.0) resizeOpen=true
+817.802 KB UIKeyboardDidShowNotification
+817.806 KB UIKeyboardWillHideNotification
+817.807 KB UIKeyboardDidHideNotification
+817.836 END editing tf=b658f98d45a62682 window=true chain=UITextField@b658f98d45a62682 < PlatformViewHost<PlatformViewRepresentableAdaptor<PlatformTextFieldAdaptor>>@40f64d39e04bfcc8 < _UIInheritedView@e4ebcac2b5b090f5 < _UIHostingView<ModifiedContent<AnyView, RootModifier>>@9727dff8322d9996 < UIDropShadowView@c866a03675817a47 < UITransitionView@961b73136bfafaff < UIWindow@af86a1a8ca0232ec
+0   ZTronScrollViewDemo.debug.dylib     0x0000000105570784 $s19ZTronScrollViewDemo4ZDbgO5startyyFZy10Foundation12NotificationVYbcfU1_ + 1316
+1   ZTronScrollViewDemo.debug.dylib     0x000000010556fc70 $s10Foundation12NotificationVIeghn_So14NSNotificationCIeyBhy_TR + 164
+2   CoreFoundation                      0x00000001803de794 __CFNOTIFICATIONCENTER_IS_CALLING_OUT_TO_AN_OBSERVER__ + 120
+3   CoreFoundation                      0x00000001803de6cc ___CFXRegistrationPost_block_invoke + 84
+4   CoreFoundation                      0x00000001803ddbbc _CFXRegistrationPost + 404
+5   CoreFoundation                      0x00000001803dd598 _CFXNotificationPost + 688
+6   Foundation                          0x0000000180d8aa14 -[NSNotificationCenter postNotificationName:object:userInfo:] + 88
+7   UIKitCore                           0x00000001856f8a44 -[UITextField _notifyDidEndEditing] + 280
+8   UIKitCore                           0x00000001856f8bbc -[UITextField _resignFirstResponder] + 164
+9   UIKitCore                           0x00000001853fb684 -[UIResponder _finishResignFirstResponderFromBecomeFirstResponder:] + 336
+10  UIKitCore                           0x00000001856f8840 -[UITextField _finishResignFirstResponder] + 52
+11  UIKitCore                           0x00000001853fb814 -[UIResponder resignFirstResponder] + 348
+12  UIKit                               0x00000001c5f90914 -[UITextInputUIResponderAccessibility resignFirstResponder] + 60
+13  UIKitCore                           0x00000001856f8734 -[UITextField resignFirstResponder] + 92
+14  UIKitCore                           0x00000001858cc0bc -[UIView setUserInteractionEnabled:] + 224
+15  SwiftUI                             0x00000001ccada2dc OUTLINED_FUNCTION_125 + 6580
+16  SwiftUI                             0x00000001cd143c44 OUTLINED_FUNCTION_5 + 13152
+17  SwiftUI                             0x00000001cceb5838 OUTLINED_FUNCTION_13 + 7632
+18  SwiftUI                             0x00000001cceb45f0 OUTLINED_FUNCTION_13 + 2952
+19  SwiftUI                             0x00000001cceb57c4 OUTLINED_FUNCTION_13 + 7516
+20  SwiftUI                             0x00000001cceb45f0 OUTLINED_FUNCTION_13 + 2952
+21  SwiftUI                             0x00000001cceb57c4 OUTLINED_FUNCTION_13 + 7516
+22  SwiftUI                             0x00000001cceb45f0 OUTLINED_FUNCTION_13 + 2952
+23  SwiftUI                             0x00000001cceb57c4 OUTLINED_FUNCTION_13 + 7516
+24  SwiftUI                             0x00000001cceb45f0 OUTLINED_FUNCTION_13 + 2952
+25  SwiftUI                             0x00000001cceb57c4 OUTLINED_FUNCTION_13 + 7516
+26  SwiftUI                             0x00000001cceb45f0 OUTLINED_FUNCTION_13 + 2952
+27  SwiftUI                             0x00000001cceb57c4 OUTLINED_FUNCTION_13 + 7516
+28  SwiftUI                             0x00000001cceb45f0 OUTLINED_FUNCTION_13 + 2952
+29  SwiftUI                             0x00000001cceb42c4 OUTLINED_FUNCTION_13 + 2140
+30  SwiftUI                             0x00000001cceb40b0 OUTLINED_FUNCTION_13 + 1608
+31  SwiftUI                             0x00000001cd5098fc OUTLINED_FUNCTION_1 + 140
+32  SwiftUI                             0x00000001cc734500 OUTLINED_FUNCTION_144 + 10612
+33  SwiftUI                             0x00000001cc7342a4 OUTLINED_FUNCTION_144 + 10008
+34  SwiftUI                             0x00000001cd4d99d0 OUTLINED_FUNCTION_16 + 14204
+35  SwiftUI                             0x00000001cd4d8108 OUTLINED_FUNCTION_16 + 7860
+36  SwiftUI                             0x00000001cd535a08 OUTLINED_FUNCTION_20 + 43408
+37  SwiftUI                             0x00000001cc7360a0 OUTLINED_FUNCTION_144 + 17684
+38  SwiftUI                             0x00000001cc73666c OUTLINED_FUNCTION_144 + 19168
+39  QuartzCore                          0x000000018a02366c _ZN2CA7Display15DisplayLinkItem9dispatch_ERNS_8SignPost8IntervalILNS2_11CAEventCodeE835322056EEE + 44
+817.836 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 262.0, 377.0, 360.0)
+817.837 [lib] applyViewport size (377.0, 590.0) -> (377.0, 360.0) safe EdgeInsets(top: 0.0, leading: 0.0, bottom: 230.0, trailing: 0.0) -> EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) adjInset EdgeInsets(top: 0.0, leading: 0.0, bottom: 230.0, trailing: 0.0) -> EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) resizeOpen=true
+817.838 [lib] TransformHost.body blocked=true phase=animating tracking=false dragging=false offset=(0.0, 0.0) resizeOpen=true
+817.847 [lib] resizeTick probe=(377.0, 360.0) viewport=(377.0, 360.0) animating=false
+817.848 [lib] writePhase animating -> idle resizeOpen=false motion=false tx=false
+817.848 [lib] TransformHost.body blocked=false phase=idle tracking=false dragging=false offset=(0.0, 0.0) resizeOpen=false
+817.872 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 250.47640306872162, 377.0, 360.0)
+817.889 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 237.94249859796165, 377.0, 360.0)
+817.905 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 227.83561487977178, 377.0, 360.0)
+817.922 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 221.90102018519468, 377.0, 360.00000000000006)
+817.939 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 220.0042140386367, 377.0, 360.00000000000006)
+817.965 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 221.21113902647008, 377.0, 360.0)
+817.972 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 224.43091133265762, 377.0, 360.0)
+817.989 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 228.71844180355873, 377.0, 360.00000000000006)
+818.005 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 233.372193630197, 377.0, 360.0)
+818.022 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 237.9291912293108, 377.0, 360.00000000000006)
+818.039 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 242.11945800825055, 377.0, 360.00000000000006)
+818.059 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 245.81243050506143, 377.0, 360.0)
+818.077 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 248.96968659481215, 377.0, 360.0)
+818.089 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 251.60849501329938, 377.0, 360.0)
+818.105 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 253.7760556458857, 377.0, 360.0)
+818.128 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 255.53253038112192, 377.0, 360.0)
+818.149 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 256.94061298825955, 377.0, 360.0)
+818.155 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 258.0596378680765, 377.0, 360.0)
+818.172 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 258.9426644295082, 377.0, 360.0)
+818.198 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 259.6354063540313, 377.0, 360.00000000000006)
+818.205 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 260.1762325347574, 377.0, 360.00000000000006)
+818.222 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 260.5967353773302, 377.0, 360.0)
+818.239 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 260.9225523340928, 377.0, 360.00000000000006)
+818.261 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 261.17425496498686, 377.0, 360.0)
+818.273 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 261.36820315728625, 377.0, 359.99999999999994)
+818.292 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 261.517314196838, 377.0, 360.0)
+818.307 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 261.6317274865735, 377.0, 360.0)
+818.324 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 261.7193633639007, 377.0, 360.0)
+818.340 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 261.7863836284053, 377.0, 359.99999999999994)
+818.356 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 261.8375654820928, 377.0, 360.0)
+818.372 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 261.8766017280341, 377.0, 360.0)
+818.390 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 261.9063396270019, 377.0, 360.0)
+818.406 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 261.92896959312736, 377.0, 360.0)
+818.422 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 261.946173397773, 377.0, 360.0)
+818.441 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 261.9592400122025, 377.0, 360.0)
+818.457 [lib] observer(geomChange) raw size=(377.0, 360.0) safe=EdgeInsets(top: 0.0, leading: 0.0, bottom: 0.0, trailing: 0.0) global=(8.0, 262.0, 377.0, 360.0)

@@ -1,0 +1,49 @@
+import XCTest
+
+/// TEMPORARY probe (DBG-s5, not committed): how far the two preparatory flings of the load-more test scroll, per pan attach mode.
+final class ZZFlingProbeUITests: XCTestCase {
+    private var forced: Bool { ProcessInfo.processInfo.environment["ZS_DEMO_FORCED"] == "1" }
+    private var modes: [String] {
+        (ProcessInfo.processInfo.environment["ZS_PROBE_MODES"] ?? "simultaneous adaptive").split(separator: " ").map(String.init)
+    }
+    private var runs: Int { Int(ProcessInfo.processInfo.environment["ZS_PROBE_RUNS"] ?? "") ?? 6 }
+    override func setUp() { continueAfterFailure = true }
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+    private func drag(_ app: XCUIApplication, from: CGFloat, to: CGFloat, hold: TimeInterval, velocity: XCUIGestureVelocity) {
+        let list = element(app, "refresh.list")
+        let a = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+        let b = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to))
+        a.press(forDuration: 0.05, thenDragTo: b, withVelocity: velocity, thenHoldForDuration: hold)
+    }
+    private func y(_ app: XCUIApplication) -> String {
+        app.buttons["Info"].tap()
+        Thread.sleep(forTimeInterval: 0.3)
+        let s = app.staticTexts["stateInfo"].value as? String ?? "?"
+        return s.components(separatedBy: " ").first { $0.hasPrefix("y=") } ?? "y=?"
+    }
+
+    func testFlingDistance() {
+        for m in modes {
+            for run in 0..<runs {
+                let app = XCUIApplication()
+                app.launchArguments = ["-ZTronScreen", "refresh", "-ZTronRefreshSection", "loadMore", "-ZTronPanGestureMode", m] + (forced ? ["-ZTronForceAllFallbacks"] : [])
+                app.launch()
+                app.buttons["Reset"].tap()
+                Thread.sleep(forTimeInterval: 1.0)
+                let gap = Double(ProcessInfo.processInfo.environment["ZS_PROBE_GAP"] ?? "") ?? 1.0
+                drag(app, from: 0.9, to: 0.05, hold: 0.0, velocity: .default)
+                Thread.sleep(forTimeInterval: gap)
+                drag(app, from: 0.9, to: 0.05, hold: 0.0, velocity: .default)
+                Thread.sleep(forTimeInterval: gap)
+                let first = y(app)
+                Thread.sleep(forTimeInterval: 3.0)
+                let second = y(app)
+                print("FLINGPROBE \(forced ? "forced" : "preferred") mode=\(m) run=\(run) gap=\(gap) afterTwoDrags+gap \(first) settled \(second)")
+                app.terminate()
+            }
+        }
+    }
+}

@@ -1,0 +1,16 @@
+ 72 |                 print("UICTL info \(s) | \(chain ?? "")")
+ 72 |                 print("UICTL info \(s) | \(chain ?? "")")
+ 72 |                 print("UICTL info \(s) | \(chain ?? "")")
+162 |         print("UICTL measure compactDrag y=\(y)")
+162 |         print("UICTL measure compactDrag y=\(y)")
+Test Case '-[ZTronScrollViewDemoUITests.MixedTopologyUITests testHorizontalDragOverTheCarousel]' passed (12.444 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.MixedTopologyUITests testVerticalDragOverANativeBand]' passed (11.154 seconds).
+XCTExpectFailure: matcher accepted Assertion Failure at MixedTopologyUITests.swift:65: XCTAssertGreaterThan failed: ("0") is not greater than ("20") - the page scrolls under the finger
+Test Case '-[ZTronScrollViewDemoUITests.MixedTopologyUITests testVerticalDragOverTheCarousel]' passed (11.004 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.MixedTopologyUITests testVerticalDragOverTheList]' passed (10.599 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.MixedTopologyUITests testZTronPageLeavesAHorizontalDragToTheCarousel]' passed (11.781 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.MixedTopologyUITests testZTronPageLetsTheListTakeASameAxisDrag]' passed (13.953 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.MixedTopologyUITests testZTronPageScrollsUnderAVerticalDragOverTheCarousel]' passed (10.701 seconds).
+	 Executed 7 tests, with 0 failures (0 unexpected) in 81.635 (81.645) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 81.635 (81.650) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 81.635 (81.651) seconds

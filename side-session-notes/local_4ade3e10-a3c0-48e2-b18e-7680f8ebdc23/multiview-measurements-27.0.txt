@@ -1,0 +1,43 @@
+MULTIVIEW|native|v|root×1=(40,62 120x138) A×1=(40,62 120x300) B×1=(60,370 80x500) B-A: dMinX=20.0 dMinY=308.0 gapX=-100.0 gapY=8.0 dMidX=0.0 dMidY=408.0
+MULTIVIEW|native|h|root×1=(0,-273 200x808) A×1=(0,-273 120x300) B×1=(20,35 80x500) B-A: dMinX=20.0 dMinY=308.0 gapX=-100.0 gapY=8.0 dMidX=0.0 dMidY=408.0
+MULTIVIEW|native|vh|root×1=(0,62 200x138) A×1=(0,62 120x300) B×1=(20,370 80x500) B-A: dMinX=20.0 dMinY=308.0 gapX=-100.0 gapY=8.0 dMidX=0.0 dMidY=408.0
+MULTIVIEW|native|forEach|F×3=(75,158 50x40)(75,110 50x40)(75,62 50x40)
+MULTIVIEW|native|empty|root×1=(100,62 0x138)
+MULTIVIEW|native|axisFlip pair=false|ids=1 appears=1
+MULTIVIEW|native|axisFlip pair=true|ids=1 appears=1
+MULTIVIEW|ztron|preferred|v|root×1=(0,62 200x138) A×1=(0,62 120x300) B×1=(20,370 80x500) A.content×1=(0,0 120x300) B.content×1=(20,308 80x500) B-A: dMinX=20.0 dMinY=308.0 gapX=-100.0 gapY=8.0 dMidX=0.0 dMidY=408.0 contentSize=(120.0, 808.0) viewport=(200.0, 200.0)
+MULTIVIEW|ztron|preferred|h|root×1=(0,62 200x138) A×1=(0,62 120x300) B×1=(20,370 80x500) A.content×1=(0,0 120x300) B.content×1=(20,308 80x500) B-A: dMinX=20.0 dMinY=308.0 gapX=-100.0 gapY=8.0 dMidX=0.0 dMidY=408.0 contentSize=(120.0, 808.0) viewport=(200.0, 138.0)
+MULTIVIEW|ztron|preferred|vh|root×1=(0,62 200x138) A×1=(0,62 120x300) B×1=(20,370 80x500) A.content×1=(0,0 120x300) B.content×1=(20,308 80x500) B-A: dMinX=20.0 dMinY=308.0 gapX=-100.0 gapY=8.0 dMidX=0.0 dMidY=408.0 contentSize=(120.0, 808.0) viewport=(200.0, 200.0)
+MULTIVIEW|ztron|forcedFallback|v|root×1=(0,62 200x138) A×1=(0,162 120x300) B×1=(20,62 80x500) A.content×1=(0,0 120x300) B.content×1=(0,0 80x500) B-A: dMinX=20.0 dMinY=-100.0 gapX=-100.0 gapY=-400.0 dMidX=0.0 dMidY=0.0 contentSize=(120.0, 300.0) viewport=(200.0, 200.0)
+MULTIVIEW|ztron|forcedFallback|h|root×1=(0,62 200x138) A×1=(0,162 120x300) B×1=(20,62 80x500) A.content×1=(0,0 120x300) B.content×1=(0,0 80x500) B-A: dMinX=20.0 dMinY=-100.0 gapX=-100.0 gapY=-400.0 dMidX=0.0 dMidY=0.0 contentSize=(120.0, 300.0) viewport=(200.0, 138.0)
+MULTIVIEW|ztron|forcedFallback|vh|root×1=(0,62 200x138) A×1=(0,162 120x300) B×1=(20,62 80x500) A.content×1=(0,0 120x300) B.content×1=(0,0 80x500) B-A: dMinX=20.0 dMinY=-100.0 gapX=-100.0 gapY=-400.0 dMidX=0.0 dMidY=0.0 contentSize=(120.0, 300.0) viewport=(200.0, 200.0)
+MULTIVIEW|ztron|preferred|inVStack|root×1=(0,62 200x138) A×1=(0,62 120x300) B×1=(20,370 80x500) viewport=(200.0, 200.0) contentSize=(120.0, 808.0)
+MULTIVIEW|ztron|forcedFallback|inVStack|root×1=(0,62 200x138) A×1=(0,162 120x300) B×1=(20,62 80x500) viewport=(200.0, 200.0) contentSize=(120.0, 300.0)
+MULTIVIEW|ztron|preferred|pieces wrapped=true|atHost: transformHost.body=4 indicators.host.body=1 refresh.host.body=1 contentOverlay.host.body=1 | animatedScroll: clock.tick=50 clock.dupTick=0 transformHost.body=51 | ov×1=(0,0 120x800) contentSize=(120.0, 800.0) offset=(0.0, 300.0)
+MULTIVIEW|ztron|preferred|pieces wrapped=false|atHost: transformHost.body=4 indicators.host.body=1 refresh.host.body=1 contentOverlay.host.body=2 | animatedScroll: clock.tick=48 clock.dupTick=0 transformHost.body=49 | ov×2=(0,0 120x300)(20,308 80x500) contentSize=(120.0, 808.0) offset=(0.0, 300.0)
+MULTIVIEW|ztron|forcedFallback|pieces wrapped=true|atHost: transformHost.body=4 indicators.host.body=1 refresh.host.body=1 contentOverlay.host.body=1 | animatedScroll: clock.tick=51 clock.dupTick=0 transformHost.body=52 | ov×1=(0,0 120x800) contentSize=(120.0, 800.0) offset=(0.0, 300.0)
+MULTIVIEW|ztron|forcedFallback|pieces wrapped=false|atHost: transformHost.body=4 indicators.host.body=1 refresh.host.body=1 contentOverlay.host.body=2 | animatedScroll: clock.tick=49 clock.dupTick=0 transformHost.body=50 | ov×2=(0,0 80x500)(0,0 120x300) contentSize=(120.0, 300.0) offset=(0.0, 300.0)
+MULTIVIEW|ztron|preferred|empty|root×1=(0,62 200x138) viewport=(200.0, 200.0)
+MULTIVIEW|ztron|forcedFallback|empty|root×1=(0,62 200x138) viewport=(200.0, 200.0)
+MULTIVIEW|ztron|preferred|axisFlip pair=false|ids=1 appears=1
+MULTIVIEW|ztron|preferred|axisFlip pair=true|ids=1 appears=1
+MULTIVIEW|ztron|forcedFallback|axisFlip pair=false|ids=1 appears=1
+MULTIVIEW|ztron|forcedFallback|axisFlip pair=true|ids=1 appears=1
+MULTIVIEW|ztron|preferred|neutral|color.v|none=(200.0, 10.0) VStack=(200.0, 10.0) HStack=(200.0, 10.0) ZStack=(200.0, 10.0)
+MULTIVIEW|ztron|preferred|neutral|color1000.v|none=(200.0, 1000.0) VStack=(200.0, 1000.0) HStack=(200.0, 1000.0) ZStack=(200.0, 1000.0)
+MULTIVIEW|ztron|preferred|neutral|color1000.h|none=(1000.0, 138.0) VStack=(1000.0, 138.0) HStack=(1000.0, 138.0) ZStack=(1000.0, 138.0)
+MULTIVIEW|ztron|preferred|neutral|maxInf.v|none=(200.0, 10.0) VStack=(200.0, 10.0) HStack=(200.0, 10.0) ZStack=(200.0, 10.0)
+MULTIVIEW|ztron|preferred|neutral|text.v|none=(197.33333333333331, 64.33333333333333) VStack=(197.33333333333331, 64.33333333333333) HStack=(197.33333333333331, 64.33333333333333) ZStack=(197.33333333333331, 64.33333333333333)
+MULTIVIEW|ztron|preferred|neutral|geometryReader.v|none=(200.0, 10.0) VStack=(200.0, 10.0) HStack=(200.0, 10.0) ZStack=(200.0, 10.0)
+MULTIVIEW|ztron|preferred|neutral|lazyVStack.v|none=(200.0, 1152.0) VStack=(200.0, 1152.0) HStack=(200.0, 1152.0) ZStack=(200.0, 1152.0)
+MULTIVIEW|ztron|preferred|neutral|image.vh|none=(600.0, 900.0) VStack=(600.0, 900.0) HStack=(600.0, 900.0) ZStack=(600.0, 900.0)
+MULTIVIEW|ztron|forcedFallback|neutral|color.v|none=(200.0, 10.0) VStack=(200.0, 10.0) HStack=(200.0, 10.0) ZStack=(200.0, 10.0)
+MULTIVIEW|ztron|forcedFallback|neutral|color1000.v|none=(200.0, 1000.0) VStack=(200.0, 1000.0) HStack=(200.0, 1000.0) ZStack=(200.0, 1000.0)
+MULTIVIEW|ztron|forcedFallback|neutral|color1000.h|none=(1000.0, 138.0) VStack=(1000.0, 138.0) HStack=(1000.0, 138.0) ZStack=(1000.0, 138.0)
+MULTIVIEW|ztron|forcedFallback|neutral|maxInf.v|none=(200.0, 10.0) VStack=(200.0, 10.0) HStack=(200.0, 10.0) ZStack=(200.0, 10.0)
+MULTIVIEW|ztron|forcedFallback|neutral|text.v|none=(197.33333333333331, 64.33333333333333) VStack=(197.33333333333331, 64.33333333333333) HStack=(197.33333333333331, 64.33333333333333) ZStack=(197.33333333333331, 64.33333333333333)
+MULTIVIEW|ztron|forcedFallback|neutral|geometryReader.v|none=(200.0, 10.0) VStack=(200.0, 10.0) HStack=(200.0, 10.0) ZStack=(200.0, 10.0)
+MULTIVIEW|ztron|forcedFallback|neutral|lazyVStack.v|none=(200.0, 1152.0) VStack=(200.0, 1152.0) HStack=(200.0, 1152.0) ZStack=(200.0, 1152.0)
+MULTIVIEW|ztron|forcedFallback|neutral|image.vh|none=(600.0, 900.0) VStack=(600.0, 900.0) HStack=(600.0, 900.0) ZStack=(600.0, 900.0)
+MULTIVIEW|ztron|preferred|wrappedContract|motionBodies=0 transformHost.body=12 siblingResizeBodies=0 ids=1 appears=1 size (200.0, 1108.0) -> (200.0, 1208.0)
+MULTIVIEW|ztron|forcedFallback|wrappedContract|motionBodies=0 transformHost.body=12 siblingResizeBodies=0 ids=1 appears=1 size (200.0, 1108.0) -> (200.0, 1208.0)

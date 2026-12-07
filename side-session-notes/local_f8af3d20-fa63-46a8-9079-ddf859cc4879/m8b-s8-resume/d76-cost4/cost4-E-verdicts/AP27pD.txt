@@ -1,0 +1,5 @@
+C3   n=12 max-frame med 101.1 range 78.8-131.8 | window-sum med 107.9 above off 6/12 p=0.613 | 107.7 78.8 116.5 114.5 131.8 94.4 110.8 88.8 89.3 110.9 88.8 92.3
+C3E  n=12 max-frame med 97.4 range 72.7-109.4 | window-sum med 104.0 above off 4/12 p=0.927 | 97.0 87.1 86.5 102.7 97.8 105.4 109.4 81.4 98.0 88.6 72.7 101.9
+C3EL n=12 max-frame med 94.0 range 83.0-102.8 | window-sum med 106.0 above off 7/12 p=0.387 | 93.6 102.8 94.5 92.1 83.0 89.0 95.2 92.4 95.4 97.0 101.7 90.4
+off  n=12 max-frame med 92.5 range 77.6-113.6 | window-sum med 98.4 | 113.6 98.4 90.3 92.7 99.2 77.6 92.3 91.3 102.6 91.8 90.7 101.4
+offK n=12 max-frame med 90.8 range 62.9-99.4 | window-sum med 96.7 above off 4/12 p=0.927 | 74.2 99.4 91.0 94.0 92.9 90.7 91.5 88.4 90.4 62.9 83.2 95.3

@@ -1,0 +1,24 @@
+fixed-rest-stretch-pull-text-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall 11:43:53 load 92.34 23.27 10.54
+fixed-rest-stretch-pull-text-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall done 11:44:48 load 153.39 59.30 25.27
+fixed-rest-stretch-pull-text-ctext-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall 11:44:49 load 153.39 59.30 25.27
+fixed-rest-stretch-pull-text-ctext-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall done 11:45:26 load 101.57 56.87 25.76
+fixed-rest-stretch-pull-text-rxoff 11:45:26 load 101.57 56.87 25.76
+fixed-rest-stretch-pull-text-rxoff done 11:45:58 load 71.65 53.96 25.79
+fixed-rest-stretch-rotate-hold-text-hh120-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall 11:45:58 load 71.65 53.96 25.79
+fixed-rest-stretch-rotate-hold-text-hh120-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall done 11:46:37 load 45.71 49.80 25.57
+fixed-rest-stretch-width-hold-text-hh60-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall 11:46:37 load 45.71 49.80 25.57
+fixed-rest-stretch-width-hold-text-hh60-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall done 11:47:22 load 23.50 43.34 24.44
+aspect-rest-stretch-pull-refit-appbanner-text-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall 11:47:22 load 23.50 43.34 24.44
+aspect-rest-stretch-pull-refit-appbanner-text-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall done 11:47:52 load 16.18 39.70 23.78
+aspect-rest-stretch-fling-hold-text-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall 11:47:52 load 16.18 39.70 23.78
+aspect-rest-stretch-fling-hold-text-rxexact-rbouter-rfallviewsf-vdr-vfix2-gall done 11:48:43 load 10.30 34.45 22.74
+aspect-rest-stretch-fling-hold-text-rxoff 11:48:43 load 10.30 34.45 22.74
+aspect-rest-stretch-fling-hold-text-rxoff done 11:49:50 load 119.28 53.85 30.50
+flick-all 11:49:50 load 119.28 53.85 30.50
+flick-all exit=0 	 Executed 1 test, with 0 failures (0 unexpected) in 15.644 (15.645) seconds load 109.26 57.10 32.36
+flick-all-x 11:50:14 load 109.26 57.10 32.36
+flick-all-x exit=0 	 Executed 1 test, with 0 failures (0 unexpected) in 14.979 (14.980) seconds load 92.05 56.72 32.81
+flick-off 11:50:35 load 92.05 56.72 32.81
+flick-off exit=0 	 Executed 1 test, with 0 failures (0 unexpected) in 15.044 (15.046) seconds load 71.76 54.41 32.54
+flick-off-x 11:50:56 load 71.76 54.41 32.54
+flick-off-x exit=0 	 Executed 1 test, with 0 failures (0 unexpected) in 15.098 (15.099) seconds load 52.16 51.07 31.85
