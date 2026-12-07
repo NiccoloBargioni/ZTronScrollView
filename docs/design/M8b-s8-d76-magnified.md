@@ -379,7 +379,8 @@ commit after the user's acceptance; the orchestrator records the decision under 
 >     `Mirror(` appear nowhere in `Sources/` or `Packages/`; under `ScalingHeader/UIKit/` no assignment to a layer or
 >     view property other than `contentsScale`, `magnificationFilter`, `minificationFilter`, `contentsRect`,
 >     `contentScaleFactor` and the probes' `isUserInteractionEnabled = false`, `isAccessibilityElement = false`,
->     `accessibilityElementsHidden = true`, and none of `UIScreen`, `CADisplayLink`, `UIGestureRecognizer`, `hitTest`,
+>     `accessibilityElementsHidden = true`, and none of `UIScreen`, `.screen` (a window's or a view's screen),
+>     `CADisplayLink`, `UIGestureRecognizer`, `hitTest`,
 >     `point(inside`, `setValue(`, `perform(`, `NSStringFromClass`, `String(describing: type(of`, `isKind(of`,
 >     `isMember(of`; exits 1 otherwise.
 
@@ -1973,3 +1974,739 @@ Unmeasured here (locks, host load, timebox):
      pass.
 4. **Accepted: round 5.** Change the design so the first pulled frame does less work, and go after the fast-pull peaks and the
    appear frame.
+
+## 17. Cost round 5 (d76-cost5, 2026-11-09/10)
+
+Spikes cost5-C (D11 narrowing + r0 of F, "HT6" drawn feed), cost5-A (appear frame, cut3 fix), cost5-E (engine E5);
+verify cost5-V (this section). Notes, patches: `d76-cost5/` (cost5-V.md, cost5-V.patch, PROGRESS.md).
+
+Builds (detached scratch worktrees; the repo worktree untouched):
+- **Tip used: a3f190c** (the branch is 4e47af8 at the end; `git log a3f190c..claude/cool-stonebraker-0015c9 -- Sources/` is empty).
+- **HT5V** 6b7d6aa = a3f190c + cost4-T.patch (clean) + the D11 narrowing by hand (the two code lines of 16.11.1; cost5-C 4a0f47b
+  and cost5-A c19ea29 carry the same two lines, only comments differ).
+- **HT6V** 11e31f8 = HT5V + cost5-C (`git diff 4a0f47b 4a6134c`) + cost5-A (`git diff c19ea29 dc0e8fb`), `git apply --3way`,
+  **no conflicts** (DemoApp's screen switch merges). Both spike patch files are byte-equal to those ranges.
+- **HT6CV** da4f3a1 = HT5V + cost5-C only (to tell C from A). C4a = cost5-C's own 4a6134c (old base fa4278b).
+- **E5** = cost5-E's Ed/Er apps (9ca5607, base 72ca7fc: **36 Sources commits behind the tip**). cost5-C's r0 cut was **not
+  ported**: its two hunks conflict on 72ca7fc (they need D79's drawn-motion window); the engine start row compares E with
+  off + KF in one build, so the cut would not decide it. The port belongs to the M8b-s9 rebase onto the tip.
+
+Harness: cost5-C's plane / vrun / vv5 (16.11 voids), cost5-A's apl / apv, cost5-E's engine plane. 16.9 harness fixes applied:
+vv5 says FULL only at >= 16 valid pairs; loops run under bash; the pixel diff also counts with the bottom 60 px (home band)
+masked. My batches ran **17 reps** so that voids still leave 16 pairs. Every run at 1-min load < 30. cost5-E's orphaned chain
+(pid 53558, outliving its agent) ran 27.0 f B2 / appear and the whole 27.0 p Release engine lane until 22:49; its raw data is
+re-analysed below with the same vv5 ("E-chain"). All three spikes' raw batches were re-analysed and reproduce their printed
+numbers.
+
+### 17.1 Verdict
+
+**Partly.**
+- **C2 (tip line, engine off) now passes on 27.0 p Debug (two batches), 17.5 Debug and 17.5 Release (one batch each),
+  27.0 p Release (one batch); it FAILS on 27.0 f Debug at n** (stL median 4.93 vs NT 4.78; the 15-16 path). 27.0 f has one batch only.
+  The lever is cost5-C's HT6 (HT5V alone fails L and M on p95 on 27.0 p D); cost5-A's cuts do not move C2 (HT6V = HT6CV).
+- **HT6 cannot be folded as is: it turns a hosted test red on 27.0 and 17.5** (17.2, C4). cost5-C's "27.0 full = clean tip"
+  was run before its own test rewrite.
+- **Engine (E5)**: the start row vs off + KF fails on every lane with data (27.0 p R both batches, 27.0 f n / f / M, 17.5 D,
+  27.0 p D measured to 7-8 reps). Fast-pull p95 vs NT fails on 27.0 f (f, M) and 17.5 D (f, M; f is p .011); it passes on
+  27.0 p R. Median and normal p95 vs NT pass everywhere. The appear increment fails on 27.0 f and 27.0 p R.
+- Pulled frames on the tip line (median, normal p95, fast p95) pass vs NT on every lane measured, by 2.5-3 ms.
+
+### 17.2 Claims
+
+| claim | status | evidence |
+|---|---|---|
+| C1: D11 narrowing landed, pinned by tests | confirmed | HT6V 27.0 hosted full: InteractionGateTests pass (both paths); 17.5 subset: pass; 27.0 UI: InteractionGateUITests 7/7 (ztron 4, native 3, native catch = expected failure), HeaderUITests 20/20 |
+| C2: pre-narrowing build fails the motion check (sensitivity) | unmeasured | not re-run |
+| C3: the frame-clock start is the r0 item; HT6 removes it | confirmed (effect) | 27.0 p D B1, HT6V vs HT5V paired: r0 med 2.92-3.23 vs 3.99-4.63 ms, stL lower at every speed (sign 3-5 of 15) |
+| C4: hosted 27.0 full on HT6 = clean tip | **refuted** | `ScrollToTests.hostedScrollToAnimatesOnlyInsideWithAnimationAndNeverRunsContentBodies` fails ALONE on 27.0, both paths (lines 257, 269: the ambient withAnimation scroll never reaches 600 / idle), on HT6V and on cost5-C's own 4a6134c; passes on the tip a3f190c and on a2933de (HT6b before b5fc769 moved this test to the driven rig). C's 27.0 full ran on a2933de |
+| C5: 17.5 hosted 106/107, the ScrollTo row open | confirmed | 17.5, 8 suites / 114 tests on HT6V: only that row fails (both paths) |
+| C6: HT6 stL still fails n, f, L vs NT on 27.0 p D | **refuted (on the tip)** | HT6V B1 (14-15 pairs) and B2 (n 17, f 16, L 15, M 17): PASS x4 in both; HT6CV (C alone) PASS x4 in B2. Medians 2.9-4.0 vs NT 4.5-5.9. C's F6 r0 was 3.5-4.8 on fa4278b; on a3f190c it is 2.9-3.1 (cause not isolated: base commits 5a10e38/a3f190c or the run-loop hop of the final tree) |
+| A1: cut3 fixed (reach-only and late refresher wired) | confirmed | RefreshIndicatorTests pass on 27.0 full and 17.5 subset (both paths), incl. the two new tests |
+| A2: hook order exact on 27.0 p / f | partly | the stacked `order` probe is identical to cost5-A's on 27.0 p and f; `horder` needs A's uncommitted ZTHOOK diagnostics (not in dc0e8fb): unmeasured |
+| A3: 0 px at rest, S4 | confirmed (27.0 p D) | HT5V vs HT6V: 11 screens at rest + 12 pull frames (hold / after, 3 kinds x 2) 0 px (band-masked 0 px too); content.body = 1 in 6 launches; header.builder 2/2/2 vs 1/3/1 = the known launch variance |
+| A4: appear still fails vs native on every lane | confirmed (27.0 p D, HT6V) | cold zt 61.9 vs 38.5 (8/8), zth 72.5 vs 41.6 (7/7); sheet zt 53.5 vs 48.2 (7 reps), zth 53.2 vs 49.7: FAIL x4. Other lanes: cost5-A only |
+| A5: HeaderUITests 17.5 20/20 | unmeasured | 27.0: 20/20 on HT6V |
+| E1: privwarm without `bounds` dropped | confirmed | not in the candidate tokens (fast, restskip, tickcache, bridgewarm) |
+| E2: §5.3 gate, 41 hits, all off E's path | partly | 41 hits reproduced. Off-path verified: `bounds` (privwarmb only), `isHidden` / `accessibilityElements` (GapA tokens uihid / elems), `drawsAsynchronously` (-ZTronGapCAsync), `contents = image.cgImage` (-ZTronSpikeRasterHow self), `allowsGroupOpacity` (D77′ group probe flag), `String(describing: type(of` (diagnostic prints). As a source gate it FAILS on the spike tree: the fold must delete these |
+| E3: engine work in the first raise 0.18-0.20 ms | unmeasured | |
+| E4: 27.0 p D B1 partial numbers | confirmed | re-analysis of B127pD: 8 / 8 / 8 / 7 pairs (not 6-7); n FAIL, f PASS, L FAIL, M FAIL |
+| E5: start row decided by the first redraw on fast pulls (f, M) | **refuted as stated** | it fails at the normal speeds too: 17.5 D n, L (p95 6.79 / 6.58, 7.14 / 6.28), 27.0 p R n, L in both batches, 27.0 f n in both |
+| E6: regression rows unchanged | confirmed from E's raw summaries (not re-run) | 27.0 f / 27.0 p / 17.5: A1 12 sizes 0 px, checkers 0 off; A2 0 px; A5 one look; A6 0 px; A7 0 off incl. canvastick (rb frames 236-238, rb-off 0); steps 0 off. **A4 on 17.5: C 1/2/1 vs off 1/1/1 in 3 of 5 scenarios, 2 launches each, never the reverse** (27.0 varies both ways): not shown to be launch variance on 17.5 |
+| E7: (d) measurable | unmeasured per lane | smoke only |
+
+### 17.3 A9 per lane
+
+stL = start frame, ms, median (pairs above / pairs). FULL = >= 16 valid pairs.
+
+**C2: HT6V (tip line, engine off) vs NT**
+| lane | batch | n | f | L | M | verdict |
+|---|---|---|---|---|---|---|
+| 27.0 p D | B1 | 2.98 vs 4.53 (1/15) | 3.10 vs 4.57 (2/15) | 3.23 vs 4.76 (4/15) | 2.92 vs 4.66 (2/14) | PASS x4, measured to 14-15 |
+| 27.0 p D | B2 | 3.35 vs 4.89 (3/17) | 3.16 vs 4.69 (2/16) | 4.01 vs 5.88 (1/15) | 2.93 vs 5.91 (0/17) | PASS x4 (L measured to 15) |
+| 27.0 f D | B1 | **4.93 vs 4.78 (8/17)** FAIL | 4.02 vs 4.86 | 4.33 vs 5.66 | 5.50 vs 5.99 | **FAIL n**; second batch unmeasured |
+| 27.0 p R | B1 | 2.64 vs 5.33 (0/17) | 3.10 vs 4.74 (0/17) | 2.77 vs 5.68 (1/17) | 2.63 vs 5.88 (1/17) | PASS x4, one batch |
+| 17.5 D | B1 | 3.93 vs 8.75 | 4.25 vs 7.78 | 3.47 vs 6.37 | 3.46 vs 7.61 | PASS x4, one batch |
+| 17.5 R | B1 | 3.74 vs 4.79 | 3.81 vs 5.06 | 3.03 vs 5.17 | 3.97 vs 5.35 | PASS x4, one batch |
+
+- p95 rule held in every PASS cell above (e.g. 27.0 p D B2 stL p95 4.82-5.12 vs 5.98-8.01). 27.0 f n: p95 5.97 vs 6.57 passes,
+  the median fails. HT5V in B1: FAIL L (p95 11.70 vs 6.39) and M (12.74 vs 5.82), PASS n, f.
+- NT's own r0 drifted between the two 27.0 p D batches (2.93 vs 4.07 ms med) while HT6V's stayed 2.9-3.1: report NT per batch.
+- On 27.0 f the HT6V r0 is 4.0-5.5 ms (27.0 p: 2.9-3.1): the 15-16 path's first frame is the open C2 item.
+- Pulled frames (HT6V vs NT): median 1.1-1.5 vs 3.9-4.6, normal p95 1.5-2.0 vs 5.7-5.9, fast p95 2.0-3.4 vs 5.8-6.1: PASS on every
+  lane and batch.
+
+**Engine E5: start row vs off + KF (plain off not run separately: off + KF is the deciding reference), pulled frames vs NT**
+| lane | source | start row n / f / L / M | median vs NT | normal p95 vs NT | fast p95 vs NT (f, M) | (c) drops E/offK | appear vs off |
+|---|---|---|---|---|---|---|---|
+| 27.0 p D | E-chain, measured to 8/8/8/7 | F / P / F / F (one batch) | PASS | PASS (5.24/5.78, 5.07/5.74) | FAIL f 5.89/5.84 (7 pairs), PASS M | 0/0 | unmeasured |
+| 27.0 f D | E-chain B1 + B2, FULL | B1 F/F/P/F, B2 F/F/P/P: **FAIL n, f, M** | PASS | PASS (5.43/5.81, 5.41/5.69) | **FAIL** 5.98/5.78, 5.93/5.84 | 1/0 | **FAIL** 93.0 vs 91.1, p95 184 vs 165 |
+| 27.0 p R | E-chain B1 + B2, FULL | B1 F/F/F/F, B2 F/P/F/F: **FAIL x4** | PASS | PASS (5.29/5.69, 5.26/5.78) | PASS 5.63/5.81, 5.50/5.54 | 2/0 | **FAIL** 84.4 vs 84.0, p95 101 vs 88 |
+| 17.5 D | V, one batch, FULL | **FAIL x4** (p95 6.79/6.58, 6.81/6.39, 7.14/6.28, 6.76/6.74; medians lower) | PASS | PASS (5.52/5.70, 5.50/5.81) | **FAIL** 6.02/5.76 (13/16, p .011), 6.26/5.97 | 0/0 | unmeasured |
+| 17.5 R | | unmeasured | | | | | |
+
+(a), (d), (e): unmeasured this round. A1, A2, A5, A6, A7 (incl. canvastick), A8, steps: E's raw summaries only (17.2 E6).
+A3 seam rows (tip line and engine) and the 17.5 XCUI flicks: **unmeasured** (no seam / UI lock window in the timebox).
+
+### 17.4 Regressions
+
+- **HT6 (cost5-C)**: `ScrollToTests.hostedScrollToAnimatesOnlyInsideWithAnimationAndNeverRunsContentBodies` red on 27.0 and
+  17.5, both paths (17.2 C4). Hosted 27.0 full on HT6V: 932 tests / 90 suites, 21 issues (11 known): that row, plus the known
+  `aRuntimeOverflowChangeFollowsTheSameSequence`, `aResetThatSwiftUIAnimatesCarriesTheIndicatorWithTheContent` and the
+  load-flaky `anAnimatedWidthChangeAtHalfCoverKeepsTheParallax` (load 100+ at the start).
+- No regression from cost5-A in the hosted suites run, A2, S4 or HeaderUITests (27.0).
+- Hosted 27.0 f = the forcedFallback cases of the same runs. Full 17.5 suite on HT6V: not run (8-suite subset only).
+
+### 17.5 Recipe to fold
+
+**Onto the tip now** (pure SwiftUI; exact mapping = `cost5-V.patch` minus the HT6 hunks; tip a3f190c = branch Sources today):
+1. cost4-T.patch (16.5 item 1, files as listed there).
+2. D11 narrowing (ruling 16.11.1): `Render/ContentTransform.swift` TransformHost `.modifier(ContentInteractionGate(blocked:
+   storage.isDragging))`; `ScalingHeader/HeaderFrameModifier.swift` HeaderInteractionGate `content.disabled(state.storage.isDragging)`;
+   hit gates unchanged. Tests: `Tests/ZTronScrollViewTests/InteractionGateTests.swift`, `Demo/ZTronScrollViewDemoUITests/
+   InteractionGateUITests.swift`, `Demo/ZTronScrollViewDemo/PressScrollHook.swift` + the PanScreen / HeaderScreens hooks (from 5d21ce8).
+   Intended look change: controls in the content and header no longer render disabled during a deceleration or an app-animated
+   scroll (pan rows, banner / profile header Buttons, any content Button / Toggle moving without a finger); none at rest (A2 0 px).
+3. cost5-A (`git diff c19ea29 dc0e8fb -- Sources Tests`): cuts 1, 2, 4 (16.5 item 2 files), the fixed cut3
+   (`Refresh/RefreshIndicators.swift` RefreshHooks + RefreshHookValues, ReachSignature internal, two RefreshIndicatorTests), A2
+   (`Gesture/PanGestureAdapter.swift` `PanGestureMode.current`, `Gesture/PinchGestureAdapter.swift` `dragFollow` as static lets).
+   Demo AppearLab is scratch.
+**Not yet** — HT6 (`State/ScrollStateTypes.swift` drawn sink, `State/ZTronScrollState.swift` scroll(to:) feed / drawnTick /
+`startAnimating(clock:)`, and the test rewrites of b5fc769 / a2933de): it is what makes C2 pass on 27.0 p, but it must first make
+the ScrollTo row green on 27.0 and 17.5 (the ambient withAnimation scroll must settle in the driven rig and in the app-less
+17.5 host) and then be re-measured on 27.0 f, where n still fails.
+**With the D76 engine in M8b-s9**: as 16.5 items 5-6, privwarm dropped, lean probe slots, bytes recorded on fast / tickcache;
+rebase E onto the tip first (its base is 36 Sources commits old); delete every scope-gate hit of 17.2 E2 from the folded source.
+
+Proposed SPEC D11 text (cost5-C's, checked against the tests): docs/SPEC.md after line 215:
+> The content and the header take the disabled state (`.disabled`) only while a drag is recognized (a Button under the finger is
+> cancelled). A deceleration or an app-animated scroll never disables them: a press that began before an app-animated
+> `scroll(to:)` fires on lift, as in a UIScrollView (ruling 16.11.1, 2026-11-09).
+
+Orchestration D11: "`allowsHitTesting(false)` while moving without a finger or dragging; `.disabled(true)` only while dragging".
+SPEC S4 table, content-integral overlay host: "the content gate's `.disabled` flip at the start and end of a motion" -> "of a drag".
+
+### 17.6 §5 rule-text deltas (exact; listed separately)
+
+None. privwarm is dropped (no `bounds` write ships); HT6 uses only Foundation's CFRunLoop (S16). The 16.6 delta is not proposed.
+
+### 17.7 §7 criteria changes (for the user; none adopted here; listed separately)
+
+1. A start-row batch counts as 16 reps only with 16 VALID pairs: run extra reps when a run is void (this round: 17 reps; cost5-C's
+   and cost5-E's 16-rep batches ended at 14-15 pairs on some speeds).
+2. Report NT's r0 per batch next to stL (27.0 p D NT r0 moved 2.93 -> 4.07 ms between two batches on one evening).
+3. A spike's "hosted full = clean tip" counts only on its final tree (cost5-C's ran before its own test rewrite).
+
+### 17.8 Real iOS 15.0 / 16.0 (the M1 lane)
+
+1. C2 at n, f, L, M, 2 x 17 reps, HT6V vs NT: 27.0 f (the 15-16 emulation) fails n (HT6V r0 4.9 ms there); real 15 / 16 decide.
+2. HT6 on 15 / 16 (no `addAnimationCompletion`): phase reaches idle, didEndScrollingAnimation once, didScroll once per drawn frame;
+   hosted TargetPresentation, ScrollTo (incl. the red row), LayoutHost, Proxy.
+3. InteractionGateTests (hosted) + InteractionGateUITests ztron rows; HeaderUITests 20/20.
+4. RefreshIndicatorTests (cut3 fix) and the order probe (`-ZTronScreen applab -APKind order -APSecond 0`).
+5. Engine: start row vs off + KF and fast p95 vs NT (both fail on 27.0 f); A1 checker, A7 canvastick; A4 counters (17.5 shows C 1/2/1).
+
+### 17.9 Pre-existing findings, classified
+
+- **ZTron**: `aRuntimeOverflowChangeFollowsTheSameSequence`, `aResetThatSwiftUIAnimatesCarriesTheIndicatorWithTheContent` (27.0
+  hosted, tip); `anAnimatedWidthChangeAtHalfCoverKeepsTheParallax` load-flaky; seam-lab header.builder 1-3 at launch on both
+  builds; the 15-16 path's r0 is 1-2 ms above the preferred path's.
+- **Native**: 17.5 NT r0 6.4-8.8 ms (Debug), 4.2-5.0 (Release); NT r0 drift between batches on 27.0 p D.
+- **Harness**: cost5-A's `horder` relies on uncommitted ZTHOOK diagnostics; plane.sh does not top up voided reps; cost5-E's chain
+  outlived its agent and held the cost lock for ~3 h of batches; B127pD run M-NT-8 (17:44, disk full) is void; the scratch
+  file system is case-insensitive (a worktree named wC landed in wc: caught, no effect on results).
+
+### 17.10 New risks
+
+1. HT6 is the C2 lever on 27.0 p but has a red hosted row on both OSes, root cause unknown (driven rig and app-less 17.5 host).
+2. C2 on the 15-16 path (27.0 f) fails at n; real 15 / 16 unmeasured.
+3. Engine: the start row fails broadly (normal speeds too), and fast p95 fails on 27.0 f and 17.5 D; no cut inside §5 is in hand.
+4. E5 measures the engine on a base 36 Sources commits old; the rebase may move every engine row.
+5. 17.5 A4: C 1/2/1 vs off 1/1/1 in 3 / 5 scenarios — possible header.builder re-run with the engine on 17.5; needs >= 6 launches.
+6. Unmeasured this round: A3 seam rows, 17.5 XCUI flicks, HeaderUITests 17.5, full 17.5 suite on HT6V, second batches on 27.0 f
+   and 17.5 (C2) and on 17.5 D / 27.0 p D (engine), 17.5 R engine, (a), (d), (e).
+
+### 17.11 User's ruling (2026-11-10)
+
+- **§17.7 criteria: accepted, all three** ("OK"). From round 6 on:
+  1. A start-row batch counts as 16 reps only with 16 VALID pairs. Extra reps are run when a run is void.
+  2. NT's r0 is reported per batch, next to stL. The verdict stays the paired comparison.
+  3. A spike's "hosted full = clean tip" counts only when it ran on the spike's final tree, the exact commit proposed for folding.
+- **Round 6 scope: option (a)** ("OK (a)"):
+  1. Make HT6's red row green (`ScrollToTests.hostedScrollToAnimatesOnlyInsideWithAnimationAndNeverRunsContentBodies`, 27.0 and 17.5), then fold HT6.
+  2. The 15-16 path's normal-speed start frame (27.0 f n: 4.93 vs NT 4.78).
+  3. The D76 engine: rebase onto the tip, then cut its start row (vs off + KF) and its fast-pull p95, within §5 (no `bounds` write).
+  The appear (Orchestration item 62) stays open, outside round 6. Round 6 starts after the d76-tip-fold workflow and runs beside the D100 build. Its measurements wait for the one UI lane and the cost lock.
+
+## 18. Cost round 6 (d76-cost6, 2026-11-10/17)
+
+Spikes cost6-H / cost6-H2 (HT6 fold + the 15-16 start frame, `d76-cost6/cost6-H.md`), cost6-E (engine rebase + cut attempts,
+`d76-cost6/cost6-E.md`), d100-build / d100-ui (D100 `fittingScroll:`, `d100/`), integ-close (claude/m8b-integ-6,
+`integ-close/results.md`); verify cost6-V (this section, 2026-11-17 07:05-13:10). Progress lines: `d76-cost6/PROGRESS.md`
+("cost6-V").
+
+**Tree under test: claude/m8b-integ-6 = d41c843** (d41c843d86d5069e4d47bff2c53cc212c8661fd6, tree 6e6a27d) = 9cf8553 + D100
+(merge ffce28f) + HT6 (merge b4b451d) + the ProofUITests row (2bb3b91) + docs. integ-close's report names b4b451d (tree 87e528e)
+for its hosted and demo UI full runs and 2bb3b91 (tree 949cf63) for its ProofUITests re-runs: neither is d41c843, so by 17.11.3
+those totals are not counted here. `git diff b4b451d d41c843 -- Sources Tests Packages` is empty (Demo's ProofUITests.swift and
+docs differ).
+
+Builds (detached scratch worktrees under `.../s9/cost6-V/`, own derived data, never committed; the repo worktree untouched):
+- **VDd / VDr** (Debug / Release, `.s6v.vd` / `.s6v.vr`) = d41c843 + `cost6-H-demo-cost.patch` + the d100-ui cost harness
+  (D100CostMeter, ShortCostUITests with an `@bid=` token so one runner drives several installed apps). Demo files only:
+  Sources and Tests are d41c843's.
+- **B9d** (Debug, `.s6v.b9d`) = 9cf8553 + the same harness + D100's short-content page ported without `fittingScroll:`
+  (the tip, config "T").
+- **Ed** (Debug, `.s6v.ed`) = 8dbc5a7 (claude/d76-cost6-engine, cost6-E's final tree, its own harness).
+- **ng** = d41c843 with the stall guard off (`armDrawnStallWatch` returns at once) + cost6-H's HT6DiagTests; **ngo** = the
+  same on 90f87bf (cost6-H2's head).
+Sims s6v-27 (iPhone 18 Pro, 27.0) and s6v-175 (iPhone 15 Pro, 17.5): light, ApplicationAccessibilityEnabled 0, one booted at a
+time, deleted at the end. Harness: cost6-E's plane / vrun / vv5 (A9 (b′), 16.11 voids, FULL only at >= 16 valid pairs, top-up
+reps), cost6-H2's sum / stl / a2, d100-ui's T16 lane + d100vv, the repo's `scripts/seam/baseline.sh` (A3). Every timing run at
+1-min load < 30 at its start and end (a run above it retaken); configs interleaved and rotated per rep; one batch at a time under
+`s9/cost.lock`, UI-lane steps under the machine's UI lock, hosted runs under `s9/unit.lock`.
+
+### 18.1 Verdict
+
+**Partly.**
+- **HT6: the red row is green on the exact tree, and its root cause holds.**
+  - Targeted hosted suites: 54 / 54 on 27.0 and 17.5.
+  - With the stall guard removed, the 17.5 app-less rows stall again (19 issues on d41c843, 21 on 90f87bf).
+  - With the guard, ZTron ends where native ends in that host (target, idle); the trajectory differs (18.4).
+- **C2 (engine off) vs NT:**
+  - **27.0 p D:** PASS at n, f, L and M in both batches, including the M row cost6-H2 left open. That row passes through NT's
+    higher maximum this round; F's own maximum is unchanged.
+  - **17.5 D:** n, f and L pass in both batches. **M FAILS** in B1 on p95 through one run (13.74 vs 12.44 ms; 8.47 ms of it on
+    CPU) and passes in B2.
+  - **17.5 R:** n and M pass in both batches. **f FAILS** in B1 (10.32 vs 5.84) and **L FAILS** in B2 (7.79 vs 6.39), each on
+    p95 through one run.
+  - On both 17.5 lanes the medians are below NT's (17.5 D by 2.8-5.9 ms, 17.5 R by 0.1-2.0 ms), and with the two batches
+    pooled the p95 rows pass (18.7 item 4).
+  - **27.0 f D (the 15-16 emulation): FAILS.** n fails in both batches, L and M in B1, f and M in B2. So round 6 item 2 is not
+    met, although F's start frame is 2.2-3.4 ms below the tip's in the same batch.
+  - **27.0 p R:** B1 PASS x4. **B2 FAILS n and M** on p95, each through one run. n's run is mostly off-CPU (r0 9.91 busy,
+    1.93 CPU; the CPU-corrected row passes); M's is on CPU (6.67 / 6.19 vs 5.55).
+  - So under A9 (b′) as written only 27.0 p D passes C2. With the two batches pooled for p95 (18.7 item 4), every lane but
+    27.0 f D would pass.
+  - Pulled frames (median, normal p95, fast p95) pass vs NT on every lane and batch.
+- **D100: the default path does not cost what the tip costs.**
+  - On long content with `.bounce` vs 9cf8553, the drag's frame p95 is +10 % at f (14/17, p .006) and +1 % at n (12/16,
+    p .038). The fast drag's first frame is +0.5 ms (median). One batch, as task item 3 asks.
+  - `.collapse` vs `.bounce` fails A9 (b′) on the median at both speeds (+8 % / +4 %), although no sign test fails.
+- **No regression in A2, S4, A3 or the S7 rows.**
+  - A2: 0 px on 27.0 p and 27.0 f.
+  - S4: counters identical to the tip.
+  - A3: 5 seam rows PASS, 2 by construction.
+  - S7 / D100 hosted suites on 27.0: 96 tests in 8 suites. One row was red (a frame-count row, at load 50 at the start)
+    and passes 4 / 4 alone: the item 65 class. 17.5 was not run.
+- **Engine (8dbc5a7, not folded):**
+  - §5.3 gate: 0 hits, but `window.screen.scale` is read at 4 sites on E's path.
+  - The async-renderer attribution reproduces.
+  - The start row vs off + KF fails at n, f and L in one batch (M passes).
+- **integ-close's full-suite totals are not counted:** they ran on other shas.
+
+### 18.2 Claims
+
+| claim | status | evidence |
+|---|---|---|
+| H1 (cost6-H §1a): the red row's test cause is the driven rig's 874 pt window, which clamps `scrollTo(id: 6 / 8)` to 219-222 pt | confirmed | HT6DiagTests on d41c843 (guard on): driven874 reaches 219 (17.5) / 222 (27.0) and idle; host200, driven200, undriven200 reach 600 and idle on both OSes |
+| H2 (cost6-H §1b): library cause: in 17.5's app-less host a transaction-only motion stalls after its first drawn frame; the stall guard fixes it, and without the guard the rows go red again | confirmed | ng (d41c843, guard off), 17.5: 19 issues in 5 suites (ScrollTo app-less preferred; LayoutHost `withAnimationScrollSettlesAndEffectRunsPerFrame` both paths; Proxy `theAnimationOverloadReachesTheOwner` preferred, where cost6-H2 said both paths; FirstUseWarm `anAppearTimeAmbientScrollRunsItsDuration` preferred; the guard's own test both paths). ngo (90f87bf): 21 issues, the same rows + FirstUseWarm forced. Traces stuck at 20 / -47.03 / 761 pt, `.animating`. 27.0 guard off: only the guard's own test (8 issues) |
+| H3 (cost6-H §1b): native in the same app-less 17.5 host reaches 600 in ~0.3 s | confirmed (17.5); 27.0 unmeasured | 17.5: 33, 138, 285, 437, 552, 600 pt at 50 ms samples (UIKit's own ~0.25 s animation, not the transaction's 0.5 s curve). 27.0 native: 0 x 30 samples (harness: whether the reader's proxy was set is not recorded) |
+| H4 (cost6-H2 4.2): targeted hosted suites, 54 tests in 6 suites, green on 27.0 and 17.5 | confirmed on the exact tree | d41c843: 27.0 54 / 54 (07:18-07:20, load 163-315); 17.5 54 / 54 (07:22-07:23, load 110-157); with HT6DiagTests 58 / 58 on both |
+| H5 (cost6-H2 4.1): the warm leaves never feed or arm the drawn feed; FirstUseWarm's appear-time scroll is fed by drawn frames (27.0) or handed to the clock by the guard (17.5) | confirmed | FirstUseWarm green on both OSes (targeted); guard off: its preferred row (and its forced row on 90f87bf) red on 17.5, so the guard carries it there |
+| H6 (cost6-H §2): the iOS 18 catch-gate cut removes the forced lane's ~1.2 ms r0 excess | confirmed in effect, not isolated | 27.0 f D B2: F's start row is 2.2-3.4 ms below the tip's (T) at every speed; on 27.0 p, where only HT6 acts, F is 0.3-2.2 ms below T (R1). The forced lane's extra 1.1-2.1 ms per speed is of the cut's size (cost6-H: ~1.2 ms in it1, ~1.8 ms in the first 16 ms). Different batches; no build with HT6 but without the cut was run |
+| C2a (cost6-H2 4.5-4.6): 27.0 p D start row PASS at n, f, L; M FAIL on p95 (open) | n, f, L confirmed; M now passes | B1 and B2 PASS x4. M p95 5.33 / 5.64 vs NT 6.02 / 6.39. cost6-H2's NT maximum was 5.11 / 5.16; F's own maximum is 5.3-5.9 in both rounds |
+| C2b (17.11 round 6 item 2): the 15-16 path's normal-speed start frame is cut (27.0 f n was 4.93 vs NT 4.78) | **refuted** | 27.0 f D: B1 FAIL n, L, M; B2 FAIL n, f, M. n p95 5.92 vs 5.15 and 5.72 vs 5.54 (18.3) |
+| C2c (cost6-H2 4.5-4.6): 17.5 D start row PASS (n closed by a re-run alone) | **refuted at M** | n, f, L PASS in both batches. M: B1 p95 13.74 vs 12.44 (rep 8, 8.47 ms on CPU, 5.3 ms off; the CPU-corrected row passes); B2 PASS |
+| C2d: Release lanes (17.5 R, 27.0 p R) | **refuted under A9 (b′)** (single-run p95 fails) | 17.3 had one passing batch each on HT6V. On d41c843: 17.5 R B1 FAIL f (10.32 vs 5.84), B2 FAIL L (7.79 vs 6.39); 27.0 p R B1 PASS x4, B2 FAIL n (9.91 vs 6.31, off-CPU) and M (6.67 vs 5.55). Each fail is one run; medians are below NT everywhere; pooled p95 passes on both lanes |
+| C2e (cost6-H2): pulled frames pass vs NT on every lane, F at 26-53 % of NT | confirmed | every lane and batch (10 batches): median F at 25-42 % of NT, p95 at 31-62 % (18.3) |
+| I1 (integ-close): hosted full run 984 tests / 95 suites, and 229 demo UI tests per lane, with only known reds (ProofUITests fixed by 2bb3b91) | unmeasured on the exact sha | ran on b4b451d / 2bb3b91 (17.11.3); Sources, Tests and Packages are byte-identical to d41c843. S7 / D100 hosted suites on d41c843: 18.4 |
+| I2 (integ-close): HeaderUITests `testHeaderButtonCatchDuringBounceDoesNotFire` is a pre-existing load race (item 75) | unmeasured | not re-run |
+| D1 (d100-ui): `.collapse` vs `.bounce` on 27.0, frame median and p95 "equal within noise" | **refuted under A9 (b′)** | T16 27.0 p D: median +8 % n (7/16) / +4 % f (8/17); p95 -4 % / -6 %; n start frame 4.45 vs 4.28 (11/16). No sign test fails, but the median rule fails at both speeds and the start row fails at n |
+| D2 (task item 3): long-content `.bounce` (the default path) costs what the tip costs | **refuted** | long-b vs long-b9: p95 +1 % n (12/16, p .038), +10 % f (14/17, p .006); f start frame 5.03 vs 4.51, p95 6.37 vs 5.20 (12/17, p .072). One batch; the queued replicate did not run (the UI lane was held by another session) |
+| D3 (d100-ui): on 17.5, `.collapse` adds ~0.55 ms to the start frame (the vertical indicator) | unmeasured | no 17.5 T16 lane in this verify |
+| E1 (cost6-E §1): §5.3 gate 0 hits on 8dbc5a7; the 17.2 E2 hits are gone | confirmed, with a gap | gate53: 0 hits; no `bounds` write; none of the 17.2 E2 tokens left. Not caught: `window.screen.scale` at 4 sites on E's path (697, 893, 1325, 1644) |
+| E2 (cost6-E §2): any UIKit probe in the animated header turns SwiftUI's asynchronous renderer off | confirmed | `sample` of a pull: offK has a `com.apple.SwiftUI.AsyncRenderer` thread in 2 / 2 reps; P3 (probes only) 0 / 2; E 0 / 2 |
+| E3 (cost6-E §4): the start row vs off + KF fails on 27.0 p D (all four speeds in its B2) | confirmed at n, f, L; M passes | E1: n 4.06 vs 3.56 (10/16); f p95 5.59 vs 4.89; L 3.56 vs 3.37 (11/17); M PASS. E's r1 / r2 rows +1.1-1.2 / +1.9-2.1 ms |
+| E4 (cost6-E §4): fast p95 vs NT fails on 27.0 p D | unmeasured | no NT config in E1 |
+| E5 (cost6-E §2): per pulled frame offK 0.7, E 3.7-4.0, NT 3.9-4.1 ms | confirmed for E; offK 0.88-0.91 | E1 pulled median E 3.75-3.99 vs offK 0.88-0.91 |
+| G1 (cost6-H2 4.3, integ-close): A2 0 px vs 9cf8553 and S4 counters equal | confirmed on the exact tree | 27.0 p 25 / 25 and 27.0 f 25 / 25 comparisons 0 px; S4 counters identical (18.4) |
+| G2 (task item 2): A3 seam rows on 27.0 p | confirmed: 5 PASS, 2 by construction | 18.4 |
+
+### 18.3 A9 per lane
+
+stL = start frame, the max busy of rows r-1..r2 (ms). Each cell gives F vs NT: median; p95 (pairs where F > NT / valid pairs).
+p95 of 16-17 values = the max. PASS = the one-sided 5 % sign test does not fail, and the median and p95 are <= NT. NT r0 is the
+median of NT's r0 row, per batch. A start row passes on a lane only when both batches pass. Every batch ran 17 reps (top-ups
+where voids left fewer than 16 valid pairs) and is FULL at every speed.
+
+**C2: F = VDd / VDr (d41c843 + harness, engine off) vs NT = costnative in the same app (seam lab 360 pt app-animated pull)**
+| lane | batch (time, loads, valid pairs n/f/L/M) | NT r0 n/f/L/M | n | f | L | M | start row |
+|---|---|---|---|---|---|---|---|
+| 27.0 p D | B1 07:37-07:55, <= 22, 17 x4 | 4.51/3.85/3.59/3.65 | 3.83 vs 4.68; 5.68 vs 5.87 (6/17) | 3.90 vs 4.64; 7.25 vs 10.87 (7/17) | 4.60 vs 4.87; 5.59 vs 17.19 (6/17) | 3.60 vs 4.73; 5.33 vs 6.02 (4/17) | PASS x4 |
+| 27.0 p D | B2 08:14-08:33, <= 12, 17 x4 | 3.80/3.30/4.62/4.50 | 3.55 vs 4.61; 5.35 vs 6.13 (3/17) | 3.50 vs 4.60; 5.34 vs 5.83 (6/17) | 4.70 vs 5.05; 6.48 vs 6.72 (5/17) | 4.61 vs 5.03; 5.64 vs 6.39 (5/17) | PASS x4 |
+| 27.0 f D | B1 07:55-08:14, <= 12, 16/17/16/17 (2 host stalls) | 3.88/3.55/4.59/4.57 | 4.45 vs 4.83; **5.92 vs 5.15** (8/16) | 4.63 vs 4.73; 5.66 vs 7.29 (6/17) | **5.32 vs 4.84**; 6.55 vs 6.87 (9/16) | **5.02 vs 4.91**; 6.24 vs 11.77 (8/17) | **FAIL n L M** |
+| 27.0 f D | B2 08:38-09:06, <= 22, 17 x4 | 3.35/3.75/3.56/3.27 | 4.04 vs 4.93; **5.72 vs 5.54** (4/17) | 3.87 vs 4.91; **7.35 vs 5.80** (6/17) | 4.28 vs 4.89; 5.75 vs 7.12 (4/17) | 4.08 vs 4.76; **7.93 vs 6.72** (7/17) | **FAIL n f M** |
+| 17.5 D | B1 10:36-10:58, <= 28, 16/17/16/17 (5 host stalls, top-ups to rep 19) | 7.86/7.68/7.95/8.41 | 5.02 vs 7.86; 6.00 vs 11.51 (1/16) | 4.47 vs 7.68; 6.95 vs 16.20 (0/17) | 4.09 vs 7.95; 6.74 vs 13.19 (1/16) | 3.87 vs 8.41; **13.74 vs 12.44** (1/17) | **FAIL M** |
+| 17.5 D | B2 10:58-11:17, <= 8, 17/16/17/17 (1 host stall) | 7.28/7.89/9.74/9.33 | 3.99 vs 7.28; 6.03 vs 12.01 (2/17) | 4.24 vs 8.11; 5.28 vs 13.47 (0/16) | 3.85 vs 9.74; 14.88 vs 14.91 (3/17) | 4.29 vs 9.33; 6.87 vs 13.16 (1/17) | PASS x4 |
+| 17.5 R | B1 11:16-11:36, <= 9, 17/16/17/17 (1 host stall) | 4.24/3.55/4.84/4.01 | 3.29 vs 4.59; 4.75 vs 6.20 (1/17) | 3.92 vs 4.01; **10.32 vs 5.84** (7/16) | 3.62 vs 5.64; 5.70 vs 12.09 (3/17) | 3.94 vs 5.20; 5.00 vs 8.46 (3/17) | **FAIL f** |
+| 17.5 R | B2 11:36-11:56, <= 28, 17 x4 | 4.45/3.77/4.45/3.66 | 3.27 vs 4.81; 5.67 vs 7.85 (4/17) | 3.23 vs 3.98; 5.93 vs 9.91 (3/17) | 3.85 vs 4.66; **7.79 vs 6.39** (3/17) | 3.27 vs 4.16; 5.08 vs 6.55 (7/17) | **FAIL L** |
+| 27.0 p R | B1 12:00-12:20, <= 20, 16 x4 (6 voids: 5 host stalls, 1 missing first run after the boot) | 3.06/3.17/3.48/2.76 | 3.05 vs 4.32; 4.73 vs 5.23 (4/16) | 2.81 vs 4.90; 4.38 vs 8.27 (1/16) | 3.04 vs 4.99; 4.69 vs 11.27 (2/16) | 3.16 vs 4.29; 5.13 vs 22.38 (5/16) | PASS x4 |
+| 27.0 p R | B2 12:20-12:39, <= 9, 17/16/17/17 (1 host stall) | 3.21/2.98/3.29/3.52 | 3.40 vs 4.50; **9.91 vs 6.31** (7/17) | 3.15 vs 4.30; 4.82 vs 5.17 (3/16) | 3.15 vs 4.55; 5.32 vs 6.22 (5/17) | 3.71 vs 4.60; **6.67 vs 5.55** (5/17) | **FAIL n M** |
+
+**Start row per lane:**
+- **27.0 p D: PASS** (n, f, L, M; both batches).
+- **27.0 f D: FAIL** (n in both batches; L, M in B1; f, M in B2).
+- **17.5 D: FAIL M** (B1; n, f, L pass in both).
+- **17.5 R: FAIL f** (B1) **and L** (B2); n and M pass in both.
+- **27.0 p R: FAIL n and M** (B2); B1 passes x4.
+
+**27.0 f D detail.**
+- F's r0 is on CPU (stLc = stL within 0.1 ms).
+- It is bimodal per run: at n in B1, either 1.3-1.9 or 4.3-5.9 ms.
+- In B2 the batch's first run came 4 min after the simulator's boot and was the dearest of its config (f F 7.35). M's rep 1
+  was also dear: F 7.93 (1st of 17), NT 6.09 (2nd), T 8.34 (5th) (18.7 item 2).
+- Without rep 1, M would pass (F max 6.18 vs 6.72); f (6.00 vs 5.80) and n would still fail.
+
+**17.5 D detail.**
+- The M fail is one run: rep 8 at 10:47, load 6.4. Its r0 is 13.74 busy / 8.47 CPU, and r1 is 2.24.
+- F's other 16 runs are 2.39-5.61 ms, and the CPU-corrected row passes (8.47 vs 12.16).
+- B2's L row has the same kind of run (rep 3: 14.88 / 8.34) and passes only by 0.03 ms (NT's max 14.91).
+- So 2 of F's 133 valid runs on 17.5 D have an r0 about twice its usual CPU (18.10).
+- NT's start row there is its r0: UIKit's own, on CPU, 7.3-9.7 ms median, up to 16.2 ms.
+
+**17.5 R detail.** Both fails are again one run each, F's r0:
+- B1 f: rep 8 at 11:25, load 5.4: 10.32 busy / 6.96 CPU. F's other runs are <= 5.41; the CPU-corrected row fails too
+  (6.96 vs 5.73).
+- B2 L: rep 3 at 11:38:53, load 7.0: 7.79 / 5.33. F's other runs are <= 5.04; the CPU-corrected row passes (5.33 vs 5.94).
+- NT has 11 runs at 6.5-12.1 ms over the two batches (of 135), F has these 2. Both configs have a heavy tail on 17.5, and the p95 rule
+  (the max of 16-17) compares the two tails' single largest values (18.7 item 4).
+
+**Pulled frames (every window frame incl. the start rows), F vs NT: PASS x4 in every batch**
+| lane | batch | median n/f/L/M (range) | normal p95 n, L | fast p95 f, M |
+|---|---|---|---|---|
+| 27.0 p D | B1 | 1.51-1.54 vs 4.00-4.24 | 2.16, 2.11 vs 5.64, 5.64 | 2.67, 2.27 vs 5.95, 5.95 |
+| 27.0 p D | B2 | 1.53-1.63 vs 3.99-4.27 | 2.34, 2.36 vs 5.70, 5.69 | 2.68, 2.58 vs 5.83, 5.88 |
+| 27.0 f D | B1 | 1.43-1.54 vs 3.68-4.24 | 2.08, 2.12 vs 5.61, 5.74 | 2.57, 2.28 vs 5.75, 5.93 |
+| 27.0 f D | B2 | 1.46-1.61 vs 4.07-4.34 | 2.11, 2.13 vs 5.72, 5.74 | 2.21, 2.12 vs 5.79, 5.89 |
+| 17.5 D | B1 | 1.33-1.48 vs 4.10-4.29 | 2.26, 2.13 vs 5.87, 5.92 | 3.76, 3.43 vs 6.33, 6.52 |
+| 17.5 D | B2 | 1.31-1.42 vs 4.16-4.29 | 2.07, 2.06 vs 5.81, 5.74 | 3.78, 3.56 vs 6.10, 6.28 |
+| 17.5 R | B1 | 1.10-1.17 vs 4.15-4.34 | 1.76, 1.77 vs 5.69, 5.90 | 2.92, 3.10 vs 6.19, 6.12 |
+| 17.5 R | B2 | 1.07-1.20 vs 4.17-4.20 | 1.78, 1.77 vs 5.67, 5.88 | 2.89, 2.88 vs 6.09, 6.15 |
+| 27.0 p R | B1 | 1.11-1.24 vs 3.83-4.23 | 1.85, 1.88 vs 5.95, 5.78 | 1.99, 1.87 vs 5.88, 5.64 |
+| 27.0 p R | B2 | 1.27-1.31 vs 4.06-4.29 | 2.25, 2.18 vs 5.66, 5.63 | 2.42, 2.50 vs 5.74, 5.71 |
+
+**F vs the tip (T = B9d, 9cf8553 + the same harness), the same seam-lab pull**
+| batch | start row median n/f/L/M, F vs T | start row p95 | pulled median | pulled p95 | reading |
+|---|---|---|---|---|---|
+| B2-27fD (third config in the batch above; 17/17/16/17 pairs) | 4.04/3.87/4.27/4.08 vs 6.35/6.74/6.47/7.46 | 5.72/7.35/5.75/7.93 vs 8.19/9.24/14.80/9.52 | 1.46/1.56/1.50/1.61 vs 1.62/1.54/1.67/1.60 | 2.11/2.21/2.14/2.12 vs 2.38/2.73/2.36/2.67 | start row PASS x4. Pulled median "FAILS" at f and M by 0.02 / 0.01 ms (10/17 p .315, 7/17 p .834); p95 PASS x4. T's r0 5.72-6.35 vs F's 3.79-4.10 |
+| R1-27pD (27.0 p D, 12 reps, 11-12 pairs: attribution only) | 4.44/3.26/3.53/3.53 vs 4.70/4.79/4.67/5.74 | 5.22/6.53/5.30/6.84 vs 8.81/8.07/7.66/9.14 | 1.64/1.41/1.48/1.52 vs 1.72/1.73/1.70/1.54 | 2.54/2.75/2.44/2.57 vs 2.57/3.19/2.62/2.85 | F <= T in every cell. Rows: F's r0 3.17-3.53 vs T's 3.32-5.74; F's r2 1.71-1.82 vs T's 1.17-1.48 (HT6's drawn feed, one main hop per frame) |
+So the integrated tree is cheaper than the tip at the start frame on both 27.0 lanes, and equal or cheaper in its pulled frames.
+
+- **C2's 27.0 f fail is the tip's, narrowed; it is not a regression.**
+- **The pulled-frame medians do not show a tree change.** They are 1.4-1.6 ms here against 1.07-1.42 in cost6-H2 (90f87bf),
+  but the tip measures 1.5-1.7 ms in the same batches, so the move is drift between days.
+
+**Engine: E (8dbc5a7, ALL + KF + P2 + E3 + E4) vs off + KF, 27.0 p D, one batch** (E1 09:07-09:25, 17 reps, 16/17/17/17 valid pairs,
+loads <= 7)
+| row | n | f | L | M |
+|---|---|---|---|---|
+| stL E vs offK: median; p95 (above / pairs) | **FAIL** 4.06 vs 3.56; 5.29 vs 4.69 (10/16) | **FAIL** 4.07 vs 4.05; 5.59 vs 4.89 (9/17) | **FAIL** 3.56 vs 3.37; 4.89 vs 5.22 (11/17) | PASS 4.20 vs 4.26; 4.91 vs 5.31 (6/17) |
+| rows r-1 / r0 / r1 / r2 median, E | 0.22 / 4.06 / 1.25 / 2.52 | 0.23 / 4.07 / 1.30 / 2.31 | 0.20 / 3.56 / 1.26 / 2.36 | 0.20 / 4.14 / 1.30 / 2.26 |
+| the same, offK | 0.24 / 3.30 / 0.11 / 0.42 | 0.20 / 4.05 / 0.11 / 0.40 | 0.23 / 3.17 / 0.11 / 0.40 | 0.22 / 3.68 / 0.14 / 0.45 |
+| pulled median E vs offK | 3.99 vs 0.89 | 3.89 vs 0.88 | 3.95 vs 0.88 | 3.75 vs 0.91 |
+- E's r1 / r2 rows carry +1.1-1.2 / +1.9-2.1 ms: the probes' main-thread render plus the first redraw, as cost6-E attributed.
+- cost6-E's B2 failed all four speeds; here M passes in one batch, and the start row still fails at n, f and L.
+- Fast p95 vs NT: not measured (no NT config).
+
+**D100 T16 (d100-ui's ShortCostUITests drag, 27.0 p D, UI lock + cost lock)**
+The drag:
+- A 0.05 s press at 0.85 of the scroller.
+- Then 310 pt up at 300 pt/s (n, 1.03 s) or 1000 pt/s (f, 0.31 s), held 0.3 s, then lifted.
+- An app-side busy meter (D100BusyMeter); windows from the slop and from the lift (d100vv: the same A9 (b′) rules and voids).
+
+Configs (one runner, rotated per rep, pair order alternating):
+- ctop-c / ctop-b = VDd `-ZTronShortScroll collapse` / `bounce`, `-ZTronShortFitting top -ZTronShortRows 2`.
+- long-b = VDd `bounce`, `follows`, 30 rows.
+- long-b9 = B9d (9cf8553, the same page without `fittingScroll:`), `follows`, 30 rows.
+
+One batch (09:25-09:55, 17 reps, 136 runs kept, every run < 30, one retake)
+| row | batch | speed | pairs | frame median | frame p95 | start frame stL (median; p95) | verdict |
+|---|---|---|---|---|---|---|---|
+| `.collapse` vs `.bounce` (short) | R1 | n | 16 (1 host stall) | 2.69 vs 2.48 (+8 %, 7/16) | 5.22 vs 5.45 (-4 %) | 4.45 vs 4.28; 5.04 vs 4.91 (11/16, p .105) | FAIL median, stL |
+| | R1 | f | 17 | 1.78 vs 1.72 (+4 %, 8/17) | 4.75 vs 5.04 (-6 %) | 4.29 vs 4.44; 4.75 vs 7.52 (5/17) | FAIL median |
+| `.bounce` long: d41c843 vs 9cf8553 | R1 | n | 16 (1 host stall) | 1.11 vs 1.19 (-7 %) | **5.47 vs 5.42 (+1 %, 12/16, p .038)** | 5.07 vs 5.02; 5.62 vs 7.54 (8/16) | **FAIL p95 (significant)**, stL median |
+| | R1 | f | 17 | 1.18 vs 1.11 (+6 %, 8/17) | **5.36 vs 4.86 (+10 %, 14/17, p .006)** | **5.03 vs 4.51; 6.37 vs 5.20 (12/17, p .072)** | **FAIL p95 (significant)**, median, stL |
+
+**Drag window only (`WIN=pull`), long f.**
+- p95 6.37 vs 5.43 (+17 %, 14/17, p .006). This is the start frame.
+- Per rep, the slop's row (the drag's first frame) is long-b's dearest row in 17 / 17 runs and long-b9's in 16 / 17. It costs
+  3.59-6.37 vs 3.84-5.20 ms (12 of 17 above).
+- The next three rows are equal or cheaper on d41c843.
+- Long n, drag window: median 3.71 vs 3.63 (+2 %, 12/17, p .072); p95 5.83 vs 5.79.
+
+**Short `.collapse` vs `.bounce`, drag window.**
+- f: p95 5.29 vs 7.62, median 1.79 vs 1.86 (PASS).
+- n: median 3.56 vs 3.49 (+2 %, FAIL); p95 5.66 vs 5.74.
+
+**What differs between the two builds:**
+- The B9d page differs from VDd's only by the library and the `fittingScroll:` argument. HeaderScreens' Info readout is built
+  on tap, not per frame.
+- On the drag path, HT6 adds one nil check per drawn frame (`PresentationBox.record`: the drawn sink is armed only for
+  transaction-only motions). The catch-gate cut changes nothing on 18+ with spatial events on.
+- D100 adds per-frame work during a drag: `IndicatorMath.layout` evaluates `HeaderMath.reach` / `reachAxis` for the vertical
+  thumb, there is the `.lead` anchor case in the header's live input, and the range checks run in the state.
+
+So D100's code is the candidate for the long-content rows. Not attributed further: no build of d41c843 without D100 was run.
+
+### 18.4 Regressions
+
+1. **D100, default path (long content, `.bounce`) vs the tip, 27.0 p D: dearer.**
+   - The drag's frame p95 is +10 % at f (14/17, p .006) and +1 % at n (12/16, p .038).
+   - The fast drag's first frame is +0.52 ms (median) and +1.17 ms (p95) (12/17, p .072). In the drag window, f p95 is +17 %.
+   - One batch, as task item 3 asks. A replicate (long-b vs long-b9 alone, 17 reps) was queued but not run: another
+     session held the machine's UI lane from 11:46 until past 12:40, and the timebox ended.
+   - This is open item 69, now measured: a regression, not attributed inside D100 (range checks, slot / spec plumbing, the
+     indicator's reach, the `.headerFollows` tail leaf).
+   - `.collapse` vs `.bounce` on short content is not "equal" under A9 (b′): the median is above at both speeds (+0.21 /
+     +0.06 ms, not significant) and the start frame is above at n (+0.17 ms), while the p95 is lower.
+2. **HT6: no regression measured.**
+   - A2: 0 px. S4: equal. A3: PASS.
+   - C2 vs the tip: the start row is cheaper on 27.0 f (2.2-3.4 ms) and 27.0 p (R1), and the pulled frames are equal or cheaper.
+   - The hosted rows are below.
+   - Behaviour difference, not drawn in any app: in 17.5's app-less host (preferred), the guard leaves the published offset
+     at its first drawn value for ~0.1 s. It then hands the motion to the clock at the curve's time: a 160 pt step in one 50 ms
+     sample (20, 20, 180, 240 ... 600, idle at 0.56 s). Native in that host runs UIKit's own 0.25 s curve.
+   - In an app, ProofUITests counts clock.tick 1 and didScroll 59-60 per motion (integ-close): the guard never fires.
+
+**HT6 hosted rows on the exact tree** (unit lock per run, own derived data)
+| run | tree | 27.0 | 17.5 |
+|---|---|---|---|
+| targeted: ScrollTo (the formerly red row: app-less + driven x both paths), LayoutHost, Proxy, TargetPresentation (incl. both guard tests), FirstUseWarm, InteractionGate | d41c843 | 54 / 54, 6 suites (07:18-07:20, load 163-315) | 54 / 54, 6 suites (07:22-07:23, load 110-157) |
+| the same + cost6-H's HT6DiagTests (guard on) | d41c843 | 58 / 58, 7 suites | 58 / 58, 7 suites |
+| sensitivity: guard off + diag | d41c843 | 8 issues, all in the guard's own `aStalledDrawnFeedHandsTheMotionToTheClock` (both paths) | **19 issues, 5 suites** (H2) |
+| sensitivity: guard off + diag | 90f87bf | - | 21 issues: the same rows + FirstUseWarm forced |
+
+**Guard-off traces (17.5, app-less, 50 ms samples).**
+- The ambient scrollTo holds 20 pt (`.animating`, transform.effect 2, never idle).
+- The LayoutHost idiom holds -47.03 pt on both paths (effect 1).
+- The Proxy row's first motion holds 761.
+- The driven rigs and the forced ambient rows reach 600 / idle.
+
+**Guard on:**
+- host200 preferred goes 20, 20, 180, 240 ... 600 (tick 24).
+- Forced goes 40, 100, 160 ... with no stall.
+- The driven rigs reach the clamped 219 / 222 (the 874 pt window) or 600.
+
+**27.0 with the guard off:**
+- Every rig reaches its target.
+- But one app-less row (undriven200 preferred) jumped 0, 40, 600 (effect 2, idle 0.90 s): the 27.0 app-less renderer can stall
+  too, nondeterministically.
+
+**S7 / D100 hosted rows on the exact tree** (unit lock, own derived data; v's Sources and Tests are d41c843's)
+| run | tree | 27.0 | 17.5 |
+|---|---|---|---|
+| ResizeMathTests, ResizeStateTests (incl. the rotation rows: even rotations restore offset and scale, a panned view's centre is preserved, the user's full-screen tree), HeaderResizeTests, RefreshResizeEffectTests, ZoomStateTests, HeaderFittingMotionHostedTests, HeaderFittingScrollHostedTests, HeaderFittingContentTests | d41c843 | 96 tests / 8 suites (12:41-12:53, load 50.6 at the start, 6.2 at the end): 2 issues in one row, HeaderFittingContentTests `aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve` preferred `.internal` (`movesIn500 >= 20` false: missed frames) | not run (timebox) |
+| that row alone, after the boot load settled | d41c843 | 4 / 4 cases (13:00, load 18.5-15.4) | - |
+So that row is the item 65 class. integ-close saw the same row red in its 17.5 full run on 87e528e, and 28 / 28 alone. The
+S7 rows (ResizeStateTests' rotations, HeaderResizeTests, RefreshResizeEffectTests, ZoomStateTests) are green on 27.0.
+
+**A2, S4** (VDd = d41c843 + harness vs B9d = 9cf8553 + harness; lossless PNGs; 27.0 p 09:56-10:01, 27.0 f 10:01-10:06)
+- **A2: 0 px on both lanes.**
+  - Covered: 13 screens at rest (proof, refresh, profile, banner, appbanner, zoom, targets, controls, shortContent, seam lab
+    stretch + text, seam lab, applab zt, applab zth), plus the seam lab's 360 pt app-animated pull at the hold (3.0 s) and
+    after the release (7.5 s), for topAligned / follows / stretch + text, x 2 launches.
+  - Result: 25 / 25 comparisons 0 px on 27.0 p and 25 / 25 on 27.0 f (band-masked 0 px too).
+  - The sanity pair (hold vs after, one build) differs by 1.82 M px, so the shots move.
+- **S4 counters: identical on both builds and both lanes.**
+  - Method: `-ZTronSeamCounters 0.8,6`, 3 launches per build and lane, through (a) the 360 pt pull and (b) an in-range
+    app-animated `scroll(to:)` 300 pt into the content and back.
+  - content.body 1 -> 1 and header.content 1 -> 1.
+  - header.builder constant within each launch: 1, or 2 at launch once on B9d (the tip), the known launch variance.
+  - header.frame +2 per launch (4 -> 6: one per transaction).
+  - One 6.0 s line was lost on 27.0 f, A launch 1 (console capture, harness).
+
+**A3 seam rows** (27.0 p, VDd, `scripts/seam/baseline.sh`, seam lock then UI lock, 10:06-10:13, load 7-122)
+Judged as gap-V's seamcheck: PASS = |seam| <= 1 pt over the measured, non-ambiguous frames, lateral <= 1 pt, and every 60 Hz
+step < 0.5 of its segment's change.
+| row | measured frames | max gap / overlap (pt) | lateral | largest step / change | verdict |
+|---|---|---|---|---|---|
+| fixed-rest-stretch-pull-text | 92 | 0.167 / 0 | - | 0.034 | PASS |
+| fixed-rest-stretch-rotate-hold-text-hh120 | 176 | 0.167 / 0.064 | 0.417 | 0.116 | PASS (47 ambiguous frames during the rotation, incl. a 58 pt "ambiguous overlap" at rest; gap-V: 0.167 / 0.087 / 0.307 / 0.13) |
+| fixed-rest-stretch-width-hold-text-hh60 | 198 | 0.167 / 0 | 0.381 | 0.10 | PASS |
+| aspect-rest-stretch-pull-refit-appbanner-text | 95 | 0.5 / 0 | - | 0.04 | PASS |
+| fixed-rest-preserve-scroll-band | 170 | 0.333 / 0.167 | - | 0.028 | PASS |
+| aspect-rest-stretch-fling-hold-text | 276 | 0.5 / 73.3 | - | 0.129 | content under the collapsed header = D69 by construction (earlier rounds 71.2-79.3 pt) |
+| fixed-rest-stretch-scroll-text | 169 | 0.333 / 76.0 | - | 0.076 | content under the collapsed header (its scroll segments; 83 ambiguous frames), as fling-hold; steps PASS |
+No tip (9cf8553) seam baseline ran beside these rows (timebox). The two overlap rows are classed by construction from their
+segments, not by an A/B: the header bottom sits at the collapsed 64 pt while the content top runs under it.
+
+### 18.5 Recipe to fold
+
+**Fast-forward: possible.**
+- claude/cool-stonebraker-0015c9 = 9cf8553 (9cf85536423213d9f21477ec48de083f53ca8f94) is an ancestor of
+  claude/m8b-integ-6 = **d41c843d86d5069e4d47bff2c53cc212c8661fd6**.
+  - Checked with `git merge-base --is-ancestor 9cf8553 d41c843`: true.
+  - 28 commits. First parents: ffce28f (D100), b4b451d (HT6), 2bb3b91 (ProofUITests), d41c843 (docs).
+- On that branch: `git merge --ff-only d41c843d86d5069e4d47bff2c53cc212c8661fd6`.
+
+**What this verify found against folding it as "no regression": D100's default path** (18.4 item 1). Either choice is the
+user's / orchestrator's call; this verify merges nothing.
+- **(a) Fold d41c843 as is.** This ships the long-content drag's +10 % p95 (f) and +0.5 ms first frame, and item 69 stays open
+  as a measured regression.
+- **(b) Fold HT6 alone, then D100 once item 69 is cut.**
+  - claude/d76-cost6-ht6 = 90f87bf (90f87bfd7bd522078febe5013c160ea32e8991af) is also a fast-forward of 9cf8553:
+    `git merge --ff-only 90f87bfd7bd522078febe5013c160ea32e8991af`.
+  - Then `git cherry-pick 2bb3b91` (ProofUITests.swift only, +4 -1; `git merge-tree` shows it applies cleanly on 90f87bf).
+    Without it, ProofUITests `testWithAnimationScroll` is red on every lane: it asserts the pre-HT6 clock.
+  - 90f87bf's C2 rows are cost6-H2's, not this verify's.
+
+**Waits for M8b-s9 with the engine** (claude/d76-cost6-engine = 8dbc5a7396a3cecc2fe9e528fca221832592d427, base 0d796b1, not folded):
+1. **Rebase onto the folded tip.** It carries its own port of HT6 (4c59f99, without the stall guard), which the fold
+   supersedes: drop it.
+2. **Delete every scratch token,** so that only E's path ships: ALL + KF + P2 + E3 `gate,objckvo` + E4
+   `fast,restskip,tickcache,bridgewarm`. The tokens to delete: fwarm, kvowarm, kvowarmd, drywarm, noset, nosnd, the
+   `-ZTronSpikeRasterHow` variants, and the E3 / E4 / P2 / gap-C diagnostic prints.
+3. **Replace `window.screen.scale`** (4 sites) by the probe's `traitCollection.displayScale` (§4.4).
+4. **Extend `scripts/check-uikit-scope.sh`** to `ScalingHeader/UIKit/` with §5.3's list plus 18.6 item 1 (it reports
+   4 violations on 8dbc5a7 today), and add the coverage gate.
+5. **Close the open engine rows:**
+   - the start row vs off + KF (fails at n, f, L here);
+   - fast p95 vs NT (cost6-E: fails on 27.0 p D);
+   - the 27.0 f, 17.5 and Release lanes;
+   - A5 17.5 (1 / 12 launches);
+   - (a), (d), (e).
+
+The lead in 18.6 item 2 (an engine on the asynchronous renderer) is the only cut in hand for the probes' main-thread render,
+and it is outside §5.2.
+
+### 18.6 §5 rule-text deltas (exact; listed separately; none adopted here)
+1. **§5.3, scope gate.** This closes a gap the engine already uses, and is needed before the engine folds. Replace
+   > and none of `UIScreen`, `CADisplayLink`,
+
+   with
+   > and none of `UIScreen`, `.screen` (a window's or a view's screen), `CADisplayLink`,
+
+   Reason:
+   - 8dbc5a7 reads `window.screen.scale` at 4 sites on E's path (cost5-E's 9ca5607 at 5), and the token list misses it.
+   - §4.4 already says the native scale is the probe's `traitCollection.displayScale`.
+   - No behaviour depends on it once the fold uses the trait.
+2. **Lead (for the user, not built): an engine on SwiftUI's asynchronous renderer.**
+
+   It contradicts §5.2 twice:
+   - The probes sit in the header's magnified stack while it is drawn magnified. Any UIKit probe there turns SwiftUI's
+     asynchronous renderer off for the whole pull (18.2 E2).
+   - Every write is made from UIKit's main-thread callbacks.
+
+   Without probes, the header chrome's effect runs on the renderer thread (cost6-E: 120 / 120 ticks off main). The deltas that
+   would allow the lead, exact:
+   - **§5.2, `Allowed there` bullet.** Replace
+     > two zero-size, non-interactive `UIViewRepresentable` probes that add nothing to the accessibility
+     > tree (one inside the header's magnified stack, one outside the header's clip);
+
+     with
+     > two zero-size, non-interactive `UIViewRepresentable` probes that add nothing to the accessibility
+     > tree (one inside the header's stack, one outside the header's clip), present only while the header is at rest:
+     > both leave the view tree before the header's first magnified frame and come back after its restore, and the layers
+     > the at-rest walk found are held weakly in between;
+   - **§5.2, same bullet, as amended by 12.9 item 2.** After
+     > when a layer whose store did not map 1:1 is restored;
+
+     insert
+     > while the header is drawn magnified, the `contentsScale`, `magnificationFilter`, `minificationFilter` and
+     > `contentsRect` writes and `setNeedsDisplay` (never `contentScaleFactor`) are made only from the header chrome's
+     > SwiftUI effect for that frame (the `GeometryEffect` / `Animatable` value SwiftUI evaluates to draw it), on the
+     > thread SwiftUI evaluates it on, only to layers recorded by the at-rest walk, inside that frame's Core Animation
+     > transaction; the ledger is shared with the main thread only under an `NSLock`; the walk, the `contentScaleFactor`
+     > writes, key-value observation and every restore run on the main thread at rest;
+   - **§5.3, scope gate.** Append
+     > ; in `ScalingHeader/UIKit/`, code reachable from a `GeometryEffect` or `Animatable` member touches no `UIView`
+     > (only `CALayer`) and no main-actor state other than the locked ledger.
+
+   What it needs before it can be proposed for acceptance:
+   - A spike showing that the per-frame writes from the renderer thread land in the same drawn frame.
+   - The probes' leaving and returning must re-run no content or header body (S4 counters: header.content 1 -> 1).
+   - A1-A10 on three lanes.
+   - The start row vs off + KF and fast p95 vs NT, on two batches per lane.
+   - A thread-safety review (Thread Sanitizer clean).
+
+   A header that holds a UIKit-backed control renders on the main thread anyway, so its platform-view writes keep today's
+   path.
+
+### 18.7 §7 criteria changes (for the user; none adopted here; listed separately)
+1. **A fold candidate's C2 and T16 batches carry the tip as a config** (same app harness, same batch, rotated).
+   - "The default path costs what the tip costs" is then decided by F vs T in one interleaved batch.
+   - A C2 fail that the tip shares is classed as pre-existing (with its size), rather than read as the candidate's.
+   - This round did so in B2-27fD (F NT T), R1-27pD (F T) and T16 long-b vs long-b9.
+   - Without it, the pulled-frame median moving from 1.07-1.42 (cost6-H2) to 1.4-1.6 ms (here) could not be told from drift
+     between days: the tip measures the same 1.5-1.7.
+2. **After a simulator boot, one discarded warm-up rep (every config) precedes rep 1.**
+   - A batch's first run is always rep 1's F at f (the rotation starts there).
+   - In the three batches that started within 5 min of a boot, that run was F's dearest or second-dearest f start frame of 17:
+     B1-27pD 7.25 ms, B2-27fD 7.35, B1-175D 6.06. In B2-27fD, M's rep 1 was dear too: F 7.93 (1st of 17), NT 6.09 (2nd),
+     T 8.34 (5th).
+   - In the three batches that did not follow a boot, it ranked 5th, 9th and 16th.
+   - The cost falls on whichever config runs first. So it is a harness bias against the candidate, not a relaxation of the
+     bar. In B2-27fD it decides the M row alone (without rep 1: 6.18 vs 6.72).
+3. **A3 rows are judged against the tip's run of the same scenario** (two runs per config for fling-hold). Rows whose
+   overlap is there by construction (content under a collapsed header) are then classed by A/B, not by reading their segments.
+4. **A start row's p95 is decided on the two batches pooled.**
+   - The statistic: 33-34 valid pairs, nearest-rank p95 = the second-largest value, F vs NT. Each batch's sign test and
+     median rule stay as they are.
+   - This changes the statistic, not the bar, and it is the user's call.
+   - Why: with 16-17 values, p95 is the maximum, so a row is decided by one run. On 17.5 both configs have a heavy tail.
+     F's 4 single-run fails or near-fails (17.5 D B1 M, B2 L by 0.03 ms; 17.5 R B1 f, B2 L) each come from one r0 of 7.8-14.9
+     ms, while NT has 11 runs of 6.5-12.1 ms on 17.5 R alone.
+   - Pooled, this round gives: 17.5 D PASS x4 (p95 6.00 / 6.06 / 6.74 / 6.87 vs 11.51 / 14.27 / 13.46 / 12.44); 17.5 R PASS x4
+     (4.75 / 5.93 / 5.70 / 5.00 vs 6.20 / 8.32 / 8.94 / 7.38); 27.0 p D PASS x4.
+   - 27.0 f D still fails: pooled n p95 5.80 vs 5.33, and the B1 medians at L and M.
+   - Not applied in this section's verdicts.
+
+### 18.8 Real iOS 15.0 / 16.0 (the M1 lane; on d41c843, or whichever tree folds)
+1. **HT6** (cost6-H §3 items 1-7, unchanged).
+   - The stall guard in an app-less host: ScrollTo app-less + driven, LayoutHost `withAnimationScrollSettlesAndEffectRunsPerFrame`,
+     Proxy `theAnimationOverloadReachesTheOwner`, TargetPresentation incl. both guard tests, FirstUseWarm on both paths.
+   - Its sensitivity: with the guard off, do 15 / 16's app-less renderers stall like 17.5's, or draw like 27.0's?
+   - In an app the guard never fires: ProofUITests' counters (clock.tick 1, didScroll >= 20).
+2. **C2** at n, f, L, M: two batches of 16 valid pairs, F vs NT **and vs the tip**.
+   - On the 27.0 f emulation, F fails at every speed in at least one batch (n in both), while being 2.2-3.4 ms below the tip.
+   - Real 15 / 16 (UIKit observer, no CatchArmingProbe) decide item 60.
+   - Read F's r0 bimodality there too, and the 17.5 kind of dear r0 run (18.10 item 4).
+3. **D100 T16.**
+   - `.bounce` long content vs 9cf8553 (+10 % frame p95 and +0.5 ms first frame at f on 27.0 p).
+   - `.collapse` vs `.bounce`.
+   - The 15-16 rows of the D100 handoff (endRefreshingWhileCollapsedMovesNothing, aViewportChangeDuringTheBounceSwitchKeepsTheSeam).
+4. **A2 vs 9cf8553** (the 13 rest screens + the pull at hold / after): 0 px expected. S4 counters as in 18.4.
+5. **A3 seam rows** (the 7 rows of 18.4) with a tip baseline. **S7 / D100 hosted suites** as in 18.4.
+6. **Engine** (when rebased).
+   - Does SwiftUI's asynchronous renderer run on 15 / 16 at all? `sample` offK during a pull and look for a
+     `com.apple.SwiftUI.AsyncRenderer` thread.
+   - If it does not, the probes cost nothing extra there, and the start-row / fast-p95 gaps are the redraw alone.
+   - Check the `traitCollection.displayScale` replacement of `window.screen.scale` on 15 / 16.
+
+### 18.9 Pre-existing findings, classified
+- **ZTron**
+  - **The 15-16 path's start frame (27.0 f).**
+    - F's r0 is 3.8-5.3 ms (median per speed), on CPU, and bimodal per run (1.3-1.9 or 4.3-5.9 ms at n).
+    - It is above NT's start row at every speed in at least one batch.
+    - The tip's is 5.7-6.4 ms (T, same batch). So this is pre-existing, narrowed by HT6 + 90f87bf, and not closed (item 60).
+  - **Engine (8dbc5a7):**
+    - `window.screen.scale` on E's path (4 sites; since cost5-E), against §4.4;
+    - the probes' main-thread render (+1.1-1.2 ms at r1, +1.9-2.1 at r2 vs offK);
+    - the old HT6 port 4c59f99 (pre-guard) still on that branch.
+  - **Item 65 class, seen again:** HeaderFittingContentTests `aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve`
+    preferred `.internal` (`movesIn500 >= 20` false: missed frames).
+    - Red in this verify's 8-suite S7 run on 27.0 (load 50.6 at the start), 4 / 4 alone.
+    - integ-close saw it red in its 17.5 full run, 28 / 28 alone.
+    - The row is on 9cf8553; D100 only added a `fittingScroll` override to its rig.
+  - **Known reds not re-run here** (on the list): items 44, 53, 54, 65, the half-cover parallax row, the rowChangeTicks stall
+    class, 17.5 PanUITests.testControlsUsable / PagerUITests.testPagerArbitration, item 75 (catch-during-bounce load race).
+- **Native**
+  - 17.5 app-less host: `ScrollViewReader.scrollTo` in `withAnimation(.linear(duration: 0.5))` runs UIKit's own ~0.25 s
+    animation, not the transaction's curve.
+  - NT's start row on 17.5 D is its r0 (UIKit's own, on CPU): 7.3-9.7 ms median, above 8 ms in 29-82 % of its runs per row,
+    up to 16.2 ms. So on that lane a C2 p95 row is decided by NT's maximum of the batch.
+  - **NT's r0 per batch:**
+    - 27.0 p D: 4.51/3.85/3.59/3.65, then 3.80/3.30/4.62/4.50;
+    - 27.0 f D: 3.88/3.55/4.59/4.57, then 3.35/3.75/3.56/3.27;
+    - 17.5 D: 7.86/7.68/7.95/8.41, then 7.28/7.89/9.74/9.33 (n/f/L/M);
+    - 17.5 R: 4.24/3.55/4.84/4.01, then 4.45/3.77/4.45/3.66;
+    - 27.0 p R: 3.06/3.17/3.48/2.76, then 3.21/2.98/3.29/3.52.
+- **Harness**
+  - integ-close's full hosted (984 / 95) and demo UI (229 per lane) totals ran on b4b451d (tree 87e528e), and its ProofUITests
+    re-runs on 2bb3b91 (tree 949cf63). Neither is the tree under test (17.11.3), so they are not counted. Sources, Tests and
+    Packages are byte-identical to d41c843's.
+  - HT6DiagTests' native probe does not record whether the reader's proxy was set, so 27.0's 0 x 30 trace is unattributed.
+  - A sensitivity patch written `return  // comment` before the next statement compiles as `return <next expression>`
+    (Swift). This verify's first guard-off runs were therefore guard-on; the compiler's warning caught it, and they were re-run
+    with `return;`.
+  - The first run after a boot is the dearest (18.7 item 2).
+  - vv5.py's docstring still states the pre-16.11 stall rule (100 ms), while its code applies 16.11's (busy - cpu > 20 ms and
+    busy > 3 x cpu).
+  - a2.sh's console capture lost one 6.0 s counters line.
+  - The repo's `check-uikit-scope.sh` covers `Gesture/UIKit/` only (by design until M8b-s9).
+  - This verify's own chain2 booted s6v-175 once out of turn before it was replaced; no run was taken there.
+
+### 18.10 New risks
+1. **D100's default-path drag cost** (18.4 item 1) is unattributed. Folding d41c843 as is ships it, and 17.5 / 27.0 f / Release
+   T16 are unmeasured.
+2. **The 15-16 path's start frame still fails vs NT** (27.0 f, item 60). Real 15 / 16 are unmeasured, and the tip is dearer
+   still.
+3. **The 27.0 p D M row passes through NT's maximum this round** (6.02 / 6.39, against cost6-H2's 5.11 / 5.16). F's own maximum
+   is unchanged (5.3-5.9 ms), so the next batch may fail it again.
+4. **17.5 (D and R): F occasionally has a dear r0.**
+   - 7.79-14.88 ms busy, 5.3-8.5 of it on CPU, in 4 of 268 valid F runs on the two 17.5 lanes. It is not voidable under 16.11, and it is not
+     attributed.
+   - It decides a p95 row whenever NT's maximum of the batch is lower: 17.5 D B1 M, 17.5 R B1 f and B2 L FAIL; 17.5 D B2 L
+     passes by 0.03 ms.
+   - NT has more such runs on 17.5 R (11 of 135), so it looks like a property of the lane. Whether the tip has it on 17.5 is
+     unknown (no T on that lane).
+   - Under 18.7 item 4 these rows pass.
+5. **HT6's stall guard has a visible effect.**
+   - After a >= 0.1 s render stall in an app, the motion is handed to the clock at the curve's time: one catch-up step, as any
+     time-based animation after a hitch. The tip's clock did the same.
+   - In 17.5's app-less host, the published offset holds ~0.1 s and then steps 160 pt.
+   - On 27.0 the app-less renderer can also stall (one guard-off trace: 0, 40, 600).
+6. **Engine.**
+   - The scope gate's `.screen` gap (18.6 item 1).
+   - The only cut lead is outside §5.2 and needs a thread-safety design (18.6 item 2).
+   - The start row fails at n, f, L.
+   - E is measured on 0d796b1 + a pre-guard HT6 port, so the rebase onto the folded tip may move every engine row.
+7. **Unmeasured this round:**
+   - real 15 / 16;
+   - full hosted and demo UI runs on the exact sha;
+   - T16 on 17.5, 27.0 f and Release;
+   - A3 vs the tip;
+   - the engine's fast p95 vs NT, its second batches, and its 27.0 f / 17.5 / Release lanes;
+   - the D100 long-content replicate;
+   - the S7 / D100 hosted suites on 17.5.
+
+### 18.11 User's ruling (2026-11-17): "Accetto tutte"
+
+- **Fold: option (b) of 18.5.** HT6 folds alone: 90f87bf + `cherry-pick -x 2bb3b91` + docs, as candidate
+  claude/m8b-fold-ht6, verified on its exact sha before claude/cool-stonebraker-0015c9 fast-forwards. D100 folds after item 69
+  is cut (the d100-followups branches), together with item 68's new rest.
+- **18.7 criteria: accepted, all four.** From now on:
+  1. A fold candidate's C2 and T16 batches carry the tip as a config: same harness, same batch, rotated. A fail that the tip
+     shares is classed as pre-existing, with its size.
+  2. After a simulator boot, one discarded warm-up rep (every config) precedes rep 1.
+  3. A3 rows are judged against the tip's run of the same scenario (two runs per config for fling-hold).
+  4. A start row's p95 is decided on the two batches pooled: 33-34 valid pairs, nearest-rank p95 = the second-largest
+     value, F vs NT. Each batch's sign test and median rule stay as they are.
+
+  On this round's data: 17.5 D, 17.5 R, 27.0 p D and 27.0 p R pass C2. 27.0 f D still fails: pooled n p95 5.80 vs 5.33, and
+  B1's medians at L (5.32 vs 4.84) and M (5.02 vs 4.91). B1-27fD did not follow a boot, so item 2 does not change those
+  rows; it does turn B2-27fD's M row into a pass (6.18 vs 6.72). Item 60 stays open for the 15-16 path's start frame only.
+- **18.6 item 1: accepted.** §5.3's scope gate lists `.screen` (applied to 5.3 above). The engine's fold replaces
+  `window.screen.scale` with the probe's `traitCollection.displayScale` (18.5 step 3), and `scripts/check-uikit-scope.sh`
+  enforces the token (18.5 step 4).
+- **18.6 item 2: a spike only, no rule change.** The engine on SwiftUI's asynchronous renderer is built on a scratch branch,
+  never folded, to answer the five needs listed in 18.6 item 2:
+  - the renderer thread's writes land in the same drawn frame;
+  - the probes' leaving and returning re-run no content or header body;
+  - A1-A10 on three lanes;
+  - the start row vs off + KF and fast p95 vs NT, two batches per lane;
+  - Thread Sanitizer clean.
+  §5.2 and §5.3 stay as written. The deltas come back to the user with the spike's numbers.
+- **Item 68: accepted.** D100 gets a third rest for `.collapse`, `.collapse(rest: .expanded)`, matching UIKit's large title
+  over content that fits (G0): 1:1 through the header's travel, a rubber band past it, and always resting expanded.
+  `.bounce` stays the default (the established look).
