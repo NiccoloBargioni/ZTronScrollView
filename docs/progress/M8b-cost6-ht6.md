@@ -105,10 +105,31 @@ Open:
      and the 13 rest screens, this tree vs 9cf8553: 0 px expected (27.0 p and f: 0 px on 90f87bf, cost6-H2).
 
 Next:
-1. The user: d76-magnified §18.7's criteria proposals (the tip as a config, a warm-up rep after a boot, A3 against the tip,
-   the pooled p95) and §18.6's rule-text deltas.
-2. The M1 lane: the real 15/16 checklist above (it decides item 60 on 15/16).
-3. D100: cut item 69 on `claude/m8b-integ-6`, then fold it onto this tip.
+1. Done (the user, 2026-11-17 15:00, "Accetto tutte"; d76-magnified §18.11, recorded on 2026-12-07 in this branch's copy of
+   `docs/design/M8b-s8-d76-magnified.md`, which now also holds §17 and §18): the fold is option (b), this branch; §18.7
+   criteria 1–4 accepted; §18.6 item 1 accepted (`.screen` in §5.3's scope gate); §18.6 item 2 is a spike only (the engine
+   on SwiftUI's asynchronous renderer, on a scratch branch, never folded); item 68 accepted (`.collapse(rest: .expanded)`,
+   `.bounce` stays the default).
+2. Before `claude/cool-stonebraker-0015c9` fast-forwards to this branch: run the 27.0 forced demo UI lane again and read
+   its failures (Fold verification below), then fast-forward and push.
+3. The M1 lane: the real 15/16 checklist above (it decides item 60 on 15/16).
+4. D100: cut item 69 on `claude/m8b-integ-6`, then fold it onto this tip.
+
+Fold verification (2026-11-17, on 90280dc, the sha before this note; copied on 2026-12-07 from the notes log
+`m8b-s8-resume/d76-cost6/PROGRESS.md`, the lines starting `fold-ht6`, now on the branch `archive/notes-2026-12-07`):
+- Hosted full, 935 tests in 91 suites. 27.0: 23 issues, 11 of them known (items 44, 53, 54, the parallax row,
+  rowChangeTicks); the other red, `HeaderStretchContentTests.theDefaultIsD69BitForBit` (preferred `.fixed(64, 240)`, run at
+  load ~880), passed alone 2 / 2. 17.5: 16 issues, 8 known (items 44, 54); the other red,
+  `HeaderFittingContentTests.aFollowingHeaderGrowsAndShrinksWithItsContent` (preferred `.external` shrink, 19 moving frames
+  vs >= 20), passed alone 2 / 2. Item 65's fix on `claude/header-first-use` (f2dea10) targets that check.
+- Demo UI full, 207 tests. 27.0 preferred: 1 failure, `PanUITests.testControlsUsable`, which passed alone 2 / 2 here and
+  once on 9cf8553. 17.5: 3 failures: the known `PagerUITests.testPagerArbitration` and `PanUITests.testControlsUsable`, and
+  `HeaderUITests.testBannerStretchesWithThePullAndSpringsBack`, which lost the app to an XCTAutomationSupport crash (test
+  infrastructure) and passed alone 2 / 2.
+- 27.0 forced: not finished. The lane was aborted after 166 of 207 tests (140 passed, 23 skipped, 3 failed, item 75 among
+  them) when `SheetUITests.testP4_plainHighPriority` met an app that hung while exiting. The rest of the lane (SheetUITests
+  from P4, TargetsUITests, UIKitObserverUITests, ZoomUITests) re-ran as `ui27f-b` and ended rc 65; nobody read its failures.
+  P4 and P5 passed alone 2 / 2 on 90280dc and once on 9cf8553.
 
 Tests:
 - On this tree's code (90f87bf; cost6-H2, own derived data): hosted full 935 tests / 91 suites on 17.5 (red: items 44, 54)
