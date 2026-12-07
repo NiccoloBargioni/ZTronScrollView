@@ -88,3 +88,12 @@ f2dea10 (item 65, `HeaderFittingContentTests.motion`, test-side only):
   HeaderFittingScrollHostedTests, `scripts/test.sh -only-testing:…` ×7 → **88 tests in 7 suites passed** in 722 s, no
   Observation feedback-loop warning; per suite: HeaderSafeAreaInsetTests (40.682 s); FirstUseWarmTests (104.073 s); LayoutHostTests (122.894 s); TargetPresentationTests (145.365 s); ScrollToTests (199.444 s); HeaderFittingScrollHostedTests (586.506 s); HeaderFittingContentTests (721.769 s); .
   This is not the handoff's 27.0 / 17.5 pair (not on this Mac): those lanes are still owed by a machine that has them.
+- iOS 18.2, iPhone 16 Pro (stock, one lane): the same seven suites → **88 tests in 7 suites passed** in 721 s.
+- Demo UI, iOS 26.4.1: `scripts/test-demo-ui.sh … -only-testing:ZTronScrollViewDemoUITests/SeamLabUITests/testAppear` →
+  **passed** (13.6 s; the demo project builds on Xcode 26.4.1, about 5 min cold). The UI test target prints 1239 warnings on
+  this SDK (XCUITest's `XCUIElement` / `XCUIApplication` members are main-actor isolated in the 26.4 SDK and the tests call
+  them from nonisolated contexts; 483 in HeaderUITests, 212 ShortCollapseUITests, 181 SeamLabUITests, 155 RefreshUITests,
+  145 PanUITests): noise on every demo lane here, not fixed.
+- Host (Swift 6.3.1): `scripts/test-physics.sh` 119/119, `scripts/test-arbitration.sh` 39/39 (run on main 4bff281; the
+  packages are the same here).
+Next 1 is done except the 27.0 / 17.5 lanes themselves, which no machine in reach has. Next 2 and 3 are untouched.
