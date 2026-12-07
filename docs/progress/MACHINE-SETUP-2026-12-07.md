@@ -1,5 +1,6 @@
 # MACHINE-SETUP handoff · 2026-12-07 · Fable 5.1 (first session on the new Mac, 14:00–18:30 CET)
-Status: partial — the environment is verified and M8b-d100-followups Next 1 is done; the rest of the queue in
+Status: partial — the environment is verified (`main` fully green here: unit 822/822), M8b-d100-followups Next 1 is done and
+every work-line head builds on Xcode 26.4.1; the rest of the queue in
 `MACHINE-MOVE-2026-12-07.md` §3 is untouched (section "What is left").
 Changed:
 - `.claude/settings.json`: `ZS_DEST` = `platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1` (this Mac's 26.x device; see Destinations).
@@ -42,7 +43,11 @@ Decisions: none on the product.
   3/3 (the demo project builds on this toolchain; its UI test target prints about 1200 XCUITest main-actor isolation
   warnings under the 26.4 SDK, noise on every demo lane here).
 - Host: `scripts/test-physics.sh` 119/119, `scripts/test-arbitration.sh` 39/39.
-- Not run (user rule: full suites at a bare minimum): the full unit suite, the full demo UI suite.
+- **Full unit suite** (`scripts/test.sh`, the one full run of this session, as the toolchain's baseline): **822 tests in 73 suites
+  passed** in 262 s on iOS 26.4.1, 0 Observation feedback-loop warnings (the same 822 the State table records at PICKER-s2 on
+  the old Mac). Run at 15:20 with nothing else on the host.
+- Not run (user rule: full suites at a bare minimum): the full demo UI suite. Its reds would need classifying against the
+  known lists, which exist for 27.0 / 17.5 / 18.5 / 26.5, not for 26.4.1 or 18.2.
 
 ## `claude/header-first-use` (worktree `.claude/worktrees/header-first-use`, commits 47b2c65 and 7a5f716, **not pushed**)
 - M8b-d100-followups Next 1 done: the review of 07b9775 (item 64) and f2dea10 (item 65), no blocking defect; the seven
