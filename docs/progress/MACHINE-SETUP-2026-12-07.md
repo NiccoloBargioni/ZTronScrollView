@@ -89,7 +89,18 @@ with one scratchpad derived data (about 1 min per head after the first). 10 of 1
 | `claude/m9-a1-lazy-layout-315971` | bf6f816 | 20/20 |
 
 (19 or 20: the suite's size on that branch.) Every head prints the 3–9 warnings main's 9110936 and the toolchain nits
-explain. The two failures are test-side; their fixes, if made in this session, are noted after the table.
+explain. The two failures are test-side and were fixed in this session, on their branches (worktrees under
+`.claude/worktrees/`, **not pushed**):
+- `claude/m8b-fold-ht6` 7dac338: the same two fixes as header-first-use 47b2c65 (`HeaderFadeMathTests.swift:305` typed
+  array, `ContentAnimationTickTests.swift:148` `self.probe`); AvailabilityTests + HeaderFadeMathTests +
+  ContentAnimationTickTests on 26.4.1: 33 tests in 3 suites passed. Nothing else of the fold was run here (its 27.0 forced
+  lane, queue step 1, still needs a 27.0 simulator).
+- `claude/distracted-hofstadter-30bf67` (REFDELAY-s1) 999799a: the iOS 16 `Duration` row of `RefreshDelayTests.swift:240` inside
+  `if #available(iOS 16, *)` (the library's initializer is iOS 16+), plus the same two fixes; AvailabilityTests + RefreshDelayTests +
+  HeaderFadeMathTests + ContentAnimationTickTests on 26.4.1: TEST SUCCEEDED.
+- So every branch of the sweep now compiles on Xcode 26.4.1; `claude/cool-stonebraker-0015c9` (contained in the fold) and the
+  heads not swept (`claude/m8b-integ-6`, `claude/d76-cost6-engine`, the reference branches) carry the same `HeaderFadeMathTests`
+  and will need the same change if built here.
 
 Tests: listed above per branch; the full suites were not run (user rule).
 Usage: not measured.
