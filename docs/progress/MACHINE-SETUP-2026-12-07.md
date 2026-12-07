@@ -1,5 +1,6 @@
 # MACHINE-SETUP handoff · 2026-12-07 · Fable 5.1 (first session on the new Mac, 14:00–18:30 CET)
-Status: partial — see "What is left".
+Status: partial — the environment is verified and M8b-d100-followups Next 1 is done; the rest of the queue in
+`MACHINE-MOVE-2026-12-07.md` §3 is untouched (section "What is left").
 Changed:
 - `.claude/settings.json`: `ZS_DEST` = `platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1` (this Mac's 26.x device; see Destinations).
 - `CLAUDE.md`: the Simulators line describes this Mac.
@@ -32,3 +33,44 @@ Decisions: none on the product.
 - Timings here (cold): library build 2 min; `AvailabilityTests` incl. the test target build 1 min.
 - Git identity on this Mac is the user's (`NickTheFreak97`). The notes archive (`archive/notes-2026-12-07`) is on `origin`,
   not checked out here (`git worktree add ../ztron-notes archive/notes-2026-12-07` when needed).
+
+## Results on `main` (6698a7c → 4bff281, docs only)
+- `scripts/build.sh`: clean (2 min cold).
+- `scripts/test.sh -only-testing:ZTronScrollViewTests/AvailabilityTests` on iOS 26.4.1: 20/20 (the unit target compiles under
+  Swift 6.3.1; one toolchain warning, above).
+- `scripts/test-demo-ui.sh "platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1" -only-testing:ZTronScrollViewDemoUITests/ObservationUITests`:
+  3/3 (the demo project builds on this toolchain; its UI test target prints about 1200 XCUITest main-actor isolation
+  warnings under the 26.4 SDK, noise on every demo lane here).
+- Host: `scripts/test-physics.sh` 119/119, `scripts/test-arbitration.sh` 39/39.
+- Not run (user rule: full suites at a bare minimum): the full unit suite, the full demo UI suite.
+
+## `claude/header-first-use` (worktree `.claude/worktrees/header-first-use`, commits 47b2c65 and 7a5f716, **not pushed**)
+- M8b-d100-followups Next 1 done: the review of 07b9775 (item 64) and f2dea10 (item 65), no blocking defect; the seven
+  hosted suites (the handoff's six + HeaderFittingScrollHostedTests, which inherits item 65's judge) 88/88 on iOS 26.4.1
+  and on 18.2; `SeamLabUITests.testAppear` green on 26.4.1. Details and findings: that branch's `M8b-d100-followups.md`.
+- Swift 6.3.1 rejected two test files that Swift 6.4 accepted (`HeaderFadeMathTests.swift:305` type-check timeout on an
+  array literal inside `#expect`; `ContentAnimationTickTests.swift:148` a closure capturing a property shadowed later by
+  `let probe = probe`); fixed test-side in 47b2c65. Expect the same class of break on other branches (the sweep below).
+- The 27.0 / 17.5 lanes the handoff asked for do not exist on this Mac: still owed.
+
+## Disk
+The data volume was at **100 % (815 MB free)** when the demo built; this session's `Packages/*/.build` (341 MB) were
+deleted, leaving 1.1 GB. Candidates the user may free: `~/Library/Developer/CoreSimulator/Devices` (13 GB),
+`~/Library/Developer/Xcode/DerivedData/ModuleCache.noindex` (1.4 GB) and the other DerivedData folders (this session's:
+`ztronscrollview-*`, `header-first-use-*`, `ZTronScrollViewDemo-*`). A full unit or demo UI run needs a few GB of headroom.
+
+## What is left (the queue of `MACHINE-MOVE-2026-12-07.md` §3, unchanged except as noted)
+1. Push `claude/header-first-use` (two commits) and `main` (this session's docs) when the user wants them on `origin`.
+2. M8b line (§3.1): step 1 (the 27.0 forced lane of the HT6 fold) needs a 27.0 simulator; steps 2–3 (the lost d100 tracks:
+   item 69 first, then d100-seams, item 70, item 68) are builder sessions with measurements; the fix batch (items 49–52,
+   46, 48, 42, 43, 45, 15 (c), 35) needs 17.5 and full lanes. None was started here.
+3. UIKITPAN (§3.2): D103's gate is 11 h of UI lanes on 17.5 / 18.5 / 26.5 / 27.0; not possible here.
+4. M8-2…7 (§3.3) waits for the user's decision; wave 3 (§3.4) is integration with full-suite verification.
+5. On this Mac first: free disk, then decide which lanes 18.2 / 26.4.1 stand in for (the handoffs' numbers are per OS;
+   a 26.4.1 run is neither 26.5 nor 27.0).
+
+## D3 sweep of the other work-line heads (Xcode 26.4.1, library + unit target + AvailabilityTests on iOS 26.4.1)
+(appended below when the sweep finishes; script `d3-sweep.sh` in this session's scratchpad)
+
+Tests: listed above per branch; the full suites were not run (user rule).
+Usage: not measured.
