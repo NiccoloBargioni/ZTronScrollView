@@ -34,3 +34,57 @@ Next:
 Tests: the tracks' runs are logged in `m8b-s8-resume/d100/PROGRESS.md` on the branch `archive/notes-2026-12-07`. They ran on
 trees with uncommitted work (`d41c843+wip`, `07b9775+wip`), so none of them tests a committed sha.
 Usage: n/a.
+
+## Review of 07b9775 and f2dea10 (Next 1) · 2026-12-07 · Fable 5.1 on the new Mac (Xcode 26.4.1, iOS 26.4.1 / 18.2 only; `docs/progress/MACHINE-SETUP-2026-12-07.md` on main)
+Both commits read in full against this branch (b5838d4) and the state code they lean on. **No blocking defect in either.**
+Findings, heaviest first.
+
+f2dea10 (item 65, `HeaderFittingContentTests.motion`, test-side only):
+1. `Motion.maxStepFraction` changed meaning for every caller (per display frame of the step's interval, not per sample).
+   `HeaderFittingScrollHostedTests` (D100) calls `F.motion` and asserts `maxStepFraction <= 0.25` in three rows (l. 203,
+   353, 355) and inherits the looser judge without a word in the commit, which names only HeaderFittingContentTests. The
+   rows are on-curve checks, so the new meaning is the right one for them too, but that suite belongs in item 65's re-run
+   list (run below). `FirstUseWarmTests` (07b9775) uses the new judge knowingly.
+2. A step under half the change is excused whatever a sampler stall's length (`span = own` once `own > stallFrames`): a
+   45 % step over a 4-frame stall passes at 11 % per frame. The doc comment says so; it is the design's trade-off. Read a
+   pass under heavy load with its `worst` tuple (the description prints it), not as a smooth curve.
+3. `frameCount` assumes 60 Hz (`* 60`), like `HeaderSafeAreaInsetTests`: right on the simulators, to revisit on a 120 Hz device.
+4. `aStalledSamplerJudgesThePinnedCurve` stalls with `Thread.sleep` inside the display-link tick: deterministic and cheap.
+   `Sampler.ticks` is never reset between grow and shrink (harmless: modulo).
+
+07b9775 (item 64, library + tests + demo):
+1. Token guards. `firstLayoutOffset` and `resumeFirstLayoutMotion` require `held.token == transactionToken`. For
+   `setContentOffset` the held token is nil and `cancelMotion()` (in its batch) nils `transactionToken`, so the guard holds;
+   for `scroll(to:)` the token is the fresh generation. Checked at `cancelMotion`, `finishTransactionMotion`,
+   `beginIntervention`. One edge: a pre-layout `scroll(to:)` whose SwiftUI completion fires before the first layout
+   (`finishTransactionMotion` nils the token: only when the layout takes longer than the animation) drops the held command,
+   i.e. the old behaviour. Acceptable.
+2. The first layout's `applyViewport` branch returns early inside the batch when the insets did not change (`guard
+   insetsChanged`), so `firstLayoutOffset` is skipped there. Covered anyway: `resumeFirstLayoutMotion` after the batch
+   writes an unanimated `scroll(to:)`'s target, and an unanimated `setContentOffset` was never re-based in that case.
+3. The laid-out predicate `viewportSize.width > 0 && viewportSize.height > 0` is spelled four times (ZTronScrollState ×2
+   plus `hadViewport`, ContentTransform, HeaderLift). A `ScrollMetrics.isLaidOut` helper would keep them in step. Style;
+   not changed here.
+4. `TransformHost` draws `offset = .zero` before the first layout and animates only the spare scalar `w` (= the token). At
+   the layout `w` returns to 0 in an unanimated write while the app's 1.2 s animation on it may still run: drawn nowhere,
+   but on 17.x (which keeps residuals) the effect keeps evaluating until that animation ends. A question for the next full
+   17.x run, not a finding: the commit reports the hosted rows (curve per frame, end state) green on 17.5.
+5. `noteAnimatedTransaction` tells the warm's transaction apart by `animation != FirstUseWarm.animation`: an app's own
+   `.linear(duration: 0)` is taken for the warm (equivalent to unanimated, so no effect).
+6. The new `FirstUseWarmTests` rows are timing-based (`maxStepFraction <= 0.05` on the linear path is 3.5 frames' worth):
+   expect load flakes on an 8 GB host; re-run alone before blaming the change.
+7. **Xcode 26.4.1 (Swift 6.3.1) did not compile this branch's test target** (the library compiles, with the two concurrency
+   warnings main's 9110936 removes: `ViewportSpaces.swift:74`, `ScrollObservers.swift:264`):
+   `HeaderFadeMathTests.swift:305` "unable to type-check this expression in reasonable time" (an array literal of
+   `Color.red.opacity(_)` inside `#expect`; typed `let expected: [Color]` first) and `ContentAnimationTickTests.swift:148`
+   "closure captures 'probe' before it is declared" (`Host.body` used the `probe` property in the `base` closure and then
+   shadowed it with `let probe = probe`; the closure now says `self.probe`). Both fixed test-side in this session's commit
+   on this branch; neither file exists on main. Swift 6.4 (Xcode 27) accepted both. Every other error in that build log
+   ("'@const' value should be initialized with a compile-time value", "@section attribute") was the macro expansion's
+   cascade from those two and went away with them.
+
+### Runs on this Mac (b5838d4 + the two test-side fixes)
+- iOS 26.4.1, iPhone 17 Pro (stock device, one lane, host otherwise idle): the handoff's six suites plus
+  HeaderFittingScrollHostedTests, `scripts/test.sh -only-testing:…` ×7 → **88 tests in 7 suites passed** in 722 s, no
+  Observation feedback-loop warning; per suite: HeaderSafeAreaInsetTests (40.682 s); FirstUseWarmTests (104.073 s); LayoutHostTests (122.894 s); TargetPresentationTests (145.365 s); ScrollToTests (199.444 s); HeaderFittingScrollHostedTests (586.506 s); HeaderFittingContentTests (721.769 s); .
+  This is not the handoff's 27.0 / 17.5 pair (not on this Mac): those lanes are still owed by a machine that has them.
