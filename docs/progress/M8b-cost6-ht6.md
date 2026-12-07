@@ -142,6 +142,10 @@ Tests:
   and 17.5 (58 / 58 with HT6DiagTests); guard off, 19 issues in 5 suites on 17.5, on 27.0 only the guard's own test; C2 as
   above; A2 0 px and S4 counters equal on 27.0 p and f.
 - ProofUITests (6 tests, `-test-iterations 3`) green on 27.0, 17.5 and 27.0 forced on 2bb3b91 (with D100), not on this tree.
+- On the new Mac (2026-12-07 evening, Xcode 26.4.1 / Swift 6.3.1, on 7dac338 = this tree + two test-file fixes): HT6's targeted
+  suites (ScrollTo, LayoutHost, Proxy, TargetPresentation, FirstUseWarm, InteractionGate) 54 / 54 on iOS 26.4.1 (iPhone 17 Pro,
+  76 s) and on iOS 18.2 (iPhone 16 Pro, 89 s). Neither lane is 26.5 or 27.0: the 27.0 forced demo UI lane (Next 2) is still owed
+  (`docs/progress/MACHINE-SETUP-2026-12-07.md` on `main`).
 - On this exact sha, the full hosted suite (27.0, 17.5) and the full demo UI suite (27.0, 17.5, 27.0 forced) run after this
   commit (fold-ht6): their totals go with the fold, since a commit cannot hold the results of its own tests.
 Usage: n/a (workflow subagent).
