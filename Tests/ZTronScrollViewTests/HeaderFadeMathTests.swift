@@ -303,6 +303,9 @@ import Testing
         let l = try #require(HeaderFadeMath.layers(fade: .linear(to: .red, from: 0.5), progress: 0, pull: 0, resting: 240))
         let stops = l.bottom.gradientStops
         #expect(stops.map(\.location) == [0, 0.5, 1])
-        #expect(stops.map(\.color) == [Color.red.opacity(0), Color.red.opacity(0), Color.red.opacity(1)])
+        // Swift 6.3.1 (Xcode 26.4.1) cannot type-check the array literal inside `#expect` in reasonable time (Swift 6.4 could):
+        // the expected colors are typed first.
+        let expected: [Color] = [Color.red.opacity(0), Color.red.opacity(0), Color.red.opacity(1)]
+        #expect(stops.map(\.color) == expected)
     }
 }

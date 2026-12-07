@@ -237,7 +237,9 @@ struct RefreshDelayTests {
         #expect(ZTronRefreshActionDelay.Duration.milliseconds(800).timeInterval == 0.8)
         #expect(ZTronRefreshActionDelay.Duration.seconds(2) > .milliseconds(1999))
         #expect(ZTronRefreshActionDelay.Duration.seconds(-3) == .zero)
-        #expect(ZTronRefreshActionDelay.Duration(.milliseconds(250)).timeInterval == 0.25)
+        if #available(iOS 16, *) {   // Swift's `Duration` (iOS 16): Swift 6.3.1 / Xcode 26.4.1 refuses it unguarded (6.4 did not)
+            #expect(ZTronRefreshActionDelay.Duration(.milliseconds(250)).timeInterval == 0.25)
+        }
         #expect(ZTronRefreshActionDelay.delayed(.seconds(1), onRefreshCancelled: {}) == .delayed(.seconds(1)))
         #expect(ZTronRefreshActionDelay.immediate != .delayed(.zero) && ZTronRefreshActionDelay.immediate.duration == nil)
     }

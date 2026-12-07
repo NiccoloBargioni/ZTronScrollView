@@ -147,9 +147,9 @@ struct ContentAnimationTickTests {
         var body: some View {
             let base = ZTronScrollView(.vertical, state: state) {
                 if let internalRows {
-                    Inner(rows: internalRows, content: content, probe: probe)
+                    Inner(rows: internalRows, content: content, probe: self.probe)   // Swift 6.3.1: `let probe` below shadows it
                 } else {
-                    RowsContent(n: ext.n, content: content, probe: probe)
+                    RowsContent(n: ext.n, content: content, probe: self.probe)
                 }
             }
             let rows = internalRows ?? ext
