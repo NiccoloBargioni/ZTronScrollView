@@ -63,6 +63,12 @@ The data volume was at **100 % (815 MB free)** when the demo built; this session
 deleted, leaving 1.1 GB. Candidates the user may free: `~/Library/Developer/CoreSimulator/Devices` (13 GB),
 `~/Library/Developer/Xcode/DerivedData/ModuleCache.noindex` (1.4 GB) and the other DerivedData folders (this session's:
 `ztronscrollview-*`, `header-first-use-*`, `ZTronScrollViewDemo-*`). A full unit or demo UI run needs a few GB of headroom.
+At 18:15 the volume had 2.3 GB free with nothing of the user's deleted by this session; the fold's scratch derived data
+(281 MB, in the session scratchpad) was removed after its runs. At 18:30 the volume had **444 MB free**: the simulators'
+device folders grew with the day's boots (`~/Library/Developer/CoreSimulator/Devices/`: the 26.4.1 iPhone 17 Pro 4.5 GB, the
+18.2 iPhone 16 Pro 2.0 GB, another session's iPhone 17 4.1 GB; DerivedData is 2.8 GB in all, 1.4 of it the module cache).
+Nothing of the user's was deleted. Freeing them is the user's call: `xcrun simctl erase <udid>` on a shut-down device wipes
+its data, which these tests never need; the next boot takes a little longer.
 
 ## What is left (the queue of `MACHINE-MOVE-2026-12-07.md` §3, unchanged except as noted)
 1. Push `claude/header-first-use` (two commits) and `main` (this session's docs) when the user wants them on `origin`.
@@ -98,17 +104,22 @@ explain. The two failures are test-side and were fixed in this session, on their
 `.claude/worktrees/`, **not pushed**):
 - `claude/m8b-fold-ht6` 7dac338: the same two fixes as header-first-use 47b2c65 (`HeaderFadeMathTests.swift:305` typed
   array, `ContentAnimationTickTests.swift:148` `self.probe`); AvailabilityTests + HeaderFadeMathTests +
-  ContentAnimationTickTests on 26.4.1: 33 tests in 3 suites passed. Nothing else of the fold was run here (its 27.0 forced
-  lane, queue step 1, still needs a 27.0 simulator).
+  ContentAnimationTickTests on 26.4.1: 33 tests in 3 suites passed. Evening (18:15–18:30): HT6's six targeted hosted suites
+  (ScrollTo, LayoutHost, Proxy, TargetPresentation, FirstUseWarm, InteractionGate; the fold handoff's 54-test set) **54 / 54 on
+  26.4.1** (76 s) and **54 / 54 on 18.2** (89 s), the 27.0 / 17.5 count. The fold's 27.0 forced demo UI lane (queue step 1) still needs a 27.0 simulator.
 - `claude/distracted-hofstadter-30bf67` (REFDELAY-s1) 1592675: the iOS 16 `Duration` row of `RefreshDelayTests.swift:240` inside
   `if #available(iOS 16, *)` (the library's initializer is iOS 16+), plus the same two fixes; AvailabilityTests + RefreshDelayTests +
   HeaderFadeMathTests + ContentAnimationTickTests on 26.4.1: 50 tests in 4 suites passed (193 s).
 - Trap met on the way (this Mac's Bash tool runs **zsh**): an unquoted `$var` holding several `-only-testing:` flags is one
   word in zsh, so xcodebuild got one unmatched filter, ran **0 tests** and still printed `** TEST SUCCEEDED **`. Spell the
   flags inline, or check the `Test run with N tests` line, never the verdict alone.
-- So every branch of the sweep now compiles on Xcode 26.4.1; `claude/cool-stonebraker-0015c9` (contained in the fold) and the
-  heads not swept (`claude/m8b-integ-6`, `claude/d76-cost6-engine`, the reference branches) carry the same `HeaderFadeMathTests`
-  and will need the same change if built here.
+- So every branch of the sweep now compiles on Xcode 26.4.1. Two heads keep the old test files on purpose (checked 2026-12-07
+  evening): `claude/cool-stonebraker-0015c9` (9cf8553) is the base that queue step 1 fast-forwards to the fold, and
+  `claude/m8b-integ-6` (d41c843, the same commit as the three empty `d100-*` tracks) is the base `claude/header-first-use`
+  sits on. A commit on either base would break that fast-forward, and the descendant that gets built already carries the
+  fix (fold 7dac338, header-first-use 47b2c65). A session that builds one of those bases here, or `claude/d76-cost6-engine`
+  (8dbc5a7) or a reference branch (90f87bf, 1965a41, bd6d30b), starts its working branch with `git cherry-pick 7dac338`
+  (the two test files only; `git merge-tree` says it applies cleanly to all six). 47b2c65 also carries docs and conflicts there.
 
 Tests: listed above per branch; the full suites were not run (user rule).
 Usage: not measured.
