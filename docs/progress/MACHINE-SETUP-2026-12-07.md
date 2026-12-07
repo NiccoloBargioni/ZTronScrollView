@@ -95,9 +95,12 @@ explain. The two failures are test-side and were fixed in this session, on their
   array, `ContentAnimationTickTests.swift:148` `self.probe`); AvailabilityTests + HeaderFadeMathTests +
   ContentAnimationTickTests on 26.4.1: 33 tests in 3 suites passed. Nothing else of the fold was run here (its 27.0 forced
   lane, queue step 1, still needs a 27.0 simulator).
-- `claude/distracted-hofstadter-30bf67` (REFDELAY-s1) 999799a: the iOS 16 `Duration` row of `RefreshDelayTests.swift:240` inside
+- `claude/distracted-hofstadter-30bf67` (REFDELAY-s1) 1592675: the iOS 16 `Duration` row of `RefreshDelayTests.swift:240` inside
   `if #available(iOS 16, *)` (the library's initializer is iOS 16+), plus the same two fixes; AvailabilityTests + RefreshDelayTests +
-  HeaderFadeMathTests + ContentAnimationTickTests on 26.4.1: TEST SUCCEEDED.
+  HeaderFadeMathTests + ContentAnimationTickTests on 26.4.1: 50 tests in 4 suites passed (193 s).
+- Trap met on the way (this Mac's Bash tool runs **zsh**): an unquoted `$var` holding several `-only-testing:` flags is one
+  word in zsh, so xcodebuild got one unmatched filter, ran **0 tests** and still printed `** TEST SUCCEEDED **`. Spell the
+  flags inline, or check the `Test run with N tests` line, never the verdict alone.
 - So every branch of the sweep now compiles on Xcode 26.4.1; `claude/cool-stonebraker-0015c9` (contained in the fold) and the
   heads not swept (`claude/m8b-integ-6`, `claude/d76-cost6-engine`, the reference branches) carry the same `HeaderFadeMathTests`
   and will need the same change if built here.
