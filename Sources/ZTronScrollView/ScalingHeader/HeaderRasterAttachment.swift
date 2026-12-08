@@ -1,8 +1,9 @@
 import SwiftUI
 
-// D76 engine attachments (cost6-E rebase onto 0d796b1, M8b-s9 material): the SwiftUI-typed slots the header's chrome
-// installs (`HeaderFrameModifier.chrome`). Pure SwiftUI: the engine's UIKit code lives in `ScalingHeader/UIKit/`; without
-// UIKit (or with no engine: `-ZTronSpikeRaster off`, the default) every slot draws nothing.
+// D76 attachments (the crisp magnified header): the SwiftUI-typed slots the header's chrome installs
+// (`HeaderFrameModifier.chrome`). Pure SwiftUI: the engine's UIKit code lives in `ScalingHeader/UIKit/`, so no file outside
+// that directory names a UIKit type; without UIKit, or with no engine (not a `.stretch` header, or the DEBUG switch), every
+// slot draws nothing.
 
 extension HeaderLiveInput {
     /// The input with the effects' animatable data replaced (`HeaderRasterTick`, which shares `HeaderStretchEffect`'s).
@@ -13,34 +14,20 @@ extension HeaderLiveInput {
     }
 }
 
-/// cost6-E `-ZTronE6Slots <tokens>` (scratch attribution, never shipped): `notick` (no per-frame tick effect), `noinner`
-/// (no inner probe), `nobound` (no boundary probe). Measured on 27.0 p D: any probe in the header turns SwiftUI's
-/// asynchronous renderer off for the pull (+0.4-0.6 ms per frame on the main thread); the tick alone costs nothing.
-enum E6Slots {
-    static let tokens: Set<String> = {
-        let a = ProcessInfo.processInfo.arguments
-        guard let i = a.firstIndex(of: "-ZTronE6Slots"), i + 1 < a.count else { return [] }
-        return Set(a[i + 1].split(separator: ",").map(String.init))
-    }()
-    static let tick = !tokens.contains("notick")
-    static let inner = !tokens.contains("noinner")
-    static let bound = !tokens.contains("nobound")
-}
-
 #if canImport(UIKit) && os(iOS)
-/// The inner raster probe's slot (nothing without an engine): the shipped lean chain only (`HeaderRasterLeanSlot`).
+/// The inner raster probe's slot (nothing without an engine).
 struct HeaderRasterProbeSlot: View {
     let engine: HeaderRasterEngine?
     var body: some View {
-        if let engine { HeaderRasterLeanSlot(engine: engine, inner: true) }
+        if let engine { HeaderRasterSlot(engine: engine, inner: true) }
     }
 }
 
-/// The outer boundary probe's slot (only with an engine and `-ZTronSpikeRasterBound`).
+/// The outer boundary probe's slot (nothing without an engine): outside the header's clip.
 struct HeaderRasterBoundarySlot: View {
     let engine: HeaderRasterEngine?
     var body: some View {
-        if let engine, SpikeRaster.bound != nil { HeaderRasterLeanSlot(engine: engine, inner: false) }
+        if let engine { HeaderRasterSlot(engine: engine, inner: false) }
     }
 }
 

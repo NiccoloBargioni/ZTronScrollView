@@ -5,10 +5,13 @@ import QuartzCore
 @main
 struct DemoApp: App {
     init() {
-        ZTronSpikeDebug.primeFlags()   // cost5-E harness: scratch flags parsed at launch, never in a measured frame
         // Must run before any view is created (design §10).
         if ProcessInfo.processInfo.arguments.contains("-ZTronForceAllFallbacks") {
             ZTronAvailability.forceAllFallbacks(true)
+        }
+        // D76 section 4.8: the pure-SwiftUI (D69) rendering of the magnified header, for A/B runs. DEBUG only.
+        if ProcessInfo.processInfo.arguments.contains("-ZTronForceRasterDensityOff") {
+            ZTronAvailability.forceHeaderRasterDensityOff(true)
         }
         // The iOS 15-16 UIKit touch observer (D31) on a 17+ simulator: spatial events off, observer on. With
         // -ZTronForceAllFallbacks it is the shipped 15-16 shape.

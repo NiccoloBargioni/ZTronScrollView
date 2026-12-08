@@ -146,24 +146,14 @@ struct ContentTransform: GeometryEffect {
             }
             let p = open ? ResizeMath.presented(commit, size: size) : commit.current
             let snap = ResizeCommit.Snapshot(viewport: size, contentSize: p.contentSize, insets: insets)
-            if ResizeJumpMonitor.lazy {
-                // cost-K K4 (DEBUG only, scratch `-ZTronCostLazyDebug 1`): the normalized centre is computed only when the
-                // monitor's jump test needs it.
-                let commit = commit, alignment = alignment, ro = r.offset, rs = r.scale
-                MainActor.assumeIsolated {
-                    ZTronRenderCounters.increment("transform.effect")
-                    ResizeJumpMonitor.record(size: size, lazy: {
-                        ResizeMath.intent(offset: ro, scale: rs, in: snap, header: commit.header, focus: commit.focus,
-                                          alignment: alignment).normalizedCenter
-                    }, content: p.contentSize, scale: r.scale, resizing: open)
-                }
-            } else {
-            let n = ResizeMath.intent(offset: r.offset, scale: r.scale, in: snap, header: commit.header, focus: commit.focus,
-                                      alignment: alignment).normalizedCenter
+            // The monitor keeps the evaluation's inputs; the normalized centre is computed only when its jump test needs it.
+            let commit = commit, alignment = alignment, ro = r.offset, rs = r.scale
             MainActor.assumeIsolated {
                 ZTronRenderCounters.increment("transform.effect")
-                ResizeJumpMonitor.record(size: size, normalized: n, content: p.contentSize, scale: r.scale, resizing: open)
-            }
+                ResizeJumpMonitor.record(size: size, centre: {
+                    ResizeMath.intent(offset: ro, scale: rs, in: snap, header: commit.header, focus: commit.focus,
+                                      alignment: alignment).normalizedCenter
+                }, content: p.contentSize, scale: r.scale, resizing: open)
             }
         }
         #endif
@@ -180,46 +170,15 @@ struct ContentTransform: GeometryEffect {
 /// size lands (iOS 17.5) — is not a frame and is not counted. Content clamped at an edge legitimately counts.
 @MainActor
 enum ResizeJumpMonitor {
-    private struct Eval { var size: CGSize; var n: CGPoint; var content: CGSize; var scale: CGFloat; var resizing: Bool; var desc: String }
-    /// The last evaluation of the previous turn (what is on screen) and the latest one of this turn.
+    private struct Eval { var size: CGSize; var n: () -> CGPoint; var content: CGSize; var scale: CGFloat; var resizing: Bool }
+    /// The last evaluation of the previous turn (what is on screen) and the latest one of this turn. The evaluation keeps
+    /// its inputs; the centre and the description are built only for a jump test.
     private static var drawn: Eval?
     private static var current: Eval?
     private static var hopPending = false
 
-    /// cost-K K4 `-ZTronCostLazyDebug 1` (scratch): the evaluation keeps its inputs; `n` and `desc` are built only for a jump test.
-    nonisolated static let lazy = ProcessInfo.processInfo.arguments.contains("-ZTronCostLazyDebug")
-    private static var lazyCurrent: (size: CGSize, n: () -> CGPoint, content: CGSize, scale: CGFloat, resizing: Bool)?
-    private static var lazyDrawn: (size: CGSize, n: () -> CGPoint, content: CGSize, scale: CGFloat, resizing: Bool)?
-
-    static func record(size: CGSize, lazy n: @escaping () -> CGPoint, content: CGSize, scale: CGFloat, resizing: Bool) {
-        lazyCurrent = (size, n, content, scale, resizing)
-        guard !hopPending else { return }
-        hopPending = true
-        DispatchQueue.main.async { MainActor.assumeIsolated { lazyEndOfTurn() } }
-    }
-
-    private static func lazyEndOfTurn() {
-        hopPending = false
-        guard let c = lazyCurrent else { return }
-        defer { lazyDrawn = c; lazyCurrent = nil }
-        guard let d = lazyDrawn else { return }
-        let sizeChanged = abs(d.size.width - c.size.width) > 0.01 || abs(d.size.height - c.size.height) > 0.01
-        guard sizeChanged || c.resizing else { return }
-        let cn = c.n(), dn = d.n()
-        if hypot((cn.x - dn.x) * c.content.width, (cn.y - dn.y) * c.content.height) * c.scale > 1 {
-            func desc(_ e: (size: CGSize, n: () -> CGPoint, content: CGSize, scale: CGFloat, resizing: Bool), _ n: CGPoint) -> String {
-                String(format: "size=%.0fx%.0f k=%.0fx%.0f n=%.4f,%.4f s=%.3f open=%d",
-                       e.size.width, e.size.height, e.content.width, e.content.height, n.x, n.y, e.scale, e.resizing ? 1 : 0)
-            }
-            ZTronRenderCounters.increment("resize.jumpFrames")
-            ZTronRenderCounters.notes["resize.jump"] = "[\(desc(d, dn))] -> [\(desc(c, cn))]"
-        }
-    }
-
-    static func record(size: CGSize, normalized n: CGPoint, content: CGSize, scale: CGFloat, resizing: Bool) {
-        let desc = String(format: "size=%.0fx%.0f k=%.0fx%.0f n=%.4f,%.4f s=%.3f open=%d",
-                          size.width, size.height, content.width, content.height, n.x, n.y, scale, resizing ? 1 : 0)
-        current = Eval(size: size, n: n, content: content, scale: scale, resizing: resizing, desc: desc)
+    static func record(size: CGSize, centre n: @escaping () -> CGPoint, content: CGSize, scale: CGFloat, resizing: Bool) {
+        current = Eval(size: size, n: n, content: content, scale: scale, resizing: resizing)
         guard !hopPending else { return }
         hopPending = true
         DispatchQueue.main.async { MainActor.assumeIsolated { endOfTurn() } }
@@ -233,9 +192,14 @@ enum ResizeJumpMonitor {
         guard let d = drawn else { return }
         let sizeChanged = abs(d.size.width - c.size.width) > 0.01 || abs(d.size.height - c.size.height) > 0.01
         guard sizeChanged || c.resizing else { return }
-        if hypot((c.n.x - d.n.x) * c.content.width, (c.n.y - d.n.y) * c.content.height) * c.scale > 1 {
+        let cn = c.n(), dn = d.n()
+        if hypot((cn.x - dn.x) * c.content.width, (cn.y - dn.y) * c.content.height) * c.scale > 1 {
+            func desc(_ e: Eval, _ n: CGPoint) -> String {
+                String(format: "size=%.0fx%.0f k=%.0fx%.0f n=%.4f,%.4f s=%.3f open=%d",
+                       e.size.width, e.size.height, e.content.width, e.content.height, n.x, n.y, e.scale, e.resizing ? 1 : 0)
+            }
             ZTronRenderCounters.increment("resize.jumpFrames")
-            ZTronRenderCounters.notes["resize.jump"] = "[\(d.desc)] -> [\(c.desc)]"
+            ZTronRenderCounters.notes["resize.jump"] = "[\(desc(d, dn))] -> [\(desc(c, cn))]"
         }
     }
 }

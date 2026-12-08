@@ -32,6 +32,7 @@ public enum ZTronAvailability {
     /// the DEBUG switch has not forced its fallback.
     public static func isAvailable(_ capability: ZTronCapability) -> Bool {
         if capability == .uikitTouchObserver, isUIKitTouchObserverForcedOn { return true }
+        if capability == .headerRasterDensity, isHeaderRasterDensityForcedOff { return false }
         return osSupports(capability) && !isForced(capability)
     }
 
@@ -71,6 +72,15 @@ public enum ZTronAvailability {
         #endif
     }
 
+    /// DEBUG only: `on == true` turns ``ZTronCapability/headerRasterDensity`` off (the pure-SwiftUI rendering of D69, for A/B
+    /// tests; the demo's `-ZTronForceRasterDensityOff 1`). A switch of its own: `forceAllFallbacks` neither sets nor clears it.
+    /// Inert in release builds.
+    public static func forceHeaderRasterDensityOff(_ on: Bool) {
+        #if DEBUG
+        ForcedFallbackStore.shared.setRasterDensityOff(on)
+        #endif
+    }
+
     /// The capabilities currently force-fallbacked. Always empty in release builds.
     public static var forcedFallbacks: Set<ZTronCapability> {
         #if DEBUG
@@ -85,6 +95,14 @@ public enum ZTronAvailability {
     static func replaceForcedFallbacks(with forced: Set<ZTronCapability>) {
         #if DEBUG
         ForcedFallbackStore.shared.replace(with: forced)
+        #endif
+    }
+
+    static var isHeaderRasterDensityForcedOff: Bool {
+        #if DEBUG
+        return ForcedFallbackStore.shared.rasterDensityOff
+        #else
+        return false
         #endif
     }
 
@@ -109,7 +127,7 @@ public enum ZTronAvailability {
     /// on the running OS only; the 16.x boundaries need an SDK check, see `docs/design/M1-physics.md` §6).
     static func osSupports(_ capability: ZTronCapability) -> Bool {
         switch capability {
-        case .frameClock:
+        case .frameClock, .headerRasterDensity:
             return true
         case .uikitTouchObserver:
             if #unavailable(iOS 17) { return true } else { return false }
@@ -142,6 +160,19 @@ final class ForcedFallbackStore: @unchecked Sendable {
     private let lock = NSLock()
     private var forced: Set<ZTronCapability> = []
     private var observerOn = false
+    private var rasterOff = false
+
+    var rasterDensityOff: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return rasterOff
+    }
+
+    func setRasterDensityOff(_ on: Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        rasterOff = on
+    }
 
     var uikitObserverOn: Bool {
         lock.lock()

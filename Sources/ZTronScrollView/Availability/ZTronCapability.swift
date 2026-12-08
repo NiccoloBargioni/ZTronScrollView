@@ -64,6 +64,12 @@ public enum ZTronCapability: String, CaseIterable, Sendable, Hashable {
     /// content (or the header, or a custom refresh indicator) composite inside the group (they do not reach what is behind
     /// it) and an ancestor's opacity fades the group as one image.
     case geometryGroup
+    /// The crisp magnified header (D76, SPEC S2's second scoped UIKit exception, `ScalingHeader/UIKit/`): while a `pull: .stretch`
+    /// header with `stretchContent: .keepTextMagnified` is drawn magnified, its drawn layers are kept at their on-screen pixel
+    /// density. Runs on every iOS version (the blur exists on every OS), so it is never gated and never force-fallbacked by
+    /// ``ZTronAvailability/forceAllFallbacks(_:)``; its DEBUG switch is ``ZTronAvailability/forceHeaderRasterDensityOff(_:)``.
+    /// Fallback: D69's rendering (the magnified header at its resting density).
+    case headerRasterDensity
     /// `TimelineView(.animation)` (iOS 15). Always available: never gated, never forced.
     case frameClock
     /// `CustomAnimation` / `Animation(_:)` (iOS 17): a drawn catch ends the library's SwiftUI-drawn refresh reset (D79).
@@ -76,7 +82,7 @@ public enum ZTronCapability: String, CaseIterable, Sendable, Hashable {
     /// The first iOS release that ships the preferred API.
     public var minimumOS: (major: Int, minor: Int) {
         switch self {
-        case .frameClock, .uikitTouchObserver:
+        case .frameClock, .uikitTouchObserver, .headerRasterDensity:
             return (15, 0)
         case .layoutProtocol, .geometryChange, .accessibilityZoom:
             return (16, 0)

@@ -20,6 +20,7 @@ struct AvailabilityTests {
             .accessibilityZoom: (16, 0), .sensoryFeedback: (17, 0), .namedCoordinateSpace: (17, 0),
             .subviewContainers: (18, 0), .scrollBounceBehaviorType: (16, 4), .frameClock: (15, 0),
             .uikitTouchObserver: (15, 0), .geometryGroup: (17, 0), .customAnimation: (17, 0),
+            .headerRasterDensity: (15, 0),
         ]
         #expect(Set(expected.keys) == Set(ZTronCapability.allCases))
         for capability in ZTronCapability.allCases {
@@ -156,6 +157,31 @@ struct AvailabilityTests {
         }
     }
 
+    // MARK: - Crisp magnified header capability (D76, section 4.8)
+
+    /// Minimum 15.0, not gated, with a fallback (D69's rendering); `forceAllFallbacks` leaves it on; only its own DEBUG switch
+    /// turns it off, and that switch is independent of the forced-fallback set.
+    @Test func headerRasterDensityIsOnEveryOSAndHasItsOwnSwitch() {
+        let c = ZTronCapability.headerRasterDensity
+        #expect(c.minimumOS == (15, 0) && c.preferredOSCeiling == nil)
+        #expect(!c.isGated && c.hasFallback && c.isInBuildSDK)
+        withOSPath(.preferred) {
+            defer { ZTronAvailability.forceHeaderRasterDensityOff(false) }
+            #expect(ZTronAvailability.osSupports(c) && ZTronAvailability.isAvailable(c))
+            ZTronAvailability.forceAllFallbacks(true)
+            #expect(ZTronAvailability.isAvailable(c))
+            ZTronAvailability.forceFallback(c, true)
+            #expect(ZTronAvailability.isAvailable(c) && !ZTronAvailability.forcedFallbacks.contains(c))
+            ZTronAvailability.forceHeaderRasterDensityOff(true)
+            #expect(ZTronAvailability.isAvailable(c) == !ZTronAvailability.isForcingSupported)
+            #expect(ZTronAvailability.osSupports(c))                         // the OS table itself is untouched
+            ZTronAvailability.forceAllFallbacks(false)
+            #expect(ZTronAvailability.isAvailable(c) == !ZTronAvailability.isForcingSupported)   // not part of the forced set
+            ZTronAvailability.forceHeaderRasterDensityOff(false)
+            #expect(ZTronAvailability.isAvailable(c))
+        }
+    }
+
     @Test func forceAllThenClearRestoresPreferred() {
         withOSPath(.preferred) {
             ZTronAvailability.forceAllFallbacks(true)
@@ -210,8 +236,8 @@ struct AvailabilityTests {
     @Test func capabilitiesWithoutFallbackReportIt() {
         let withoutFallback = Set(ZTronCapability.allCases.filter { !$0.hasFallback })
         #expect(withoutFallback == [.frameClock, .gestureInputKinds])
-        // Every capability but the frame clock is gated, so the switch can exercise its absence or fallback.
-        #expect(RunningOS.gatedCapabilities == Set(ZTronCapability.allCases).subtracting([.frameClock]))
+        // Every capability but the frame clock and the raster density is gated, so the switch can exercise its absence or fallback.
+        #expect(RunningOS.gatedCapabilities == Set(ZTronCapability.allCases).subtracting([.frameClock, .headerRasterDensity]))
     }
 
     /// DEBUG builds can force; release builds cannot (the switch functions are inert no-ops).
