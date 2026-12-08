@@ -8,7 +8,7 @@ the guide for reopening: §19.9.
 
 - What it is: `git diff --binary c842d8b 426f6a6`. 10 files, 910 insertions, 12 deletions. A ledger of layers the effect writes from the
   render thread (`HeaderRasterAsync.swift`), a probe gate, a locate-after-flip walk, a scope-gate rule 4, 13 hosted tests, one UI test, demo launch arguments.
-- Base: `claude/d76-engine-s9` = c842d8bee762c12261b9dc2af7d60837195305e5 (9dae514 + 3 commits: the engine E without 4c59f99; local branch, never pushed).
+- Base: `claude/d76-engine-s9` = c842d8bee762c12261b9dc2af7d60837195305e5 (9dae514 + 6 commits: the cherry-picked cost6-E history 8d09075, 74dbe71, 9b05b03, then the engine-base commits d8bea8d, 27a63a8, c842d8b; the engine E without 4c59f99; local branch, never pushed).
   Spike tip: `claude/spike-async-engine` = 426f6a61818ed257a56613da3bbd0e70284b6668 (local, never pushed, never folded).
 - Apply: check out c842d8b and run `git apply docs/design/spikes/d76-async-renderer-spike.patch`. On a later tree use `git apply -3`, or apply by hand.
   It does not apply on 9dae514 (the engine base changed the files it touches).

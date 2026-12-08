@@ -809,6 +809,7 @@ that branch's: here a resize that stops a SwiftUI-drawn motion is not pinned eit
    make `ZTronGapADebug` (a `public enum` in `ScalingHeader/UIKit/HeaderRasterEngine.swift` on `claude/d76-engine-s9`) internal
    or DEBUG-only, and clear the demo VerifyLab's old gap-A / gap-C / E4 diagnostic flags (demo only). Scope-gate rule 4 belonged
    to the spike and is dropped with it.
+(Number collision to fix at the fold: the engine branch's item 97 and main's item 97 (UIKITPAN-s5 review findings) are two items; main's header says next free D109 / item 98. Renumber then.)
 (Item 97 and the engine base live on `claude/d76-engine-s9` = c842d8b, local, not pushed: real M8b-s9 work, E, still to fold after
 18.5 step 5. The spike `claude/spike-async-engine` = 426f6a6 is local scratch; its patch is `docs/design/spikes/`.)
 
