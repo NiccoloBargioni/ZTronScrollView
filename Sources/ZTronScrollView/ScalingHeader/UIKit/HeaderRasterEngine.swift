@@ -37,7 +37,7 @@ final class HeaderRasterProbeView: UIView {
     /// holding a dead probe.
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        guard window != nil else { return }
+        guard window != nil else { engine?.probeLeft(self); return }
         engine?.attach(probe: self)
         HeaderRasterEngine.warmOnce(from: self)
     }
@@ -189,6 +189,8 @@ final class HeaderRasterKVOObserver: NSObject {
     nonisolated let ledger = HeaderRasterAsyncLedger()
     /// The ledger is armed: the probes are out of the view tree (their slot reads this) and the effect writes.
     private(set) var asyncArmed = false
+    /// The root the at-rest walk used (diagnostics only).
+    weak var armedRoot: CALayer?
     private var lastIntent = false
     /// Counters (main thread only).
     var armAttempts = 0, armFailures = 0, armForeign = 0, restoreHops = 0
@@ -196,7 +198,9 @@ final class HeaderRasterKVOObserver: NSObject {
     var lastArmFailure = ""
 
     /// The probes' slot: present unless the ledger is armed.
-    var probesPresent: Bool { !(asyncMode && asyncArmed) }
+    var probesPresent: Bool { !(asyncMode && (asyncArmed || Self.spikeNoProbes)) }
+    /// Diagnostic: no probe in the tree at all (layer identity across rest and magnified without platform views).
+    nonisolated(unsafe) static var spikeNoProbes = false
 
     /// Called by the chrome's builder (main thread, in the body that builds the effect's input): `magnified` is the header's
     /// target stretch share > 0 in this update. On its rising edge, with the probes in the view tree and the header at rest,
@@ -204,6 +208,10 @@ final class HeaderRasterKVOObserver: NSObject {
     func bodyIntent(_ magnified: Bool) {
         guard asyncMode else { return }
         defer { lastIntent = magnified }
+        // The target went back to rest before anything was drawn magnified (a bounce): bring the probes back.
+        if !magnified, asyncArmed, ledger.isArmed, !ledger.isRaised, HeaderRasterMath.factor(ledger.lastDrawn.scale) == 1 {
+            DispatchQueue.main.async { MainActor.assumeIsolated { self.finishAsyncRestore() } }
+        }
         guard magnified, !lastIntent, !asyncArmed else { return }
         armAttempts += 1
         guard let probe, let window = probe.window, probe.traitCollection.displayScale > 0 else {
@@ -211,20 +219,52 @@ final class HeaderRasterKVOObserver: NSObject {
         }
         let native = probe.traitCollection.displayScale
         let found = Self.container(of: probe, boundary: boundary)
-        guard let root = found.layer, !found.holdsBoundary else {
+        guard var root = found.layer, !found.holdsBoundary else {
             armFailures += 1; lastArmFailure = found.layer == nil ? "noContainer" : "boundary"; return
         }
-        // Rest is the identity transform; a walk while the header is already magnified (at rest by D75's L, or in flight)
-        // records no origins (no tie bias).
-        let sNow = max(Self.drawnScale(of: probe.layer, in: root), 1)
-        let atRest = sNow < 1.001
-        let (entries, foreign) = walkForLedger(root: root, skip: probe.layer, native: native, window: window.layer, sNow: sNow, atRest: atRest)
-        if foreign { armForeign += 1; armFailures += 1; lastArmFailure = "foreign"; return }   // a UIKit-backed control: today's main-thread path
-        guard !entries.isEmpty else { armFailures += 1; lastArmFailure = "empty"; return }
+        // At rest SwiftUI draws the header's leaves beside the probe's own container, not under it (the stretch's clip layer
+        // exists only while it draws magnified): the walk goes up while the subtree holds no drawn layer, never past a layer
+        // that also holds the boundary probe.
+        var entries: [HeaderRasterAsyncEntry] = []
+        var up = 0
+        while true {
+            // Rest is the identity transform; a walk while the header is already magnified (at rest by D75's L, or in flight)
+            // records no origins (no tie bias).
+            let sNow = max(Self.drawnScale(of: probe.layer, in: root), 1)
+            let (e, foreign) = walkForLedger(root: root, skip: probe.layer, native: native, window: window.layer, sNow: sNow, atRest: sNow < 1.001)
+            if foreign { armForeign += 1; armFailures += 1; lastArmFailure = "foreign"; return }   // a UIKit-backed control: today's main-thread path
+            entries = e
+            if !entries.isEmpty || up >= 3 { break }
+            guard let next = root.superlayer, !Self.holds(next, boundary?.layer) else { break }
+            root = next; up += 1
+        }
+        guard !entries.isEmpty else {
+            armFailures += 1; lastArmFailure = "empty"
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-ZTronSpikeAsyncDump") { var top = root; for _ in 0..<4 { if let p = top.superlayer { top = p } }; dumpTree(top) }
+            #endif
+            return
+        }
         let o = root.convert(root.bounds.origin, to: window.layer)
-        ledger.arm(entries, native: native, rootOrigin: o)
+        armedRoot = root
         asyncArmed = true
         lastArmFailure = ""
+        if Self.spikeLocate {
+            // SwiftUI rebuilds the header's layers when the probes leave (the UIView-backed layers become plain layers): the
+            // layers found now are dead by the first magnified frame. The layers to write are found again once the probe is gone.
+            let h = found.layer.map { $0.convert($0.bounds, to: window.layer) } ?? .zero
+            locateInfo = (window.layer, h, native)
+            locateStarted = CACurrentMediaTime()
+        } else {
+            ledger.arm(entries, native: native, rootOrigin: o)
+        }
+    }
+
+    /// Whether `layer` is `descendant` or one of its ancestors.
+    static func holds(_ layer: CALayer, _ descendant: CALayer?) -> Bool {
+        var b = descendant
+        while let a = b { if a === layer { return true }; b = a.superlayer }
+        return false
     }
 
     /// The at-rest walk (the same classification as `raise`, read-only): the drawn layers of the header with their originals.
@@ -247,6 +287,79 @@ final class HeaderRasterKVOObserver: NSObject {
                 minification: layer.minificationFilter, rect: layer.contentsRect, oneToOne: oneToOne,
                 restOrigin: atRest ? layer.convert(layer.bounds.origin, to: root) : nil, size: layer.bounds.size,
                 flipped: layer.contentsAreFlipped()))
+        }
+        return (out, false)
+    }
+
+    #if DEBUG
+    func dumpTree(_ root: CALayer) {
+        func walk(_ l: CALayer, _ d: Int) {
+            let c = l.contents.map { Self.isImage($0) ? "img" : "store" } ?? "nil"
+            let dn = l.delegate.map { String(String(describing: type(of: $0)).prefix(40)) } ?? "-"
+            NSLog("ASYNCDUMP %@%@ %lx %@ c=%@ g=%@ nd=%d b=%.0fx%.0f pos=%.1f,%.1f cs=%.2f m11=%.3f clip=%d mask=%d subs=%d", String(repeating: " ", count: d), String(describing: type(of: l)),
+                  Int(bitPattern: Unmanaged.passUnretained(l).toOpaque()) & 0xfffffff, dn, c, l.contentsGravity.rawValue, l.needsDisplay() ? 1 : 0,
+                  l.bounds.width, l.bounds.height, l.position.x, l.position.y, l.contentsScale, l.transform.m11, l.masksToBounds ? 1 : 0, l.mask != nil ? 1 : 0, l.sublayers?.count ?? 0)
+            if d < 7 { for s in l.sublayers ?? [] { walk(s, d + 1) } }
+        }
+        walk(root, 0)
+    }
+    #endif
+
+    /// SPIKE variant (default): find the layers after the probe left. `-ZTronSpikeAsyncRecorded 1` keeps the as-written variant.
+    nonisolated(unsafe) static var spikeLocate = true
+    private var locateInfo: (window: CALayer, header: CGRect, native: CGFloat)?
+    private var locateStarted: CFTimeInterval = 0
+    var locateMs = 0.0, locateAttempts = 0, locateGiveUps = 0
+
+    /// The inner probe left its window (SwiftUI removed it): the layers are rebuilt in this update; look for them next turn.
+    func probeLeft(_ p: HeaderRasterProbeView) {
+        guard asyncMode, asyncArmed, Self.spikeLocate, locateInfo != nil, !ledger.isArmed else { return }
+        DispatchQueue.main.async { MainActor.assumeIsolated { self.locate(attempt: 0) } }
+    }
+
+    private func locate(attempt: Int) {
+        guard asyncArmed, !ledger.isArmed, let info = locateInfo, let wl = Optional(info.window) else { return }
+        locateAttempts += 1
+        let (found, foreign) = locateEntries(window: wl, header: info.header, native: info.native)
+        if !foreign, !found.isEmpty {
+            ledger.arm(found, native: info.native, rootOrigin: info.header.origin)
+            locateMs = (CACurrentMediaTime() - locateStarted) * 1000
+            locateInfo = nil
+            // The header went back to rest before the layers were found: nothing is raised; the probes return.
+            if !lastIntent, HeaderRasterMath.factor(ledger.lastDrawn.scale) == 1 { finishAsyncRestore() }
+            return
+        }
+        if attempt >= 60 || foreign {
+            locateGiveUps += 1
+            ledger.disarm(); asyncArmed = false; lastIntent = false; locateInfo = nil
+            objectWillChange.send()
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.003) { MainActor.assumeIsolated { self.locate(attempt: attempt + 1) } }
+    }
+
+    /// The drawn layers lying inside the header's rectangle (window coordinates), found from the window's layer.
+    private func locateEntries(window: CALayer, header: CGRect, native: CGFloat) -> (entries: [HeaderRasterAsyncEntry], foreign: Bool) {
+        var out: [HeaderRasterAsyncEntry] = []
+        let frame = header.insetBy(dx: -1, dy: -1)
+        let width = ledger.lastDrawn.width > 0 ? ledger.lastDrawn.width : header.width
+        var stack: [CALayer] = [window]
+        while let layer = stack.popLast() {
+            if layer is CAMetalLayer || layer.drawsAsynchronously { continue }
+            let subs = layer.sublayers
+            if let subs { var i = subs.count; while i > 0 { i -= 1; stack.append(subs[i]) } }
+            guard let delegate = layer.delegate else { continue }
+            let r = layer.convert(layer.bounds, to: window)
+            guard r.width > 0, r.height > 0, frame.contains(r) else { continue }
+            if let v = delegate as? UIView, Self.isForeignClass(type(of: v)) { return ([], true) }
+            guard Self.isDrawn(layer, contents: layer.contents, subs: subs) else { continue }
+            let s = max(Self.drawnScale(of: layer, in: window), 1)
+            let oneToOne = Self.isOneToOne(layer, density: native * s, native: native, window: window)
+            let o = layer.convert(layer.bounds.origin, to: window)
+            let rest = CGPoint(x: (o.x - header.minX - width / 2 * (1 - s)) / s, y: (o.y - header.minY) / s)
+            out.append(HeaderRasterAsyncEntry(layer: layer, scale: layer.contentsScale, magnification: layer.magnificationFilter,
+                                              minification: layer.minificationFilter, rect: layer.contentsRect, oneToOne: oneToOne,
+                                              restOrigin: rest, size: layer.bounds.size, flipped: layer.contentsAreFlipped()))
         }
         return (out, false)
     }
@@ -636,9 +749,21 @@ final class HeaderRasterKVOObserver: NSObject {
 }
 
 extension HeaderRasterEngine {
+    /// SPIKE: the async path's tallies (effect evaluations on and off main, armed ones, frames written, restores, arms).
+    var asyncSummary: String {
+        guard asyncMode else { return "" }
+        let a = ledger.snapshot
+        return "ASYNC evalMain=\(a.evalMain) evalOff=\(a.evalOff) armedMain=\(a.evalArmedMain) armedOff=\(a.evalArmedOff) frames=\(a.frames) resetsSeen=\(a.resetsSeen) resetsFixed=\(a.resetsFixed) restores=\(a.restores) arms=\(a.arms) attempts=\(armAttempts) failures=\(armFailures) foreign=\(armForeign) lastFail=\(lastArmFailure.isEmpty ? "-" : lastArmFailure) hops=\(restoreHops) locate=\(locateAttempts)x\(String(format: "%.1f", locateMs))ms giveUps=\(locateGiveUps) armed=\(asyncArmed ? 1 : 0) maxDensity=\(a.maxDensity) \(ledger.liveReport) "
+    }
+
     func summary(_ tag: String) -> String {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-ZTronSpikeAsyncDumpAt"), let root = armedRoot ?? probe.flatMap({ Self.container(of: $0, boundary: boundary).layer }) {
+            var top = root; for _ in 0..<3 { if let p = top.superlayer { top = p } }; NSLog("ASYNCDUMP ---- \(tag) factor=\(factor)"); dumpTree(top)
+        }
+        #endif
         let hops = hopsSeen.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ",")
-        return "GAPA summary \(tag) layouts=\(layoutCount) lookups=\(lookups) hops={\(hops)} misses=\(misses) refusals=\(refusals) noWindow=\(noWindow) factor=\(factor) probe=\(probe != nil ? 1 : 0) boundary=\(boundary != nil ? 1 : 0)"
+        return "GAPA summary \(tag) layouts=\(layoutCount) lookups=\(lookups) hops={\(hops)} misses=\(misses) refusals=\(refusals) noWindow=\(noWindow) \(asyncSummary)factor=\(factor) probe=\(probe != nil ? 1 : 0) boundary=\(boundary != nil ? 1 : 0)"
     }
 }
 #endif

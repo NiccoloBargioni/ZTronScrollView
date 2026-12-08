@@ -35,7 +35,13 @@ struct HeaderRasterAsyncEntry {
 }
 
 final class HeaderRasterAsyncLedger: @unchecked Sendable {
-    private let lock = NSLock()
+    /// Recursive only for the optional re-apply observer (`-ZTronSpikeAsyncKVO`): an own write notifies on the writing thread.
+    private let lock = NSRecursiveLock()
+    private var applying = false
+    private var observer: HeaderRasterAsyncObserver?
+    /// SPIKE variant (off = the rule as written): key-value observation of `contentsScale` re-applies a reset by someone else.
+    nonisolated(unsafe) static var observeResets = false
+    private var resetsSeen = 0, resetsFixed = 0
     private var entries: [HeaderRasterAsyncEntry] = []
     private var armed = false
     private var raised = false
@@ -48,10 +54,19 @@ final class HeaderRasterAsyncLedger: @unchecked Sendable {
 
     // Counters (DEBUG read-outs and tests).
     private var evalMain = 0, evalOff = 0, evalArmedMain = 0, evalArmedOff = 0, frames = 0, restores = 0, arms = 0
+    private var lastWidth: CGFloat = 0
     private var lastScale: CGFloat = 1, lastDensity: CGFloat = 0, maxDensity: CGFloat = 0
 
+    /// The last scale the effect drew with (armed or not) and the width it was given.
+    var lastDrawn: (scale: CGFloat, width: CGFloat) { lock.lock(); defer { lock.unlock() }; return (lastScale, lastWidth) }
     var isArmed: Bool { lock.lock(); defer { lock.unlock() }; return armed }
     var count: Int { lock.lock(); defer { lock.unlock() }; return entries.count }
+    /// Recorded layers still alive and in a layer tree, and their current contentsScale (diagnostics).
+    var liveReport: String {
+        lock.lock(); defer { lock.unlock() }
+        let live = entries.compactMap { $0.layer }
+        return "live=\(live.count)/\(entries.count) inTree=\(live.filter { $0.superlayer != nil }.count) cs=" + live.map { String(format: "%.2f", $0.contentsScale) }.joined(separator: ",")
+    }
     var isRaised: Bool { lock.lock(); defer { lock.unlock() }; return raised }
 
     /// MAIN THREAD, at rest: record the layers the walk found.
@@ -64,6 +79,11 @@ final class HeaderRasterAsyncLedger: @unchecked Sendable {
         raised = false
         restorePosted = false
         arms += 1
+        if Self.observeResets {
+            let o = observer ?? HeaderRasterAsyncObserver(self)
+            observer = o
+            for e in found { if let l = e.layer { o.add(l) } }
+        }
     }
 
     /// The per-frame write, from the effect, on the thread SwiftUI evaluates it on. Returns false when the ledger is not armed
@@ -71,6 +91,8 @@ final class HeaderRasterAsyncLedger: @unchecked Sendable {
     func apply(scale s: CGFloat, width: CGFloat, onMain: Bool) -> Bool {
         lock.lock()
         if onMain { evalMain += 1 } else { evalOff += 1 }
+        lastScale = s
+        lastWidth = width
         guard armed else { lock.unlock(); return false }
         if onMain { evalArmedMain += 1 } else { evalArmedOff += 1 }
         let f = HeaderRasterMath.factor(s)
@@ -78,7 +100,9 @@ final class HeaderRasterAsyncLedger: @unchecked Sendable {
         if f == 1 {
             var post = false
             if raised {
+                applying = true
                 writeOriginals()
+                applying = false
                 raised = false
                 if !restorePosted { restorePosted = true; post = true }
             }
@@ -89,6 +113,8 @@ final class HeaderRasterAsyncLedger: @unchecked Sendable {
         }
         raised = true
         frames += 1
+        applying = true
+        defer { applying = false }
         var maxD: CGFloat = 0
         for e in entries {
             guard let layer = e.layer else { continue }
@@ -141,6 +167,9 @@ final class HeaderRasterAsyncLedger: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         guard armed else { return true }
         if raised { restorePosted = false; return false }
+        observer?.removeAll()
+        applying = true
+        defer { applying = false }
         for e in entries {
             guard let layer = e.layer else { continue }
             layer.contentsScale = e.scale
@@ -160,26 +189,71 @@ final class HeaderRasterAsyncLedger: @unchecked Sendable {
     /// MAIN THREAD: drop everything without writing (the engine is going away; the layers keep what they hold).
     func disarm() {
         lock.lock(); defer { lock.unlock() }
+        observer?.removeAll()
         entries.removeAll()
         armed = false
         raised = false
         restorePosted = false
     }
 
+    /// Someone else wrote `contentsScale` of a recorded layer while the header is drawn magnified (SwiftUI's reset at an
+    /// animation's end): the ledger's value goes back, on the thread that was notified (SPIKE variant, see `observeResets`).
+    func reapply(_ layer: CALayer) {
+        lock.lock(); defer { lock.unlock() }
+        guard armed, raised, !applying else { return }
+        resetsSeen += 1
+        let f = HeaderRasterMath.factor(lastScale)
+        guard f != 1, let e = entries.first(where: { $0.layer === layer }) else { return }
+        let density = e.scale * f
+        guard abs(layer.contentsScale - density) > 0.000_1 else { return }
+        applying = true
+        layer.contentsScale = density
+        layer.setNeedsDisplay()
+        applying = false
+        resetsFixed += 1
+    }
+
     struct Snapshot {
-        var evalMain = 0, evalOff = 0, evalArmedMain = 0, evalArmedOff = 0, frames = 0, restores = 0, arms = 0
+        var evalMain = 0, evalOff = 0, evalArmedMain = 0, evalArmedOff = 0, frames = 0, restores = 0, arms = 0, resetsSeen = 0, resetsFixed = 0
         var lastScale: CGFloat = 1, lastDensity: CGFloat = 0, maxDensity: CGFloat = 0
     }
 
     var snapshot: Snapshot {
         lock.lock(); defer { lock.unlock() }
         return Snapshot(evalMain: evalMain, evalOff: evalOff, evalArmedMain: evalArmedMain, evalArmedOff: evalArmedOff, frames: frames,
-                        restores: restores, arms: arms, lastScale: lastScale, lastDensity: lastDensity, maxDensity: maxDensity)
+                        restores: restores, arms: arms, resetsSeen: resetsSeen, resetsFixed: resetsFixed, lastScale: lastScale, lastDensity: lastDensity, maxDensity: maxDensity)
     }
 
     func resetCounters() {
         lock.lock(); defer { lock.unlock() }
         evalMain = 0; evalOff = 0; evalArmedMain = 0; evalArmedOff = 0; frames = 0; restores = 0
+    }
+}
+
+/// The re-apply observer of the ledger's layers (SPIKE variant). One object, the observed layer arrives as the context pointer;
+/// registered and removed on the main thread at rest (arm / finishRestore), notified on the thread that wrote.
+final class HeaderRasterAsyncObserver: NSObject, @unchecked Sendable {
+    private weak var ledger: HeaderRasterAsyncLedger?
+    private let observed = NSHashTable<CALayer>.weakObjects()
+    init(_ l: HeaderRasterAsyncLedger) { ledger = l; super.init() }
+
+    func add(_ layer: CALayer) {
+        guard !observed.contains(layer) else { return }
+        layer.addObserver(self, forKeyPath: "contentsScale", options: [], context: Unmanaged.passUnretained(layer).toOpaque())
+        observed.add(layer)
+    }
+
+    func removeAll() {
+        for l in observed.allObjects { l.removeObserver(self, forKeyPath: "contentsScale", context: Unmanaged.passUnretained(l).toOpaque()) }
+        observed.removeAllObjects()
+    }
+
+    deinit { removeAll() }
+
+    override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
+        guard let context else { return }
+        let layer = Unmanaged<CALayer>.fromOpaque(context).takeUnretainedValue()
+        ledger?.reapply(layer)
     }
 }
 #endif

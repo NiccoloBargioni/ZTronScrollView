@@ -52,6 +52,24 @@ let costPOI = OSLog(subsystem: "dev.ztron.cost", category: .pointsOfInterest)
                 print(String(format: "E4DUMP t=%.1f total n=%d px=%d", t, n, total))
             }
         }
+        // SPIKE `-ZTronSpikeTree t1,t2,...`: the layers of the key window around the header (identity, size, transform, scale).
+        for t in (arg("-ZTronSpikeTree") ?? "").split(separator: ",").compactMap({ Double($0) }) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + t) {
+                guard let w = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return }
+                print(String(format: "TREE ---- t=%.2f", t))
+                func walk(_ l: CALayer, _ d: Int) {
+                    let skip = (l.bounds.width == 402 && l.bounds.height == 60) || l.bounds.width == 24 || l.bounds.height == 2480 || (l.bounds.height == 80 && l.bounds.width == 402)
+                    if !skip {
+                        let c = l.contents.map { CFGetTypeID($0 as CFTypeRef) == CGImage.typeID ? "img" : "store" } ?? "nil"
+                        let dn = l.delegate.map { String(String(describing: type(of: $0)).prefix(30)) } ?? "-"
+                        print(String(format: "TREE %@%@ %lx %@ c=%@ b=%.0fx%.0f pos=%.1f,%.1f cs=%.2f m11=%.3f clip=%d subs=%d", String(repeating: " ", count: d), String(describing: type(of: l)),
+                                     Int(bitPattern: Unmanaged.passUnretained(l).toOpaque()) & 0xfffffff, dn, c, l.bounds.width, l.bounds.height, l.position.x, l.position.y, l.contentsScale, l.transform.m11, l.masksToBounds ? 1 : 0, l.sublayers?.count ?? 0))
+                    }
+                    if d < 8 { for s in l.sublayers ?? [] { walk(s, d + 1) } }
+                }
+                walk(w.layer, 0)
+            }
+        }
         if let spec = arg("-ZTronVerifyFrames") {
             let v = spec.split(separator: ",").compactMap { Double($0) }
             if v.count == 2 { VerifyFrameChecker.shared.start(after: v[0], for: v[1]) }

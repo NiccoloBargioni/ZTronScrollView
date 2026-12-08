@@ -84,9 +84,12 @@ public enum ZTronAvailability {
     /// SPIKE (claude/spike-async-engine, never folded): the crisp header's engine on SwiftUI's asynchronous renderer (probes only
     /// while the header is at rest, per-frame writes from the chrome's effect). Scratch launch argument `-ZTronSpikeAsyncEngine 1`.
     /// Read when a header's engine is created.
-    public static func spikeAsyncEngine(_ on: Bool) {
+    public static func spikeAsyncEngine(_ on: Bool, observeResets: Bool = false, noProbes: Bool = false, recorded: Bool = false) {
         #if canImport(UIKit) && os(iOS)
         HeaderRasterEngine.spikeAsync = on
+        HeaderRasterAsyncLedger.observeResets = observeResets
+        HeaderRasterEngine.spikeNoProbes = noProbes
+        HeaderRasterEngine.spikeLocate = !recorded
         #endif
     }
 

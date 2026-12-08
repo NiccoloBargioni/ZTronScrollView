@@ -37,7 +37,7 @@ struct HeaderRasterGate: View {
     let inner: Bool
     let intent: Bool
     var body: some View {
-        if engine.probesPresent { HeaderRasterSlot(engine: engine, inner: inner) }
+        if engine.probesPresent { HeaderRasterSlot(engine: engine, inner: inner).transition(.identity) }
     }
 }
 #else
