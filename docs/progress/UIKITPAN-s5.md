@@ -1,14 +1,15 @@
 # UIKITPAN-s5 handoff · 2026-11-09 → 2026-12-08 · Opus 5.5 (side session; U5 of docs/design/UIKIT-pan.md + open item 47)
-Status: partial. U5 docs done. Item 47 is built as option B2 with the opt-out (D101, user 2026-11-16, verbatim "Ok B2 with opt
-out"), and its 17.5 rows are native. The claim's anchor made a 17.x pager sheet large-only. The user chose route A ("A now",
+Status: done, landed on main 2026-12-08. U5 docs done. Item 47 is built as option B2 with the opt-out (D101, user
+2026-11-16, verbatim "Ok B2 with opt out"), and its 17.5 rows are native. The claim's anchor made a 17.x pager sheet large-only. The user chose route A ("A now",
 2026-11-17), then option 2 of design §9.2 ("Only in sheets", D102), then option 1 of design §10.6 for the anchor's last cases
 ("Option 1", D103). Both are built (design `docs/design/UIKIT-control-claim.md` §9.3 and §10.7, SPEC S2 amendments
 2026-11-17, S11 `ztronScrollWindowRoot()`). On 17.5, P2 is native with the claim, the picker opt-in, both, and a key overlay
 window. Paused by the user on 2026-11-17 ("pause and persist what's needed for reuse"), resumed 2026-12-08 ("ok resume").
 D103's full gate ran: only known failures, plus a 26+ row that was a demo-layout bug from D101 (fixed). Residue 2 is built
 (5060209, user "Yes, after matrix"), with the fixes for the 11 coverage gaps D103's gate found. Its delta gate is green,
-coverage 100 % in all 14 files of `Gesture/UIKit/`. Item 47 is built and gated; it waits for the orchestrator's integration
-review. Branch `claude/uikitpan-u3-u5-dcb75f`; nothing pushed or merged into main.
+coverage 100 % in all 14 files of `Gesture/UIKit/`. Item 47 is built and gated. Integration review done 2026-12-08 (user "Ok
+with integration review and merge"): no rule violation and no confirmed bug; five minor findings are open item 97. The branch
+`claude/uikitpan-u3-u5-dcb75f` landed on main by fast-forward (main = this handoff's last commit). Nothing pushed.
 
 Changed:
 - deddd74: SPEC S2 / S12 and CLAUDE.md text for D60 N (user-accepted 2026-11-09, "approvato").
@@ -75,7 +76,9 @@ Changed:
 - 1b6ce6b: main (04618ec) merged into the branch (user, 2026-12-08: "Yes, merge main in"). Main brought the machine-move and
   new-Mac docs and a Swift 6 fix in `ScrollObservers.swift` and `ViewportSpaces.swift`; the one conflict was `Orchestration.md`
   (status line and session log, both sides kept).
-- Then (this commit, docs only): the merge in this handoff and STATE.
+- f0e7da5 (docs only): the merge in this handoff and STATE.
+- Then (this commit, docs only): the integration review (open item 97), this handoff, Orchestration status line / item 47 /
+  item 97 / session log, STATE. Main fast-forwarded to it.
 
 Decisions (measured in the design; the user chose B2 + the opt-out on 2026-11-16, D101):
 - Claim after 4 pt of mostly horizontal travel, not at touch-down: touch-down also took a 60° diagonal (17.5: slider 23 where
@@ -99,6 +102,9 @@ Open:
 
   In sheets, route A costs one stored frame per frame of ancestor motion (2.1 µs in §9's harness).
 - One native-like reading of the app-gesture cell on a first launch during the spike: 1 of 6 on 17.5, not seen since.
+- Open item 97: the integration review's five minor findings (route A's per-frame re-check while a view waits unplaced on
+  17.x, route A's touch-down tip walk, the drop flags if a recognizer is removed mid-claim, `UIKitPanCore.sequenceEnded`,
+  `NestedScrollArbiter.inner(at:)` ties). None blocks; none is a confirmed functional bug. Details in Orchestration item 97.
 - Open item 66: a vertical drag that starts on a Slider's thumb (17.5, 18.5) or a Toggle (17.5) does not scroll a plain ZTron
   view (native scrolls; 150 ms content delay). Owner open.
 - Pre-existing on main, not this branch's: the wheel `Picker` rows of `UIKitControlsUITests` on 27.0 / 26.5 / 18.5; the 18.5
@@ -112,12 +118,18 @@ Resume (paused 2026-11-17, resumed and finished 2026-12-08): the kit in the shar
 
 Next:
 1. Done: route A in sheets (969b38d, b41b327), D103 (3d394b3), D103's gate, residue 2 and the coverage fixes (5060209).
-2. The orchestrator's integration review of `claude/uikitpan-u3-u5-dcb75f`, which contains main at 04618ec (1b6ce6b). Nothing
-   is merged into main; merging needs the user.
+2. Done 2026-12-08: integration review and the fast-forward of main (user "Ok with integration review and merge"). Not pushed:
+   the new Mac reads `origin`, so push main when the user says so.
 3. Kept on purpose: the local spike branches `claude/uikitpan-claim-wip`, `claude/uikitpan-claim-route-wip` (19eb3dd, cited in
    design §9) and `claude/uikitpan-claim-perf-wip`. Delete them when the design no longer needs the citation.
+4. Open item 97's fixes (1)–(3) first: the claim unit suites on 17.5 / 18.5 / 27.0, coverage-uikit, `ControlClaimUITests` on
+   17.5.
 
 Tests:
+- Integration (2026-12-08): demo UI full suite on 27.0 at f0e7da5 (fresh iPhone 17 Pro, own derived data, under the lock):
+  366 tests, 49 skipped, 3 failures, the known wheel `Picker` rows (items 37–39); the filler row passes. Physics 119 / 119,
+  arbitration 39 / 39, scope gate 0 violations. The 26+ lane is the one main's Swift 6 change (`onGeometryChange` paths) reaches
+  that the branch's gates had not run; the unit suite covers it on 17.5 / 18.5 / 27.0 (1b6ce6b).
 - The merge 1b6ce6b, full unit suite on fresh devices: 985 / 985 in 84 suites on 17.5 and 27.0. 18.5: 985 with 1 issue,
   `ChromeLeafTests.aScriptedScrollAndZoomRun…` (the known global-render-counter load flake, host load about 230), then
   `ChromeLeafTests` alone 13 / 13 three times. Physics and arbitration packages are unchanged on both sides.
