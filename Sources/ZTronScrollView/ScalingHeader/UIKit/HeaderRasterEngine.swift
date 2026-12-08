@@ -166,9 +166,100 @@ final class HeaderRasterKVOObserver: NSObject {
     var raisedCount: Int { touched.count }
     var raisedViewCount: Int { foreignViews.count }
 
-    init() { Self.all.add(self) }
+    init() {
+        asyncMode = Self.spikeAsync
+        Self.all.add(self)
+        if asyncMode {
+            ledger.onRestore = { [weak self] in
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.finishAsyncRestore() } }
+            }
+        }
+    }
     func attach(probe p: HeaderRasterProbeView) { probe = p }
     func attach(boundary b: UIView) { boundary = b }
+
+    // MARK: SPIKE: the asynchronous-renderer path (see HeaderRasterAsync.swift)
+
+    /// Scratch switch (`-ZTronSpikeAsyncEngine 1`): the header's probes leave the view tree while it is drawn magnified and the
+    /// per-frame writes come from the effect.
+    nonisolated(unsafe) static var spikeAsync = false
+    /// Fixed at init (read by the slot's body and by the effect, on any thread).
+    nonisolated let asyncMode: Bool
+    /// What the effect writes through, under its lock.
+    nonisolated let ledger = HeaderRasterAsyncLedger()
+    /// The ledger is armed: the probes are out of the view tree (their slot reads this) and the effect writes.
+    private(set) var asyncArmed = false
+    private var lastIntent = false
+    /// Counters (main thread only).
+    var armAttempts = 0, armFailures = 0, armForeign = 0, restoreHops = 0
+    /// Why the last attempt failed (diagnostics).
+    var lastArmFailure = ""
+
+    /// The probes' slot: present unless the ledger is armed.
+    var probesPresent: Bool { !(asyncMode && asyncArmed) }
+
+    /// Called by the chrome's builder (main thread, in the body that builds the effect's input): `magnified` is the header's
+    /// target stretch share > 0 in this update. On its rising edge, with the probes in the view tree and the header at rest,
+    /// the engine walks once and arms the ledger; the slot then drops the probes in the same update.
+    func bodyIntent(_ magnified: Bool) {
+        guard asyncMode else { return }
+        defer { lastIntent = magnified }
+        guard magnified, !lastIntent, !asyncArmed else { return }
+        armAttempts += 1
+        guard let probe, let window = probe.window, probe.traitCollection.displayScale > 0 else {
+            armFailures += 1; lastArmFailure = "noProbe"; return
+        }
+        let native = probe.traitCollection.displayScale
+        let found = Self.container(of: probe, boundary: boundary)
+        guard let root = found.layer, !found.holdsBoundary else {
+            armFailures += 1; lastArmFailure = found.layer == nil ? "noContainer" : "boundary"; return
+        }
+        // Rest is the identity transform; a walk while the header is already magnified (at rest by D75's L, or in flight)
+        // records no origins (no tie bias).
+        let sNow = max(Self.drawnScale(of: probe.layer, in: root), 1)
+        let atRest = sNow < 1.001
+        let (entries, foreign) = walkForLedger(root: root, skip: probe.layer, native: native, window: window.layer, sNow: sNow, atRest: atRest)
+        if foreign { armForeign += 1; armFailures += 1; lastArmFailure = "foreign"; return }   // a UIKit-backed control: today's main-thread path
+        guard !entries.isEmpty else { armFailures += 1; lastArmFailure = "empty"; return }
+        let o = root.convert(root.bounds.origin, to: window.layer)
+        ledger.arm(entries, native: native, rootOrigin: o)
+        asyncArmed = true
+        lastArmFailure = ""
+    }
+
+    /// The at-rest walk (the same classification as `raise`, read-only): the drawn layers of the header with their originals.
+    /// `foreign`: a platform view (UIKit-backed control) is in the subtree.
+    private func walkForLedger(root: CALayer, skip: CALayer, native: CGFloat, window: CALayer, sNow: CGFloat, atRest: Bool)
+        -> (entries: [HeaderRasterAsyncEntry], foreign: Bool) {
+        var out: [HeaderRasterAsyncEntry] = []
+        var stack: [CALayer] = [root]
+        while let layer = stack.popLast() {
+            if layer === skip { continue }
+            if layer is CAMetalLayer || layer.drawsAsynchronously { continue }
+            let subs = layer.sublayers
+            if let subs { var i = subs.count; while i > 0 { i -= 1; stack.append(subs[i]) } }
+            guard let delegate = layer.delegate else { continue }
+            if let v = delegate as? UIView, Self.isForeignClass(type(of: v)) { return ([], true) }
+            guard Self.isDrawn(layer, contents: layer.contents, subs: subs) else { continue }
+            let oneToOne = Self.isOneToOne(layer, density: native * sNow, native: native, window: window)
+            out.append(HeaderRasterAsyncEntry(
+                layer: layer, scale: layer.contentsScale, magnification: layer.magnificationFilter,
+                minification: layer.minificationFilter, rect: layer.contentsRect, oneToOne: oneToOne,
+                restOrigin: atRest ? layer.convert(layer.bounds.origin, to: root) : nil, size: layer.bounds.size,
+                flipped: layer.contentsAreFlipped()))
+        }
+        return (out, false)
+    }
+
+    /// The main-thread half of the return to rest (posted by the effect that saw the header back at rest): the restore proper,
+    /// then the probes come back.
+    private func finishAsyncRestore() {
+        restoreHops += 1
+        guard asyncArmed, ledger.finishRestore() else { return }
+        asyncArmed = false
+        lastIntent = false
+        objectWillChange.send()   // the slot's leaf (and nothing else) re-evaluates and brings the probes back
+    }
 
     // MARK: Entry points
 

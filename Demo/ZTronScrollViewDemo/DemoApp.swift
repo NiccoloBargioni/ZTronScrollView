@@ -13,6 +13,11 @@ struct DemoApp: App {
         if ProcessInfo.processInfo.arguments.contains("-ZTronForceRasterDensityOff") {
             ZTronAvailability.forceHeaderRasterDensityOff(true)
         }
+        // SPIKE (claude/spike-async-engine): the crisp header's engine on SwiftUI's asynchronous renderer.
+        if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-ZTronSpikeAsyncEngine"), i + 1 < ProcessInfo.processInfo.arguments.count,
+           ProcessInfo.processInfo.arguments[i + 1] == "1" {
+            ZTronAvailability.spikeAsyncEngine(true)
+        }
         // The iOS 15-16 UIKit touch observer (D31) on a 17+ simulator: spatial events off, observer on. With
         // -ZTronForceAllFallbacks it is the shipped 15-16 shape.
         if ProcessInfo.processInfo.arguments.contains("-ZTronForceUIKitObserver") {

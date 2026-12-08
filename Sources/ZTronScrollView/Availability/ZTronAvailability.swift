@@ -81,6 +81,15 @@ public enum ZTronAvailability {
         #endif
     }
 
+    /// SPIKE (claude/spike-async-engine, never folded): the crisp header's engine on SwiftUI's asynchronous renderer (probes only
+    /// while the header is at rest, per-frame writes from the chrome's effect). Scratch launch argument `-ZTronSpikeAsyncEngine 1`.
+    /// Read when a header's engine is created.
+    public static func spikeAsyncEngine(_ on: Bool) {
+        #if canImport(UIKit) && os(iOS)
+        HeaderRasterEngine.spikeAsync = on
+        #endif
+    }
+
     /// The capabilities currently force-fallbacked. Always empty in release builds.
     public static var forcedFallbacks: Set<ZTronCapability> {
         #if DEBUG

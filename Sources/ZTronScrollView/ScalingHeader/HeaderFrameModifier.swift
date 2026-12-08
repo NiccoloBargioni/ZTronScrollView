@@ -192,10 +192,10 @@ struct HeaderFrameModifier: ViewModifier {
     /// (same structure).
     static func chrome<V: View>(_ framed: V, live: HeaderLiveInput, fade: ZTronHeaderFade?, visible: Bool,
                                 group: Bool, grownFrame: Bool, displayScale: CGFloat = 0,
-                                raster: HeaderRasterEngine? = nil) -> some View {
+                                raster: HeaderRasterEngine? = nil, rasterIntent: Bool = false) -> some View {
         framed
             .modifier(HeaderFadeOverlay(live: HeaderFadeMath.draws(fade) ? live : HeaderLiveInput(), fade: fade))
-            .background(HeaderRasterProbeSlot(engine: raster), alignment: .topLeading)
+            .background(HeaderRasterProbeSlot(engine: raster, intent: rasterIntent), alignment: .topLeading)
             .modifier(HeaderStretchEffect(live: live.geometry, raster: raster))
             // The scaled stack (wider than W, taller by g) clipped to `W × h_L · s` in the unscaled frame: sides cut, the
             // bottom edge on the content's top; the frame itself when nothing stretches (`.clipped()` before D69).
@@ -204,7 +204,7 @@ struct HeaderFrameModifier: ViewModifier {
             // pre-intersected with the container's clip (an uncapped header taller than the landscape viewport drew its
             // bottom edge at the container's clip, 40 pt above the content's top, all through a rotation).
             .modifier(HeaderLayerGroup(useGeometryGroup: group))
-            .background(HeaderRasterBoundarySlot(engine: raster), alignment: .topLeading)
+            .background(HeaderRasterBoundarySlot(engine: raster, intent: rasterIntent), alignment: .topLeading)
             .allowsHitTesting(visible)
             .accessibilityHidden(!visible)
     }
@@ -280,16 +280,19 @@ struct HeaderFrameChain {
         let visible = shape.visibleHeight > 0.5
         let group = state.usesGeometryGroup
         let fade = fade
+        // SPIKE (async engine): the header's target is magnified in this update; the engine arms its ledger on the edge.
+        let intent = raster?.asyncMode == true && live.pinned(.headerStretch).scaleStretch > 0
+        let _ = raster?.bodyIntent(intent)
         if state.usesLayoutProtocol, #available(iOS 16, *) {
             HeaderSlotLayout(live: shape, reporter: reporter) {
                 HeaderFrameModifier.chrome(content, live: live, fade: fade, visible: visible, group: group, grownFrame: true,
-                                           displayScale: scale, raster: raster)
+                                           displayScale: scale, raster: raster, rasterIntent: intent)
             }
         } else {
             HeaderFrameModifier.chrome(content.modifier(HeaderFallbackFrame(live: shape, state: state, slot: slot,
                                                                             reporter: reporter)),
                                        live: live, fade: fade, visible: visible, group: group, grownFrame: false,
-                                       displayScale: scale, raster: raster)
+                                       displayScale: scale, raster: raster, rasterIntent: intent)
                 .modifier(HeaderTranslation(live: shape))
                 // The slot: the header at the top of the whole overlay. Without it a header exactly as tall as the
                 // region between the safe areas was placed against the bottom safe area (34 pt low; measured).
@@ -330,9 +333,17 @@ nonisolated struct HeaderStretchEffect: GeometryEffect {
 
     func effectValue(size: CGSize) -> ProjectionTransform {
         let stretch = live.pinned(.headerStretch).scaleStretch
-        if let raster, Thread.isMainThread {
+        if let raster {
             let s = HeaderMath.stretchScale(layoutHeight: size.height, stretch: stretch)
-            MainActor.assumeIsolated { raster.tick(scale: s) }
+            let onMain = Thread.isMainThread
+            #if canImport(UIKit) && os(iOS)
+            // SPIKE: an armed ledger takes the frame's writes here, on this thread; otherwise today's main-thread tick.
+            if !(raster.asyncMode && raster.ledger.apply(scale: s, width: size.width, onMain: onMain)), onMain {
+                MainActor.assumeIsolated { raster.tick(scale: s) }
+            }
+            #else
+            if onMain { MainActor.assumeIsolated { raster.tick(scale: s) } }
+            #endif
         }
         return ProjectionTransform(Self.transform(size: size, stretch: stretch))
     }
