@@ -798,6 +798,16 @@ that branch's: here a resize that stops a SwiftUI-drawn motion is not pinned eit
    same stall in an app (a `withAnimation` `ScrollViewReader.scrollTo` and `setContentOffset(_:animated:)` behind a ≥ 0.1 s
    main-thread block: does native resume at the curve's time?); if native does not step, resume from the drawn value.
 
+97. **D76 engine base for the spike (M8b-s9 engine-base, 2026-12-08, branch `claude/d76-engine-s9`, NOT folded, OPEN)**: §18.5
+   steps 1-4 on the folded tip 9dae514 (HT6 / FirstUseWarm / FrameClockDriver kept; 4c59f99 dropped): the engine of
+   `claude/d76-cost6-engine` with every scratch token deleted (ALL + KF + P2 + E3 + E4 plain; 553-line `HeaderRasterEngine.swift` +
+   pure `HeaderRasterCore.swift`), `traitCollection.displayScale` for the native scale, `ZTronCapability.headerRasterDensity` with
+   `-ZTronForceRasterDensityOff` (the "off" config), the scope gate on `ScalingHeader/UIKit/` with `.screen`, the coverage gate on both
+   UIKit dirs (100 % lines). Hosted 27.0 / 17.5: 966 tests / 93 suites, known reds only; demo UI Header / Proof / InteractionGate /
+   SeamLab 46 / 46 on 27.0 and 17.5. Two findings fixed on the way: an extra `GeometryEffect` modifier changes the 15 path's
+   `.fit(min:)` measuring order (the tick now lives in `HeaderStretchEffect`), and a discarded second probe view must not attach
+   (attach at `didMoveToWindow`). E's open engine rows (18.5 step 5) are NOT closed. Handoff `docs/progress/M8b-s9-engine-base.md`.
+
 ## Decisions (keep)
 - D1 Naming map in CLAUDE.md (ZoomScroll → ZTronScroll, `ztronScroll…` modifiers; matches ZTronPages' `ztronPage()`).
 - D2 Package, module and main type are all `ZTronScrollView`.
