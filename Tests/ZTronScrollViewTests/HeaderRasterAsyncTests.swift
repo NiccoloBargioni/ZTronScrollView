@@ -189,9 +189,10 @@ struct HeaderRasterAsyncTests {
             func has(_ v: UIView) -> Bool { v is HeaderRasterProbeView || v.subviews.contains(where: has) }
             #expect(!has(r.window), "the inner probe left the view tree")
         }
+        let during = e.asyncSummary
         r.pull(0)
-        pump(0.6)
-        if !(!e.asyncArmed && e.probesPresent) { Issue.record(Comment(rawValue: "armed=\(e.asyncArmed) present=\(e.probesPresent) \(e.asyncSummary) pending=\(e.ledger.liveReport)")) }
+        pump(1.4)   // the restore hop, or the watchdog (0.5 s) when this hosted window never reports the probe leaving
+        if !(!e.asyncArmed && e.probesPresent) { Issue.record(Comment(rawValue: "during: \(during) | armed=\(e.asyncArmed) present=\(e.probesPresent) \(e.asyncSummary) pending=\(e.ledger.liveReport)")) }
         r.window.isHidden = true
     }
 
