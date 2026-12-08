@@ -731,6 +731,9 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    medians below NT. Pulled frames PASS on every lane. Pooled p95 (proposed, §18.7 item 4, not adopted): every lane but
    27.0 f D would pass. The criteria proposals (§18.7) and the rule-text deltas (§18.6) wait for the user
    (`docs/progress/M8b-cost6-ht6.md`).
+   2026-12-09 (D109): the engine track stays E (main-thread engine); the async-renderer alternative is dropped, documented for a
+   reopening (d76-magnified §19.8 / §19.9, `docs/design/spikes/`). E and its base (`claude/d76-engine-s9` = c842d8b, item 97)
+   fold after 18.5 step 5 (start row, fast p95, 27.0 f, 17.5, Release, A5 on 17.5) and item 105.
 61. **V7: the engine-off path costs 1.0–1.5 ms per pulled frame, unchanged in Release (2026-11-08, d76-cost2, OPEN, FIX)**:
    17.5 P25 off 1.09–1.43 ms, 27.0 p 1.08–1.45 (SwiftUI graph of the header chrome); V7-S / V7-G cut 0.03–0.10. The user's
    bar: total per-frame cost ≤ native. Evidence: §13, `d76-cost2/cost2-F.md`, `d76-cost3/cost3-O.md`.
@@ -797,6 +800,17 @@ that branch's: here a resize that stops a SwiftUI-drawn motion is not pinned eit
    27.0's app-less renderer can stall too (guard off: one trace 0, 40, 600). Next: classify it against native after the
    same stall in an app (a `withAnimation` `ScrollViewReader.scrollTo` and `setContentOffset(_:animated:)` behind a ≥ 0.1 s
    main-thread block: does native resume at the curve's time?); if native does not step, resume from the drawn value.
+
+98–104. **Parked with D109 (2026-12-09): the async-renderer spike's risks** (d76-magnified §19.7: layer ownership by rectangle, TSan /
+   MTC blind to `CALayer`, KVO lock order, flip cost per pull, gaps in what the spike measured, evidence hygiene, hosted suites
+   and coverage not run on the spike). Not open work: they apply to the async path only, which the user dropped. They come back
+   to life only if §19.9 reopens it.
+105. **Engine base leftovers before the engine folds (2026-12-09, D109, OPEN, FIX, engine track)** (d76-magnified §19.6 item 4):
+   make `ZTronGapADebug` (a `public enum` in `ScalingHeader/UIKit/HeaderRasterEngine.swift` on `claude/d76-engine-s9`) internal
+   or DEBUG-only, and clear the demo VerifyLab's old gap-A / gap-C / E4 diagnostic flags (demo only). Scope-gate rule 4 belonged
+   to the spike and is dropped with it.
+(Item 97 and the engine base live on `claude/d76-engine-s9` = c842d8b, local, not pushed: real M8b-s9 work, E, still to fold after
+18.5 step 5. The spike `claude/spike-async-engine` = 426f6a6 is local scratch; its patch is `docs/design/spikes/`.)
 
 ## Decisions (keep)
 - D1 Naming map in CLAUDE.md (ZoomScroll → ZTronScroll, `ztronScroll…` modifiers; matches ZTronPages' `ztronPage()`).
@@ -1369,6 +1383,13 @@ that branch's: here a resize that stops a SwiftUI-drawn motion is not pinned eit
   (ContentGeometry: capture before resize, restore = centre × newContentSize − newViewport/2, clamp, centre smaller
   axes, refit on every bounds change). **Never edit /Users/admin/Documents/ZTronMapKit**; agents read only a
   read-only snapshot (scratchpad `ztronmapkit-ref/`; recreate it with `cp` + `chmod a-w` if the scratchpad is gone).
+- D109 (user, 2026-12-09, "Abbandona, tieni E, ma documenta l'esistenza di questa alternativa se un giorno dovessi riaprire") The
+  async-renderer lead of D76 is dropped; E (the main-thread engine) stays: option 1 of d76-magnified §19.6. Why: the rule as written
+  writes to layers SwiftUI rebuilds when the probes leave (182 of 184 magnified frames blurred), the variant that works leaves stale
+  frames (first frame of fast pulls; text appearing 191, text changing 230 frames; E 0) and the 15-16 lane never leaves the main
+  thread. §5.2 / §5.3 stay as written, no §19.5 delta adopted, items 98–104 parked, item 105 open. The alternative is kept for a
+  reopening: d76-magnified §19.8 (ruling) and §19.9 (guide), patch and README in `docs/design/spikes/`; branches
+  `claude/d76-engine-s9` (c842d8b) and `claude/spike-async-engine` (426f6a6) are local only.
 
 ## Environment
 Xcode 27.0 (27A266a), Swift 6.4, macOS 27, 8 cores / 24 GB (≤ 2 simulators at once). Runtimes: iOS 17.5,
@@ -1455,3 +1476,4 @@ Xcode 27.0 (27A266a), Swift 6.4, macOS 27, 8 cores / 24 GB (≤ 2 simulators at 
 | 2026-11-09 | Opus 5.5 workflow subagent (M8b-s8 closer) | batch M8b-s8 closed at fc44000 + docs: D75 / D76 built (API + grow case; `.keepTextMagnified` crisp path → M8b-s9), D78–D80 built, D77 ruled (M8b-s9); items 15 (b), 27 (instant / delay), 28 (grow), 31, 32, 33, 41, 47 FIXED, 34 closed; new open items 35 (trigger stall) and 49–54 (recheck 2's RC2-1–5, order-dependent refresh test); handoff `docs/progress/M8b-s8.md` (closer section: designs, plan, steps, findings, suites, per-item numbers, real 15/16 checklist, merge notes), SPEC S10 note, STATE row, parity rows 35 / 40 / 43. No suite re-run (last full runs at ee0eaed). | not measured |
 | 2026-11-10 | Opus 5.5 workflow subagent (M8b-cost-fold fixer and closer) | D76 cost rounds' tip line folded: cost4-T (0ce0213), D11 narrowed to `.disabled` only while dragging (6dfc6f4, ruling 16.11.1), cost5-A (0d796b1); fold review F1 FIXED (7a89524: the first-use warm-up in leaves of its own; an appear-time animated `scroll(to:)` was drawn at once, FirstUseWarmTests), F3 FIXED (1f11bfb: `InteractionGate` predicates), F5 message count only (14 classes, not 13). NOT folded: HT6 (red ScrollTo row), the engine. Hosted full at 1f11bfb: 27.0 933 tests, 34 issues (11 known): 44, 54, parallax, rowChangeTicks stall; 17.5 933, 24 issues (8 known): 44, 54, rowChangeTicks, two order-flaky rows (item 65). Demo UI full (207 per lane): 27.0 0 failures, 17.5 the 2 known (pager, testControlsUsable), 27.0 forced 0. New items 64, 65; handoff `docs/progress/M8b-cost-fold.md` | |
 | 2026-11-17 | Opus 5.5 workflow subagent (fold-ht6) | HT6 folded alone (d76-magnified §18.5 option (b)) on `claude/m8b-fold-ht6`, a fast-forward of this branch: 454fe34 (HT6 + stall guard) and 90f87bf (iOS 18 catch gate) from `claude/d76-cost6-ht6`, 2bb3b91 cherry-picked as 080916a (ProofUITests counts HT6's drawn feed). Docs: handoff `docs/progress/M8b-cost6-ht6.md` for the HT6-only tree (round-6 verify verdict per lane and batch, the pooled p95 proposal, the guard in 17.5's app-less host, the real 15/16 checklist), item 60 status, items 70 and 73–75 copied from `claude/m8b-integ-6`, new item 76. D100 and items 67–69, 71, 72 stay on `claude/m8b-integ-6` until item 69 is cut. The full hosted (27.0, 17.5) and demo UI (27.0, 17.5, 27.0 forced) suites run on this sha after the commit | not read |
+| 2026-12-09 | Opus 5.5 workflow subagent (d109-write) | D109 recorded (user: drop the async-renderer lead, keep E, document the alternative): d76-magnified §19 (spike check) added to `docs/design/M8b-s8-d76-magnified.md` with §19.8 (ruling) and §19.9 (guide for reopening), `docs/design/spikes/` (patch `git diff --binary c842d8b 426f6a6` + README), items 98–104 parked, new item 105, engine-track status in item 60, handoff `docs/progress/M8b-s9-async-spike.md`. Docs only; branch `claude/d109-docs` on 9dae514 | not read |

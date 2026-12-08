@@ -2710,3 +2710,220 @@ and it is outside §5.2.
 - **Item 68: accepted.** D100 gets a third rest for `.collapse`, `.collapse(rest: .expanded)`, matching UIKit's large title
   over content that fits (G0): 1:1 through the header's travel, a rubber band past it, and always resting expanded.
   `.bounce` stays the default (the established look).
+
+## 19. Async-renderer spike (d76-spike, 2026-12-08/09)
+
+Independent check of the spike (engine base `claude/d76-engine-s9` = c842d8b; spike `claude/spike-async-engine` = 426f6a6; scratch only, never folded,
+never pushed) against the five needs of 18.6 item 2 / 18.11. Written by spike-check. Method: read the diff and the async file, ran the scope
+gate on both branches, rebuilt the demo from 426f6a6 (Debug and Thread Sanitizer), re-ran the frame checker, the thread tallies, TSan + Main Thread
+Checker, a main-thread sample and a small cost diagnostic on a private 27.0 device (iPhone-18-Pro, d76sp-spike-check-27, load < 10 throughout).
+Notes and raw results: `d76-spike/spike-check.md`, `d76-spike/spike-check-logs/`.
+
+### 19.1 Verdict: drop-the-lead
+
+- Need 1 (same frame) fails structurally. The rule as written (18.6 item 2: write only to the layers the at-rest walk found) writes to nothing: SwiftUI
+  rebuilds the header's layers when the probes leave. Re-run: config AR blurs 182 of 184 magnified frames (pn) and 99 of 99 (pf), the same as engine off.
+- The build that works at all (A) needs deltas the user did not accept: the layers are found again on the main thread after the probe left, by the header's
+  window rectangle. It still leaves stale frames the effect cannot see: the first magnified frame of a fast or finger-like pull (1 to 3 frames), and every
+  layer SwiftUI creates or resets while the header is magnified (text appearing: 191 stale frames; header text changing: 230). E has 0 in every row.
+- Needs 3 and 4 were never measured on any lane (A1-A10, start row, fast p95: not run by the spike; spike-cost and spike-accept returned nothing).
+  This check ran only an informal diagnostic. It points the wrong way for the start row: A's dearest main-thread frame is the pull's first frames, dearer
+  than E's (5.5 vs 3.9 ms median of 6 runs).
+- Needs 2 (bodies) and 5 (TSan) hold, with the limits in 19.2. The async renderer does run the effect off the main thread (thread evidence), and the
+  sustained main-thread cost falls to about engine-off's. That is real, and it is the only thing the lead delivers. E reaches the same rendering
+  correctness; the renderer thread is not what makes the pixels right.
+
+### 19.2 The five needs
+
+| # | Need | Result | Numbers and evidence |
+|---|---|---|---|
+| 1 | Renderer-thread writes land in the same drawn frame | **FAILS** (structural) | 27.0 p, frame checker (presentation tree, same-snapshot q = contentsScale / (native x on-screen scale), stale = |q-1| > 0.2 %). Re-run on 426f6a6: pn off 179 of 181 stale, E 0 of 183, A 0 of 179, **AR 182 of 184**; pf off 96 of 96, E 0 of 99, **A 1 of 96** (s 1.0122, q 0.9879), AR 99 of 99; fin E 0, **A 3 of 187**, APK 1; ref A 1 of 247; **app (text appears) A 191 of 365, APK 144; tick (text changes) A 230 of 363**, APK 0; mrp 0, E 0 in every row. Matches the build's own table (spike-build-results.md) row for row. Evidence: `spike-check-logs/res/chk27.txt`. |
+| 2 | Probes leaving and returning re-run no content or header body | **HOLDS** (scope: seam lab, 27.0 p) | S2COUNT at 0.8 / 2.5 / 4.5 / 7 s of the re-run equal off's in pn, pf, ref, mrp (content.body 1, header.builder 1, header.frame 4-6). The 18-run table of the build says the same on final sha; 17.5 on an earlier commit. Not covered: a header with changing content, a list (not the seam lab), any lane but 27.0 p on the final sha. |
+| 3 | A1-A10 on three lanes | **NOT RUN** | 19.4. A7 is failed by the spike's own rows (text changing, text appearing: 230 and 191 stale frames against "0 STALE"). |
+| 4 | Start row vs off + KF, fast p95 vs NT, two batches per lane | **NOT RUN** | 19.3. Informal diagnostic only. |
+| 5 | Thread Sanitizer clean | **HOLDS as measured, proves less than it says** | Re-run, TSan demo build of 426f6a6, 27.0 p, Main Thread Checker loaded: pn pf fin ref app tick mrp mrs x {A, APK} = 16 of 16 runs, 0 TSan and 0 MTC reports (`res/tsan.txt`); self-test: 2 race reports, so the tool is live. Limits: (a) TSan sees only instrumented code. The writes that matter, `CALayer` property sets from the renderer thread into layers that UIKit / SwiftUI and the commit also touch, happen inside QuartzCore, which is not instrumented. The ledger lock orders the spike's own state only. (b) The Main Thread Checker checks UIKit, not `CALayer`. (c) 17.5 final sha: not run (device deleted for disk); hosted TSan on 17.5: not run. (d) The KVO observer variant takes the ledger lock inside a notification on whichever thread wrote; a lock-order inversion with a lock QuartzCore holds while notifying was not ruled out (no hang seen in 32 runs). |
+
+Thread evidence (not inference), re-run: armed effect evaluations main / off = 0 / 118 (pn), 0 / 34 (pf), 0 / 58 (ref), 0 / 87 (mrp), finger-like 57 / 69,
+text appears 125 / 0, text changes 130 / 0 (the effect itself tests `Thread.isMainThread`; the sample shows an `AsyncRenderer` thread). The sample of a 12 s pull
+(`sample`, 4 s, 27.0 p, 2 runs each): main busy samples off 265 and 118 of ~2700, E 815 and 896 of ~2420, A 125 and 122 of ~2360. One caveat for the baseline: the first
+off run showed no `AsyncRenderer` thread, the second did, so "off" is not always async; A had it in both runs.
+
+Checker limits, stated plainly. The checker is a main-thread display link that reads the presentation tree; it compares scale and contentsScale of the same snapshot,
+so a one-frame lag between the transform and the write would show as a mismatch, and that part is sound. It does not read the raster: a layer whose contentsScale
+is right but whose bitmap has not been redrawn yet passes. Held-frame PNGs (s 1.25 and 1.5, A = E in the header region, 0 px) check the settled raster only. The sampled
+display link can also skip a frame it did not run on. So "0 stale" means "no sampled snapshot disagreed", not "every committed frame was crisp". For the structural
+failures above this does not matter (they fail by hundreds of frames).
+
+Code review of the async path (426f6a6), against the three deltas of 18.6 item 2:
+- No UIView from effect-reachable code: holds. `HeaderRasterAsync.swift` imports QuartzCore and Foundation only; scope gate on the spike: 0 violations on 119 files, self-test 25 of 25 (run myself). Gap: the gate's rule 4 scans only that file. The effect itself lives in `HeaderFrameModifier.swift` and, when the ledger is not armed and it runs on main, calls `MainActor.assumeIsolated { raster.tick }` into the whole main-thread engine, so "effect-reachable code touches no main-actor state" is true of the off-main path only.
+- Writes only to layers recorded by the at-rest walk: **does not hold, and cannot** (the recorded layers die). The shipped variant records whatever drawn layer lies inside the header's window rectangle (`locateEntries`, a walk from the window's layer). That takes any drawn layer of another view that happens to lie inside the rectangle, for example an overlay or content scrolled under a collapsed header, as long as its delegate is not a foreign UIView class. Ownership is no longer by identity. Not tested against such a layout.
+- NSLock ledger: holds (an `NSRecursiveLock`, recursion only for the KVO variant). The `onRestore` callback runs outside the lock.
+- Main-thread walk / KVO / restore / contentScaleFactor: the walk and restore are on main. `contentScaleFactor` is never written by the async path (foreign views refuse arming). The KVO variant writes `contentsScale` from the notified thread, which is not a delta of 18.6.
+- Probes absent while magnified: holds only for the first pull per flip; they leave in the same update that draws the first magnified frame, so frame 1 can never be written (the locate hop takes 4 to 5 ms plus the layer rebuild).
+- Private API or reflection: none found beyond the existing `Bundle(for:)` boundary and `delegate as? UIView`. `layer.delegate`, `sublayers`, `convert` are public.
+- Race candidates the scenarios did not reach: a main-thread write of `contentsScale` by SwiftUI while the renderer thread is inside `apply` (the lock does not cover SwiftUI's own writes; KVO variant only); `weak` entry loads against a dealloc on main (safe by weak semantics); a restore posted while a new magnified frame arrives (handled by `raised` / `restorePosted`, covered by a hosted test). The hosted rig used a synchronous test body that starved the main-queue hops before it was made async, so earlier "pass" runs of the lifecycle test were not valid evidence; the final 13 of 13 are.
+- Silent data-flow change worth knowing: the 15-path measuring order broke once with one extra `GeometryEffect` modifier (`aFitHeaderPulledMeasuresAtTheSlotWidth`, engine-base finding 1). The spike adds no modifier, so that is not a spike issue; the gate leaf and the `.transition(.identity)` are new tree shape and were checked only by the seam-lab counters.
+
+Base check (engine-base, need "base"): `claude/d76-engine-s9` is 9dae514 + 3 commits (c842d8b); `git merge-base --is-ancestor 4c59f99 HEAD` is false, so the unfolded HT6 port is not in it. Deleted tokens (fwarm, kvowarm, kvowarmd, drywarm, noset, nosnd, -ZTronSpikeRaster*, E3 / E4 / E6 / GapC / GapA flags) do not occur under Sources/; no `.screen` or `screen.scale` in the library. `scripts/check-uikit-scope.sh`: 118 files, 0 violations, self-test 20 of 20 (run myself). Two leftovers that do not break any rule: the demo's VerifyLab still carries the gap-A / gap-C / E4 diagnostic flags (demo only, never the library), and `ZTronGapADebug` stays a `public enum` in the library (a debug surface; to be made internal or DEBUG-only before any fold). The engine-base reds are classified as the tip's known list; I did not re-run the hosted suites (see 19.7).
+
+### 19.3 Cost tables per lane
+
+The formal rows (C2: start row vs off + KF; fast p95 vs NT; two batches per lane, pooled p95 per 18.11 item 4) were **not run on any lane, by the spike or by this check**.
+Reason: the spike's cost and acceptance steps did not deliver, and this check had one private device, no NT screen run and a disk budget that does not allow the multi-hour
+chains. There is nothing to recompute. Do not read the diagnostic below as a C2 verdict.
+
+Informal diagnostic (this check; 27.0 p only; demo seam lab, pull 120 pt in 0.3 s, `-ZTronGapCBusy 0.9,1.2`; main-thread CPU per displayed frame; 6 reps interleaved off, E, A; one discarded warm-up; load < 10 at every run; not the harness of 15.7 / 17.7; 17.5, 27.0 forced and Release not run):
+
+| config | max frame cpu, ms (6 runs) | median | window sum, ms (6 runs) | median | frames > 1 ms |
+|---|---|---|---|---|---|
+| off | 1.87 3.17 0.92 4.54 2.99 2.79 | 2.89 | 15.7 29.6 16.4 27.4 27.7 23.7 | 25.6 | 0 to 4 |
+| E | 2.78 4.11 3.69 5.04 4.34 3.01 | 3.90 | 52.5 57.0 58.9 59.8 45.7 56.3 | 56.6 | about 20 |
+| A | 4.51 6.95 4.28 8.51 5.72 5.27 | 5.50 | 29.7 33.8 27.6 34.3 30.4 33.1 | 31.8 | 3 to 4 |
+
+Reading: A removes E's sustained per-frame main-thread cost (window sum 31.8 vs 56.6 ms, off 25.6), which is what the lead promised. A's costliest frame is at the pull's
+start (frame 5 to 8 of the window, the flip: probe teardown, layer rebuild, locate walk), at 5.5 ms median against E 3.9 and off 2.9, so the start row, the row E already fails, gets worse, not better. Each pull also pays that flip again
+(probes leave and return, layers rebuilt both ways; the APK variant avoids the second flip only by keeping the probes out for good). The comparison is of the median of 6 per cell; the A start spike (4.3 to 8.5 ms) overlaps E's range (2.8 to 5.0) in the lowest run only.
+Would E have passed the same rows? On the correctness rows (19.2 need 1) E passes all of them, so the async renderer is not what makes the pixels right. On cost rows nothing is measured for either config under the formal harness; cost6-E's own record stands (E fails the start row at n, f, L and fast p95 on 27.0 p D).
+
+### 19.4 A1-A10 per lane
+
+| # | 27.0 preferred | 27.0 forced | 17.5 | what was measured |
+|---|---|---|---|---|
+| A1 crispness | partial | not run | not run | held frames at s 1.25 and 1.5: A = E, 0 px, header region (the build's captures; not re-run). The twelve-size table and burst pixels: not run. Per-frame checker: A has 1 stale frame in fast pulls (q 0.9879), so "every burst frame" fails. |
+| A2 rest identity | not run | not run | not run | no pixel comparison at rest, after release, refresh, morph. |
+| A3 seam | not run | not run | not run | |
+| A4 counters | holds (seam lab) | partial | partial | content.body, header.builder, header.frame equal to off in pn, pf, ref, mrp (re-run) and the 18 final-sha runs; chromeLeaf.body varies 1 to 3 between runs of off, E and A alike on forced; `header.content` not read; 17.5 earlier commit only. Vacuity risk: the seam lab's content never changes, so a re-run caused by the probes leaving would show only if the probe's slot shared the content's evaluation; the gate leaf was built to avoid exactly that and the counters agree. |
+| A5 untouched kinds | not run | not run | not run | |
+| A6 platform views | not run | not run | not run | the async path refuses to arm for a header holding a UIKit-backed control (hosted test only); no TextField / Toggle / accessibility-tree run. |
+| A7 STALE | **FAILS** | A fails (tick 247, mrs 1, fin 3) | A fails (app 191, tick 248) | app-side commit check = the frame checker. Text changing: A 230 (27.0 p), 247 (forced), 248 (17.5). Text appearing: 191, 191. Morph back: 1 to 2. Unanimated morph, dark mode, width change, rotation, text change at rest in `.headerFollows`: not run. E: 0 in every row measured. |
+| A8 container | not run | not run | not run | the spike's counters are `armFailures` / `foreign`, not the engine's `containerMisses` and boundary refusals; the foreign-class refusal is one row of A8 only. |
+| A9 cost | diagnostic only | not run | not run | 19.3. Not the A9 statistic (visit + writes p95 per pulled frame, stores, dropped frames). |
+| A10 gates | scope gate clean (0 of 119, self-test 25 of 25); coverage not run | | | `scripts/coverage-uikit.sh` was not run on the spike; `HeaderRasterAsync.swift` has hosted tests (13), but the watchdog, the KVO observer, the keep path and the locate retry are exercised only by demo scenarios, which do not count for the unit coverage gate. 100 % line coverage is therefore unproven for 426f6a6. The scope gate's new rule covers one file. |
+
+### 19.5 The section-5 deltas exactly as the spike obeyed them
+
+The 18.6 item 2 text, with each amendment the spike proved necessary and why. None of this is proposed for acceptance (19.1).
+
+1. **§5.2, `Allowed there` bullet (probes).** As written: both probes leave the view tree before the header's first magnified frame, come back after its restore, "and the layers the at-rest walk found are held weakly in between".
+   - As built: the probes leave in the update whose body first sees a target stretch share > 0, which is the same update as the first magnified frame; nothing earlier announces a pull. They leave through `.transition(.identity)` (the default transition keeps the removed platform view for the whole animated transaction, and the renderer stays on main).
+   - Amendment 1a (necessary): replace "before the header's first magnified frame" by "in the update that draws its first magnified frame". Reason: no earlier signal exists; this means the first magnified frame of the first pull after each flip is drawn before any write can land (0.3 to 3.2 % mismatch, 1 to 3 frames in fast and finger-like pulls).
+   - Amendment 1b (necessary, replaces "the layers the at-rest walk found are held weakly"): the at-rest walk records the header's window rectangle only; after the probes left, a main-thread walk from the window's layer takes the drawn layers whose window rectangle lies inside it, 5 to 18 ms later. Reason: SwiftUI rebuilds the header's layers when the probes leave, so the recorded layers are dead (AR: 182 of 184 frames blurred). Consequence: ownership by identity is gone (see the review above).
+   - Beyond the rule, measured: AP / APK keep the probes out after the first flip and locate synchronously at each pull's rising edge (removes the first-frame stale frame from the second pull on; 2 stale in finger-like pulls, one per process start). Needs the user to accept probes that never come back.
+   - A watchdog (0.5 s) gives the probes back when no ledger is armed in time. Not in 18.6.
+2. **§5.2, same bullet, as amended by 12.9 item 2 (the write rule).** As written: while the header is magnified the `contentsScale`, `magnificationFilter`, `minificationFilter` and `contentsRect` writes and `setNeedsDisplay` (never `contentScaleFactor`) are made only from the header chrome's effect, on the thread SwiftUI evaluates it on, only to layers recorded by the at-rest walk, inside that frame's transaction; the ledger is shared under an `NSLock`; the walk, the `contentScaleFactor` writes, key-value observation and every restore run on main at rest.
+   - As built: the writes are exactly those properties, made by `HeaderRasterAsyncLedger.apply` called from `HeaderStretchEffect.effectValue`, under an `NSRecursiveLock`. The tie bias uses an analytic window origin (root origin + the effect's transform on the layer's rest origin). The first evaluation at rest writes the originals; the main-thread restore redraws and clears `contents` for layers the 1:1 test refused.
+   - Amendment 2a (necessary): "only to layers recorded by the at-rest walk" becomes "only to layers recorded by the main-thread locate that follows the probes' leaving". Reason: 1b.
+   - Amendment 2b (necessary, outside the old text): layers SwiftUI creates, or whose `contentsScale` it resets, while the header is magnified cannot be written by an effect-only writer. A reset observer (`contentsScale` KVO, registered on main, handler writing back on the notified thread) fixes the reset case (tick: 0 stale) and writes from a thread the rule did not name; the new-layer case (text appears: 143 stale with APK) has no fix inside any delta tried. This is what fails A7.
+   - Not satisfied literally: with no armed ledger the effect still calls the engine's main-thread tick (probes present, the locate window, a header holding a UIKit-backed control, any header on the forced 15-16 lane, a header holding a `TimelineView`).
+3. **§5.3, scope gate.** As written: in `ScalingHeader/UIKit/`, code reachable from a `GeometryEffect` or `Animatable` member touches no `UIView` (only `CALayer`) and no main-actor state other than the locked ledger.
+   - As built: rule 4 of the scratch gate, on one named file (`HeaderRasterAsync.swift`): imports QuartzCore and Foundation only; no `UI*` type, `MainActor`, `DispatchQueue.main`, `assumeIsolated`. 0 violations, self-test 25 of 25.
+   - Amendment 3a (necessary if ever built): "reachable from" cannot be enforced by a text scan of a file name. The effect's body and its callee `raster.tick` sit in other files. A real gate needs the effect-reachable code in one directory or one file by construction, plus a rule that the ledger is the only type the effect may call besides the existing `HeaderMath`.
+4. **Header with a UIKit-backed control:** keeps today's path (hosted test, as in 18.6). Unchanged.
+5. **Left as is:** §5.2's other bullets, §5.3's other lists, `.screen` (accepted in 18.11, enforced by the gate on the engine base).
+
+### 19.6 What the user must decide
+
+1. **Drop the lead (recommended).** Ship E as folded in M8b-s9 (engine base, 18.5 step 5 still open: start row, fast p95, 27.0 f, 17.5, Release, A5 17.5).
+   - Consequence: the sustained main-thread cost of the pull stays (about 57 vs 26 ms per 1.2 s window on 27.0 p in the diagnostic; main busy 35 % vs 4 to 10 % in a 12 s pull). The start row and fast p95 stay what cost6-E measured. §5.2 and §5.3 stay as written; no new deltas.
+2. **Fund a second spike (hybrid), not a fold.** Scope it to what could change the verdict: (i) keep E's main-thread path as the safe state and let the async path take over only for frames in which nothing changes in the header (the effect has no way to know that; needs a main-thread re-locate at a fixed low rate, say every 4 frames, which costs main time again); (ii) measure the flip cost per pull, with the probes kept out or not; (iii) run C2 and A1-A10 under the formal harness.
+   - Consequence: more spike time; A7 (text appearing / changing, 0 STALE) stays unreachable unless (i) works; the start row (flip) is the first thing to fail.
+3. **Accept the stale frames (not recommended).** The first frame of fast and finger-like pulls, and hundreds of frames when header text appears or changes, would ship with the rule's 3 new deltas, a geometric (not identity) ownership of layers, and probes that may never come back.
+   - Consequence: contradicts `feedback-no-animation-skips` (a one-frame look difference is never a "known limit"), fails A7, and the text-changing / appearing cases are common in apps.
+4. In every case: make `ZTronGapADebug` internal or DEBUG-only before a fold, and clear the demo's old diagnostic flags (demo only), and decide whether `check-uikit-scope.sh` rule 4's per-file scan is acceptable as written.
+
+Proposed decision number: **D109** (this verdict, awaiting the user). Not written to Orchestration.md (no commit was made by this check).
+
+### 19.7 New risks and open items (numbers from 98; 97 is the engine base's)
+
+98. **Layer ownership by rectangle.** The only variant that works finds layers by their window rectangle. A layout with another view's drawn layer inside the header's rectangle (an overlay, content scrolled under a collapsed header) would get raster writes meant for the header. Not tested.
+99. **TSan and MTC do not cover CALayer.** The spike's "TSan clean" is clean for the ledger's own state. Whether `CALayer` property writes from the renderer thread race with UIKit or the commit is not shown by any tool used; it rests on Core Animation's own model-layer locking.
+100. **KVO lock order.** The reset observer takes the ledger lock inside a KVO notification on any thread, while the renderer thread holds the lock when it writes the same property (notifying itself, handled by the recursive lock). A lock-order inversion with a lock QuartzCore holds across the notification was not ruled out. Seen: none in 32 runs.
+101. **Flip cost per pull.** Every pull pays teardown and rebuild of the header's layers (probes leave and return); measured as the dearest frame of the pull (A 5.5 ms median vs E 3.9). Unmeasured under the harness; the start row would decide it.
+102. **Gaps in what the spike measured.** No finger (XCUI) run: the UI lane was held by another session all night; `-ZTronP2Steps` stood in (69 of 126 armed evaluations off main). Header with a `TimelineView`: always on main, cause not isolated (also true of the headers that change text). 15-16 emulation: never off main (14 of 14 runs), so the lead only reaches 17.x and 18+ preferred. Real iOS 15 / 16: not available here. 17.5 final sha: no battery, no hosted run, no TSan.
+103. **Evidence hygiene.** The build's results table mixes two builds for one cell: its first block's A rows (183 stale) are from the commit before the last fix (2b67a3f); the second block (0 stale) is the final sha. The notes name the final sha correctly, but off and E rows of the table come from the earlier binary. My re-run on 426f6a6 reproduces the final-sha rows and the off / E rows in one binary.
+104. **Open from this check, not run:** hosted full suites on 426f6a6 (the spike's own 13 async tests and the TSan hosted run were green on the spike's account), `scripts/coverage-uikit.sh` on the spike, 17.5 lanes, forced lane, Release, formal C2 and A1-A10.
+
+### 19.8 User's ruling (2026-12-09): "Abbandona, tieni E, ma documenta l'esistenza di questa alternativa se un giorno dovessi riaprire"
+
+The user's words, verbatim (Italian): "Abbandona, tieni E, ma documenta l'esistenza di questa alternativa se un giorno dovessi riaprire".
+In English: drop the async-renderer lead, keep E (the main-thread engine), but document that the alternative exists in case it is reopened one day.
+
+- **D109 accepted: option 1 of 19.6 (drop the lead).** E ships as folded in M8b-s9. The async renderer is not built further.
+- **What stays**
+  - E, the main-thread engine, and the engine base `claude/d76-engine-s9` (c842d8b, local only, not pushed). It is real M8b-s9 work and is still to fold.
+  - Sections 5.2 and 5.3 stay as written. No delta of 19.5 is adopted.
+  - 18.5 step 5 is still open for E: start row, fast p95, 27.0 f, 17.5, Release, A5 on 17.5. Open item 97 (the engine base) lives on the engine branch.
+- **Parked with the lead (not open work):** items 98-104 of 19.7. They apply to the async path only. They come back to life only if 19.9 reopens it.
+- **Item 105 (new, open, engine track, before the engine folds):** the leftovers of 19.6 item 4 on the engine base.
+  - Make `ZTronGapADebug` (a `public enum` in `ScalingHeader/UIKit/HeaderRasterEngine.swift`) internal or DEBUG-only.
+  - Clear the demo VerifyLab's old gap-A / gap-C / E4 diagnostic flags (demo only, never the library).
+  - Scope gate rule 4 (the per-file scan of `HeaderRasterAsync.swift`) belongs to the spike only and is dropped with it.
+- Recorded in Orchestration.md (Decisions D109; Open items 98-104 parked and item 105), `docs/progress/M8b-s9-async-spike.md` and `docs/design/spikes/`.
+
+### 19.9 Reopening the async-renderer lead
+
+A guide for someone who wants to reopen this without the conversation that produced it. Read 19.1-19.7 first; this section says where things are, what the lead buys, why it was dropped and what must be true before a second try.
+
+**What exists and where (everything is local; nothing was pushed or folded)**
+
+| What | Where |
+|---|---|
+| Engine base: E only, cleaned (9dae514 + 3 commits) | branch `claude/d76-engine-s9` = `c842d8bee762c12261b9dc2af7d60837195305e5` (local). Open item 97 and its handoff `docs/progress/M8b-s9-engine-base.md` live in that branch. |
+| The spike: 10 scratch commits on c842d8b | branch `claude/spike-async-engine` = `426f6a61818ed257a56613da3bbd0e70284b6668` (local). |
+| The spike as a patch | `docs/design/spikes/d76-async-renderer-spike.patch` = `git diff --binary c842d8b 426f6a6` (10 files, 910 insertions, 12 deletions), and `docs/design/spikes/README.md`. |
+| Same patch in the notes | the side-session notes folder, `m8b-s8-resume/d76-spike/spike-build-logs/spike-async-engine.patch` (identical bytes). |
+| Workflow run | `wf_fd6f8187-d5a` (engine base, spike build, spike check). |
+
+How to apply the patch: check out c842d8b (or the engine base once folded, if unchanged around the touched files) and run `git apply docs/design/spikes/d76-async-renderer-spike.patch`. On a later tree use `git apply -3` or apply by hand. The files it touches: `HeaderRasterAsync.swift` (new, 268 lines), `HeaderRasterEngine.swift`, `HeaderRasterAttachment.swift`, `HeaderFrameModifier.swift`, `ZTronAvailability.swift`, `scripts/check-uikit-scope.sh` (rule 4), the demo (`DemoApp.swift`, `VerifyLab.swift`), `HeaderRasterAsyncTests.swift` (13 hosted tests) and `SpikeAsyncUITests.swift`. If the branches are gone, the patch recreates the spike from c842d8b; if c842d8b is gone too, the engine base is 9dae514 plus the cherry-picks listed in the notes (`engine-base.md`).
+
+**The notes (the side-session notes folder, `m8b-s8-resume/d76-spike/`)**
+
+| File | Holds |
+|---|---|
+| `spike-build.md` | the build: one-paragraph answer, branch and build commands, the launch-argument table, scripts, the rule text as built, what was not run, evidence by need |
+| `spike-build-results.md` | the result tables of the build (27.0 p, 17.5, 27.0 f: magnified frames, stale counts, armed evaluations main / off) |
+| `spike-check.md` | the check's short verdict and where its raw data is; the full write-up is 19.1-19.7 |
+| `engine-base.md` | what the engine base is, what was deleted, its test results |
+| `PROGRESS.md` | the timeline of the three tasks |
+| `spike-build-logs/`, `spike-check-logs/`, `engine-base-logs/` | scripts (`bin/`), result blocks (`res/`), frame logs (`out/`), captures (`cap/`), sample and TSan output |
+
+**What the lead buys**
+
+- The async renderer evaluates the header's effect off the main thread (thread evidence, 27.0 p and 17.5): armed evaluations main / off = 0 / 118 (animated pull), 0 / 34 (fast pull), 0 / 58 (refresh), 0 / 87 (morph). With A, `-ZTronSpikeAsyncEngine 1`.
+- The sustained main-thread load of a pull drops to about the engine-off level. 12 s pull, `sample`: main busy A 5.5 %, off 3.9 %, E 43 %. 1.2 s window sum (informal diagnostic, 27.0 p): A 31.8 ms, E 56.6, off 25.6.
+- Probes leaving and returning re-run no content or header body (S2COUNT equal to off in pn, pf, ref, mrp on 27.0 p).
+- TSan and Main Thread Checker clean (16 of 16 runs on 27.0 p); blind to `CALayer` writes (item 99).
+- It does not buy: a cheaper start. A's pull-start frame is dearer than E's (5.5 ms median vs E 3.9 vs off 2.9; the flip).
+
+**Why it was dropped (the three blockers)**
+
+1. The rule as written writes to dead layers. SwiftUI rebuilds the header's layers when the probes leave, so the layers the at-rest walk recorded are gone by the first magnified frame. Config AR: 182 of 184 magnified frames blurred (pn), 99 of 99 (pf), like off.
+2. The variant that works finds the layers on the main thread by window rectangle 5-18 ms after the flip. So the first magnified frame of fast and finger-like pulls is stale (A: pf 1 of 96, fin 3 of 187), and the layers SwiftUI creates or resets mid-pull stay stale for the whole hold: text appears 191 of 365 frames, text changes 230 of 363 (E: 0). That fails A7 and the rule "no animation skips" (a one-frame look difference is never a known limit). Ownership by window rectangle is also not ownership by identity (item 98).
+3. The lead does not reach every lane. 27.0 `-ZTronForceAllFallbacks` (the 15-16 emulation) never leaves the main thread (0 armed evaluations off main in 14 of 14 runs), and neither does a header with a `TimelineView` (all evaluations on main, cause not isolated). Real iOS 15 / 16 was not available.
+
+Not measured, so no cost verdict either way: the formal C2 rows (start row vs off + KF, fast p95 vs NT, two batches per lane) and A1-A10 never ran (19.3, 19.4).
+
+**When reopening makes sense (any one of)**
+
+- SwiftUI gives a public way to keep or find a header's layers across the probe flip (a stable handle, or a callback after the rebuild, in the same commit).
+- SwiftUI gives a render-thread hook for the layers it creates or resets mid-pull (no hop to main, no rectangle search).
+- SwiftUI keeps layer identity when a platform view leaves the tree (blocker 1 disappears; the at-rest walk is valid again).
+- E's main-thread cost becomes the blocker of a fold (the start row and fast p95 of cost6-E stay red and the user wants them green).
+- The user funds a hybrid (19.6 option 2).
+
+**What a reopening must run first**
+
+1. 19.6 option 2's three steps, in order: (i) keep E's main-thread path as the safe state and let the async path take over only for frames in which nothing changes in the header (needs a main-thread re-locate at a fixed low rate, say every 4 frames); (ii) measure the flip cost per pull, probes kept out or not; (iii) run C2 and A1-A10 under the formal harness (15.7 / 17.7), two batches per lane, pooled p95 per 18.11 item 4.
+2. The five needs of 18.11, as 19.2 restates them: same frame; bodies not re-run; A1-A10 on three lanes; start row vs off + KF and fast p95 vs NT, two batches per lane; Thread Sanitizer clean.
+3. Items 98-104 of 19.7 (layer ownership by rectangle, TSan / MTC blind to `CALayer`, KVO lock order, flip cost per pull, gaps in what was measured, evidence hygiene, the hosted suites and coverage on the spike not run).
+4. The engine base must be folded first (18.5 step 5 for E and item 105), so a hybrid has a stable E underneath it.
+
+**How to reproduce**
+
+- Build the demo (Debug) from 426f6a6 (or the patch on the engine base): `ZS_SCHEME=ZTronScrollViewDemo scripts/build.sh -project Demo/ZTronScrollViewDemo.xcodeproj -configuration Debug -derivedDataPath <dd> ARCHS=arm64 ONLY_ACTIVE_ARCH=YES`; the notes' `bin/buildapp.sh` copies the app per config, sets a bundle id and codesigns. A private cloned simulator per lane (see the simulator rules in the memory notes).
+- Base arguments: `-ZTronScreen seamlab -ZTronHeaderBehavior stretch -ZTronSeamHeaderText 1`, plus a pull.
+- Configs: off `-ZTronForceRasterDensityOff 1`; E none; A `-ZTronSpikeAsyncEngine 1`; AR = A + `-ZTronSpikeAsyncRecorded 1` (the rule as written); AK = A + `-ZTronSpikeAsyncKVO 1`; AP = A + `-ZTronSpikeAsyncKeep 1`; APK = AP + AK.
+- Pulls: `-ZTronSpikePull <pt> -ZTronSpikePullDur <s> -ZTronSpikePullHold <s> -ZTronSpikePullDelay <s>`. pn: 120 pt, dur 1, delay 1; pf: dur 0.3, delay 1; pL: dur 1, delay 4; fin: `-ZTronP2Steps 8,20,0.0166,3` (state-level finger-like steps); ref: `-ZTronSeamRefresh 2.5` + a pull; app (text appears): `-ZTronSpikeTextAppear 0.8`; tick (text changes): `-ZTronSpikeTextTick 0.4`; mrp / mrs (morph): `-ZTronSeamStretchSwitch 3,0.5`.
+- Checks: `-ZTronVerifyFrames start,dur` (frame checker: q = contentsScale / (native x on-screen scale); stale = |q-1| > 0.2 %); `-ZTronGapASummary t1,t2` (ASYNC tallies main / off); `-ZTronSpikeTree t1,t2` (layer tree). TSan: `-enableThreadSanitizer YES` build, Main Thread Checker via `SIMCTL_CHILD_DYLD_INSERT_LIBRARIES`, self-tests `-ZTronSpikeTsanSelfTest 1` and `-ZTronSpikeMtcSelfTest 1`.
+- Scripts in the notes (`spike-build-logs/bin/`, adapted copies in `spike-check-logs/bin/`): `bat.sh <lane> <udid> <bundle> "<cfgs>" "<scenarios>" [forced]` (the battery), `scn.sh` (one pull), `asy.sh` (`sample` of a 12 s pull), `cap.sh` (lossless capture), `stale.py`, `bodies.py`, `table.py`, `tsan.sh`, `uispike.sh` (XCUI finger drag; needs the machine-wide UI lane lock).
+- Hosted: `scripts/test.sh -only-testing:ZTronScrollViewTests/HeaderRasterAsyncTests` (13 tests), plus `HeaderRasterEngineTests`, `HeaderRasterCoreTests`, `AvailabilityTests`. Scope gate: `scripts/check-uikit-scope.sh` (spike variant: 0 violations on 119 files, self-test 25 of 25).

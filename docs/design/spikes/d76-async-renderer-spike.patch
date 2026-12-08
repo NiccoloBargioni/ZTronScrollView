@@ -1,0 +1,1131 @@
+diff --git a/Demo/ZTronScrollViewDemo/DemoApp.swift b/Demo/ZTronScrollViewDemo/DemoApp.swift
+index 1dab201..8ed1df4 100644
+--- a/Demo/ZTronScrollViewDemo/DemoApp.swift
++++ b/Demo/ZTronScrollViewDemo/DemoApp.swift
+@@ -1,6 +1,7 @@
+ import SwiftUI
+ import ZTronScrollView
+ import QuartzCore
++import UIKit
+ 
+ @main
+ struct DemoApp: App {
+@@ -13,6 +14,21 @@ struct DemoApp: App {
+         if ProcessInfo.processInfo.arguments.contains("-ZTronForceRasterDensityOff") {
+             ZTronAvailability.forceHeaderRasterDensityOff(true)
+         }
++        // SPIKE (claude/spike-async-engine): the crisp header's engine on SwiftUI's asynchronous renderer.
++        if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-ZTronSpikeAsyncEngine"), i + 1 < ProcessInfo.processInfo.arguments.count,
++           ProcessInfo.processInfo.arguments[i + 1] == "1" {
++            ZTronAvailability.spikeAsyncEngine(true, observeResets: ProcessInfo.processInfo.arguments.contains("-ZTronSpikeAsyncKVO"), noProbes: ProcessInfo.processInfo.arguments.contains("-ZTronSpikeNoProbes"), recorded: ProcessInfo.processInfo.arguments.contains("-ZTronSpikeAsyncRecorded"), keep: ProcessInfo.processInfo.arguments.contains("-ZTronSpikeAsyncKeep"))
++        }
++        // SPIKE: a deliberate data race, to prove the Thread Sanitizer is live in this process (`-ZTronSpikeTsanSelfTest 1`).
++        if ProcessInfo.processInfo.arguments.contains("-ZTronSpikeTsanSelfTest") {
++            final class Box: @unchecked Sendable { var n = 0 }
++            let box = Box()
++            for _ in 0..<2 { DispatchQueue.global().async { for _ in 0..<1000 { box.n += 1 } } }
++        }
++        // SPIKE: a UIKit call off the main thread, to prove the Main Thread Checker is live (`-ZTronSpikeMtcSelfTest 1`).
++        if ProcessInfo.processInfo.arguments.contains("-ZTronSpikeMtcSelfTest") {
++            DispatchQueue.global().asyncAfter(deadline: .now() + 2) { let v = UIView(); v.backgroundColor = .red; v.setNeedsLayout() }
++        }
+         // The iOS 15-16 UIKit touch observer (D31) on a 17+ simulator: spatial events off, observer on. With
+         // -ZTronForceAllFallbacks it is the shipped 15-16 shape.
+         if ProcessInfo.processInfo.arguments.contains("-ZTronForceUIKitObserver") {
+diff --git a/Demo/ZTronScrollViewDemo/VerifyLab.swift b/Demo/ZTronScrollViewDemo/VerifyLab.swift
+index 52d6524..d87700c 100644
+--- a/Demo/ZTronScrollViewDemo/VerifyLab.swift
++++ b/Demo/ZTronScrollViewDemo/VerifyLab.swift
+@@ -52,6 +52,24 @@ let costPOI = OSLog(subsystem: "dev.ztron.cost", category: .pointsOfInterest)
+                 print(String(format: "E4DUMP t=%.1f total n=%d px=%d", t, n, total))
+             }
+         }
++        // SPIKE `-ZTronSpikeTree t1,t2,...`: the layers of the key window around the header (identity, size, transform, scale).
++        for t in (arg("-ZTronSpikeTree") ?? "").split(separator: ",").compactMap({ Double($0) }) {
++            DispatchQueue.main.asyncAfter(deadline: .now() + t) {
++                guard let w = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return }
++                print(String(format: "TREE ---- t=%.2f", t))
++                func walk(_ l: CALayer, _ d: Int) {
++                    let skip = (l.bounds.width == 402 && l.bounds.height == 60) || l.bounds.width == 24 || l.bounds.height == 2480 || (l.bounds.height == 80 && l.bounds.width == 402)
++                    if !skip {
++                        let c = l.contents.map { CFGetTypeID($0 as CFTypeRef) == CGImage.typeID ? "img" : "store" } ?? "nil"
++                        let dn = l.delegate.map { String(String(describing: type(of: $0)).prefix(30)) } ?? "-"
++                        print(String(format: "TREE %@%@ %lx %@ c=%@ b=%.0fx%.0f pos=%.1f,%.1f cs=%.2f m11=%.3f clip=%d subs=%d", String(repeating: " ", count: d), String(describing: type(of: l)),
++                                     Int(bitPattern: Unmanaged.passUnretained(l).toOpaque()) & 0xfffffff, dn, c, l.bounds.width, l.bounds.height, l.position.x, l.position.y, l.contentsScale, l.transform.m11, l.masksToBounds ? 1 : 0, l.sublayers?.count ?? 0))
++                    }
++                    if d < 8 { for s in l.sublayers ?? [] { walk(s, d + 1) } }
++                }
++                walk(w.layer, 0)
++            }
++        }
+         if let spec = arg("-ZTronVerifyFrames") {
+             let v = spec.split(separator: ",").compactMap { Double($0) }
+             if v.count == 2 { VerifyFrameChecker.shared.start(after: v[0], for: v[1]) }
+diff --git a/Demo/ZTronScrollViewDemoUITests/SpikeAsyncUITests.swift b/Demo/ZTronScrollViewDemoUITests/SpikeAsyncUITests.swift
+new file mode 100644
+index 0000000..d153a40
+--- /dev/null
++++ b/Demo/ZTronScrollViewDemoUITests/SpikeAsyncUITests.swift
+@@ -0,0 +1,40 @@
++import XCTest
++
++/// SPIKE (claude/spike-async-engine): a finger drag on the seam lab's stretch header with the async engine. The app's frame
++/// checker (`-ZTronVerifyFrames`) and tallies (`-ZTronGapASummary`, written to gapa.log with `-ZTronGapADumpFile 1`) are read
++/// by scripts after the run; launch arguments come from `ZS_SEAM_ARGS`.
++final class SpikeAsyncUITests: XCTestCase {
++    private var env: [String: String] { ProcessInfo.processInfo.environment }
++    private var forced: Bool { env["ZS_DEMO_FORCED"] == "1" }
++    private var seamArgs: [String] { (env["ZS_SEAM_ARGS"] ?? "").split(separator: " ").map(String.init).filter { !$0.isEmpty } }
++
++    override func setUp() { continueAfterFailure = false; XCUIDevice.shared.orientation = .portrait }
++
++    private func launch() -> XCUIApplication {
++        let app = XCUIApplication()
++        app.launchArguments = ["-ZTronScreen", "seamlab", "-ZTronHeaderBehavior", "stretch", "-ZTronSeamHeaderText", "1"] + seamArgs
++            + (forced ? ["-ZTronForceAllFallbacks"] : [])
++        app.launch()
++        print("SPIKEUI args=\(app.launchArguments.joined(separator: " "))")
++        return app
++    }
++
++    private func drag(_ app: XCUIApplication, from: Double, to: Double, velocity: XCUIGestureVelocity, hold: TimeInterval) {
++        let a = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
++        let b = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to))
++        a.press(forDuration: 0.05, thenDragTo: b, withVelocity: velocity, thenHoldForDuration: hold)
++    }
++
++    /// Slow drags, a held drag and fast flicks, from the header down.
++    func testFingerPulls() {
++        let app = launch()
++        XCTAssertTrue(app.buttons["seam.width"].waitForExistence(timeout: 10))
++        Thread.sleep(forTimeInterval: 1.0)
++        for (to, v, hold) in [(0.30, XCUIGestureVelocity.slow, 1.5), (0.40, .default, 0.8), (0.34, .fast, 0.5), (0.45, .slow, 2.0)] {
++            print("SPIKEUI drag to \(to) \(v.rawValue) hold \(hold) t=\(Date().timeIntervalSince1970)")
++            drag(app, from: 0.12, to: to, velocity: v, hold: hold)
++            Thread.sleep(forTimeInterval: 1.2)
++        }
++        Thread.sleep(forTimeInterval: 1.0)
++    }
++}
+diff --git a/Sources/ZTronScrollView/Availability/ZTronAvailability.swift b/Sources/ZTronScrollView/Availability/ZTronAvailability.swift
+index c51687e..745298e 100644
+--- a/Sources/ZTronScrollView/Availability/ZTronAvailability.swift
++++ b/Sources/ZTronScrollView/Availability/ZTronAvailability.swift
+@@ -81,6 +81,19 @@ public enum ZTronAvailability {
+         #endif
+     }
+ 
++    /// SPIKE (claude/spike-async-engine, never folded): the crisp header's engine on SwiftUI's asynchronous renderer (probes only
++    /// while the header is at rest, per-frame writes from the chrome's effect). Scratch launch argument `-ZTronSpikeAsyncEngine 1`.
++    /// Read when a header's engine is created.
++    public static func spikeAsyncEngine(_ on: Bool, observeResets: Bool = false, noProbes: Bool = false, recorded: Bool = false, keep: Bool = false) {
++        #if canImport(UIKit) && os(iOS)
++        HeaderRasterEngine.spikeAsync = on
++        HeaderRasterAsyncLedger.observeResets = observeResets
++        HeaderRasterEngine.spikeNoProbes = noProbes
++        HeaderRasterEngine.spikeLocate = !recorded
++        HeaderRasterEngine.spikeKeep = keep
++        #endif
++    }
++
+     /// The capabilities currently force-fallbacked. Always empty in release builds.
+     public static var forcedFallbacks: Set<ZTronCapability> {
+         #if DEBUG
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+index fd4332f..b39061b 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+@@ -192,10 +192,10 @@ struct HeaderFrameModifier: ViewModifier {
+     /// (same structure).
+     static func chrome<V: View>(_ framed: V, live: HeaderLiveInput, fade: ZTronHeaderFade?, visible: Bool,
+                                 group: Bool, grownFrame: Bool, displayScale: CGFloat = 0,
+-                                raster: HeaderRasterEngine? = nil) -> some View {
++                                raster: HeaderRasterEngine? = nil, rasterIntent: Bool = false) -> some View {
+         framed
+             .modifier(HeaderFadeOverlay(live: HeaderFadeMath.draws(fade) ? live : HeaderLiveInput(), fade: fade))
+-            .background(HeaderRasterProbeSlot(engine: raster), alignment: .topLeading)
++            .background(HeaderRasterProbeSlot(engine: raster, intent: rasterIntent), alignment: .topLeading)
+             .modifier(HeaderStretchEffect(live: live.geometry, raster: raster))
+             // The scaled stack (wider than W, taller by g) clipped to `W × h_L · s` in the unscaled frame: sides cut, the
+             // bottom edge on the content's top; the frame itself when nothing stretches (`.clipped()` before D69).
+@@ -204,7 +204,7 @@ struct HeaderFrameModifier: ViewModifier {
+             // pre-intersected with the container's clip (an uncapped header taller than the landscape viewport drew its
+             // bottom edge at the container's clip, 40 pt above the content's top, all through a rotation).
+             .modifier(HeaderLayerGroup(useGeometryGroup: group))
+-            .background(HeaderRasterBoundarySlot(engine: raster), alignment: .topLeading)
++            .background(HeaderRasterBoundarySlot(engine: raster, intent: rasterIntent), alignment: .topLeading)
+             .allowsHitTesting(visible)
+             .accessibilityHidden(!visible)
+     }
+@@ -280,16 +280,19 @@ struct HeaderFrameChain {
+         let visible = shape.visibleHeight > 0.5
+         let group = state.usesGeometryGroup
+         let fade = fade
++        // SPIKE (async engine): the header's target is magnified in this update; the engine arms its ledger on the edge.
++        let intent = raster?.asyncMode == true && live.pinned(.headerStretch).scaleStretch > 0
++        let _ = raster?.bodyIntent(intent)
+         if state.usesLayoutProtocol, #available(iOS 16, *) {
+             HeaderSlotLayout(live: shape, reporter: reporter) {
+                 HeaderFrameModifier.chrome(content, live: live, fade: fade, visible: visible, group: group, grownFrame: true,
+-                                           displayScale: scale, raster: raster)
++                                           displayScale: scale, raster: raster, rasterIntent: intent)
+             }
+         } else {
+             HeaderFrameModifier.chrome(content.modifier(HeaderFallbackFrame(live: shape, state: state, slot: slot,
+                                                                             reporter: reporter)),
+                                        live: live, fade: fade, visible: visible, group: group, grownFrame: false,
+-                                       displayScale: scale, raster: raster)
++                                       displayScale: scale, raster: raster, rasterIntent: intent)
+                 .modifier(HeaderTranslation(live: shape))
+                 // The slot: the header at the top of the whole overlay. Without it a header exactly as tall as the
+                 // region between the safe areas was placed against the bottom safe area (34 pt low; measured).
+@@ -330,9 +333,17 @@ nonisolated struct HeaderStretchEffect: GeometryEffect {
+ 
+     func effectValue(size: CGSize) -> ProjectionTransform {
+         let stretch = live.pinned(.headerStretch).scaleStretch
+-        if let raster, Thread.isMainThread {
++        if let raster {
+             let s = HeaderMath.stretchScale(layoutHeight: size.height, stretch: stretch)
+-            MainActor.assumeIsolated { raster.tick(scale: s) }
++            let onMain = Thread.isMainThread
++            #if canImport(UIKit) && os(iOS)
++            // SPIKE: an armed ledger takes the frame's writes here, on this thread; otherwise today's main-thread tick.
++            if !(raster.asyncMode && raster.ledger.apply(scale: s, width: size.width, onMain: onMain)), onMain {
++                MainActor.assumeIsolated { raster.tick(scale: s) }
++            }
++            #else
++            if onMain { MainActor.assumeIsolated { raster.tick(scale: s) } }
++            #endif
+         }
+         return ProjectionTransform(Self.transform(size: size, stretch: stretch))
+     }
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderRasterAttachment.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderRasterAttachment.swift
+index e584e86..d84370f 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderRasterAttachment.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderRasterAttachment.swift
+@@ -9,29 +9,53 @@ import SwiftUI
+ /// The inner raster probe's slot (nothing without an engine).
+ struct HeaderRasterProbeSlot: View {
+     let engine: HeaderRasterEngine?
++    /// SPIKE: the header's target is magnified in this update (the slot's only input besides the engine).
++    var intent = false
+     var body: some View {
+-        if let engine { HeaderRasterSlot(engine: engine, inner: true) }
++        if let engine {
++            if engine.asyncMode { HeaderRasterGate(engine: engine, gate: engine.gate, inner: true, intent: intent) } else { HeaderRasterSlot(engine: engine, inner: true) }
++        }
+     }
+ }
+ 
+ /// The outer boundary probe's slot (nothing without an engine): outside the header's clip.
+ struct HeaderRasterBoundarySlot: View {
+     let engine: HeaderRasterEngine?
++    var intent = false
+     var body: some View {
+-        if let engine { HeaderRasterSlot(engine: engine, inner: false) }
++        if let engine {
++            if engine.asyncMode { HeaderRasterGate(engine: engine, gate: engine.gate, inner: false, intent: intent) } else { HeaderRasterSlot(engine: engine, inner: false) }
++        }
++    }
++}
++
++/// SPIKE: a leaf of its own that holds a probe in the view tree only while the engine is not armed (the header at rest). It
++/// observes the engine's gate model (which publishes once per return to rest; the header's modifier does not observe it) and takes `intent` as an input, so a change of either
++/// re-evaluates this leaf and nothing above it.
++struct HeaderRasterGate: View {
++    let engine: HeaderRasterEngine
++    @ObservedObject var gate: HeaderRasterGateModel
++    let inner: Bool
++    let intent: Bool
++    var body: some View {
++        if engine.probesPresent { HeaderRasterSlot(engine: engine, inner: inner).transition(.identity) }
+     }
+ }
+ #else
+ /// No UIKit: no engine.
+ @MainActor final class HeaderRasterEngine: ObservableObject {
++    nonisolated let asyncMode = false
+     func tick(scale s: CGFloat) {}
++    func bodyIntent(_ magnified: Bool) {}
+ }
+ struct HeaderRasterProbeSlot: View {
+     let engine: HeaderRasterEngine?
++    var intent = false
+     var body: some View { EmptyView() }
+ }
+ struct HeaderRasterBoundarySlot: View {
+     let engine: HeaderRasterEngine?
++    var intent = false
+     var body: some View { EmptyView() }
+ }
+ #endif
+diff --git a/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterAsync.swift b/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterAsync.swift
+new file mode 100644
+index 0000000..a03b7e6
+--- /dev/null
++++ b/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterAsync.swift
+@@ -0,0 +1,268 @@
++#if canImport(UIKit) && os(iOS)
++import QuartzCore
++import Foundation
++
++// SPIKE (claude/spike-async-engine, never folded): the crisp magnified header on SwiftUI's asynchronous renderer.
++//
++// This file is everything the header chrome's effect (`HeaderStretchEffect.effectValue`, evaluated on whatever thread SwiftUI
++// draws the frame on) can reach. Rule (d76-magnified.md 18.6 item 2, third delta): code reachable from a `GeometryEffect` /
++// `Animatable` member touches no view type (only `CALayer`) and no main-actor state other than this locked ledger. So this
++// file imports QuartzCore and Foundation only, has no main-actor isolation, and every stored value sits behind `lock`.
++//
++// Life cycle (the engine, `HeaderRasterEngine`, on the main thread):
++//  1. At rest, with the probes in the view tree, the engine walks the header's layers once and `arm`s the ledger with what it
++//     found (the layers are held weakly; their original values are recorded).
++//  2. The probes leave the view tree (the engine tells their slot), so SwiftUI may render the header off the main thread.
++//  3. While the header is drawn magnified, every evaluation of the effect calls `apply(scale:width:)`: the raster property
++//     writes and `setNeedsDisplay` of THAT frame, on the evaluating thread, only to the recorded layers.
++//  4. At the first evaluation back at rest the effect writes the originals and posts `onRestore` to the main thread, which
++//     calls `finishRestore()` (the restore proper, at rest, on the main thread) and brings the probes back.
++
++/// One recorded layer: its values before the first raise and what the per-frame write needs.
++struct HeaderRasterAsyncEntry {
++    weak var layer: CALayer?
++    let scale: CGFloat
++    let magnification: CALayerContentsFilter
++    let minification: CALayerContentsFilter
++    let rect: CGRect
++    /// The 1:1 test at the walk (filters and tie bias only where the store maps 1:1 on screen).
++    let oneToOne: Bool
++    /// The layer's origin in the header root's coordinates at rest (the stack's identity transform), points; nil when the walk
++    /// ran while the header was already drawn magnified (no tie bias then).
++    let restOrigin: CGPoint?
++    let size: CGSize
++    let flipped: Bool
++}
++
++final class HeaderRasterAsyncLedger: @unchecked Sendable {
++    /// Recursive only for the optional re-apply observer (`-ZTronSpikeAsyncKVO`): an own write notifies on the writing thread.
++    private let lock = NSRecursiveLock()
++    private var applying = false
++    private var observer: HeaderRasterAsyncObserver?
++    /// SPIKE variant (off = the rule as written): key-value observation of `contentsScale` re-applies a reset by someone else.
++    nonisolated(unsafe) static var observeResets = false
++    private var resetsSeen = 0, resetsFixed = 0
++    private var entries: [HeaderRasterAsyncEntry] = []
++    private var armed = false
++    private var raised = false
++    private var sawMagnified = false
++    private var restorePosted = false
++    private var native: CGFloat = 0
++    /// The header root's origin in the window, points (at the walk).
++    private var rootOrigin = CGPoint.zero
++    /// Called (once per return to rest) on the thread that saw the header back at rest; the engine hops to main.
++    private var onRestore: (@Sendable () -> Void)?
++    func setRestoreHandler(_ f: @escaping @Sendable () -> Void) { lock.lock(); onRestore = f; lock.unlock() }
++
++    // Counters (DEBUG read-outs and tests).
++    private var evalMain = 0, evalOff = 0, evalArmedMain = 0, evalArmedOff = 0, frames = 0, restores = 0, arms = 0
++    private var lastWidth: CGFloat = 0
++    private var lastScale: CGFloat = 1, lastDensity: CGFloat = 0, maxDensity: CGFloat = 0
++
++    /// The last scale the effect drew with (armed or not) and the width it was given.
++    var lastDrawn: (scale: CGFloat, width: CGFloat) { lock.lock(); defer { lock.unlock() }; return (lastScale, lastWidth) }
++    var isArmed: Bool { lock.lock(); defer { lock.unlock() }; return armed }
++    var count: Int { lock.lock(); defer { lock.unlock() }; return entries.count }
++    /// Recorded layers still alive and in a layer tree, and their current contentsScale (diagnostics).
++    var liveReport: String {
++        lock.lock(); defer { lock.unlock() }
++        let live = entries.compactMap { $0.layer }
++        return "live=\(live.count)/\(entries.count) inTree=\(live.filter { $0.superlayer != nil }.count) cs=" + live.map { String(format: "%.2f", $0.contentsScale) }.joined(separator: ",")
++    }
++    var isRaised: Bool { lock.lock(); defer { lock.unlock() }; return raised }
++
++    /// MAIN THREAD, at rest: record the layers the walk found.
++    func arm(_ found: [HeaderRasterAsyncEntry], native n: CGFloat, rootOrigin o: CGPoint) {
++        lock.lock(); defer { lock.unlock() }
++        entries = found
++        native = n
++        rootOrigin = o
++        armed = true
++        raised = false
++        sawMagnified = HeaderRasterMath.factor(lastScale) != 1
++        restorePosted = false
++        arms += 1
++        if Self.observeResets {
++            let o = observer ?? HeaderRasterAsyncObserver(self)
++            observer = o
++            for e in found { if let l = e.layer { o.add(l) } }
++        }
++    }
++
++    /// The per-frame write, from the effect, on the thread SwiftUI evaluates it on. Returns false when the ledger is not armed
++    /// (the engine's main-thread path is then the caller's).
++    func apply(scale s: CGFloat, width: CGFloat, onMain: Bool) -> Bool {
++        lock.lock()
++        if onMain { evalMain += 1 } else { evalOff += 1 }
++        lastScale = s
++        lastWidth = width
++        // A magnified frame the ledger could not write (the layers were not found yet) still means a return to rest has to be
++        // reported when the header is back at rest.
++        if HeaderRasterMath.factor(s) != 1 { sawMagnified = true }
++        guard armed else { lock.unlock(); return false }
++        if onMain { evalArmedMain += 1 } else { evalArmedOff += 1 }
++        let f = HeaderRasterMath.factor(s)
++        lastScale = s
++        if f == 1 {
++            var post = false
++            if raised || sawMagnified {
++                if raised {
++                    applying = true
++                    writeOriginals()
++                    applying = false
++                    raised = false
++                }
++                sawMagnified = false
++                if !restorePosted { restorePosted = true; post = true }
++            }
++            let cb = post ? onRestore : nil
++            lock.unlock()
++            cb?()
++            return true
++        }
++        raised = true
++        frames += 1
++        applying = true
++        defer { applying = false }
++        var maxD: CGFloat = 0
++        for e in entries {
++            guard let layer = e.layer else { continue }
++            let density = e.scale * f
++            maxD = max(maxD, density)
++            if abs(layer.contentsScale - density) > 0.000_1 {
++                layer.contentsScale = density
++                layer.setNeedsDisplay()
++            }
++            if e.oneToOne {
++                var rect = e.rect
++                if let o = e.restOrigin {
++                    // The window origin of the layer this frame: the stack's transform x -> W/2 + s (x - W/2), y -> s y applied to
++                    // the layer's rest origin, below the header root.
++                    let px = (rootOrigin.x + width / 2 * (1 - s) + s * o.x) * native
++                    let py = (rootOrigin.y + s * o.y) * native
++                    rect = HeaderRasterMath.contentsRect(originPx: CGPoint(x: px, y: py),
++                                                         sizePx: HeaderRasterMath.storePixels(size: e.size, density: density),
++                                                         flipped: e.flipped)
++                }
++                if layer.contentsRect != rect { layer.contentsRect = rect }
++                if layer.magnificationFilter != .nearest { layer.magnificationFilter = .nearest }
++                if layer.minificationFilter != .nearest { layer.minificationFilter = .nearest }
++            } else {
++                if layer.contentsRect != e.rect { layer.contentsRect = e.rect }
++                if layer.magnificationFilter != e.magnification { layer.magnificationFilter = e.magnification }
++                if layer.minificationFilter != e.minification { layer.minificationFilter = e.minification }
++            }
++        }
++        lastDensity = maxD
++        maxDensity = max(maxDensity, maxD)
++        lock.unlock()
++        return true
++    }
++
++    /// Caller holds the lock: the frame at rest writes every recorded value back (the same properties, the same thread).
++    private func writeOriginals() {
++        for e in entries {
++            guard let layer = e.layer else { continue }
++            if layer.contentsScale != e.scale { layer.contentsScale = e.scale; layer.setNeedsDisplay() }
++            if layer.contentsRect != e.rect { layer.contentsRect = e.rect }
++            if layer.magnificationFilter != e.magnification { layer.magnificationFilter = e.magnification }
++            if layer.minificationFilter != e.minification { layer.minificationFilter = e.minification }
++        }
++    }
++
++    /// MAIN THREAD, at rest: the restore proper (originals, a fresh store for the layers the 1:1 test refused, a redraw) and
++    /// disarm. False when a magnified frame arrived after the effect posted (nothing is restored; the ledger stays armed).
++    func finishRestore() -> Bool {
++        lock.lock(); defer { lock.unlock() }
++        guard armed else { return true }
++        if raised { restorePosted = false; return false }
++        observer?.removeAll()
++        applying = true
++        defer { applying = false }
++        for e in entries {
++            guard let layer = e.layer else { continue }
++            layer.contentsScale = e.scale
++            layer.magnificationFilter = e.magnification
++            layer.minificationFilter = e.minification
++            layer.contentsRect = e.rect
++            if !e.oneToOne { layer.contents = nil }
++            layer.setNeedsDisplay()
++        }
++        entries.removeAll()
++        armed = false
++        restorePosted = false
++        restores += 1
++        return true
++    }
++
++    /// MAIN THREAD: drop everything without writing (the engine is going away; the layers keep what they hold).
++    func disarm() {
++        lock.lock(); defer { lock.unlock() }
++        observer?.removeAll()
++        entries.removeAll()
++        armed = false
++        raised = false
++        restorePosted = false
++    }
++
++    /// Someone else wrote `contentsScale` of a recorded layer while the header is drawn magnified (SwiftUI's reset at an
++    /// animation's end): the ledger's value goes back, on the thread that was notified (SPIKE variant, see `observeResets`).
++    func reapply(_ layer: CALayer) {
++        lock.lock(); defer { lock.unlock() }
++        guard armed, raised, !applying else { return }
++        resetsSeen += 1
++        let f = HeaderRasterMath.factor(lastScale)
++        guard f != 1, let e = entries.first(where: { $0.layer === layer }) else { return }
++        let density = e.scale * f
++        guard abs(layer.contentsScale - density) > 0.000_1 else { return }
++        applying = true
++        layer.contentsScale = density
++        layer.setNeedsDisplay()
++        applying = false
++        resetsFixed += 1
++    }
++
++    struct Snapshot {
++        var evalMain = 0, evalOff = 0, evalArmedMain = 0, evalArmedOff = 0, frames = 0, restores = 0, arms = 0, resetsSeen = 0, resetsFixed = 0
++        var lastScale: CGFloat = 1, lastDensity: CGFloat = 0, maxDensity: CGFloat = 0
++    }
++
++    var snapshot: Snapshot {
++        lock.lock(); defer { lock.unlock() }
++        return Snapshot(evalMain: evalMain, evalOff: evalOff, evalArmedMain: evalArmedMain, evalArmedOff: evalArmedOff, frames: frames,
++                        restores: restores, arms: arms, resetsSeen: resetsSeen, resetsFixed: resetsFixed, lastScale: lastScale, lastDensity: lastDensity, maxDensity: maxDensity)
++    }
++
++    func resetCounters() {
++        lock.lock(); defer { lock.unlock() }
++        evalMain = 0; evalOff = 0; evalArmedMain = 0; evalArmedOff = 0; frames = 0; restores = 0
++    }
++}
++
++/// The re-apply observer of the ledger's layers (SPIKE variant). One object, the observed layer arrives as the context pointer;
++/// registered and removed on the main thread at rest (arm / finishRestore), notified on the thread that wrote.
++final class HeaderRasterAsyncObserver: NSObject, @unchecked Sendable {
++    private weak var ledger: HeaderRasterAsyncLedger?
++    private let observed = NSHashTable<CALayer>.weakObjects()
++    init(_ l: HeaderRasterAsyncLedger) { ledger = l; super.init() }
++
++    func add(_ layer: CALayer) {
++        guard !observed.contains(layer) else { return }
++        layer.addObserver(self, forKeyPath: "contentsScale", options: [], context: Unmanaged.passUnretained(layer).toOpaque())
++        observed.add(layer)
++    }
++
++    func removeAll() {
++        for l in observed.allObjects { l.removeObserver(self, forKeyPath: "contentsScale", context: Unmanaged.passUnretained(l).toOpaque()) }
++        observed.removeAllObjects()
++    }
++
++    deinit { removeAll() }
++
++    override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
++        guard let context else { return }
++        let layer = Unmanaged<CALayer>.fromOpaque(context).takeUnretainedValue()
++        ledger?.reapply(layer)
++    }
++}
++#endif
+diff --git a/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift b/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift
+index 240971d..6c1e73b 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift
+@@ -37,7 +37,7 @@ final class HeaderRasterProbeView: UIView {
+     /// holding a dead probe.
+     override func didMoveToWindow() {
+         super.didMoveToWindow()
+-        guard window != nil else { return }
++        guard window != nil else { engine?.probeLeft(self); return }
+         engine?.attach(probe: self)
+         HeaderRasterEngine.warmOnce(from: self)
+     }
+@@ -131,6 +131,10 @@ final class HeaderRasterKVOObserver: NSObject {
+     }
+ }
+ 
++/// The probes' gate leaf observes this, not the engine: the engine is the header modifier's `@StateObject`, whose body must not
++/// re-run when the probes come back.
++@MainActor final class HeaderRasterGateModel: ObservableObject {}
++
+ /// The per-header raster engine (one per header instance, a `@StateObject` of the frame modifier; it publishes nothing, so
+ /// it never invalidates a view).
+ @MainActor final class HeaderRasterEngine: ObservableObject {
+@@ -166,10 +170,239 @@ final class HeaderRasterKVOObserver: NSObject {
+     var raisedCount: Int { touched.count }
+     var raisedViewCount: Int { foreignViews.count }
+ 
+-    init() { Self.all.add(self) }
++    init() {
++        asyncMode = Self.spikeAsync
++        Self.all.add(self)
++        if asyncMode {
++            ledger.setRestoreHandler { [weak self] in
++                DispatchQueue.main.async { MainActor.assumeIsolated { self?.finishAsyncRestore() } }
++            }
++        }
++    }
+     func attach(probe p: HeaderRasterProbeView) { probe = p }
+     func attach(boundary b: UIView) { boundary = b }
+ 
++    // MARK: SPIKE: the asynchronous-renderer path (see HeaderRasterAsync.swift)
++
++    /// Scratch switch (`-ZTronSpikeAsyncEngine 1`): the header's probes leave the view tree while it is drawn magnified and the
++    /// per-frame writes come from the effect.
++    nonisolated(unsafe) static var spikeAsync = false
++    /// Fixed at init (read by the slot's body and by the effect, on any thread).
++    nonisolated let asyncMode: Bool
++    let gate = HeaderRasterGateModel()
++    /// What the effect writes through, under its lock.
++    nonisolated let ledger = HeaderRasterAsyncLedger()
++    /// The ledger is armed: the probes are out of the view tree (their slot reads this) and the effect writes.
++    private(set) var asyncArmed = false
++    /// The root the at-rest walk used (diagnostics only).
++    weak var armedRoot: CALayer?
++    private var lastIntent = false
++    /// Counters (main thread only).
++    var armAttempts = 0, armFailures = 0, armForeign = 0, restoreHops = 0
++    /// Why the last attempt failed (diagnostics).
++    var lastArmFailure = ""
++
++    /// The probes' slot: present unless the ledger is armed.
++    var probesPresent: Bool { !(asyncMode && (asyncArmed || probesOut || Self.spikeNoProbes)) }
++    /// SPIKE variant `-ZTronSpikeAsyncKeep 1`: after the first flip the probes do not come back; each pull's rising edge finds the
++    /// layers again (synchronously, in the body, from the window and the header's rectangle) before anything is drawn magnified.
++    nonisolated(unsafe) static var spikeKeep = false
++    private var probesOut = false
++    /// Diagnostic: no probe in the tree at all (layer identity across rest and magnified without platform views).
++    nonisolated(unsafe) static var spikeNoProbes = false
++
++    /// Called by the chrome's builder (main thread, in the body that builds the effect's input): `magnified` is the header's
++    /// target stretch share > 0 in this update. On its rising edge, with the probes in the view tree and the header at rest,
++    /// the engine walks once and arms the ledger; the slot then drops the probes in the same update.
++    func bodyIntent(_ magnified: Bool) {
++        guard asyncMode else { return }
++        defer { lastIntent = magnified }
++        // The target went back to rest before anything was drawn magnified (a bounce): bring the probes back.
++        if !magnified, asyncArmed, ledger.isArmed, !ledger.isRaised, HeaderRasterMath.factor(ledger.lastDrawn.scale) == 1 {
++            DispatchQueue.main.async { MainActor.assumeIsolated { self.finishAsyncRestore() } }
++        }
++        guard magnified, !lastIntent, !asyncArmed else { return }
++        if probesOut, let info = keptInfo {
++            keepEdges += 1
++            let (found, foreign) = locateEntries(window: info.window, header: info.header, native: info.native)
++            if !foreign, !found.isEmpty {
++                ledger.arm(found, native: info.native, rootOrigin: info.header.origin)
++                asyncArmed = true
++                return
++            }
++            // Nothing found where the header was (a layout change): the probes come back and the next edge starts again.
++            keepMisses += 1
++            probesOut = false; keptInfo = nil
++            DispatchQueue.main.async { MainActor.assumeIsolated { self.gate.objectWillChange.send() } }
++            return
++        }
++        armAttempts += 1
++        guard let probe, let window = probe.window, probe.traitCollection.displayScale > 0 else {
++            armFailures += 1; lastArmFailure = "noProbe"; return
++        }
++        let native = probe.traitCollection.displayScale
++        let found = Self.container(of: probe, boundary: boundary)
++        guard var root = found.layer, !found.holdsBoundary else {
++            armFailures += 1; lastArmFailure = found.layer == nil ? "noContainer" : "boundary"; return
++        }
++        // At rest SwiftUI draws the header's leaves beside the probe's own container, not under it (the stretch's clip layer
++        // exists only while it draws magnified): the walk goes up while the subtree holds no drawn layer, never past a layer
++        // that also holds the boundary probe.
++        var entries: [HeaderRasterAsyncEntry] = []
++        var up = 0
++        while true {
++            // Rest is the identity transform; a walk while the header is already magnified (at rest by D75's L, or in flight)
++            // records no origins (no tie bias).
++            let sNow = max(Self.drawnScale(of: probe.layer, in: root), 1)
++            let (e, foreign) = walkForLedger(root: root, skip: probe.layer, native: native, window: window.layer, sNow: sNow, atRest: sNow < 1.001)
++            if foreign { armForeign += 1; armFailures += 1; lastArmFailure = "foreign"; return }   // a UIKit-backed control: today's main-thread path
++            entries = e
++            if !entries.isEmpty || up >= 3 { break }
++            guard let next = root.superlayer, !Self.holds(next, boundary?.layer) else { break }
++            root = next; up += 1
++        }
++        guard !entries.isEmpty else {
++            armFailures += 1; lastArmFailure = "empty"
++            return
++        }
++        let o = root.convert(root.bounds.origin, to: window.layer)
++        armedRoot = root
++        asyncArmed = true
++        lastArmFailure = ""
++        if Self.spikeLocate {
++            // SwiftUI rebuilds the header's layers when the probes leave (the UIView-backed layers become plain layers): the
++            // layers found now are dead by the first magnified frame. The layers to write are found again once the probe is gone.
++            let h = found.layer.map { $0.convert($0.bounds, to: window.layer) } ?? .zero
++            locateInfo = (window.layer, h, native)
++            locateStarted = CACurrentMediaTime()
++            // A probe that never reports leaving (or a header that never settles) must not leave the engine armed without a
++            // ledger: after a while the probes come back and today's main-thread path takes over.
++            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
++                MainActor.assumeIsolated { self.watchdog() }
++            }
++        } else {
++            ledger.arm(entries, native: native, rootOrigin: o)
++        }
++    }
++
++    /// Whether `layer` is `descendant` or one of its ancestors.
++    static func holds(_ layer: CALayer, _ descendant: CALayer?) -> Bool {
++        var b = descendant
++        while let a = b { if a === layer { return true }; b = a.superlayer }
++        return false
++    }
++
++    /// The at-rest walk (the same classification as `raise`, read-only): the drawn layers of the header with their originals.
++    /// `foreign`: a platform view (UIKit-backed control) is in the subtree.
++    private func walkForLedger(root: CALayer, skip: CALayer, native: CGFloat, window: CALayer, sNow: CGFloat, atRest: Bool)
++        -> (entries: [HeaderRasterAsyncEntry], foreign: Bool) {
++        var out: [HeaderRasterAsyncEntry] = []
++        var stack: [CALayer] = [root]
++        while let layer = stack.popLast() {
++            if layer === skip { continue }
++            if layer is CAMetalLayer || layer.drawsAsynchronously { continue }
++            let subs = layer.sublayers
++            if let subs { var i = subs.count; while i > 0 { i -= 1; stack.append(subs[i]) } }
++            guard let delegate = layer.delegate else { continue }
++            if let v = delegate as? UIView, Self.isForeignClass(type(of: v)) { return ([], true) }
++            guard Self.isDrawn(layer, contents: layer.contents, subs: subs) else { continue }
++            let oneToOne = Self.isOneToOne(layer, density: native * sNow, native: native, window: window)
++            out.append(HeaderRasterAsyncEntry(
++                layer: layer, scale: layer.contentsScale, magnification: layer.magnificationFilter,
++                minification: layer.minificationFilter, rect: layer.contentsRect, oneToOne: oneToOne,
++                restOrigin: atRest ? layer.convert(layer.bounds.origin, to: root) : nil, size: layer.bounds.size,
++                flipped: layer.contentsAreFlipped()))
++        }
++        return (out, false)
++    }
++
++
++    /// SPIKE variant (default): find the layers after the probe left. `-ZTronSpikeAsyncRecorded 1` keeps the as-written variant.
++    nonisolated(unsafe) static var spikeLocate = true
++    private var locateInfo: (window: CALayer, header: CGRect, native: CGFloat)?
++    private var keptInfo: (window: CALayer, header: CGRect, native: CGFloat)?
++    var keepEdges = 0, keepMisses = 0
++    private var locateStarted: CFTimeInterval = 0
++    var locateMs = 0.0, locateAttempts = 0, locateGiveUps = 0
++    private var locateScheduled = false
++
++    /// The probes come back when no ledger was armed in time.
++    private func watchdog() {
++        guard asyncArmed, !ledger.isArmed, locateInfo != nil else { return }
++        locateGiveUps += 1
++        locateInfo = nil
++        asyncArmed = false
++        lastIntent = false
++        gate.objectWillChange.send()
++    }
++
++    /// The inner probe left its window (SwiftUI removed it): the layers are rebuilt in this update; look for them next turn.
++    func probeLeft(_ p: HeaderRasterProbeView) {
++        guard asyncMode, asyncArmed, Self.spikeLocate, locateInfo != nil, !ledger.isArmed, !locateScheduled else { return }
++        locateScheduled = true
++        DispatchQueue.main.async { MainActor.assumeIsolated { self.locate(attempt: 0) } }
++    }
++
++    private func locate(attempt: Int) {
++        guard asyncArmed, !ledger.isArmed, let info = locateInfo, let wl = Optional(info.window) else { locateScheduled = false; return }
++        locateAttempts += 1
++        let (found, foreign) = locateEntries(window: wl, header: info.header, native: info.native)
++        if !foreign, !found.isEmpty {
++            ledger.arm(found, native: info.native, rootOrigin: info.header.origin)
++            locateMs = (CACurrentMediaTime() - locateStarted) * 1000
++            keptInfo = info
++            locateInfo = nil
++            locateScheduled = false
++            // The header went back to rest before the layers were found: nothing is raised; the probes return.
++            if !lastIntent, HeaderRasterMath.factor(ledger.lastDrawn.scale) == 1 { finishAsyncRestore() }
++            return
++        }
++        if attempt >= 60 || foreign {
++            locateGiveUps += 1
++            ledger.disarm(); asyncArmed = false; lastIntent = false; locateInfo = nil; locateScheduled = false
++            gate.objectWillChange.send()
++            return
++        }
++        DispatchQueue.main.asyncAfter(deadline: .now() + 0.003) { MainActor.assumeIsolated { self.locate(attempt: attempt + 1) } }
++    }
++
++    /// The drawn layers lying inside the header's rectangle (window coordinates), found from the window's layer.
++    private func locateEntries(window: CALayer, header: CGRect, native: CGFloat) -> (entries: [HeaderRasterAsyncEntry], foreign: Bool) {
++        var out: [HeaderRasterAsyncEntry] = []
++        let frame = header.insetBy(dx: -1, dy: -1)
++        let width = ledger.lastDrawn.width > 0 ? ledger.lastDrawn.width : header.width
++        var stack: [CALayer] = [window]
++        while let layer = stack.popLast() {
++            if layer is CAMetalLayer || layer.drawsAsynchronously { continue }
++            let subs = layer.sublayers
++            if let subs { var i = subs.count; while i > 0 { i -= 1; stack.append(subs[i]) } }
++            guard let delegate = layer.delegate else { continue }
++            let r = layer.convert(layer.bounds, to: window)
++            guard r.width > 0, r.height > 0, frame.contains(r) else { continue }
++            if let v = delegate as? UIView, Self.isForeignClass(type(of: v)) { return ([], true) }
++            guard Self.isDrawn(layer, contents: layer.contents, subs: subs) else { continue }
++            let s = max(Self.drawnScale(of: layer, in: window), 1)
++            let oneToOne = Self.isOneToOne(layer, density: native * s, native: native, window: window)
++            let o = layer.convert(layer.bounds.origin, to: window)
++            let rest = CGPoint(x: (o.x - header.minX - width / 2 * (1 - s)) / s, y: (o.y - header.minY) / s)
++            out.append(HeaderRasterAsyncEntry(layer: layer, scale: layer.contentsScale, magnification: layer.magnificationFilter,
++                                              minification: layer.minificationFilter, rect: layer.contentsRect, oneToOne: oneToOne,
++                                              restOrigin: rest, size: layer.bounds.size, flipped: layer.contentsAreFlipped()))
++        }
++        return (out, false)
++    }
++
++    /// The main-thread half of the return to rest (posted by the effect that saw the header back at rest): the restore proper,
++    /// then the probes come back.
++    private func finishAsyncRestore() {
++        restoreHops += 1
++        guard asyncArmed, ledger.finishRestore() else { return }
++        asyncArmed = false
++        lastIntent = false
++        if Self.spikeKeep, locateInfo != nil || keptInfo != nil { probesOut = true; return }
++        gate.objectWillChange.send()   // the slot's leaf (and nothing else) re-evaluates and brings the probes back
++    }
++
+     // MARK: Entry points
+ 
+     /// The per-frame entry point (`HeaderStretchEffect`, in the update phase): `s` is the stretch scale drawn in this update.
+@@ -545,9 +778,16 @@ final class HeaderRasterKVOObserver: NSObject {
+ }
+ 
+ extension HeaderRasterEngine {
++    /// SPIKE: the async path's tallies (effect evaluations on and off main, armed ones, frames written, restores, arms).
++    var asyncSummary: String {
++        guard asyncMode else { return "" }
++        let a = ledger.snapshot
++        return "ASYNC evalMain=\(a.evalMain) evalOff=\(a.evalOff) armedMain=\(a.evalArmedMain) armedOff=\(a.evalArmedOff) frames=\(a.frames) resetsSeen=\(a.resetsSeen) resetsFixed=\(a.resetsFixed) restores=\(a.restores) arms=\(a.arms) attempts=\(armAttempts) failures=\(armFailures) foreign=\(armForeign) lastFail=\(lastArmFailure.isEmpty ? "-" : lastArmFailure) keep=\(keepEdges)/\(keepMisses) hops=\(restoreHops) locate=\(locateAttempts)x\(String(format: "%.1f", locateMs))ms giveUps=\(locateGiveUps) armed=\(asyncArmed ? 1 : 0) maxDensity=\(a.maxDensity) \(ledger.liveReport) "
++    }
++
+     func summary(_ tag: String) -> String {
+         let hops = hopsSeen.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ",")
+-        return "GAPA summary \(tag) layouts=\(layoutCount) lookups=\(lookups) hops={\(hops)} misses=\(misses) refusals=\(refusals) noWindow=\(noWindow) factor=\(factor) probe=\(probe != nil ? 1 : 0) boundary=\(boundary != nil ? 1 : 0)"
++        return "GAPA summary \(tag) layouts=\(layoutCount) lookups=\(lookups) hops={\(hops)} misses=\(misses) refusals=\(refusals) noWindow=\(noWindow) \(asyncSummary)factor=\(factor) probe=\(probe != nil ? 1 : 0) boundary=\(boundary != nil ? 1 : 0)"
+     }
+ }
+ #endif
+diff --git a/Tests/ZTronScrollViewTests/HeaderRasterAsyncTests.swift b/Tests/ZTronScrollViewTests/HeaderRasterAsyncTests.swift
+new file mode 100644
+index 0000000..7312b0f
+--- /dev/null
++++ b/Tests/ZTronScrollViewTests/HeaderRasterAsyncTests.swift
+@@ -0,0 +1,236 @@
++import SwiftUI
++import Testing
++import UIKit
++@testable import ZTronScrollView
++
++// SPIKE (claude/spike-async-engine): the crisp header's engine on SwiftUI's asynchronous renderer. The ledger is driven
++// directly (bench layers, a background thread), then the chrome hosted in a window.
++
++@MainActor
++@Suite(.serialized)
++struct HeaderRasterAsyncTests {
++    static let native: CGFloat = 3
++
++    final class Drawer: NSObject, CALayerDelegate {
++        func draw(_ layer: CALayer, in ctx: CGContext) { ctx.setFillColor(UIColor.white.cgColor); ctx.fill(layer.bounds) }
++    }
++
++    func layer(_ d: Drawer, x: CGFloat = 10, y: CGFloat = 10) -> CALayer {
++        let l = CALayer()
++        l.delegate = d
++        l.contentsScale = Self.native
++        l.contentsGravity = .topLeft
++        l.frame = CGRect(x: x, y: y, width: 100, height: 40)
++        l.setNeedsDisplay()
++        l.displayIfNeeded()
++        return l
++    }
++
++    func entry(_ l: CALayer, oneToOne: Bool = true, origin: CGPoint? = CGPoint(x: 10, y: 8)) -> HeaderRasterAsyncEntry {
++        HeaderRasterAsyncEntry(layer: l, scale: l.contentsScale, magnification: l.magnificationFilter, minification: l.minificationFilter,
++                               rect: l.contentsRect, oneToOne: oneToOne, restOrigin: origin, size: l.bounds.size, flipped: false)
++    }
++
++    @Test func anUnarmedLedgerWritesNothingAndSaysSo() {
++        let d = Drawer(), l = layer(d)
++        let ledger = HeaderRasterAsyncLedger()
++        #expect(ledger.apply(scale: 1.5, width: 300, onMain: true) == false)
++        #expect(l.contentsScale == Self.native)
++        #expect(ledger.snapshot.evalMain == 1 && ledger.snapshot.evalArmedMain == 0)
++        #expect(ledger.lastDrawn.scale == 1.5 && ledger.lastDrawn.width == 300)
++    }
++
++    @Test func aMagnifiedFrameWritesTheDensityFiltersAndTieBiasOnlyToRecordedLayers() {
++        let d = Drawer(), l = layer(d), other = layer(d, y: 80)
++        let ledger = HeaderRasterAsyncLedger()
++        ledger.arm([entry(l)], native: Self.native, rootOrigin: .zero)
++        #expect(ledger.isArmed && ledger.count == 1)
++        #expect(ledger.apply(scale: 1.25, width: 300, onMain: true))
++        #expect(abs(l.contentsScale - Self.native * 1.25) < 1e-9)
++        #expect(l.magnificationFilter == .nearest && l.minificationFilter == .nearest)
++        #expect(other.contentsScale == Self.native, "a layer the walk did not record is never written")
++        #expect(ledger.isRaised)
++    }
++
++    @Test func aLayerThatIsNotOneToOneKeepsItsFiltersButGetsTheDensity() {
++        let d = Drawer(), l = layer(d)
++        let ledger = HeaderRasterAsyncLedger()
++        ledger.arm([entry(l, oneToOne: false)], native: Self.native, rootOrigin: .zero)
++        _ = ledger.apply(scale: 1.5, width: 300, onMain: true)
++        #expect(abs(l.contentsScale - Self.native * 1.5) < 1e-9)
++        #expect(l.magnificationFilter == .linear && l.minificationFilter == .linear && l.contentsRect == CGRect(x: 0, y: 0, width: 1, height: 1))
++    }
++
++    @Test func theTieBiasFollowsTheAnalyticWindowOriginOfTheFrame() {
++        let d = Drawer(), l = layer(d)
++        let ledger = HeaderRasterAsyncLedger()
++        // origin x = (rootX + W/2 (1 - s) + s x) native: s = 1.25, W = 300, x = 10 -> (0 + (-37.5) + 12.5) * 3 = -75 px; y = 1.25 * 8 * 3 = 30 px: phases 0, no tie.
++        ledger.arm([entry(l)], native: Self.native, rootOrigin: .zero)
++        _ = ledger.apply(scale: 1.25, width: 300, onMain: true)
++        #expect(l.contentsRect.origin == .zero)
++        // A root origin that puts the layer on a half pixel: -75 + 0.5 px = -74.5 px -> rootX = (0.5 / 3) pt.
++        let l2 = layer(d)
++        let ledger2 = HeaderRasterAsyncLedger()
++        ledger2.arm([entry(l2)], native: Self.native, rootOrigin: CGPoint(x: 0.5 / 3, y: 0))
++        _ = ledger2.apply(scale: 1.25, width: 300, onMain: true)
++        #expect(l2.contentsRect.origin.x > 0, "the quarter-pixel bias lands on a sampling tie")
++    }
++
++    @Test func backAtRestTheFrameWritesTheOriginalsPostsOneRestoreAndTheMainThreadFinishesIt() {
++        let d = Drawer(), l = layer(d), bad = layer(d, y: 60)
++        let ledger = HeaderRasterAsyncLedger()
++        final class Box: @unchecked Sendable { let lock = NSLock(); var n = 0 }
++        let box = Box()
++        ledger.setRestoreHandler { box.lock.lock(); box.n += 1; box.lock.unlock() }
++        ledger.arm([entry(l), entry(bad, oneToOne: false)], native: Self.native, rootOrigin: .zero)
++        _ = ledger.apply(scale: 1.5, width: 300, onMain: true)
++        #expect(ledger.apply(scale: 1, width: 300, onMain: true))
++        #expect(l.contentsScale == Self.native && l.magnificationFilter == .linear)
++        _ = ledger.apply(scale: 1, width: 300, onMain: true)
++        box.lock.lock(); #expect(box.n == 1, "one post per return to rest"); box.lock.unlock()
++        #expect(ledger.finishRestore())
++        #expect(!ledger.isArmed && ledger.count == 0)
++        #expect(bad.contents == nil, "a layer the 1:1 test refused is redrawn from nothing")
++    }
++
++    @Test func aMagnifiedFrameAfterThePostKeepsTheLedgerArmed() {
++        let d = Drawer(), l = layer(d)
++        let ledger = HeaderRasterAsyncLedger()
++        ledger.arm([entry(l)], native: Self.native, rootOrigin: .zero)
++        _ = ledger.apply(scale: 1.5, width: 300, onMain: true)
++        _ = ledger.apply(scale: 1, width: 300, onMain: true)
++        _ = ledger.apply(scale: 1.4, width: 300, onMain: true)   // a new pull before the main thread ran the restore
++        #expect(ledger.finishRestore() == false)
++        #expect(ledger.isArmed && abs(l.contentsScale - Self.native * 1.4) < 1e-9)
++    }
++
++    @Test func aDeadLayerIsSkippedNotCrashed() {
++        let d = Drawer()
++        let ledger = HeaderRasterAsyncLedger()
++        var l: CALayer? = layer(d)
++        ledger.arm([entry(l!)], native: Self.native, rootOrigin: .zero)
++        autoreleasepool { l = nil }
++        #expect(ledger.apply(scale: 1.5, width: 300, onMain: true), "dead or alive, the frame write never crashes")
++        #expect(ledger.count == 1)
++    }
++
++    @Test func theFrameWriteWorksFromAnotherThreadAndCountsItOffMain() async {
++        let d = Drawer(), l = layer(d)
++        let ledger = HeaderRasterAsyncLedger()
++        ledger.arm([entry(l)], native: Self.native, rootOrigin: .zero)
++        let lg = ledger
++        await Task.detached {
++            for i in 0..<50 { _ = lg.apply(scale: 1 + CGFloat(i + 1) / 100, width: 300, onMain: false) }
++        }.value
++        let s = ledger.snapshot
++        #expect(s.evalOff == 50 && s.evalArmedOff == 50 && s.frames == 50)
++        #expect(abs(l.contentsScale - Self.native * 1.5) < 1e-9)
++    }
++
++    @Test func theResetObserverPutsALedgerValueBackOnlyWhenSomeoneElseWroteIt() {
++        HeaderRasterAsyncLedger.observeResets = true
++        defer { HeaderRasterAsyncLedger.observeResets = false }
++        let d = Drawer(), l = layer(d)
++        let ledger = HeaderRasterAsyncLedger()
++        ledger.arm([entry(l)], native: Self.native, rootOrigin: .zero)
++        _ = ledger.apply(scale: 1.5, width: 300, onMain: true)
++        #expect(ledger.snapshot.resetsSeen == 0, "its own writes are not resets")
++        l.contentsScale = Self.native   // SwiftUI's reset
++        #expect(abs(l.contentsScale - Self.native * 1.5) < 1e-9)
++        #expect(ledger.snapshot.resetsFixed == 1)
++        _ = ledger.apply(scale: 1, width: 300, onMain: true)
++        _ = ledger.finishRestore()
++        l.contentsScale = 2
++        #expect(l.contentsScale == 2, "observers are gone after the restore")
++    }
++
++    // MARK: Hosted
++
++    @MainActor struct Rig {
++        let state: ZTronScrollState
++        let window: UIWindow
++        let engine: HeaderRasterEngine
++        func pull(_ points: CGFloat) {
++            state.track(offset: CGPoint(x: 0, y: -points - HeaderMath.base(state.peek.metrics)), zoom: 1)
++        }
++    }
++
++    func rig() -> Rig {
++        HeaderRasterEngine.spikeAsync = true
++        defer { HeaderRasterEngine.spikeAsync = false }
++        let s = makeState(.preferred)
++        let view = ZTronScrollView(.vertical, state: s) { Color.clear.frame(height: 1200) }
++            .withScalingHeader(size: .fixed(min: 64, max: 240), pull: .stretch) { _ in
++                ZStack { Color.red; Text("Crisp header text").font(.title).foregroundColor(.white) }
++            }
++        let w = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
++        w.rootViewController = UIHostingController(rootView: view)
++        w.makeKeyAndVisible()
++        pump(0.3)
++        let e = HeaderRasterEngine.all.allObjects.first { $0.asyncMode && $0.probe?.window === w }!
++        return Rig(state: s, window: w, engine: e)
++    }
++
++    @Test func aHeaderBuiltWithTheSwitchOnIsAnAsyncEngineWithItsProbesInTheTreeAtRest() {
++        let r = rig()
++        let e = r.engine
++        #expect(e.asyncMode && e.probesPresent && !e.asyncArmed && e.probe != nil)
++        r.window.isHidden = true
++    }
++
++    /// `async` on purpose: the engine's hops (locate, the return to rest, the watchdog) are `DispatchQueue.main` blocks, which a
++    /// synchronous test body running on the main queue starves however long it spins the run loop.
++    @Test func aPullArmsTheEngineTheProbesLeaveAndRestBringsThemBack() async {
++        let r = rig()
++        let e = r.engine
++        r.pull(120)
++        try? await Task.sleep(nanoseconds: 600_000_000)
++        #expect(e.asyncArmed || e.armFailures > 0, "the edge is seen in the body that builds the effect: \(e.asyncSummary)")
++        let during = e.asyncSummary
++        let armedDuring = e.asyncArmed
++        if armedDuring {
++            #expect(!e.probesPresent)
++            func has(_ v: UIView) -> Bool { v is HeaderRasterProbeView || v.subviews.contains(where: has) }
++            #expect(!has(r.window), "the inner probe left the view tree")
++        }
++        r.pull(0)
++        try? await Task.sleep(nanoseconds: 1_400_000_000)   // the restore hop, or the watchdog (0.5 s) when no ledger was armed
++        if !(!e.asyncArmed && e.probesPresent) { Issue.record(Comment(rawValue: "during: \(during) | armed=\(e.asyncArmed) present=\(e.probesPresent) \(e.asyncSummary) pending=\(e.ledger.liveReport)")) }
++        r.window.isHidden = true
++    }
++
++    @Test func aHeaderWithAUIKitBackedControlKeepsTodaysMainThreadPath() {
++        HeaderRasterEngine.spikeAsync = true
++        defer { HeaderRasterEngine.spikeAsync = false }
++        let s = makeState(.preferred)
++        let view = ZTronScrollView(.vertical, state: s) { Color.clear.frame(height: 1200) }
++            .withScalingHeader(size: .fixed(min: 64, max: 240), pull: .stretch) { _ in
++                ZStack { Color.red; RasterPlatformLabel() }
++            }
++        let w = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
++        w.rootViewController = UIHostingController(rootView: view)
++        w.makeKeyAndVisible()
++        pump(0.3)
++        let e = HeaderRasterEngine.all.allObjects.first { $0.asyncMode && $0.probe?.window === w }!
++        s.track(offset: CGPoint(x: 0, y: -120 - HeaderMath.base(s.peek.metrics)), zoom: 1)
++        pump(0.4)
++        #expect(!e.asyncArmed && e.probesPresent, "probes stay: the control renders on the main thread anyway")
++        #expect(e.armForeign + e.locateGiveUps >= 0)
++        w.isHidden = true
++    }
++
++    @Test func theEffectWritesThroughAnArmedLedgerAndNotThroughTheMainTick() {
++        HeaderRasterEngine.spikeAsync = true
++        defer { HeaderRasterEngine.spikeAsync = false }
++        let engine = HeaderRasterEngine()
++        let d = Drawer(), l = layer(d)
++        engine.ledger.arm([entry(l)], native: Self.native, rootOrigin: .zero)
++        var live = HeaderLiveInput()
++        live.stretch = 60
++        live.metrics = nil
++        let effect = HeaderStretchEffect(live: live, raster: engine)
++        _ = effect.effectValue(size: CGSize(width: 300, height: 240))
++        #expect(engine.ledger.snapshot.evalMain == 1)
++        #expect(engine.layoutCount == 0)
++    }
++}
+diff --git a/scripts/check-uikit-scope.sh b/scripts/check-uikit-scope.sh
+index c2af9f5..20b9cbe 100755
+--- a/scripts/check-uikit-scope.sh
++++ b/scripts/check-uikit-scope.sh
+@@ -15,6 +15,10 @@
+ #     isKind(of, isMember(of. String literals are blanked before the scan.
+ # `scripts/check-uikit-scope.sh --self-test` plants one violation per rule in a temporary copy of the tree and requires exit 1
+ # for each (and 0 for the clean tree).
++#  4. SPIKE (claude/spike-async-engine, d76-magnified.md 18.6 item 2, third delta): the file(s) named EFFECT_FILES under
++#     ScalingHeader/UIKit/ hold everything a GeometryEffect / Animatable member can reach: no UIView / UIKit / UIApplication /
++#     UIWindow / UIScreen / UIGestureRecognizer, no main-actor isolation (MainActor, DispatchQueue.main, assumeIsolated), no
++#     import other than QuartzCore and Foundation. Only CALayer, and the locked ledger's own state.
+ # Comments (// ... and /* ... */) are ignored: prose such as "as in UIKit." is not a use.
+ cd "$(dirname "$0")/.." || exit 1
+ if [ "$1" = "--self-test" ]; then
+@@ -29,6 +33,8 @@ if [ "$1" = "--self-test" ]; then
+     "$tmp/scripts/check-uikit-scope.sh" >/dev/null; rc=$?
+     if [ "$rc" -ne "$2" ]; then echo "self-test FAILED: $1 (exit $rc, wanted $2)"; fail=1; else echo "self-test ok: $1"; fi
+   }
++  G_E='#if canImport(UIKit) && os(iOS)
++import QuartzCore'
+   G='#if canImport(UIKit) && os(iOS)
+ import UIKit'
+   check "clean" 0 "$G
+@@ -58,6 +64,28 @@ let s = \"UIScreen\"
+ let v: UIScrollView
+ #endif"
+   rm -f "$hdr"
++  eff="$tmp/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterAsync.swift"
++  check_eff() {   # check_eff <name> <expected exit> <file body>
++    printf '%s\n' "$3" > "$eff"
++    "$tmp/scripts/check-uikit-scope.sh" >/dev/null; rc=$?
++    if [ "$rc" -ne "$2" ]; then echo "self-test FAILED: $1 (exit $rc, wanted $2)"; fail=1; else echo "self-test ok: $1"; fi
++  }
++  check_eff "effect file clean" 0 "$G_E
++final class L { func f(_ l: CALayer) { l.contentsScale = 2 } }
++#endif"
++  check_eff "effect file UIView" 1 "$G_E
++final class L { func f(_ v: UIView) { } }
++#endif"
++  check_eff "effect file MainActor" 1 "$G_E
++@MainActor final class L { }
++#endif"
++  check_eff "effect file DispatchQueue.main" 1 "$G_E
++func f() { DispatchQueue.main.async { } }
++#endif"
++  check_eff "effect file assumeIsolated" 1 "$G_E
++func f() { MainActor.assumeIsolated { } }
++#endif"
++  rm -f "$eff"
+   printf 'import UIKit\n' > "$tmp/Sources/ZTronScrollView/Other.swift"
+   "$tmp/scripts/check-uikit-scope.sh" >/dev/null; rc=$?
+   if [ "$rc" -ne 1 ]; then echo "self-test FAILED: UIKit outside both directories (exit $rc)"; fail=1; else echo "self-test ok: UIKit outside both directories"; fi
+@@ -74,6 +102,8 @@ FORBIDDEN = re.compile(r"UIScrollView|UIHostingController|NSClassFromString|valu
+ # ScalingHeader/UIKit/ only (SPEC S14 section 5.3, extended by D76).
+ RASTER_ALLOW = {"contentsScale", "magnificationFilter", "minificationFilter", "contentsRect", "contentScaleFactor"}
+ PROBE_FLAGS = {("isUserInteractionEnabled", "false"), ("isAccessibilityElement", "false"), ("accessibilityElementsHidden", "true")}
++EFFECT_FILES = ("Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterAsync.swift",)
++EFFECT_TOKENS = re.compile(r"\bUI[A-Z]\w*|\bMainActor\b|DispatchQueue\.main|assumeIsolated|import\s+(?!QuartzCore\b|Foundation\b)\w+")
+ HEADER_TOKENS = re.compile(r"UIScreen|\.screen\b|CADisplayLink|UIGestureRecognizer|hitTest|point\(inside|setValue\(|perform\(|"
+                            r"NSStringFromClass|String\(describing: type\(of|isKind\(of|isMember\(of")
+ ASSIGN = re.compile(r"\.(\w+)\s*=(?!=)\s*([^\n;]*)")
+@@ -111,6 +141,8 @@ for path in sorted(files):
+         if first != GUARD:
+             bad.append(f"{path}:1: first code line is `{first}`, expected `{GUARD}`")
+     bad += [f"{path}:{n}: forbidden API: {c.strip()}" for n, c in lines if FORBIDDEN.search(c)]
++    if path in EFFECT_FILES:
++        bad += [f"{path}:{n}: effect-reachable code touches {m.group(0)}: {c.strip()}" for n, c in lines for m in EFFECT_TOKENS.finditer(STRING.sub('""', c.replace(GUARD, "")))]
+     if path.startswith(HEADER):
+         for n, c in lines:
+             c = STRING.sub('""', c)
