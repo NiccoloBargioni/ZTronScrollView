@@ -103,6 +103,10 @@ struct HeaderStretchContentTests {
     /// hold: every layer of the header's region equal to the reference captured before D76, bit for bit.
     @Test(arguments: OSPath.allCases, Self.sizes)
     func theDefaultIsD69BitForBit(path: OSPath, size: ZTronHeaderSize) {
+        // The reference is D69's pure-SwiftUI tree: the crisp-header engine's probes add layers of their own, so the DEBUG
+        // switch (d76-magnified section 4.8) runs the "off" configuration.
+        ZTronAvailability.forceHeaderRasterDensityOff(true)
+        defer { ZTronAvailability.forceHeaderRasterDensityOff(false) }
         let s = makeState(path)
         let w = withOSPath(path) { hostDriven(Host(state: s, size: size), driven: false) }
         defer { unhost(w) }

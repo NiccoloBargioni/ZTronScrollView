@@ -186,9 +186,9 @@ struct HeaderFrameModifier: ViewModifier {
     /// share `g_s`, the clip and the fade take the laid-out share `g_l` out of the frame (`grownFrame`: 16+, whose
     /// stack is proposed the grown size; the 15 path's frame is the slot's `W`).
     ///
-    /// D76: the inner raster probe below everything in the magnified stack, the per-frame tick beside the effect (same
-    /// animatable data and size), the outer boundary probe outside the header's clip; slots that draw nothing without an
-    /// engine. A fade that draws nothing gets a constant input, so its animatable modifier's body is not re-run per frame
+    /// D76: the inner raster probe below everything in the magnified stack, the per-frame tick inside the stretch effect (the
+    /// scale it draws in the same update), the outer boundary probe outside the header's clip; slots that draw nothing
+    /// without an engine. A fade that draws nothing gets a constant input, so its animatable modifier's body is not re-run per frame
     /// (same structure).
     static func chrome<V: View>(_ framed: V, live: HeaderLiveInput, fade: ZTronHeaderFade?, visible: Bool,
                                 group: Bool, grownFrame: Bool, displayScale: CGFloat = 0,
@@ -196,8 +196,7 @@ struct HeaderFrameModifier: ViewModifier {
         framed
             .modifier(HeaderFadeOverlay(live: HeaderFadeMath.draws(fade) ? live : HeaderLiveInput(), fade: fade))
             .background(HeaderRasterProbeSlot(engine: raster), alignment: .topLeading)
-            .modifier(HeaderRasterTickSlot(live: live.geometry, engine: raster))
-            .modifier(HeaderStretchEffect(live: live.geometry))
+            .modifier(HeaderStretchEffect(live: live.geometry, raster: raster))
             // The scaled stack (wider than W, taller by g) clipped to `W × h_L · s` in the unscaled frame: sides cut, the
             // bottom edge on the content's top; the frame itself when nothing stretches (`.clipped()` before D69).
             .clipShape(HeaderStretchClip(live: live.geometry, grown: grownFrame, displayScale: displayScale))
@@ -319,6 +318,10 @@ struct HeaderFrameChain {
 /// switch) as well as an `L` that changes while nothing is pulled (rows, the option, a pinch, a hold).
 nonisolated struct HeaderStretchEffect: GeometryEffect {
     var live: HeaderLiveInput
+    /// D76: the crisp magnified header's engine (`nil`: none). It is told the scale this effect draws in every update it is
+    /// evaluated in (finger, clock and transaction-driven frames), so it needs no effect of its own: a second modifier in
+    /// the chain changed the 15 path's `.fit` measuring order (`HeaderFallbackSlotTests.aFitHeaderPulledMeasuresAtTheSlotWidth`).
+    var raster: HeaderRasterEngine? = nil
 
     var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, CGFloat> {
         get { live.effectData }
@@ -326,7 +329,12 @@ nonisolated struct HeaderStretchEffect: GeometryEffect {
     }
 
     func effectValue(size: CGSize) -> ProjectionTransform {
-        ProjectionTransform(Self.transform(size: size, stretch: live.pinned(.headerStretch).scaleStretch))
+        let stretch = live.pinned(.headerStretch).scaleStretch
+        if let raster, Thread.isMainThread {
+            let s = HeaderMath.stretchScale(layoutHeight: size.height, stretch: stretch)
+            MainActor.assumeIsolated { raster.tick(scale: s) }
+        }
+        return ProjectionTransform(Self.transform(size: size, stretch: stretch))
     }
 
     /// `translate(W/2, 0) · scale(s) · translate(−W/2, 0)`: x ↦ W/2 + s · (x − W/2), y ↦ s · y.

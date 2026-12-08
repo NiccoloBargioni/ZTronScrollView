@@ -14,8 +14,8 @@ import UIKit
 //   places its host layer among the header's own layers; the outer one sits outside the header's clip.
 // - The header's layer subtree is the nearest clipping ancestor of the inner probe's host (`.clipShape(HeaderStretchClip)`),
 //   refused when it also holds the outer probe.
-// - Per frame, `HeaderRasterTick` (an identity GeometryEffect with the stretch effect's animatable data and size) hands the
-//   engine the scale the stretch effect draws in the same update; the inner probe's `layoutSubviews` (the CA commit's layout
+// - Per frame, the stretch effect itself (`HeaderStretchEffect`, which evaluates in every update that draws the header) hands
+//   the engine the scale it draws in that update (`tick(scale:)`); the inner probe's `layoutSubviews` (the CA commit's layout
 //   phase, after SwiftUI's render of that update) writes again with the rendered geometry.
 // - Layers are classified by public properties only (delegate, contents, gravity, `needsDisplay()`, `Bundle(for:)` of a
 //   delegate view's class): no class names, no private API, no `CADisplayLink`.
@@ -27,17 +27,40 @@ import UIKit
 final class HeaderRasterProbeView: UIView {
     weak var engine: HeaderRasterEngine?
 
-    func attach(_ e: HeaderRasterEngine) { engine = e; e.attach(probe: self) }
+    convenience init(engine e: HeaderRasterEngine) {
+        self.init(frame: .zero)
+        engine = e
+    }
 
+    /// The engine learns of its probe when the probe reaches a window, not when SwiftUI makes it: SwiftUI may make a second
+    /// representable view for the same slot and discard it (measured in the hosted tests), which would leave the engine
+    /// holding a dead probe.
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        if window != nil { HeaderRasterEngine.warmOnce(from: self) }
+        guard window != nil else { return }
+        engine?.attach(probe: self)
+        HeaderRasterEngine.warmOnce(from: self)
     }
 
     /// The CA commit's layout phase: runs after SwiftUI's render of this update (the hosting view lays out first).
     override func layoutSubviews() {
         super.layoutSubviews()
         engine?.layoutPass()
+    }
+}
+
+/// The outer probe: a zero-size view outside the header's clip, so the walk can refuse a container that holds it too.
+final class HeaderRasterBoundaryView: UIView {
+    weak var engine: HeaderRasterEngine?
+
+    convenience init(engine e: HeaderRasterEngine) {
+        self.init(frame: .zero)
+        engine = e
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { engine?.attach(boundary: self) }
     }
 }
 
@@ -50,12 +73,9 @@ struct HeaderRasterProbe: UIViewRepresentable {
     func makeUIView(context: Context) -> UIView {
         let view: UIView
         if inner {
-            let probe = HeaderRasterProbeView(frame: .zero)
-            probe.attach(engine)
-            view = probe
+            view = HeaderRasterProbeView(engine: engine)
         } else {
-            view = UIView(frame: .zero)
-            engine.attach(boundary: view)
+            view = HeaderRasterBoundaryView(engine: engine)
         }
         view.isUserInteractionEnabled = false
         view.isAccessibilityElement = false
@@ -65,7 +85,10 @@ struct HeaderRasterProbe: UIViewRepresentable {
 
     func updateUIView(_ view: UIView, context: Context) {}
 
-    static func dismantleUIView(_ view: UIView, coordinator: ()) { (view as? HeaderRasterProbeView)?.engine?.restore() }
+    static func dismantleUIView(_ view: UIView, coordinator: ()) {
+        // Only the engine's own probe puts the header back (a discarded second view never held anything).
+        if let probe = view as? HeaderRasterProbeView, let engine = probe.engine, engine.probe === probe { engine.restore() }
+    }
 }
 
 /// A probe with the SwiftUI side of "adds nothing to the accessibility tree": no element, no children.
@@ -138,8 +161,10 @@ final class HeaderRasterKVOObserver: NSObject {
     private var applying = false
     /// The last time a pass found the model tree without this update's transform (an update outside the display cycle).
     private var lastOutOfCycle: CFTimeInterval = -1
-    /// How many layers the engine holds raised (DEBUG tests read it).
+    /// The layers the engine holds raised (the hosted tests read them).
+    var raisedLayers: [CALayer] { touched.allObjects }
     var raisedCount: Int { touched.count }
+    var raisedViewCount: Int { foreignViews.count }
 
     init() { Self.all.add(self) }
     func attach(probe p: HeaderRasterProbeView) { probe = p }
@@ -147,7 +172,7 @@ final class HeaderRasterKVOObserver: NSObject {
 
     // MARK: Entry points
 
-    /// The per-frame entry point (`HeaderRasterTick`, in the update phase): `s` is the stretch scale drawn in this update.
+    /// The per-frame entry point (`HeaderStretchEffect`, in the update phase): `s` is the stretch scale drawn in this update.
     func tick(scale s: CGFloat) {
         pending = s
         apply(scale: s, origin: .tick)
@@ -465,7 +490,7 @@ final class HeaderRasterKVOObserver: NSObject {
 
     // MARK: Warm-up
 
-    nonisolated(unsafe) private static var warmed = false
+    nonisolated(unsafe) static var warmed = false
 
     /// Once per process, 0.5 s after the first probe reaches a window (the header is at rest): the first drawn SwiftUI layer
     /// under the probe's superlayer is observed once and the observation invalidated (Foundation creates the KVO subclass of
@@ -476,12 +501,13 @@ final class HeaderRasterKVOObserver: NSObject {
         guard !warmed else { return }
         warmed = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak probe] in
-            MainActor.assumeIsolated { warm(from: probe) }
+            MainActor.assumeIsolated { _ = warm(from: probe) }
         }
     }
 
-    private static func warm(from probe: HeaderRasterProbeView?) {
-        guard var root = probe?.layer.superlayer else { return }
+    /// Returns whether a drawn layer was found and observed.
+    static func warm(from probe: HeaderRasterProbeView?) -> Bool {
+        guard var root = probe?.layer.superlayer else { return false }
         var found: CALayer?
         var n = 0, up = 0
         while true {
@@ -504,31 +530,11 @@ final class HeaderRasterKVOObserver: NSObject {
         let key: AnyObject = NSString(string: "kind")
         let change = NSDictionary(object: NSNumber(value: 1), forKey: NSString(string: "kind")) as? [NSKeyValueChangeKey: Any]
         bridged = (key as? NSKeyValueChangeKey) != nil && change != nil
+        return found != nil
     }
 
     /// Whether the warm-up's bridging casts succeeded (read by nothing but the tests: keeps the casts from being elided).
     nonisolated(unsafe) static var bridged = false
-}
-
-/// The per-frame hook: an identity geometry effect with the stretch effect's animatable data (`o′`) and the same size, so
-/// SwiftUI evaluates it in every update the stretch effect is evaluated in (finger, clock and transaction-driven frames).
-nonisolated struct HeaderRasterTick: GeometryEffect {
-    var live: HeaderLiveInput
-    let engine: HeaderRasterEngine
-
-    /// The stretch effect's animatable data (`HeaderLiveInput.effectData`: (o′, m) and the lift).
-    var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, CGFloat> {
-        get { live.effectData }
-        set { live = live.withEffectData(newValue) }
-    }
-
-    func effectValue(size: CGSize) -> ProjectionTransform {
-        // `HeaderStretchEffect`'s own `s` in this update (same pin key: a D79 catch pin resolves identically, idempotently).
-        let s = HeaderMath.stretchScale(layoutHeight: size.height, stretch: live.pinned(.headerStretch).scaleStretch)
-        let engine = engine
-        if Thread.isMainThread { MainActor.assumeIsolated { engine.tick(scale: s) } }
-        return ProjectionTransform()
-    }
 }
 
 /// The demo's read-out of the engines' container tally (A8): layout passes, container lookups by hop count, misses, refusals.
