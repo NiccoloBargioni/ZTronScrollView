@@ -1,6 +1,7 @@
 # ZTronScrollView — pure-SwiftUI UIScrollView replacement (iOS 15+)
 
-Resume here: `Orchestration.md` (state, decisions, next step). Spec and plan: docs/SPEC.md. Read only the
+Resume here: `Orchestration.md` (state, decisions, next step). New machine or account: first
+`docs/progress/MACHINE-MOVE-2026-12-07.md`. Spec and plan: docs/SPEC.md. Read only the
 sections your task names; `grep -n '^## [SOF][0-9]' docs/SPEC.md` lists them with line numbers.
 Designs: docs/design/. Handoffs and state: docs/progress/.
 
@@ -23,7 +24,9 @@ Designs: docs/design/. Handoffs and state: docs/progress/.
 - Contract tests (host, fast): `scripts/test-arbitration.sh`
 - Build: `scripts/build.sh`
 - Tests: `scripts/test.sh -only-testing:<Target/Suite>`. Run only the suites you touched; run the full suite at milestone end.
-- Simulators: iOS 17.5, 18.x, 26.x, 27.0 on this Mac. iOS 15/16 runtimes don't run on macOS 27: those smoke tests need Xcode 26.x on an older macOS.
+- Simulators on this Mac (macOS 26, Xcode 26.4.1, 8 GB: one simulator + one xcodebuild at a time): iOS 18.2 and 26.4.1 only;
+  destinations need `OS=26.4.1`, not `26.4` (`docs/progress/MACHINE-SETUP-2026-12-07.md`). The handoffs' 17.5 / 18.5 / 26.5 / 27.0
+  lanes were the old Mac's (Xcode 27.0). iOS 15/16 runtimes need an older macOS.
 - Prefer the `test-runner` subagent for builds and tests. Use `scout` to locate code and `clerk` for docs/ bookkeeping.
 
 ## Working rules (token budget matters)
