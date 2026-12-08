@@ -178,20 +178,23 @@ struct HeaderRasterAsyncTests {
         r.window.isHidden = true
     }
 
-    @Test func aPullArmsTheEngineTheProbesLeaveAndRestBringsThemBack() {
+    /// `async` on purpose: the engine's hops (locate, the return to rest, the watchdog) are `DispatchQueue.main` blocks, which a
+    /// synchronous test body running on the main queue starves however long it spins the run loop.
+    @Test func aPullArmsTheEngineTheProbesLeaveAndRestBringsThemBack() async {
         let r = rig()
         let e = r.engine
         r.pull(120)
-        pump(0.4)
+        try? await Task.sleep(nanoseconds: 600_000_000)
         #expect(e.asyncArmed || e.armFailures > 0, "the edge is seen in the body that builds the effect: \(e.asyncSummary)")
-        if e.asyncArmed {
+        let during = e.asyncSummary
+        let armedDuring = e.asyncArmed
+        if armedDuring {
             #expect(!e.probesPresent)
             func has(_ v: UIView) -> Bool { v is HeaderRasterProbeView || v.subviews.contains(where: has) }
             #expect(!has(r.window), "the inner probe left the view tree")
         }
-        let during = e.asyncSummary
         r.pull(0)
-        pump(1.4)   // the restore hop, or the watchdog (0.5 s) when this hosted window never reports the probe leaving
+        try? await Task.sleep(nanoseconds: 1_400_000_000)   // the restore hop, or the watchdog (0.5 s) when no ledger was armed
         if !(!e.asyncArmed && e.probesPresent) { Issue.record(Comment(rawValue: "during: \(during) | armed=\(e.asyncArmed) present=\(e.probesPresent) \(e.asyncSummary) pending=\(e.ledger.liveReport)")) }
         r.window.isHidden = true
     }
