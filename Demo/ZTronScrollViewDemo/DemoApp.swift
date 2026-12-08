@@ -1,6 +1,7 @@
 import SwiftUI
 import ZTronScrollView
 import QuartzCore
+import UIKit
 
 @main
 struct DemoApp: App {
@@ -17,6 +18,16 @@ struct DemoApp: App {
         if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-ZTronSpikeAsyncEngine"), i + 1 < ProcessInfo.processInfo.arguments.count,
            ProcessInfo.processInfo.arguments[i + 1] == "1" {
             ZTronAvailability.spikeAsyncEngine(true, observeResets: ProcessInfo.processInfo.arguments.contains("-ZTronSpikeAsyncKVO"), noProbes: ProcessInfo.processInfo.arguments.contains("-ZTronSpikeNoProbes"), recorded: ProcessInfo.processInfo.arguments.contains("-ZTronSpikeAsyncRecorded"), keep: ProcessInfo.processInfo.arguments.contains("-ZTronSpikeAsyncKeep"))
+        }
+        // SPIKE: a deliberate data race, to prove the Thread Sanitizer is live in this process (`-ZTronSpikeTsanSelfTest 1`).
+        if ProcessInfo.processInfo.arguments.contains("-ZTronSpikeTsanSelfTest") {
+            final class Box: @unchecked Sendable { var n = 0 }
+            let box = Box()
+            for _ in 0..<2 { DispatchQueue.global().async { for _ in 0..<1000 { box.n += 1 } } }
+        }
+        // SPIKE: a UIKit call off the main thread, to prove the Main Thread Checker is live (`-ZTronSpikeMtcSelfTest 1`).
+        if ProcessInfo.processInfo.arguments.contains("-ZTronSpikeMtcSelfTest") {
+            DispatchQueue.global().asyncAfter(deadline: .now() + 2) { let v = UIView(); v.backgroundColor = .red; v.setNeedsLayout() }
         }
         // The iOS 15-16 UIKit touch observer (D31) on a 17+ simulator: spatial events off, observer on. With
         // -ZTronForceAllFallbacks it is the shipped 15-16 shape.

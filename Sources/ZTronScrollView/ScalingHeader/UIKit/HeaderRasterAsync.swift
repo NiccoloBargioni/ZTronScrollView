@@ -45,6 +45,7 @@ final class HeaderRasterAsyncLedger: @unchecked Sendable {
     private var entries: [HeaderRasterAsyncEntry] = []
     private var armed = false
     private var raised = false
+    private var sawMagnified = false
     private var restorePosted = false
     private var native: CGFloat = 0
     /// The header root's origin in the window, points (at the walk).
@@ -78,6 +79,7 @@ final class HeaderRasterAsyncLedger: @unchecked Sendable {
         rootOrigin = o
         armed = true
         raised = false
+        sawMagnified = HeaderRasterMath.factor(lastScale) != 1
         restorePosted = false
         arms += 1
         if Self.observeResets {
@@ -94,17 +96,23 @@ final class HeaderRasterAsyncLedger: @unchecked Sendable {
         if onMain { evalMain += 1 } else { evalOff += 1 }
         lastScale = s
         lastWidth = width
+        // A magnified frame the ledger could not write (the layers were not found yet) still means a return to rest has to be
+        // reported when the header is back at rest.
+        if HeaderRasterMath.factor(s) != 1 { sawMagnified = true }
         guard armed else { lock.unlock(); return false }
         if onMain { evalArmedMain += 1 } else { evalArmedOff += 1 }
         let f = HeaderRasterMath.factor(s)
         lastScale = s
         if f == 1 {
             var post = false
-            if raised {
-                applying = true
-                writeOriginals()
-                applying = false
-                raised = false
+            if raised || sawMagnified {
+                if raised {
+                    applying = true
+                    writeOriginals()
+                    applying = false
+                    raised = false
+                }
+                sawMagnified = false
                 if !restorePosted { restorePosted = true; post = true }
             }
             let cb = post ? onRestore : nil
