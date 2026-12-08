@@ -24,8 +24,9 @@ enum ControlClaimCore {
     }
 
     /// Touch-down: the sequence's only touch, inside the viewport, on a control, with a tip for B2's host stop (route A finds
-    /// none when no superview of the hit view holds the viewport's visible part, §9.3). Anything else fails the claim.
-    static func tracks(touches: Int, eventTouches: Int, inViewport: Bool, hasTip: Bool, control: Control?) -> Bool {
+    /// none when no superview of the hit view holds the viewport's visible part, §9.3). Anything else fails the claim, an event
+    /// that lists no touches (`allTouches` nil) too.
+    static func tracks(touches: Int, eventTouches: Int?, inViewport: Bool, hasTip: Bool, control: Control?) -> Bool {
         touches == 1 && eventTouches == 1 && inViewport && hasTip && control != nil
     }
 
@@ -130,7 +131,8 @@ extension ControlClaimCore {
 
     /// Where the view's window is, before the attribution.
     enum Placement<W> {
-        /// Checked again at the next appearance, frame report or identity change; meanwhile route A, with no recognizer.
+        /// Checked again at the next appearance, frame report or identity change, or once a scene activates while none held a
+        /// window (`waitsForScene`); meanwhile route A, with no recognizer.
         case wait
         /// The anchor, once: the view's window cannot be told (§10.2), or an app extension knows no window yet (E1, §10.3).
         case anchor
@@ -169,6 +171,13 @@ extension ControlClaimCore {
         }
         let interactive = present.filter(\.interactive)
         return interactive.count == 1 ? .windows(interactive[0].windows) : .anchor
+    }
+
+    /// Residue 2 of §10 (D103): in an app, no foreground window scene holds a window yet (the app is in the background, or its
+    /// scene is still connecting). `place` waits then, and no leaf report may follow, so the finder checks again once a scene
+    /// activates. An app extension (nil) never waits for a scene: it takes the anchor (E1).
+    static func waitsForScene<W>(_ scenes: [SceneWindows<W>]?) -> Bool {
+        scenes?.allSatisfy { $0.windows.isEmpty } ?? false
     }
 
     /// D88's probe (§10.4) needs its window only, never the attribution: exactly one window, or the anchor.

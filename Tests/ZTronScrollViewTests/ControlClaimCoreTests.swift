@@ -27,6 +27,7 @@ struct ControlClaimCoreTests {
         #expect(!Core.tracks(touches: 1, eventTouches: 1, inViewport: false, hasTip: true, control: .slider))
         #expect(!Core.tracks(touches: 1, eventTouches: 1, inViewport: true, hasTip: true, control: nil))
         #expect(!Core.tracks(touches: 1, eventTouches: 1, inViewport: true, hasTip: false, control: .slider))   // route A, no tip
+        #expect(!Core.tracks(touches: 1, eventTouches: nil, inViewport: true, hasTip: true, control: .slider))  // no event touches
     }
 
     @Test func theDecisionWaitsFor4ptThenWantsMostlyHorizontalTravel() {
@@ -130,6 +131,14 @@ struct ControlClaimCoreTests {
         #expect(Core.place(scenes: [Scene]?.none, identity: .known, answers: { _ in true }) == .anchor)  // an extension, no window
         #expect(Core.place(scenes: [Scene](), identity: .known, answers: { _ in true }) == .wait)        // no foreground scene yet
         #expect(Core.place(scenes: [Scene(windows: [])], identity: .unavailable, answers: { _ in true }) == .wait)
+    }
+
+    /// Residue 2: only an app with no foreground scene holding a window waits for a scene's activation.
+    @Test func aViewWaitsForASceneOnlyWhileNoneHoldsAWindow() {
+        #expect(Core.waitsForScene([Scene]()))                                      // no foreground scene
+        #expect(Core.waitsForScene([Scene(windows: []), Scene(windows: [])]))       // scenes still connecting
+        #expect(!Core.waitsForScene([Scene(windows: []), Scene(windows: ["main"])]))
+        #expect(!Core.waitsForScene([Scene]?.none))                                 // an app extension: E1's anchor
     }
 
     @Test func aKnownIdentityPicksTheViewsOwnWindow() {

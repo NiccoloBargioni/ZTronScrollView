@@ -75,6 +75,40 @@ struct PickerProbeRouteTests {
         _ = overlay
     }
 
+    /// Residue 2: the view appeared while no foreground scene held a window. A scene's activation places it.
+    @Test func aSceneActivationPlacesAViewThatWaitedForAScene() {
+        ZTronRenderCounters.reset()
+        let activation = Notification.Name("PickerProbeRouteTests.activation")
+        ViewWindowFinder.activation = activation
+        defer { ViewWindowFinder.activation = UIScene.didActivateNotification }
+        let probe = route()
+        probe.appear(identity: nil)
+        probe.noteIdentity(nil)                                              // a second report before the hop: one check
+        pump(0.05)
+        #expect(probe.recognizer.view == nil && ZTronRenderCounters.value("probe.route.wait") == 1)
+        let window = IdentityWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        ViewWindowFinder.sceneSource = scene(window)
+        NotificationCenter.default.post(name: activation, object: nil)
+        pump(0.05)
+        #expect(probe.recognizer.view === window && !probe.usesAnchor)
+    }
+
+    /// The leaf reports its window's undo manager again when the view moves to another window.
+    @Test func theLeafReportsANewWindowsIdentity() {
+        let a = IdentityWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
+        let b = IdentityWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
+        ViewWindowFinder.sceneSource = scene(a, b)
+        let probe = route()
+        _ = host(PickerProbeLeaf(route: probe), in: a)
+        #expect(probe.finder.identity === a.manager && probe.recognizer.view === a)
+        let controller = a.rootViewController
+        a.rootViewController = nil
+        b.rootViewController = controller
+        b.makeKeyAndVisible()
+        pump(0.1)
+        #expect(probe.finder.identity === b.manager)
+    }
+
     private struct Host: View {
         let coordinator: PanCoordinator
         let catchState: CatchObserverState

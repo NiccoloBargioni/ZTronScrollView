@@ -665,7 +665,9 @@ searches the scene's other windows, because the overlay window is key.
 1. An app controller that overrides `undoManager` below the window, with two or more candidate windows. No window answers, so
    D102's rule applies (the anchor with two scenes). If it shows: W2 (§10.2), sound by construction.
 2. A view that checks while no window scene is in the foreground waits for its next appearance, frame report or identity
-   change, as in D102. The probe has no frame reports, so it stays unplaced until the view appears again. Queued fix: a
-   wait with no candidate checks again when a scene activates (`UIScene.didActivateNotification`; one more S2 read).
+   change, as in D102. The probe has no frame reports, so it stays unplaced until the view appears again. Fixed (user "Yes,
+   after matrix", 2026-11-17; built 2026-12-08): when no foreground window scene holds a window
+   (`ControlClaimCore.waitsForScene`), `ViewWindowFinder` observes `UIScene.didActivateNotification` once and its owner
+   checks again (`onRecheck`, which the identity wait's timeout also calls). The observation ends with the finder.
 3. Multi-scene and app extensions are measured by unit fakes only. A real run needs an iPad with Stage Manager, and the demo
    has no extension target.

@@ -1,4 +1,5 @@
 #if canImport(UIKit) && os(iOS)
+import Combine
 import SwiftUI
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
@@ -85,7 +86,7 @@ final class ControlClaimRecognizer: UIGestureRecognizer {
         let control = Self.control(at: touch.view)
         let (local, inViewport) = place?.locate(touch) ?? (.zero, false)
         tip = place?.tip(above: touch.view)
-        guard ControlClaimCore.tracks(touches: touches.count, eventTouches: event.allTouches?.count ?? 0,
+        guard ControlClaimCore.tracks(touches: touches.count, eventTouches: event.allTouches?.count,
                                       inViewport: inViewport, hasTip: tip != nil, control: control) else {
             state = .failed
             return
@@ -233,28 +234,43 @@ struct ViewWindowIdentity: Equatable {
 @MainActor final class ViewWindowFinder {
     /// The candidate windows (`SheetSceneWalk.candidateScenes`). The unit tests, which run without an app, replace it.
     static var sceneSource: @MainActor () -> [ControlClaimCore.SceneWindows<UIWindow>]? = { SheetSceneWalk.candidateScenes() }
+    /// What a scene posts when it activates. The unit tests, which run without an app, replace it.
+    static var activation: Notification.Name = UIScene.didActivateNotification
 
     /// The leaf's last report.
     weak var identity: UndoManager?
-    /// Called once `identityWait` runs out with no identity: the owner checks again, under D102's rule.
-    var onTimeout: (@MainActor () -> Void)?
+    /// Called when a wait ends that no leaf report would end: `identityWait` ran out with no identity (D102's rule applies
+    /// then), or a scene activated while none held a window (residue 2). The owner checks again.
+    var onRecheck: (@MainActor () -> Void)?
     private var timedOut = false
     private var waiting = false
+    /// The one observation of `activation`, while no foreground window scene holds a window.
+    private var sceneWait: AnyCancellable?
 
     var identityState: ControlClaimCore.Identity { identity != nil ? .known : timedOut ? .unavailable : .pending }
 
-    /// One placement. A wait on a pending identity starts the one `identityWait` timer.
+    /// One placement. A wait on a pending identity starts the one `identityWait` timer; a wait for a scene observes the next
+    /// activation once.
     func placement() -> ControlClaimCore.Placement<UIWindow> {
         let state = identityState
-        let placement = ControlClaimCore.place(scenes: Self.sceneSource(), identity: state) { [identity] window in
+        let scenes = Self.sceneSource()
+        let placement = ControlClaimCore.place(scenes: scenes, identity: state) { [identity] window in
             identity.map { SheetSceneWalk.answers(window, identity: $0) } == true
+        }
+        if ControlClaimCore.waitsForScene(scenes), sceneWait == nil {
+            sceneWait = NotificationCenter.default.publisher(for: Self.activation).first().sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.sceneWait = nil
+                    self?.onRecheck?()
+                }
+            }
         }
         if case .wait = placement, state == .pending, !waiting {
             waiting = true
             let timer = Timer(timeInterval: ControlClaimCore.identityWait, repeats: false) { [weak self] _ in
                 MainActor.assumeIsolated {
                     self?.timedOut = true
-                    self?.onTimeout?()
+                    self?.onRecheck?()
                 }
             }
             RunLoop.main.add(timer, forMode: .common)
@@ -282,7 +298,7 @@ struct ViewWindowIdentity: Equatable {
         #if DEBUG
         ZTronRenderCounters.increment("claim.made")
         #endif
-        finder.onTimeout = { [weak self] in self?.scheduleCheck() }
+        finder.onRecheck = { [weak self] in self?.scheduleCheck() }
     }
 
     /// The leaf's report, in each frame in which an ancestor moves: one stored frame, and a check while the view is unplaced.
@@ -397,7 +413,12 @@ struct ControlClaimRouteLeaf: View {
 @available(iOS 16.0, *)
 struct ControlClaimSheetHost: View {
     let owner: any ControlClaimOwner
-    @StateObject private var route = ControlClaimRoute()
+    @StateObject private var route: ControlClaimRoute
+
+    init(owner: any ControlClaimOwner) {
+        self.owner = owner
+        _route = StateObject(wrappedValue: ControlClaimRoute())
+    }
 
     var body: some View {
         if route.usesAnchor {
@@ -430,11 +451,19 @@ enum ControlClaimRoutePolicy {
     @MainActor static var route: ControlClaimCore.Route { override ?? launch }
     static let launch: ControlClaimCore.Route = {
         #if DEBUG
-        let args = ProcessInfo.processInfo.arguments
-        if let i = args.firstIndex(of: "-ZTronClaimRoute"), i + 1 < args.count,
-           let forced = ControlClaimCore.Route(rawValue: args[i + 1]) { return forced }
-        #endif
+        let forced = forcedRoute(arguments: ProcessInfo.processInfo.arguments)
+        return forced ?? ControlClaimCore.route(osMajor: ZTronDragPathSelector.osMajor)
+        #else
         return ControlClaimCore.route(osMajor: ZTronDragPathSelector.osMajor)
+        #endif
     }()
+
+    #if DEBUG
+    /// The route `-ZTronClaimRoute <route>` forces, if the arguments carry a valid one.
+    static func forcedRoute(arguments args: [String]) -> ControlClaimCore.Route? {
+        guard let i = args.firstIndex(of: "-ZTronClaimRoute"), i + 1 < args.count else { return nil }
+        return ControlClaimCore.Route(rawValue: args[i + 1])
+    }
+    #endif
 }
 #endif

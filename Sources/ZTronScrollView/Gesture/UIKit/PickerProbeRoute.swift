@@ -21,7 +21,7 @@ import UIKit
     init(coordinator: PanCoordinator, catchState: CatchObserverState) {
         recognizer = UIKitTouchObserverRecognizer(anchor: nil, coordinator: coordinator, catchState: catchState,
                                                   feedsCore: false, reportsPickers: true)
-        finder.onTimeout = { [weak self] in self?.scheduleCheck() }
+        finder.onRecheck = { [weak self] in self?.scheduleCheck() }
     }
 
     func appear(identity: UndoManager?) {
@@ -49,7 +49,8 @@ import UIKit
     }
 
     /// One window: the recognizer goes there. The window cannot be told: the anchor. No candidate yet, or an identity still
-    /// pending: wait for the next appearance or identity report.
+    /// pending: wait for the next appearance or identity report, or for the finder's recheck (a scene's activation, the end
+    /// of the identity wait).
     func check() {
         checkPending = false
         guard appeared, !usesAnchor, recognizer.view == nil else { return }

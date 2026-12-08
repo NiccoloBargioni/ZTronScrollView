@@ -158,7 +158,9 @@ Requirements:
         `session.role` tells an external display's scene, which counts for this match only. One window in all needs no
         identity. A leaf whose value is still nil waits for it (a sheet's root content gets it one update later) for at most
         0.5 s, one `Timer` on the main run loop, then takes D102's rule (the one interactive scene's windows, else the anchor).
-        So does an identity no window answers. Windows of two scenes that answer the same undo manager: the anchor.
+        So does an identity no window answers. Windows of two scenes that answer the same undo manager: the anchor. A check
+        that finds no foreground window scene holding a window (the app in the background, a scene still connecting) observes
+        `UIScene.didActivateNotification` once and checks again (residue 2, 2026-11-17).
       - **A sheet below (§10.1).** A view attributed to a cover or a popover presented, directly or through other presentations,
         from a sheet keeps route A on that window: D89's `.outside` with a sheet below the deciding controller in its chain.
       - **App extensions (E1, E3).** They start with the leaf too and read no `UIApplication`: their candidates are the windows

@@ -307,7 +307,7 @@ struct ControlClaimRouteTests {
     @Test func theFinderWaitsForTheIdentityOnce() {
         let finder = ViewWindowFinder()
         var timeouts = 0
-        finder.onTimeout = { timeouts += 1 }
+        finder.onRecheck = { timeouts += 1 }
         let a = IdentityWindow(frame: .zero), b = IdentityWindow(frame: .zero)
         ViewWindowFinder.sceneSource = { [ControlClaimCore.SceneWindows(windows: [a, b])] }
         #expect(finder.identityState == .pending && finder.placement() == .wait)
@@ -317,6 +317,45 @@ struct ControlClaimRouteTests {
         finder.identity = b.manager
         #expect(finder.identityState == .known && finder.placement() == .windows([b]))
     }
+
+    /// Residue 2: no foreground scene holds a window, so nothing would report again. The finder observes one activation.
+    @Test func theFinderChecksAgainOnceASceneActivates() {
+        let activation = Notification.Name("ControlClaimRouteTests.activation")
+        ViewWindowFinder.activation = activation
+        defer { ViewWindowFinder.activation = UIScene.didActivateNotification }
+        let finder = ViewWindowFinder()
+        var rechecks = 0
+        finder.onRecheck = { rechecks += 1 }
+        ViewWindowFinder.sceneSource = { [] }
+        #expect(finder.placement() == .wait && finder.placement() == .wait)  // one observation
+        NotificationCenter.default.post(name: activation, object: nil)
+        NotificationCenter.default.post(name: activation, object: nil)
+        #expect(rechecks == 1)                                               // once
+        let window = IdentityWindow(frame: .zero)
+        ViewWindowFinder.sceneSource = { [ControlClaimCore.SceneWindows(windows: [window])] }
+        #expect(finder.placement() == .windows([window]))
+        ViewWindowFinder.sceneSource = { nil }                               // an app extension: no scene to wait for
+        #expect(finder.placement() == .anchor)
+        NotificationCenter.default.post(name: activation, object: nil)
+        #expect(rechecks == 1)
+        var gone: ViewWindowFinder? = ViewWindowFinder()                    // released while it waits: no recheck
+        gone?.onRecheck = { rechecks += 1 }
+        ViewWindowFinder.sceneSource = { [] }
+        #expect(gone?.placement() == .wait)
+        gone = nil
+        NotificationCenter.default.post(name: activation, object: nil)
+        #expect(rechecks == 1)
+    }
+
+    #if DEBUG
+    @Test func theDemoArgumentForcesARoute() {
+        #expect(ControlClaimRoutePolicy.forcedRoute(arguments: ["app", "-ZTronClaimRoute", "anchor"]) == .anchor)
+        #expect(ControlClaimRoutePolicy.forcedRoute(arguments: ["-ZTronClaimRoute", "sheetCheck"]) == .sheetCheck)
+        #expect(ControlClaimRoutePolicy.forcedRoute(arguments: ["-ZTronClaimRoute", "other"]) == nil)
+        #expect(ControlClaimRoutePolicy.forcedRoute(arguments: ["-ZTronClaimRoute"]) == nil)
+        #expect(ControlClaimRoutePolicy.forcedRoute(arguments: ["app"]) == nil)
+    }
+    #endif
 
     @Test func theIdentityComparesTheUndoManager() {
         let a = UndoManager(), b = UndoManager()
@@ -330,6 +369,9 @@ struct ControlClaimRouteTests {
         ZTronWindowRegistry.reset()
         defer { ZTronWindowRegistry.reset(); ZTronWindowRootPolicy.override = nil }
         #expect(!ZTronWindowRootPolicy.launch && ZTronWindowRootPolicy.builds == ZTronWindowRootPolicy.launch)
+        #expect(ZTronWindowRootPolicy.isNeeded(inExtension: true, route: .sheetCheck))
+        #expect(!ZTronWindowRootPolicy.isNeeded(inExtension: true, route: .anchor))
+        #expect(!ZTronWindowRootPolicy.isNeeded(inExtension: false, route: .sheetCheck))
         ZTronWindowRootPolicy.override = false
         let off = host(Color.clear.ztronScrollWindowRoot())
         #expect(Self.roots(in: off).isEmpty && !ZTronWindowRegistry.windows.contains(off))

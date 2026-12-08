@@ -237,6 +237,7 @@ struct ControlClaimShellTests {
         #expect(ControlClaimRecognizer.control(at: rig.switchHit) == .toggle)
         #expect(ControlClaimRecognizer.control(at: rig.host) == nil)
         #expect(ControlClaimRecognizer.control(at: nil) == nil)
+        #expect(ControlClaimRecognizer.control(at: UIControl()) == nil)                // enabled, neither a slider nor a switch
         let deep = UIView()
         var top = deep
         for _ in 0..<4 { let v = UIView(); v.addSubview(top); top = v }               // five plain views, then the switch

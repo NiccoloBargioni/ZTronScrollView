@@ -252,10 +252,15 @@ final class UIKitPanUITests: XCTestCase {
         print("UKPAN \(lane) wheel-no-absorb: pick=\(values(app)["pick"] ?? "?") y=\(i["y"] ?? "?") oy=\(i["oy"] ?? "?")")
     }
 
+    /// The drag starts on a filler whose centre lies inside the ZTron view. D101's switch row pushed "Filler 1" below the
+    /// view's 520 pt (its centre at about 557 pt), so the drag started on the page, which then scrolled as it should.
     func testFillerDragScrollsTheZTronView() {
         let app = launchControls()
-        let f = app.staticTexts["Filler 1"]
-        XCTAssertTrue(f.waitForExistence(timeout: 5))
+        let outer = app.staticTexts["Outer 0"]                               // the page's first filler: the view's bottom edge
+        XCTAssertTrue(outer.waitForExistence(timeout: 5))
+        let bottom = outer.frame.minY
+        guard let f = (0..<3).map({ app.staticTexts["Filler \($0)"] }).last(where: { $0.exists && $0.frame.midY < bottom - 10 })
+        else { return XCTFail("no filler centre inside the ZTron view (bottom \(bottom))") }
         let a = f.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: 0, dy: -200)), withVelocity: .slow, thenHoldForDuration: 0.3)
         Thread.sleep(forTimeInterval: 0.5)

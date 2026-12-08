@@ -30,7 +30,10 @@ struct ZTronWindowRootAnchor: UIViewRepresentable {
 enum ZTronWindowRootPolicy {
     @MainActor static var override: Bool?
     @MainActor static var builds: Bool { override ?? launch }
-    @MainActor static let launch = SheetSceneWalk.isAppExtension && ControlClaimRoutePolicy.launch == .sheetCheck
+    @MainActor static let launch = isNeeded(inExtension: SheetSceneWalk.isAppExtension, route: ControlClaimRoutePolicy.launch)
+
+    /// Only where route A reads the registry.
+    static func isNeeded(inExtension: Bool, route: ControlClaimCore.Route) -> Bool { inExtension && route == .sheetCheck }
 }
 
 struct ZTronWindowRootModifier: ViewModifier {
