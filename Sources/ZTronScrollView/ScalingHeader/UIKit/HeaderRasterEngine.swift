@@ -203,7 +203,11 @@ final class HeaderRasterKVOObserver: NSObject {
     var lastArmFailure = ""
 
     /// The probes' slot: present unless the ledger is armed.
-    var probesPresent: Bool { !(asyncMode && (asyncArmed || Self.spikeNoProbes)) }
+    var probesPresent: Bool { !(asyncMode && (asyncArmed || probesOut || Self.spikeNoProbes)) }
+    /// SPIKE variant `-ZTronSpikeAsyncKeep 1`: after the first flip the probes do not come back; each pull's rising edge finds the
+    /// layers again (synchronously, in the body, from the window and the header's rectangle) before anything is drawn magnified.
+    nonisolated(unsafe) static var spikeKeep = false
+    private var probesOut = false
     /// Diagnostic: no probe in the tree at all (layer identity across rest and magnified without platform views).
     nonisolated(unsafe) static var spikeNoProbes = false
 
@@ -218,6 +222,20 @@ final class HeaderRasterKVOObserver: NSObject {
             DispatchQueue.main.async { MainActor.assumeIsolated { self.finishAsyncRestore() } }
         }
         guard magnified, !lastIntent, !asyncArmed else { return }
+        if probesOut, let info = keptInfo {
+            keepEdges += 1
+            let (found, foreign) = locateEntries(window: info.window, header: info.header, native: info.native)
+            if !foreign, !found.isEmpty {
+                ledger.arm(found, native: info.native, rootOrigin: info.header.origin)
+                asyncArmed = true
+                return
+            }
+            // Nothing found where the header was (a layout change): the probes come back and the next edge starts again.
+            keepMisses += 1
+            probesOut = false; keptInfo = nil
+            DispatchQueue.main.async { MainActor.assumeIsolated { self.gate.objectWillChange.send() } }
+            return
+        }
         armAttempts += 1
         guard let probe, let window = probe.window, probe.traitCollection.displayScale > 0 else {
             armFailures += 1; lastArmFailure = "noProbe"; return
@@ -297,6 +315,8 @@ final class HeaderRasterKVOObserver: NSObject {
     /// SPIKE variant (default): find the layers after the probe left. `-ZTronSpikeAsyncRecorded 1` keeps the as-written variant.
     nonisolated(unsafe) static var spikeLocate = true
     private var locateInfo: (window: CALayer, header: CGRect, native: CGFloat)?
+    private var keptInfo: (window: CALayer, header: CGRect, native: CGFloat)?
+    var keepEdges = 0, keepMisses = 0
     private var locateStarted: CFTimeInterval = 0
     var locateMs = 0.0, locateAttempts = 0, locateGiveUps = 0
 
@@ -313,6 +333,7 @@ final class HeaderRasterKVOObserver: NSObject {
         if !foreign, !found.isEmpty {
             ledger.arm(found, native: info.native, rootOrigin: info.header.origin)
             locateMs = (CACurrentMediaTime() - locateStarted) * 1000
+            keptInfo = info
             locateInfo = nil
             // The header went back to rest before the layers were found: nothing is raised; the probes return.
             if !lastIntent, HeaderRasterMath.factor(ledger.lastDrawn.scale) == 1 { finishAsyncRestore() }
@@ -360,6 +381,7 @@ final class HeaderRasterKVOObserver: NSObject {
         guard asyncArmed, ledger.finishRestore() else { return }
         asyncArmed = false
         lastIntent = false
+        if Self.spikeKeep, locateInfo != nil || keptInfo != nil { probesOut = true; return }
         gate.objectWillChange.send()   // the slot's leaf (and nothing else) re-evaluates and brings the probes back
     }
 
@@ -742,7 +764,7 @@ extension HeaderRasterEngine {
     var asyncSummary: String {
         guard asyncMode else { return "" }
         let a = ledger.snapshot
-        return "ASYNC evalMain=\(a.evalMain) evalOff=\(a.evalOff) armedMain=\(a.evalArmedMain) armedOff=\(a.evalArmedOff) frames=\(a.frames) resetsSeen=\(a.resetsSeen) resetsFixed=\(a.resetsFixed) restores=\(a.restores) arms=\(a.arms) attempts=\(armAttempts) failures=\(armFailures) foreign=\(armForeign) lastFail=\(lastArmFailure.isEmpty ? "-" : lastArmFailure) hops=\(restoreHops) locate=\(locateAttempts)x\(String(format: "%.1f", locateMs))ms giveUps=\(locateGiveUps) armed=\(asyncArmed ? 1 : 0) maxDensity=\(a.maxDensity) \(ledger.liveReport) "
+        return "ASYNC evalMain=\(a.evalMain) evalOff=\(a.evalOff) armedMain=\(a.evalArmedMain) armedOff=\(a.evalArmedOff) frames=\(a.frames) resetsSeen=\(a.resetsSeen) resetsFixed=\(a.resetsFixed) restores=\(a.restores) arms=\(a.arms) attempts=\(armAttempts) failures=\(armFailures) foreign=\(armForeign) lastFail=\(lastArmFailure.isEmpty ? "-" : lastArmFailure) keep=\(keepEdges)/\(keepMisses) hops=\(restoreHops) locate=\(locateAttempts)x\(String(format: "%.1f", locateMs))ms giveUps=\(locateGiveUps) armed=\(asyncArmed ? 1 : 0) maxDensity=\(a.maxDensity) \(ledger.liveReport) "
     }
 
     func summary(_ tag: String) -> String {
