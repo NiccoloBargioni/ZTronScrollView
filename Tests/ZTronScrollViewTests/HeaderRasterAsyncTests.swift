@@ -149,7 +149,7 @@ struct HeaderRasterAsyncTests {
     @MainActor struct Rig {
         let state: ZTronScrollState
         let window: UIWindow
-        var engine: HeaderRasterEngine { HeaderRasterEngine.all.allObjects.first { $0.asyncMode && $0.armAttempts + $0.locateAttempts >= 0 && $0.windowMatches(window) }! }
+        let engine: HeaderRasterEngine
         func pull(_ points: CGFloat) {
             state.track(offset: CGPoint(x: 0, y: -points - HeaderMath.base(state.peek.metrics)), zoom: 1)
         }
@@ -167,7 +167,8 @@ struct HeaderRasterAsyncTests {
         w.rootViewController = UIHostingController(rootView: view)
         w.makeKeyAndVisible()
         pump(0.3)
-        return Rig(state: s, window: w)
+        let e = HeaderRasterEngine.all.allObjects.first { $0.asyncMode && $0.probe?.window === w }!
+        return Rig(state: s, window: w, engine: e)
     }
 
     @Test func aHeaderBuiltWithTheSwitchOnIsAnAsyncEngineWithItsProbesInTheTreeAtRest() {
@@ -206,7 +207,7 @@ struct HeaderRasterAsyncTests {
         w.rootViewController = UIHostingController(rootView: view)
         w.makeKeyAndVisible()
         pump(0.3)
-        let e = HeaderRasterEngine.all.allObjects.first { $0.windowMatches(w) }!
+        let e = HeaderRasterEngine.all.allObjects.first { $0.asyncMode && $0.probe?.window === w }!
         s.track(offset: CGPoint(x: 0, y: -120 - HeaderMath.base(s.peek.metrics)), zoom: 1)
         pump(0.4)
         #expect(!e.asyncArmed && e.probesPresent, "probes stay: the control renders on the main thread anyway")
@@ -227,12 +228,5 @@ struct HeaderRasterAsyncTests {
         _ = effect.effectValue(size: CGSize(width: 300, height: 240))
         #expect(engine.ledger.snapshot.evalMain == 1)
         #expect(engine.layoutCount == 0)
-    }
-}
-
-extension HeaderRasterEngine {
-    /// The hosted tests find an engine by its probe's window (a probe that left the tree has none: the armed range).
-    @MainActor func windowMatches(_ w: UIWindow) -> Bool {
-        probe?.window === w || boundary?.window === w || armedRoot?.superlayer != nil && w.layer.sublayers != nil
     }
 }
