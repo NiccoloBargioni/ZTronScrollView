@@ -1,12 +1,14 @@
-# UIKITPAN-s5 handoff · 2026-11-09 → 2026-11-17 · Opus 5.5 (side session; U5 of docs/design/UIKIT-pan.md + open item 47)
+# UIKITPAN-s5 handoff · 2026-11-09 → 2026-12-08 · Opus 5.5 (side session; U5 of docs/design/UIKIT-pan.md + open item 47)
 Status: partial. U5 docs done. Item 47 is built as option B2 with the opt-out (D101, user 2026-11-16, verbatim "Ok B2 with opt
 out"), and its 17.5 rows are native. The claim's anchor made a 17.x pager sheet large-only. The user chose route A ("A now",
 2026-11-17), then option 2 of design §9.2 ("Only in sheets", D102), then option 1 of design §10.6 for the anchor's last cases
 ("Option 1", D103). Both are built (design `docs/design/UIKIT-control-claim.md` §9.3 and §10.7, SPEC S2 amendments
 2026-11-17, S11 `ztronScrollWindowRoot()`). On 17.5, P2 is native with the claim, the picker opt-in, both, and a key overlay
-window. Paused by the user on 2026-11-17 ("pause and persist what's needed for reuse"). D103's gate (`finalgate103`) was
-stopped after its unit coverage lanes, before any UI lane; nothing of it is left running. To resume, read Resume below.
-Branch `claude/uikitpan-u3-u5-dcb75f`; nothing pushed or merged into main.
+window. Paused by the user on 2026-11-17 ("pause and persist what's needed for reuse"), resumed 2026-12-08 ("ok resume").
+D103's full gate ran: only known failures, plus a 26+ row that was a demo-layout bug from D101 (fixed). Residue 2 is built
+(5060209, user "Yes, after matrix"), with the fixes for the 11 coverage gaps D103's gate found. Its delta gate is green,
+coverage 100 % in all 14 files of `Gesture/UIKit/`. Item 47 is built and gated; it waits for the orchestrator's integration
+review. Branch `claude/uikitpan-u3-u5-dcb75f`; nothing pushed or merged into main.
 
 Changed:
 - deddd74: SPEC S2 / S12 and CLAUDE.md text for D60 N (user-accepted 2026-11-09, "approvato").
@@ -59,7 +61,17 @@ Changed:
   - SPEC S2 amendment and S11.
 - 67764d7 (docs only): design §10.7, Orchestration item 47 / D103 / session log, STATE, this handoff.
 - 4431bc5 (docs only): residue 2's fix, approved by the user to follow the matrix (Next 3).
-- Then (this pause's commit, docs only): Resume below, Orchestration item 47 and the status line.
+- 175a409 (docs only, the pause): Resume below, Orchestration item 47 and the status line.
+- 5060209:
+  - Residue 2: `ControlClaimCore.waitsForScene`; `ViewWindowFinder` observes `UIScene.didActivateNotification` once while no
+    foreground window scene holds a window, then its owner checks again (`onRecheck`; `onTimeout` renamed, the identity
+    wait's timeout calls it too). SPEC S2 D103 amendment (one sentence), design §10.7 residue 2.
+  - D103 gate's 11 coverage gaps: `tracks` takes `allTouches`' optional count; `ControlClaimRoutePolicy.forcedRoute(arguments:)`;
+    `ControlClaimSheetHost`'s explicit init (the memberwise init skipped the `@StateObject` initializer expression);
+    `ZTronWindowRootPolicy.isNeeded(inExtension:route:)`; tests for a non-control in the walk, the probe's double hop and its
+    leaf's identity change (the view moved to another window).
+  - `UIKitPanUITests.testFillerDragScrollsTheZTronView`: drags from a filler whose centre lies inside the ZTron view.
+- Then (this commit, docs only): this handoff, Orchestration item 47 / status line / session log, STATE.
 
 Decisions (measured in the design; the user chose B2 + the opt-out on 2026-11-16, D101):
 - Claim after 4 pt of mostly horizontal travel, not at touch-down: touch-down also took a 60° diagonal (17.5: slider 23 where
@@ -76,19 +88,10 @@ Decisions (measured in the design; the user chose B2 + the opt-out on 2026-11-16
   so S2 is unchanged.
 
 Open:
-- D103's gate: `finalgate103`, on a snapshot of 3d394b3, with fresh derived data only. Paused; Resume says how to restart it.
-  - Passed: unit tests with coverage on 17.5, 18.5 and 27.0, 252 / 252 in 20 suites.
-  - Not run:
-    - D103's P2 / P1 rows under XCUI on 17.5 and 18.5, and the `--picker` lane on 17.5;
-    - the 4-OS matrix;
-    - the coverage and scope gates.
-
-  Its UI lanes never started: another session's demo UI chain held the machine-wide lock from 15:29 for about 3 h.
-- D103's residues (design §10.7, Orchestration item 47):
-  - An app controller with its own `undoManager` below the window, with two or more candidate windows. Fix: W2.
-  - A check while no scene is in the foreground waits for the next report, and the probe gets no report other than its
-    appearance. Fix: check again on `UIScene.didActivateNotification`.
-  - Multi-scene and extensions are measured by unit fakes only.
+- D103's residues still queued (design §10.7, Orchestration item 47):
+  - An app controller with its own `undoManager` below the window, with two or more candidate windows. Fix if it shows: W2.
+  - Multi-scene and extensions are measured by unit fakes only (a real run needs an iPad with Stage Manager, and the demo has
+    no extension target).
 
   In sheets, route A costs one stored frame per frame of ancestor motion (2.1 µs in §9's harness).
 - One native-like reading of the app-gesture cell on a first launch during the spike: 1 of 6 on 17.5, not seen since.
@@ -98,38 +101,37 @@ Open:
   `SheetUITests` Y rows (open item 10).
 - 15.x / 16.x do not run on this Mac (the M1 lane is pending).
 
-Resume (paused 2026-11-17):
-- The kit is in the shared notes folder, outside the repo: `side-session-notes/local_f8af3d20-…/UIKITPAN-s5-gate/`. Its
-  `README.md` holds the steps, the script and result indexes, the clone UDIDs and the traps. It also holds every gate script
-  (`finalgate103.sh`, `matrix103.sh`, `route103.sh`, `unit103.sh`, `unit3.sh`, `uilane.sh`, `w103.sh`) and the small results
-  (`results/`).
-- In short:
-  1. Copy the scripts into the new session's scratchpad and run them there, never from the notes folder.
-  2. `git worktree add --detach <scratch>/wt-d103 3d394b3`.
-  3. Check the private clones u5-175, u5-185, u5-265 and u5-27.
-  4. Run `finalgate103.sh <scratch>/wt-d103` in the background. Its UI lanes take the machine-wide lock one at a time,
-     about 11 h of lanes.
-  5. Then Next 2 and 3.
-- The scratch worktrees, derived data and logs of this session are in a scratchpad that a reboot can clear. Nothing there is
-  needed to resume.
+Resume (paused 2026-11-17, resumed and finished 2026-12-08): the kit in the shared notes folder
+(`side-session-notes/local_f8af3d20-…/UIKITPAN-s5-gate/README.md`) holds the gate scripts for reuse. `router2.sh` and
+`gate-r2.sh` (in this session's scratchpad, copied to the kit) keep each lane's coverage profile: xcodebuild writes one
+`Build/ProfileData/<udid>/Coverage.profdata` per run, so lanes sharing a derived-data dir and device overwrite each other's.
 
 Next:
-1. Done: route A in sheets (969b38d, b41b327) and D103 (3d394b3).
-2. Read `finalgate103.txt` (in the scratchpad it ran from). Judge failures against the known ones: the wheel `Picker` rows of
-   `UIKitControlsUITests` on 27.0, 26.5 and 18.5, and the 18.5 `SheetUITests` Y rows. Then read the coverage and scope gates.
-3. Residue 2's fix, approved by the user to follow the matrix (2026-11-17, "Yes, after matrix"):
-   - A view whose check finds no foreground window scene observes `UIScene.didActivateNotification` once, then checks again
-     (in `ViewWindowFinder`, with a pure `ControlClaimCore.waitsForScene`).
-   - One sentence in D103's SPEC S2 amendment.
-   - Unit tests (core and probe route) on 3 OSes; the claim and probe UI rows on 17.5 and 18.5 with coverage, to cover the
-     changed files.
-4. The final report to the parent.
-5. Clean up:
-   - the scratch worktrees `wt-route`, `wt-perf`, `wt-claim`, `wt-matrix`, `wt-spike` and `wt-d103`;
-   - the clones u5-175, u5-185, u5-265 and u5-27;
-   - the local branches `claude/uikitpan-claim-wip`, `claude/uikitpan-claim-route-wip` and `claude/uikitpan-claim-perf-wip`.
+1. Done: route A in sheets (969b38d, b41b327), D103 (3d394b3), D103's gate, residue 2 and the coverage fixes (5060209).
+2. The orchestrator's integration review of `claude/uikitpan-u3-u5-dcb75f` (nothing merged; merging needs the user).
+3. Kept on purpose: the local spike branches `claude/uikitpan-claim-wip`, `claude/uikitpan-claim-route-wip` (19eb3dd, cited in
+   design §9) and `claude/uikitpan-claim-perf-wip`. Delete them when the design no longer needs the citation.
 
 Tests:
+- Delta gate `gate-r2` at 5060209 (2026-12-08, fresh derived data, each lane its own profile):
+  - Unit with coverage, 20 suites: 257 / 257 on 17.5, 18.5 and 27.0.
+  - `UIKitPanUITests` 15 / 15 on 27.0 and on 26.5 (the filler row fixed).
+  - `--uikit` subset: 17.5 88 tests, 0 failures; 18.5 88 tests, 3 failures, the known wheel `Picker` rows.
+  - `--picker` `UIKitControlsUITests` on 17.5: 21 / 21.
+  - Sheet rows on 17.5: P2 top 399 with medium + large for the claim, the picker opt-in, both, and with a key overlay window;
+    native 399 the same; `-ZTronClaimRoute anchor` 69 / large (the §8 baseline).
+  - coverage-uikit: PASS, 100 % lines, kind-0 regions and functions in all 14 files. Scope gate: 0 violations.
+- D103's gate `finalgate103` at 3d394b3 (2026-12-08, about 12 h):
+  - Unit with coverage: 252 / 252 on 17.5, 18.5 and 27.0. The `--picker` lane on 17.5: 21 / 21. P2 / P1 rows on 17.5 native as
+    above; on 18.5 P2 expands to large in every variant, the 18.x sheet sharing that design §9 records before the claim.
+  - Matrix (366 tests preferred and forced, 88 `--uikit`): 17.5 0 failures in all three lanes; 18.5 the known `SheetUITests`
+    Y1–Y5 (Y4 passed in the forced lane) and the three wheel `Picker` rows; 26.5 and 27.0 the three wheel `Picker` rows plus
+    `UIKitPanUITests.testFillerDragScrollsTheZTronView`, bisected on 27.0 (ca8b44a green 6 / 6, 7407ea1 and 969b38d red 3 / 3)
+    to D101's switch row in the wheels content: "Filler 1"'s centre moved to about 557 pt, below the 520 pt view, so the drag
+    started on the page. Fixed in the test (5060209).
+  - coverage-uikit: FAIL, 11 items in `ControlClaim.swift`, `PickerProbeRoute.swift` and `ZTronWindowRoot.swift` (fixed in
+    5060209). Scope gate: 0 violations.
+- Unit at 5060209 before the gate, 12 touched suites: 141 / 141 on 17.5, 18.5 and 27.0.
 - D103 (3d394b3):
   - Unit: 136 / 136 on 17.5, 18.5 and 27.0, 12 suites (claim, route, probe route, picker, sheet detector, shells, reader).
   - P2 on 17.5 by `simctl` (no XCUI): 399 with medium + large in 16 / 16 launches. Rows: plain, the claim, the picker opt-in,
