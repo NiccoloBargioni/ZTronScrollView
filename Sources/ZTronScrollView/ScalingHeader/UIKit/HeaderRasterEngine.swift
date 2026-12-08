@@ -131,6 +131,10 @@ final class HeaderRasterKVOObserver: NSObject {
     }
 }
 
+/// The probes' gate leaf observes this, not the engine: the engine is the header modifier's `@StateObject`, whose body must not
+/// re-run when the probes come back.
+@MainActor final class HeaderRasterGateModel: ObservableObject {}
+
 /// The per-header raster engine (one per header instance, a `@StateObject` of the frame modifier; it publishes nothing, so
 /// it never invalidates a view).
 @MainActor final class HeaderRasterEngine: ObservableObject {
@@ -170,7 +174,7 @@ final class HeaderRasterKVOObserver: NSObject {
         asyncMode = Self.spikeAsync
         Self.all.add(self)
         if asyncMode {
-            ledger.onRestore = { [weak self] in
+            ledger.setRestoreHandler { [weak self] in
                 DispatchQueue.main.async { MainActor.assumeIsolated { self?.finishAsyncRestore() } }
             }
         }
@@ -185,6 +189,7 @@ final class HeaderRasterKVOObserver: NSObject {
     nonisolated(unsafe) static var spikeAsync = false
     /// Fixed at init (read by the slot's body and by the effect, on any thread).
     nonisolated let asyncMode: Bool
+    let gate = HeaderRasterGateModel()
     /// What the effect writes through, under its lock.
     nonisolated let ledger = HeaderRasterAsyncLedger()
     /// The ledger is armed: the probes are out of the view tree (their slot reads this) and the effect writes.
@@ -240,9 +245,6 @@ final class HeaderRasterKVOObserver: NSObject {
         }
         guard !entries.isEmpty else {
             armFailures += 1; lastArmFailure = "empty"
-            #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("-ZTronSpikeAsyncDump") { var top = root; for _ in 0..<4 { if let p = top.superlayer { top = p } }; dumpTree(top) }
-            #endif
             return
         }
         let o = root.convert(root.bounds.origin, to: window.layer)
@@ -291,19 +293,6 @@ final class HeaderRasterKVOObserver: NSObject {
         return (out, false)
     }
 
-    #if DEBUG
-    func dumpTree(_ root: CALayer) {
-        func walk(_ l: CALayer, _ d: Int) {
-            let c = l.contents.map { Self.isImage($0) ? "img" : "store" } ?? "nil"
-            let dn = l.delegate.map { String(String(describing: type(of: $0)).prefix(40)) } ?? "-"
-            NSLog("ASYNCDUMP %@%@ %lx %@ c=%@ g=%@ nd=%d b=%.0fx%.0f pos=%.1f,%.1f cs=%.2f m11=%.3f clip=%d mask=%d subs=%d", String(repeating: " ", count: d), String(describing: type(of: l)),
-                  Int(bitPattern: Unmanaged.passUnretained(l).toOpaque()) & 0xfffffff, dn, c, l.contentsGravity.rawValue, l.needsDisplay() ? 1 : 0,
-                  l.bounds.width, l.bounds.height, l.position.x, l.position.y, l.contentsScale, l.transform.m11, l.masksToBounds ? 1 : 0, l.mask != nil ? 1 : 0, l.sublayers?.count ?? 0)
-            if d < 7 { for s in l.sublayers ?? [] { walk(s, d + 1) } }
-        }
-        walk(root, 0)
-    }
-    #endif
 
     /// SPIKE variant (default): find the layers after the probe left. `-ZTronSpikeAsyncRecorded 1` keeps the as-written variant.
     nonisolated(unsafe) static var spikeLocate = true
@@ -332,7 +321,7 @@ final class HeaderRasterKVOObserver: NSObject {
         if attempt >= 60 || foreign {
             locateGiveUps += 1
             ledger.disarm(); asyncArmed = false; lastIntent = false; locateInfo = nil
-            objectWillChange.send()
+            gate.objectWillChange.send()
             return
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.003) { MainActor.assumeIsolated { self.locate(attempt: attempt + 1) } }
@@ -371,7 +360,7 @@ final class HeaderRasterKVOObserver: NSObject {
         guard asyncArmed, ledger.finishRestore() else { return }
         asyncArmed = false
         lastIntent = false
-        objectWillChange.send()   // the slot's leaf (and nothing else) re-evaluates and brings the probes back
+        gate.objectWillChange.send()   // the slot's leaf (and nothing else) re-evaluates and brings the probes back
     }
 
     // MARK: Entry points
@@ -757,11 +746,6 @@ extension HeaderRasterEngine {
     }
 
     func summary(_ tag: String) -> String {
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-ZTronSpikeAsyncDumpAt"), let root = armedRoot ?? probe.flatMap({ Self.container(of: $0, boundary: boundary).layer }) {
-            var top = root; for _ in 0..<3 { if let p = top.superlayer { top = p } }; NSLog("ASYNCDUMP ---- \(tag) factor=\(factor)"); dumpTree(top)
-        }
-        #endif
         let hops = hopsSeen.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ",")
         return "GAPA summary \(tag) layouts=\(layoutCount) lookups=\(lookups) hops={\(hops)} misses=\(misses) refusals=\(refusals) noWindow=\(noWindow) \(asyncSummary)factor=\(factor) probe=\(probe != nil ? 1 : 0) boundary=\(boundary != nil ? 1 : 0)"
     }

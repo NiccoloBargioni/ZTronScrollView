@@ -15,6 +15,10 @@
 #     isKind(of, isMember(of. String literals are blanked before the scan.
 # `scripts/check-uikit-scope.sh --self-test` plants one violation per rule in a temporary copy of the tree and requires exit 1
 # for each (and 0 for the clean tree).
+#  4. SPIKE (claude/spike-async-engine, d76-magnified.md 18.6 item 2, third delta): the file(s) named EFFECT_FILES under
+#     ScalingHeader/UIKit/ hold everything a GeometryEffect / Animatable member can reach: no UIView / UIKit / UIApplication /
+#     UIWindow / UIScreen / UIGestureRecognizer, no main-actor isolation (MainActor, DispatchQueue.main, assumeIsolated), no
+#     import other than QuartzCore and Foundation. Only CALayer, and the locked ledger's own state.
 # Comments (// ... and /* ... */) are ignored: prose such as "as in UIKit." is not a use.
 cd "$(dirname "$0")/.." || exit 1
 if [ "$1" = "--self-test" ]; then
@@ -29,6 +33,8 @@ if [ "$1" = "--self-test" ]; then
     "$tmp/scripts/check-uikit-scope.sh" >/dev/null; rc=$?
     if [ "$rc" -ne "$2" ]; then echo "self-test FAILED: $1 (exit $rc, wanted $2)"; fail=1; else echo "self-test ok: $1"; fi
   }
+  G_E='#if canImport(UIKit) && os(iOS)
+import QuartzCore'
   G='#if canImport(UIKit) && os(iOS)
 import UIKit'
   check "clean" 0 "$G
@@ -58,6 +64,28 @@ let s = \"UIScreen\"
 let v: UIScrollView
 #endif"
   rm -f "$hdr"
+  eff="$tmp/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterAsync.swift"
+  check_eff() {   # check_eff <name> <expected exit> <file body>
+    printf '%s\n' "$3" > "$eff"
+    "$tmp/scripts/check-uikit-scope.sh" >/dev/null; rc=$?
+    if [ "$rc" -ne "$2" ]; then echo "self-test FAILED: $1 (exit $rc, wanted $2)"; fail=1; else echo "self-test ok: $1"; fi
+  }
+  check_eff "effect file clean" 0 "$G_E
+final class L { func f(_ l: CALayer) { l.contentsScale = 2 } }
+#endif"
+  check_eff "effect file UIView" 1 "$G_E
+final class L { func f(_ v: UIView) { } }
+#endif"
+  check_eff "effect file MainActor" 1 "$G_E
+@MainActor final class L { }
+#endif"
+  check_eff "effect file DispatchQueue.main" 1 "$G_E
+func f() { DispatchQueue.main.async { } }
+#endif"
+  check_eff "effect file assumeIsolated" 1 "$G_E
+func f() { MainActor.assumeIsolated { } }
+#endif"
+  rm -f "$eff"
   printf 'import UIKit\n' > "$tmp/Sources/ZTronScrollView/Other.swift"
   "$tmp/scripts/check-uikit-scope.sh" >/dev/null; rc=$?
   if [ "$rc" -ne 1 ]; then echo "self-test FAILED: UIKit outside both directories (exit $rc)"; fail=1; else echo "self-test ok: UIKit outside both directories"; fi
@@ -74,6 +102,8 @@ FORBIDDEN = re.compile(r"UIScrollView|UIHostingController|NSClassFromString|valu
 # ScalingHeader/UIKit/ only (SPEC S14 section 5.3, extended by D76).
 RASTER_ALLOW = {"contentsScale", "magnificationFilter", "minificationFilter", "contentsRect", "contentScaleFactor"}
 PROBE_FLAGS = {("isUserInteractionEnabled", "false"), ("isAccessibilityElement", "false"), ("accessibilityElementsHidden", "true")}
+EFFECT_FILES = ("Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterAsync.swift",)
+EFFECT_TOKENS = re.compile(r"\bUI[A-Z]\w*|\bMainActor\b|DispatchQueue\.main|assumeIsolated|import\s+(?!QuartzCore\b|Foundation\b)\w+")
 HEADER_TOKENS = re.compile(r"UIScreen|\.screen\b|CADisplayLink|UIGestureRecognizer|hitTest|point\(inside|setValue\(|perform\(|"
                            r"NSStringFromClass|String\(describing: type\(of|isKind\(of|isMember\(of")
 ASSIGN = re.compile(r"\.(\w+)\s*=(?!=)\s*([^\n;]*)")
@@ -111,6 +141,8 @@ for path in sorted(files):
         if first != GUARD:
             bad.append(f"{path}:1: first code line is `{first}`, expected `{GUARD}`")
     bad += [f"{path}:{n}: forbidden API: {c.strip()}" for n, c in lines if FORBIDDEN.search(c)]
+    if path in EFFECT_FILES:
+        bad += [f"{path}:{n}: effect-reachable code touches {m.group(0)}: {c.strip()}" for n, c in lines for m in EFFECT_TOKENS.finditer(STRING.sub('""', c.replace(GUARD, "")))]
     if path.startswith(HEADER):
         for n, c in lines:
             c = STRING.sub('""', c)

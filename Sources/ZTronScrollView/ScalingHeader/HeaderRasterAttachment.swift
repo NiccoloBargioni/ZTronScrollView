@@ -13,7 +13,7 @@ struct HeaderRasterProbeSlot: View {
     var intent = false
     var body: some View {
         if let engine {
-            if engine.asyncMode { HeaderRasterGate(engine: engine, inner: true, intent: intent) } else { HeaderRasterSlot(engine: engine, inner: true) }
+            if engine.asyncMode { HeaderRasterGate(engine: engine, gate: engine.gate, inner: true, intent: intent) } else { HeaderRasterSlot(engine: engine, inner: true) }
         }
     }
 }
@@ -24,16 +24,17 @@ struct HeaderRasterBoundarySlot: View {
     var intent = false
     var body: some View {
         if let engine {
-            if engine.asyncMode { HeaderRasterGate(engine: engine, inner: false, intent: intent) } else { HeaderRasterSlot(engine: engine, inner: false) }
+            if engine.asyncMode { HeaderRasterGate(engine: engine, gate: engine.gate, inner: false, intent: intent) } else { HeaderRasterSlot(engine: engine, inner: false) }
         }
     }
 }
 
 /// SPIKE: a leaf of its own that holds a probe in the view tree only while the engine is not armed (the header at rest). It
-/// observes the engine (which publishes once per return to rest) and takes `intent` as an input, so a change of either
+/// observes the engine's gate model (which publishes once per return to rest; the header's modifier does not observe it) and takes `intent` as an input, so a change of either
 /// re-evaluates this leaf and nothing above it.
 struct HeaderRasterGate: View {
-    @ObservedObject var engine: HeaderRasterEngine
+    let engine: HeaderRasterEngine
+    @ObservedObject var gate: HeaderRasterGateModel
     let inner: Bool
     let intent: Bool
     var body: some View {

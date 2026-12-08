@@ -50,7 +50,8 @@ final class HeaderRasterAsyncLedger: @unchecked Sendable {
     /// The header root's origin in the window, points (at the walk).
     private var rootOrigin = CGPoint.zero
     /// Called (once per return to rest) on the thread that saw the header back at rest; the engine hops to main.
-    var onRestore: (@Sendable () -> Void)?
+    private var onRestore: (@Sendable () -> Void)?
+    func setRestoreHandler(_ f: @escaping @Sendable () -> Void) { lock.lock(); onRestore = f; lock.unlock() }
 
     // Counters (DEBUG read-outs and tests).
     private var evalMain = 0, evalOff = 0, evalArmedMain = 0, evalArmedOff = 0, frames = 0, restores = 0, arms = 0
