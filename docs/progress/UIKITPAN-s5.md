@@ -71,7 +71,11 @@ Changed:
     `ZTronWindowRootPolicy.isNeeded(inExtension:route:)`; tests for a non-control in the walk, the probe's double hop and its
     leaf's identity change (the view moved to another window).
   - `UIKitPanUITests.testFillerDragScrollsTheZTronView`: drags from a filler whose centre lies inside the ZTron view.
-- Then (this commit, docs only): this handoff, Orchestration item 47 / status line / session log, STATE.
+- 07c22c8 (docs only): this handoff, Orchestration item 47 / status line / session log, STATE.
+- 1b6ce6b: main (04618ec) merged into the branch (user, 2026-12-08: "Yes, merge main in"). Main brought the machine-move and
+  new-Mac docs and a Swift 6 fix in `ScrollObservers.swift` and `ViewportSpaces.swift`; the one conflict was `Orchestration.md`
+  (status line and session log, both sides kept).
+- Then (this commit, docs only): the merge in this handoff and STATE.
 
 Decisions (measured in the design; the user chose B2 + the opt-out on 2026-11-16, D101):
 - Claim after 4 pt of mostly horizontal travel, not at touch-down: touch-down also took a 60° diagonal (17.5: slider 23 where
@@ -108,11 +112,15 @@ Resume (paused 2026-11-17, resumed and finished 2026-12-08): the kit in the shar
 
 Next:
 1. Done: route A in sheets (969b38d, b41b327), D103 (3d394b3), D103's gate, residue 2 and the coverage fixes (5060209).
-2. The orchestrator's integration review of `claude/uikitpan-u3-u5-dcb75f` (nothing merged; merging needs the user).
+2. The orchestrator's integration review of `claude/uikitpan-u3-u5-dcb75f`, which contains main at 04618ec (1b6ce6b). Nothing
+   is merged into main; merging needs the user.
 3. Kept on purpose: the local spike branches `claude/uikitpan-claim-wip`, `claude/uikitpan-claim-route-wip` (19eb3dd, cited in
    design §9) and `claude/uikitpan-claim-perf-wip`. Delete them when the design no longer needs the citation.
 
 Tests:
+- The merge 1b6ce6b, full unit suite on fresh devices: 985 / 985 in 84 suites on 17.5 and 27.0. 18.5: 985 with 1 issue,
+  `ChromeLeafTests.aScriptedScrollAndZoomRun…` (the known global-render-counter load flake, host load about 230), then
+  `ChromeLeafTests` alone 13 / 13 three times. Physics and arbitration packages are unchanged on both sides.
 - Delta gate `gate-r2` at 5060209 (2026-12-08, fresh derived data, each lane its own profile):
   - Unit with coverage, 20 suites: 257 / 257 on 17.5, 18.5 and 27.0.
   - `UIKitPanUITests` 15 / 15 on 27.0 and on 26.5 (the filler row fixed).
