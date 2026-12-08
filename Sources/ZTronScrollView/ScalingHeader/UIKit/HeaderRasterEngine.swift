@@ -87,10 +87,7 @@ struct HeaderRasterProbe: UIViewRepresentable {
 
     static func dismantleUIView(_ view: UIView, coordinator: ()) {
         // Only the engine's own probe puts the header back (a discarded second view never held anything).
-        if let probe = view as? HeaderRasterProbeView, let engine = probe.engine, engine.probe === probe {
-            engine.restore()
-            engine.probeLeft(probe)   // SPIKE: the same signal as the probe leaving its window (idempotent)
-        }
+        if let probe = view as? HeaderRasterProbeView, let engine = probe.engine, engine.probe === probe { engine.restore() }
     }
 }
 
