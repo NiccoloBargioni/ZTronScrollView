@@ -87,7 +87,10 @@ struct HeaderRasterProbe: UIViewRepresentable {
 
     static func dismantleUIView(_ view: UIView, coordinator: ()) {
         // Only the engine's own probe puts the header back (a discarded second view never held anything).
-        if let probe = view as? HeaderRasterProbeView, let engine = probe.engine, engine.probe === probe { engine.restore() }
+        if let probe = view as? HeaderRasterProbeView, let engine = probe.engine, engine.probe === probe {
+            engine.restore()
+            engine.probeLeft(probe)   // SPIKE: the same signal as the probe leaving its window (idempotent)
+        }
     }
 }
 
@@ -275,6 +278,11 @@ final class HeaderRasterKVOObserver: NSObject {
             let h = found.layer.map { $0.convert($0.bounds, to: window.layer) } ?? .zero
             locateInfo = (window.layer, h, native)
             locateStarted = CACurrentMediaTime()
+            // A probe that never reports leaving (or a header that never settles) must not leave the engine armed without a
+            // ledger: after a while the probes come back and today's main-thread path takes over.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                MainActor.assumeIsolated { self.watchdog() }
+            }
         } else {
             ledger.arm(entries, native: native, rootOrigin: o)
         }
@@ -319,15 +327,27 @@ final class HeaderRasterKVOObserver: NSObject {
     var keepEdges = 0, keepMisses = 0
     private var locateStarted: CFTimeInterval = 0
     var locateMs = 0.0, locateAttempts = 0, locateGiveUps = 0
+    private var locateScheduled = false
+
+    /// The probes come back when no ledger was armed in time.
+    private func watchdog() {
+        guard asyncArmed, !ledger.isArmed, locateInfo != nil else { return }
+        locateGiveUps += 1
+        locateInfo = nil
+        asyncArmed = false
+        lastIntent = false
+        gate.objectWillChange.send()
+    }
 
     /// The inner probe left its window (SwiftUI removed it): the layers are rebuilt in this update; look for them next turn.
     func probeLeft(_ p: HeaderRasterProbeView) {
-        guard asyncMode, asyncArmed, Self.spikeLocate, locateInfo != nil, !ledger.isArmed else { return }
+        guard asyncMode, asyncArmed, Self.spikeLocate, locateInfo != nil, !ledger.isArmed, !locateScheduled else { return }
+        locateScheduled = true
         DispatchQueue.main.async { MainActor.assumeIsolated { self.locate(attempt: 0) } }
     }
 
     private func locate(attempt: Int) {
-        guard asyncArmed, !ledger.isArmed, let info = locateInfo, let wl = Optional(info.window) else { return }
+        guard asyncArmed, !ledger.isArmed, let info = locateInfo, let wl = Optional(info.window) else { locateScheduled = false; return }
         locateAttempts += 1
         let (found, foreign) = locateEntries(window: wl, header: info.header, native: info.native)
         if !foreign, !found.isEmpty {
@@ -335,13 +355,14 @@ final class HeaderRasterKVOObserver: NSObject {
             locateMs = (CACurrentMediaTime() - locateStarted) * 1000
             keptInfo = info
             locateInfo = nil
+            locateScheduled = false
             // The header went back to rest before the layers were found: nothing is raised; the probes return.
             if !lastIntent, HeaderRasterMath.factor(ledger.lastDrawn.scale) == 1 { finishAsyncRestore() }
             return
         }
         if attempt >= 60 || foreign {
             locateGiveUps += 1
-            ledger.disarm(); asyncArmed = false; lastIntent = false; locateInfo = nil
+            ledger.disarm(); asyncArmed = false; lastIntent = false; locateInfo = nil; locateScheduled = false
             gate.objectWillChange.send()
             return
         }

@@ -190,7 +190,7 @@ struct HeaderRasterAsyncTests {
         }
         r.pull(0)
         pump(0.6)
-        #expect(!e.asyncArmed && e.probesPresent, "\(e.asyncSummary)")
+        if !(!e.asyncArmed && e.probesPresent) { Issue.record(Comment(rawValue: "armed=\(e.asyncArmed) present=\(e.probesPresent) \(e.asyncSummary) pending=\(e.ledger.liveReport)")) }
         r.window.isHidden = true
     }
 
