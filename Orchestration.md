@@ -758,16 +758,42 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    both full runs at 1f11bfb; `HeaderStretchContentTests.aSwitchDuringAFingerPullKeepsTheSeam` p (4 unsynced vs 3) and
    `HeaderFittingContentTests.aStretchingHeaderFollowsRowChangesAcrossTheKink` p `.keepTextSize` (19 moving frames vs 20) red
    in the 17.5 full run, 41/41 alone on 1f11bfb and on 0d796b1. Next: find the shared state, as item 54.
+   2026-11-17 (integ-close, 87e528e): `HeaderFittingContentTests.aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve`
+   p `.internal` shrink red in the 17.5 full run (17 moving frames vs 21, max step 0.259 vs 0.25), 28 / 28 alone.
 (Item 66 is on `claude/uikitpan-u3-u5-dcb75f`, not on this branch: a vertical drag that starts on a control, UIKITPAN-s5.)
-(D100 (`fittingScroll:`) and its open items 67–75 live on `claude/m8b-integ-6` until item 69 is cut. Items 70 and 73–75 are
-pre-existing on 9cf8553 and are copied from there verbatim; 67–69, 71 and 72 stay there. In the copies, the hosted control
-`HeaderFittingScrollHostedTests` (item 70), R3 (135ca1b) and its 17.5 pin (bd6d30b, `pinDrawnResidual()`; items 73, 74) are
-that branch's: here a resize that stops a SwiftUI-drawn motion is not pinned either, so item 74's class includes that stop.)
+67. **A `.uikit` refresh hold at rest steps an `.openGap` header by `a · hold` in one frame (2026-11-17, integ-close, d100-review
+   R12 remainder, pre-existing D75, OPEN, FIX)**: under `.headerFollows` with `pull: .openGap` a `beginRefreshing()` /
+   `endRefreshing()` (`.uikit` reset) at rest moves the header's rest by `a · hold` (30 pt for a 60 pt hold): the content
+   no longer steps since R12 (d9710ed: the offset takes the padding's change in the bounds' write, then the clock animates
+   what is out of range), but the header's held rest at `L` is not driven by the clock, so the header steps 30 pt in one
+   frame while the content moves on the curve. `.followContent` is clean (max step 2.0 pt = 0.067). Evidence: hosted
+   `controlAUIKitHoldResetAtRestKeepsTheFollowingSeam` `.openGap` (printed, not asserted). Next: drive the header's rest
+   lift with the hold's clock (or the content's drawn offset) during the reset.
+68. **`.bounce` over content that fits is not a UIKit large title (2026-11-17, integ-close, G0 / d100-review R11, USER)**:
+   a large title tracks its 52 pt collapse range 1:1, rubber-bands only past it and always rests expanded (27.0: bar 106 →
+   54; 17.5: 96 → 44; a 300 pt held drag travels 170 pt); `.bounce` compresses the header by the rubber-banded distance
+   (240 → 112.9, T7), `.collapse` rests at the nearer end. The docs say so (d5c7658). Decide: a third `fittingScroll:`
+   option that matches the large title (1:1 through the band, the rubber band past it, always back to expanded), per the
+   "contested behaviour becomes an API option" rule. Evidence: d100-ui2 G0 (side-session `m8b-s8-resume/d100/`).
+69. **`.bounce` per-frame cost at D100 vs 0d796b1 is not measured (2026-11-17, integ-close, d100-review R9, OPEN)**: D100
+   adds O(1) work to the default path (`HeaderMath.reach` in the overshoot and the indicator layout, the reach check in
+   `AxisGeometry.bounds`, an `AxisReach?` per geometry, the cold backdrop leaf); T16 compared `.collapse` with `.bounce` on the
+   D100 library only (equal). No code cut found without a number. Next: in the round-6 verify (cost lock, ABAB, load < 30)
+   one batch `.bounce` at the integrated tree vs 0d796b1 (pull, release, long content), 27.0 p / f and 17.5.
 70. **The first drag after hosting draws the header one frame ahead of the content on the preferred path (2026-11-17,
    integ-close, pre-existing, OPEN, FIX)**: 4–7 pt for one frame, the first drag's first moving frame only, 27.0 preferred
    (d100-build's control). Hosted `HeaderFittingScrollHostedTests.controlTheFirstDragOnOverflowingBounceContentKeepsTheSeam`
    (`withKnownIssue`, intermittent). Next: trace the first-use frame of the header's frame chain against `TransformHost`
    (a first-use type or warm-up gap, D43 / F1).
+71. **Unverified: the backdrop tail ignores the D79 catch pin (2026-11-17, integ-close, d100-review R10, not run, OPEN)**:
+   `HeaderBackdropTailLeaf` reads `targetOffset` without `state.catchPinRef`, which `ContentTransform` applies, so a touch
+   that catches a SwiftUI-drawn motion (the option switch, an animated `scroll(to:)`) under `.collapse` with a backdrop could
+   draw the tail for the target while the content stays pinned. Next: a hosted catch during an animated `scroll(to:)` while
+   collapsed over short content with a backdrop; if red, pin the tail's offset layer as the content's.
+72. **Unverified: an option change or a header install during an open resize clamps with the final reach (2026-11-17,
+   integ-close, d100-review R14, not run, OPEN)**: `HeaderResize.lerp` takes `b`'s reach when either side is `nil`, and
+   `ResizeMath.resolve` clamps every slow-path frame with the presented reach. Next: a hosted `fittingScroll:` change (and a
+   header added) inside an app-animated width change; if a frame is clamped early, lerp from the side that has a reach.
 73. **Unverified: `setContentOffset(_:animated:)` from a callback delivered inside a clock tick may draw its end for one frame
    (2026-11-17, integ-close, OPEN)**: the R3 mechanism (135ca1b): a clock motion started inside `step(to:)` writes its end as
    the target and gets its first sample only at the next tick, so the end is drawn for one frame. R3's fix samples motions
@@ -1340,6 +1366,35 @@ that branch's: here a resize that stops a SwiftUI-drawn motion is not pinned eit
     fittingContent:stretchContent:header:)`, source-compatible (defaulted; the deprecated `scalingBehavior:` overload forwards
     `.topAligned` / `.keepTextMagnified`); names are the plan's defaults (user questions in `docs/progress/M8b-s8.md`). OPEN under
     it (FIX): 46 (rotation of a stretching `.headerFollows` header), 48 (17.5 keyboard), 49–52 (rows animation × app resize).
+- D100 (user, 2026-11-09: "E se scorro verso l'alto vorrei avere la possibilità di far collassare l'header invece di ricevere un
+  bounce"; design `docs/design/M8b-s8-d100-collapse-fitting.md`, from side-session designs A / B and their draft) Collapsing the
+  header over content shorter than its travel is an OPTION: `withScalingHeader(…, fittingContent:, fittingScroll:
+  ZTronHeaderFittingScroll = .bounce, stretchContent:, header:)`; `.bounce` = today (the native transient collapse with the
+  rubber band); `.collapse` = `.collapse(rest: .nearestEnd)` / `.collapse(rest: .anywhere)`: the vertical range's end is at least
+  the travel `E = band + L` (`.compress` `R − min`, `.slideBehind` `R`; `.headerFollows` consumes the lift first), the rubber band
+  past it, a `.disabled` snap goes to the nearer end while `N < E` (any `snap:` wins). Mechanism: `AxisReach` in
+  ZTronScrollPhysics (`AxisGeometry.reach`, `bounds` / `contentBounds`), `HeaderMath.reach(m)` derived from the committed
+  metrics (never stored), a required `reach:` on `ResizeMath.geometry` (10 direct callers, `ResizeMath.resolve`'s draw clamp
+  among them) + `makeZoomGeometry` (the funnel for about 30 sites) + ChromeLeaf / IndicatorMath; `.preserve`
+  `.headerFollows` reuses the `.stretch` lift carriers. Content-based: reach-edge, `defaultScrollAnchor` `.initialOffset` /
+  `.sizeChanges`. Reporting: `contentSize` / `contentInsets` honest, `ZTronScrollGeometry.minimum/maximumContentOffset` new.
+  Cost: per frame = a long-content collapse (+ the two carriers and the frame modifier's per-frame body for `.preserve
+  .headerFollows`, on long content too), ≤ native measured by T16.
+  User decision 2026-11-10 ("Accept all twelve"): every recommended answer of Q1–Q12 (Q1 `L + band`, lift consumed first;
+  Q2 the accessors; Q3 `.anywhere` ships; Q4 `0 < N < E` too; Q5 indicator over the grown range; Q6 `.basedOnSize` bounces;
+  Q7 content-based reach-edge / anchors, `scrollTo(edge: .bottom)` to the collapsed end; Q8 (b) backdrop tail revealed by
+  the collapse; Q9 no new VoiceOver actions; Q10 the name; Q11 G0 once in the UI step, docs only; Q12 D100: CONFIRM AT
+  MERGE). BUILT (library, physics, unhosted + hosted tests) on `claude/d100-fitting-scroll` (from 0d796b1; handoff
+  `docs/progress/D100-build.md`): full hosted 970 / 92 on 27.0 and 17.5, reds = known items 44 / 54, the load-flaky
+  `anAnimatedWidthChangeAtHalfCoverKeepsTheParallax`, and (27.0 suite runs only, green alone, item-54 family)
+  `HeaderFittingScrollHostedTests.endRefreshingWhileCollapsedMovesNothing` preferred `.followsUIKit`. Build choices:
+  `HeaderMetrics.keepsLiftConsumed` (a `.collapse → .bounce` change away from rest keeps the `.preserve` chain consuming
+  the lift until drawn `o′ ≤ 0`) and the slow path's header anchor at the drawn insets (`ResizeMath.intent(liftInsets:)`).
+  Demo page (short content), `ShortCollapseUITests` (T1–T20 without T16, plus T19b and G0), T16 cost and G0 done (d100-ui, d100-ui2).
+  2026-11-17 (integ-close): CONFIRMED at merge (Q12; the number is used by nothing else). `claude/d100-fitting-scroll` with
+  the d100-review fixes (R1–R8, R11, R12; R9 → item 69; R13 = this merge) merged into `claude/m8b-integ-6` from 9cf8553
+  (ffce28f), then HT6 (b4b451d). `.bounce` over content that fits is not a UIKit large title (G0): documented,
+  the third option is item 68. Handoff `docs/progress/M8b-d100.md`; open: items 67–75.
 - D78 (2026-11-04, M8b-s8 s5, open item 15 (b); design `docs/design/M8b-s8-i15b-15path-resize.md`) The 15–16 header
   resolves its frame from its own slot, as 16+'s `HeaderSlotLayout` does, so an app-animated resize lays it out at its
   final `R(W, H)` in the animated pass (U0) and the unanimated viewport commit (U1) re-sets nothing (D51 / D62).
@@ -1476,5 +1531,7 @@ Xcode 27.0 (27A266a), Swift 6.4, macOS 27, 8 cores / 24 GB (≤ 2 simulators at 
 | 2026-11-09 | Opus 5.5 workflow subagent (M8b-s8 fixer r2) | R1-RC1-1 / -2 / -3 fixed (5a10e38): a resize's reflow moves the content shape's plain base (`ScrollMetrics.shapeBase`), never the shape effects' animatable data (27.0 cancelled the rows animation in flight: 0.72 / 1.0 of the change in one frame); `TurnOrigin.shapeAnimated` ends the C-F2 double count (+145 pt hosted). R1-RC1-4 = open item 47 fixed (a3f190c): the stretch lift memo strips the layout animation with `.animation(nil, value: jumps)` instead of a retained `.transaction` closure, never while a resize is open. Seam lab `rtw<s>` extra (b1a4a13). Lab at HEAD: rtw / width / ksize / ksize-text lateral ≤ 0.67, steps ≤ 0.27 of the change on 27.0, forced, 17.5 (were 155–159 pt, 0.72 / 1.0). Unit touched set 113 / 12 suites green on 27.0 + 17.5; demo UI Header + Resize 32/32 × 3 lanes. Item 46 rotation unchanged. Handoff `docs/progress/M8b-s8.md` | — |
 | 2026-11-09 | Opus 5.5 workflow subagent (M8b-s8 closer) | batch M8b-s8 closed at fc44000 + docs: D75 / D76 built (API + grow case; `.keepTextMagnified` crisp path → M8b-s9), D78–D80 built, D77 ruled (M8b-s9); items 15 (b), 27 (instant / delay), 28 (grow), 31, 32, 33, 41, 47 FIXED, 34 closed; new open items 35 (trigger stall) and 49–54 (recheck 2's RC2-1–5, order-dependent refresh test); handoff `docs/progress/M8b-s8.md` (closer section: designs, plan, steps, findings, suites, per-item numbers, real 15/16 checklist, merge notes), SPEC S10 note, STATE row, parity rows 35 / 40 / 43. No suite re-run (last full runs at ee0eaed). | not measured |
 | 2026-11-10 | Opus 5.5 workflow subagent (M8b-cost-fold fixer and closer) | D76 cost rounds' tip line folded: cost4-T (0ce0213), D11 narrowed to `.disabled` only while dragging (6dfc6f4, ruling 16.11.1), cost5-A (0d796b1); fold review F1 FIXED (7a89524: the first-use warm-up in leaves of its own; an appear-time animated `scroll(to:)` was drawn at once, FirstUseWarmTests), F3 FIXED (1f11bfb: `InteractionGate` predicates), F5 message count only (14 classes, not 13). NOT folded: HT6 (red ScrollTo row), the engine. Hosted full at 1f11bfb: 27.0 933 tests, 34 issues (11 known): 44, 54, parallax, rowChangeTicks stall; 17.5 933, 24 issues (8 known): 44, 54, rowChangeTicks, two order-flaky rows (item 65). Demo UI full (207 per lane): 27.0 0 failures, 17.5 the 2 known (pager, testControlsUsable), 27.0 forced 0. New items 64, 65; handoff `docs/progress/M8b-cost-fold.md` | |
+| 2026-11-10 | Opus 5.5 workflow subagent (d100-build) | D100 `fittingScroll:` build on `claude/d100-fitting-scroll` (from 0d796b1): SPEC S6 / S7 / S9 / S10 / S11 text from the approved draft (skeptic changes + user decision Q1–Q12), decision line; then physics `AxisReach`, library API + sites, hosted tests (see `docs/progress/` handoff of this build) | `docs/progress/D100-build.md`: 5 commits, full hosted 970 / 92 on 27.0 + 17.5 (known reds only, one order-dependent D100 case on 27.0) |
+| 2026-11-17 | Opus 5.5 workflow subagent (integ-close) | d100-review fixes on `claude/d100-fitting-scroll`, one commit each: R4 42043e7, R6 08c8624 + 80bd511, R2 / R5 79a6244 + 98c920d, R1 + R12 d9710ed, R3 135ca1b + bd6d30b (17.5: the resize pins a SwiftUI-drawn motion's residual), R7 fd7508c, R8 574b98c, R11 d5c7658; R9 → item 69, R13 = the merge. `claude/m8b-integ-6` from 9cf8553: D100 merged (ffce28f; Orchestration session-log conflict, both rows kept), HT6 merged (b4b451d, no conflict), ProofUITests counts HT6's drawn feed (2bb3b91) | `docs/progress/M8b-d100.md`, `docs/progress/M8b-cost6-ht6.md`. Tree 87e528e: hosted 984 / 95 on 27.0 (17 issues, 11 known) and 17.5 (14, 8 known), only known / flaky reds (44, 54, the parallax row; a 17.5 pinned-header row green alone → item 65); demo UI 229 per lane, 27.0 2 failures, 17.5 4, 27.0 forced 1, all classified (ProofUITests fixed in 2bb3b91; the catch row a load race, red on 9cf8553 alike → item 75; a 17.5 XCTest-infrastructure crash, 3 / 3 alone; the 2 known); ShortCollapseUITests 18.6 / 26.5 21 / 21. New open items 67–75 |
 | 2026-11-17 | Opus 5.5 workflow subagent (fold-ht6) | HT6 folded alone (d76-magnified §18.5 option (b)) on `claude/m8b-fold-ht6`, a fast-forward of this branch: 454fe34 (HT6 + stall guard) and 90f87bf (iOS 18 catch gate) from `claude/d76-cost6-ht6`, 2bb3b91 cherry-picked as 080916a (ProofUITests counts HT6's drawn feed). Docs: handoff `docs/progress/M8b-cost6-ht6.md` for the HT6-only tree (round-6 verify verdict per lane and batch, the pooled p95 proposal, the guard in 17.5's app-less host, the real 15/16 checklist), item 60 status, items 70 and 73–75 copied from `claude/m8b-integ-6`, new item 76. D100 and items 67–69, 71, 72 stay on `claude/m8b-integ-6` until item 69 is cut. The full hosted (27.0, 17.5) and demo UI (27.0, 17.5, 27.0 forced) suites run on this sha after the commit | not read |
 | 2026-12-09 | Opus 5.5 workflow subagent (d109-write) | D109 recorded (user: drop the async-renderer lead, keep E, document the alternative): d76-magnified §19 (spike check) added to `docs/design/M8b-s8-d76-magnified.md` with §19.8 (ruling) and §19.9 (guide for reopening), `docs/design/spikes/` (patch `git diff --binary c842d8b 426f6a6` + README), items 98–104 parked, new item 105, engine-track status in item 60, handoff `docs/progress/M8b-s9-async-spike.md`. Docs only; branch `claude/d109-docs` on 9dae514 | not read |

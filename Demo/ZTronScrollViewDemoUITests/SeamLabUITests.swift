@@ -109,6 +109,15 @@ final class SeamLabUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 2.0)
     }
 
+    /// Item 64 (header-first-use): the launch alone; `-ZTronSeamAppearScroll <y>` scrolls from the lab's `onAppear`.
+    func testAppear() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["seam.scroll"].waitForExistence(timeout: 10))
+        print("SEAMLAB mark appear \(Date().timeIntervalSince1970)")
+        Thread.sleep(forTimeInterval: 3.0)
+        info(app, "appear")
+    }
+
     /// A transaction-driven scroll (`withAnimation { state.scroll(to:) }`, easeInOut 1.2 s) from rest to y = 400 (through
     /// the collapse band and past it), then back to rest.
     func testScroll() {
@@ -282,5 +291,29 @@ final class SeamLabUITests: XCTestCase {
         fling(!up, arg("-ZTronSeamFlingBack", 3000), "fling2")
         Thread.sleep(forTimeInterval: 3.0)
         info(app, "after2")
+    }
+
+    /// D100: a slow drag up (`-ZTronSeamDragUp <pt>`, default 300) held 0.3 s and released (over short content with
+    /// `-ZTronSeamFittingScroll collapse` the header collapses 1:1 and the release rests at the nearer end), then the same
+    /// drag down. The finger moves at `-ZTronSeamDragVel <pt/s>` (default 300).
+    func testDrag() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["seam.width"].waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 1.5)
+        let window = app.windows.firstMatch
+        let d = CGFloat(arg("-ZTronSeamDragUp", 300)), v = CGFloat(arg("-ZTronSeamDragVel", 300))
+        func drag(_ upward: Bool, _ tag: String) {
+            let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: upward ? 0.75 : 0.3))
+            let end = start.withOffset(CGVector(dx: 0, dy: upward ? -d : d))
+            print("SEAMLAB mark \(tag) \(Date().timeIntervalSince1970)")
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: XCUIGestureVelocity(rawValue: v),
+                        thenHoldForDuration: 0.3)
+        }
+        drag(true, "up")
+        Thread.sleep(forTimeInterval: 2.5)
+        info(app, "after up")
+        drag(false, "down")
+        Thread.sleep(forTimeInterval: 2.5)
+        info(app, "after down")
     }
 }

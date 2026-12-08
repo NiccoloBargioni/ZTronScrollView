@@ -11,21 +11,37 @@ struct HeaderSnapBehavior {
     let header: HeaderMetrics
     let positions: [CGFloat]
     let metrics: ScrollMetrics
+    /// D100: the travel's lift share `L` (`HeaderMath.travel`), 0 without `fittingScroll: .collapse`.
+    let lift: CGFloat
 
-    /// `nil` unless the view has a header with `.immediately` snapping.
+    /// `nil` unless the view has a header with `.immediately` snapping, or (D100) `snap: .disabled` with
+    /// `fittingScroll: .collapse(rest: .nearestEnd)` while the travel binds (the content's own range is shorter than it):
+    /// then the positions are the two ends, `[0, 1]`, with `.immediately` semantics.
     init?(state: ZTronScrollState) {
-        let m = state.peek.metrics
-        guard let spec = state.headerSpec, spec.snap.mode == .immediately, let header = m.header else { return nil }
+        let s = state.peek
+        let m = s.metrics
+        guard let spec = state.headerSpec, let header = m.header else { return nil }
+        let travel = HeaderMath.travel(m, zoom: s.presentationZoom)
+        switch spec.snap.mode {
+        case .immediately:
+            positions = spec.snap.positions
+        case .disabled:
+            guard header.fittingScroll.rest == .nearestEnd, let travel, travel.binds else { return nil }
+            positions = [0, 1]
+        case .afterFinishAccelerating:
+            return nil
+        }
         self.header = header
-        self.positions = spec.snap.positions
         self.metrics = m
+        self.lift = travel?.lift ?? 0
     }
 
     /// The snapped landing for the proposed landing `y` (content offset), clamped to `bounds`; `nil` = unchanged.
     func retarget(_ y: CGFloat, bounds: AxisBounds) -> CGFloat? {
         let base = HeaderMath.base(metrics)
         guard header.vertical,
-              let snapped = HeaderMath.nearestSnap(to: y + base, positions: positions, m: header) else { return nil }
+              let snapped = HeaderMath.nearestSnap(to: y + base, positions: positions, m: header, lift: lift)
+        else { return nil }
         let landing = bounds.clamped(snapped - base)
         return abs(landing - y) > 1e-9 ? landing : nil
     }
@@ -37,7 +53,7 @@ extension ZTronScrollState {
     public var headerGeometry: ZTronHeaderGeometry? { geometry.header }
 
     /// Moves the content so the header shows `target` (`.progress` / `.height` clamped to the range; collapse is limited by
-    /// the content's bounds). Called before the first layout, it is applied unanimated at the first layout (replaces the
+    /// the content's bounds, except with `fittingScroll: .collapse`, whose range reaches the travel's end). Called before the first layout, it is applied unanimated at the first layout (replaces the
     /// reference's `initialSnapPosition`); dropped when the header is removed first. Animated on the clock (`.uikit`).
     public func snapHeader(to target: ZTronHeaderSnapTarget, animated: Bool = true) {
         let s = peek
@@ -46,7 +62,9 @@ extension ZTronScrollState {
             return
         }
         pendingHeaderSnap = nil
-        var o = HeaderMath.offset(for: target, m: header)
+        // D100: the travel's lift share (the dead zone before the band), 0 without `fittingScroll: .collapse`.
+        let lift = HeaderMath.travel(s.metrics, zoom: s.presentationZoom)?.lift ?? 0
+        var o = HeaderMath.offset(for: target, m: header, lift: lift)
         if o <= 0 {
             // An expanded target (`.expanded`, `.progress(0)`, `.height(R)`): at or above rest the header is already
             // expanded (the rest of a refresh hold at `o′ = −hold`), so a resting view does not move (review d16: the
@@ -82,7 +100,8 @@ extension ZTronScrollState {
         let s = peek
         guard let header = s.metrics.header, header.vertical, s.phase == .idle, !s.isTracking else { return }
         let x = HeaderMath.headerOffset(offset: s.presentationOffset, zoom: s.presentationZoom, metrics: s.metrics)
-        guard let target = HeaderMath.nearestSnap(to: x, positions: spec.snap.positions, m: header),
+        let lift = HeaderMath.travel(s.metrics, zoom: s.presentationZoom)?.lift ?? 0   // D100
+        guard let target = HeaderMath.nearestSnap(to: x, positions: spec.snap.positions, m: header, lift: lift),
               abs(target - x) > 0.5 else { return }
         let y = makeZoomGeometry(s.metrics).y.bounds(at: s.presentationZoom).clamped(target - HeaderMath.base(s.metrics))
         setContentOffset(CGPoint(x: s.presentationOffset.x, y: y), animated: true)

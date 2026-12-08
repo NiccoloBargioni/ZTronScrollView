@@ -19,9 +19,14 @@ import ZTronScrollPhysics
 /// the warm's update runs), so that change was drawn in the warm's transaction: the content jumped to the target and the
 /// motion completed at once, on both paths (`FirstUseWarmTests`); the header's leaf had the same pattern.
 enum FirstUseWarm {
-    /// The warm change: an animated transaction (zero duration) is what makes SwiftUI resolve the animatable types.
+    /// The warm change's animation: an animated transaction (zero duration) is what makes SwiftUI resolve the animatable
+    /// types. The container's `.transaction` hook sees it like an app's (item 64: `ZTronScrollState.noteAnimatedTransaction`
+    /// tells them apart by it).
+    @MainActor static let animation = Animation.linear(duration: 0)
+
+    /// The warm change, in `animation`.
     @MainActor static func run(_ body: () -> Void) {
-        withAnimation(.linear(duration: 0)) { body() }
+        withAnimation(animation) { body() }
     }
 }
 

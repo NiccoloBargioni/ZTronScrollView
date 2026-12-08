@@ -29,6 +29,8 @@ struct HeaderFittingContentTests {
 
     final class Option: ObservableObject {
         @Published var fitting: ZTronHeaderFittingContent
+        /// D100: overrides `Setup.fittingScroll` when set (a run-time option change).
+        @Published var fittingScroll: ZTronHeaderFittingScroll? = nil
         init(_ f: ZTronHeaderFittingContent) { fitting = f }
     }
 
@@ -103,7 +105,8 @@ struct HeaderFittingContentTests {
             let view = scroll
             .defaultScrollAnchor(.center, for: .alignment)
             .withScalingHeader(size: .fixed(min: 64, max: 240), collapse: setup.collapse, pull: setup.behavior,
-                               fittingContent: option.fitting, stretchContent: setup.stretchContent) { _ in
+                               fittingContent: option.fitting, fittingScroll: option.fittingScroll ?? setup.fittingScroll,
+                               stretchContent: setup.stretchContent) { _ in
                 HeaderFittingContentTests.color(HeaderFittingContentTests.headerMarker)
             }
             .scalingHeaderPullBehavior(setup.pull)
@@ -111,7 +114,7 @@ struct HeaderFittingContentTests {
                 if hold {
                     view.refresher(refreshView: { _ in
                         HeaderFittingContentTests.color(HeaderFittingContentTests.indicatorMarker).frame(width: 20, height: 20)
-                    }, overlay: setup.overlay) {
+                    }, overlay: setup.overlay, configuration: setup.refresh) {
                         try? await Task.sleep(nanoseconds: 1_000_000_000_000)
                     }
                 } else {
@@ -134,6 +137,9 @@ struct HeaderFittingContentTests {
         var stretchContent: ZTronHeaderStretchContent = .keepTextMagnified
         /// Hosts the view in `WidthWrap` with this box (S-REV-S8-1).
         var width: WidthBox? = nil
+        /// D100 (`HeaderFittingScrollHostedTests`).
+        var fittingScroll: ZTronHeaderFittingScroll = .bounce
+        var refresh: ZTronRefreshConfiguration = .default
     }
 
     /// The drawn header bottom and content top every display frame.
@@ -142,7 +148,11 @@ struct HeaderFittingContentTests {
                    var indicator: CGRect? = nil }
         var samples: [S] = []
         weak var window: UIWindow?
+        /// Item 65: a 50 ms main-thread stall (3 display frames: SwiftUI's frames and this sampler's) after every
+        /// `stallEvery`-th display frame (0: none), the host-load starvation of the full runs made deterministic.
+        var stallEvery = 0
         private var link: CADisplayLink?
+        private var ticks = 0
         func start(_ w: UIWindow) {
             window = w
             let l = CADisplayLink(target: self, selector: #selector(tick(_:)))
@@ -157,6 +167,10 @@ struct HeaderFittingContentTests {
                              headerTop: h?.minY,
                              indicator: HeaderFittingContentTests.frames(of: HeaderFittingContentTests.indicatorMarker, in: w,
                                                                          clipped: true).first))
+            if l != nil, stallEvery > 0 {
+                ticks += 1
+                if ticks % stallEvery == 0 { Thread.sleep(forTimeInterval: 0.05) }
+            }
         }
         func stop() { link?.invalidate(); link = nil }
         func since(_ t: CFTimeInterval) -> [S] { samples.filter { $0.t >= t } }
@@ -184,18 +198,43 @@ struct HeaderFittingContentTests {
         return out
     }
 
-    /// One drawn value's motion: drawn frames that moved it within 0.5 s of its first move, the largest single-frame step
-    /// as a fraction of the change, start and end.
+    /// One drawn value's motion: the display frames that moved it within 0.5 s of its first move (`movesIn500`), the
+    /// largest step per display frame as a fraction of the change (`maxStepFraction`), the largest step between two
+    /// samples (`maxStep`), start and end.
+    ///
+    /// Item 65 (header-first-use): the samples come from a display link on the main thread, which host load starves, and
+    /// SwiftUI's frames with it (both run there): the frames drawn between two samples land in one step, and fewer samples
+    /// move within 0.5 s (17.5 full run: 17 moving samples against 21 alone, one step of 0.259 of the change on the curve;
+    /// green alone). So a moving step counts the 60 Hz display frames since the previous moving sample and is judged per
+    /// frame of them and of a stalled step before it (a sample right after a stall can still show the frame that was in
+    /// flight when it began; the next one catches up), as `HeaderSafeAreaInsetTests` judges its curve. Frames the sampler
+    /// saw standing still count at most `stallFrames` for the step that ends them (a drawing that stopped and then jumped
+    /// is not excused); a sampler interval longer than that (the main thread stalled: nothing in between was seen, the
+    /// host-load case) counts whole, except for a step of half the change or more, judged as one frame (a jump whatever
+    /// the stall). So an unanimated change, one step of the whole change, fails `maxStepFraction <= 0.25` and
+    /// `movesIn500 >= 15` whatever the stall. The first move counts only its own interval (a value that starts late is not
+    /// judged over the frames it stood still). With no stall (one frame per step) both are the raw counts, as before.
     struct Motion: CustomStringConvertible {
         var start: CGFloat = 0, end: CGFloat = 0, total: CGFloat = 0
         var moves = 0, movesIn500 = 0
         var maxStep: CGFloat = 0, maxStepFraction: CGFloat = 0
         var range: CGFloat = 0
+        /// The longest interval between two samples, in display frames (1 with no stall).
+        var longestInterval: CGFloat = 0
+        /// Where the step that set `maxStepFraction` was: its time from the first sample, its two values, its frames.
+        var worst: (t: CFTimeInterval, from: CGFloat, to: CGFloat, frames: CGFloat)?
+        /// The largest step between two samples as a fraction of the change, not per frame: the jump guards' measure
+        /// (`< 0.5`: no step of half the change), unchanged by item 65.
+        var rawStepFraction: CGFloat { total > 0.5 ? maxStep / total : 0 }
         var description: String {
-            String(format: "%.1f -> %.1f (change %.1f, range %.1f): %d moving frames, %d in 0.5 s, max step %.2f pt = %.3f",
-                   start, end, total, range, moves, movesIn500, maxStep, maxStepFraction)
+            String(format: "%.1f -> %.1f (change %.1f, range %.1f): %d moving samples, %d moving frames in 0.5 s, max step %.2f pt, per frame %.3f of the change, longest interval %.1f frames",
+                   start, end, total, range, moves, movesIn500, maxStep, maxStepFraction, longestInterval)
+                + (worst.map { String(format: " (worst at %.3f s: %.1f -> %.1f over %.0f frames)", $0.t, $0.from, $0.to, $0.frames) } ?? "")
         }
     }
+
+    /// The frames a step may count for a drawing the sampler saw standing still (item 65): a 50 ms stall.
+    static let stallFrames: CGFloat = 3
 
     static func motion(_ xs: [(t: CFTimeInterval, v: CGFloat)]) -> Motion {
         var m = Motion()
@@ -203,14 +242,28 @@ struct HeaderFittingContentTests {
         m.start = a.v; m.end = b.v; m.total = abs(b.v - a.v)
         let vs = xs.map(\.v)
         m.range = (vs.max() ?? 0) - (vs.min() ?? 0)
+        func frameCount(_ from: CFTimeInterval, _ to: CFTimeInterval) -> CGFloat { max(1, CGFloat(((to - from) * 60).rounded())) }
+        m.longestInterval = zip(xs, xs.dropFirst()).map { frameCount($0.t, $1.t) }.max() ?? 0
         var first: CFTimeInterval?
+        var lastMove: CFTimeInterval?
+        var stalledBefore: CGFloat = 0   // the frames of the previous moving step when it was stalled, else 0
+        var perFrame: CGFloat = 0
         for (p, q) in zip(xs, xs.dropFirst()) where abs(q.v - p.v) > 0.01 {
+            let step = abs(q.v - p.v)
+            let own = frameCount(p.t, q.t)                                    // the sampler's interval
+            let still = min(stallFrames, frameCount(lastMove ?? p.t, q.t))    // since the previous move, as seen
+            let k = max(own, still)
             m.moves += 1
             if first == nil { first = q.t }
-            if let f = first, q.t - f <= 0.5 { m.movesIn500 += 1 }
-            m.maxStep = max(m.maxStep, abs(q.v - p.v))
+            if let f = first, q.t - f <= 0.5 { m.movesIn500 += Int(k) }
+            m.maxStep = max(m.maxStep, step)
+            let jump = own > stallFrames && step >= 0.5 * m.total
+            let span = jump ? 1 : max(own, min(stallFrames, still + stalledBefore))
+            if step / span > perFrame { perFrame = step / span; m.worst = (q.t - a.t, p.v, q.v, span) }
+            stalledBefore = k > 1 ? k : 0
+            lastMove = q.t
         }
-        m.maxStepFraction = m.total > 0.5 ? m.maxStep / m.total : 0
+        m.maxStepFraction = m.total > 0.5 ? perFrame / m.total : 0
         return m
     }
 
@@ -297,22 +350,37 @@ struct HeaderFittingContentTests {
 
     @Test(arguments: OSPath.allCases, Change.allCases)
     func aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve(path: OSPath, change: Change) async {
+        await expectPinnedRowChangesOnTheCurve(path, change, stallEvery: 0)
+    }
+
+    /// Item 65: the row above under a starved sampler (a 50 ms main-thread stall every 7th display frame: SwiftUI drops
+    /// those frames too), the full runs' host load made deterministic. The stalls are seen (a sample interval of 2.5
+    /// frames or more) and the curve passes on its drawn frames (`motion`).
+    @Test(arguments: OSPath.allCases)
+    func aStalledSamplerJudgesThePinnedCurve(path: OSPath) async {
+        await expectPinnedRowChangesOnTheCurve(path, .external, stallEvery: 7)
+    }
+
+    func expectPinnedRowChangesOnTheCurve(_ path: OSPath, _ change: Change, stallEvery: Int) async {
         let r = host(path, .headerPinned, change: change)
         defer { r.sampler.stop(); unhost(r.window) }
-        let tag = "\(path) \(change)"
+        let tag = "\(path) \(change)" + (stallEvery > 0 ? " stalled" : "")
         let pad5 = pad(r.state, contentHeight: 300)
         for (to, name) in [(10, "grow"), (5, "shrink")] {
             await drainMainQueue()
             let t0 = CACurrentMediaTime()
             r.sampler.tick(nil)
+            r.sampler.stallEvery = stallEvery
             withAnimation(.easeInOut(duration: 0.5)) { r.rows.n = to }
             pump(0.8)
+            r.sampler.stallEvery = 0
             let xs = r.sampler.since(t0)
             let c = Self.motion(contentTops(xs)), h = Self.motion(headerBottoms(xs))
             print("D75 \(tag) \(name): content \(c); header \(h)")
             #expect(abs(c.total - pad5) < 0.5, "\(tag) \(name): the content moved by slack · a (\(c.total) vs \(pad5))")
             #expect(c.movesIn500 >= 20 && c.maxStepFraction <= 0.25, "\(tag) \(name): content \(c)")
             #expect(h.range < 0.5, "\(tag) \(name): the header stays (\(h))")
+            if stallEvery > 0 { #expect(c.longestInterval >= 2.5, "\(tag) \(name): the stalls are seen (\(c))") }
         }
     }
 
@@ -507,7 +575,7 @@ struct HeaderFittingContentTests {
         pump(0.6)
         let k = Self.motion(contentTops(r.sampler.since(t1)))
         print("D75 \(path) catch of the clamp at \(caught) (from \(maxY)): content \(k)")
-        #expect(k.maxStepFraction < 0.5, "\(path): no jump at the catch (\(k))")
+        #expect(k.rawStepFraction < 0.5, "\(path): no jump at the catch (\(k))")
         #expect(abs(s.peek.presentationOffset.y - caught) < 0.5, "\(path): held under the finger")
         s.endTracking()
     }
@@ -653,7 +721,7 @@ struct HeaderFittingContentTests {
         let back = r.sampler.since(t1)
         let h2 = Self.motion(headerBottoms(back)), sm2 = seams(back)
         print("D75 \(path) animated zoom back: header \(h2); \(seamText(sm2))")
-        #expect(h2.total > 40 && h2.maxStepFraction < 0.5, "\(path): \(h2)")
+        #expect(h2.total > 40 && h2.rawStepFraction < 0.5, "\(path): \(h2)")
         #expect(sm2.allSatisfy { abs($0) <= 1 }, "\(path) zoom back: \(seamText(sm2))")
     }
 

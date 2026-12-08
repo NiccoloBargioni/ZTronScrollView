@@ -102,6 +102,42 @@ public enum ZTronHeaderStretchContent: Hashable, Sendable {
     case keepTextSize
 }
 
+/// What scrolling does when the content is too short to scroll the header away: the `fittingScroll:` parameter of
+/// `withScalingHeader` (D100). "Too short" means the content's own range (`contentSize + insets − viewport`) is shorter than
+/// the header's collapse travel: content that fits below the resting header, and content that overflows by less than the
+/// travel. A struct, like ``ZTronHeaderCollapseBehavior``, so both `.collapse` and `.collapse(rest:)` can be written.
+public struct ZTronHeaderFittingScroll: Hashable, Sendable {
+    /// Where a drag released inside the travel comes to rest when `snap:` is `.disabled` (any other `snap:` decides).
+    public enum Rest: Hashable, Sendable {
+        /// The default: the nearer end, expanded or collapsed, velocity-aware (as `.immediately(at: [0, 1])`), while the
+        /// travel is longer than the content's own range. Longer content rests where it is released, as without `.collapse`.
+        case nearestEnd
+        /// Where it is released, as a scroll view whose range grew by the travel.
+        case anywhere
+    }
+
+    /// The default: the travel adds nothing to the range. A drag up on content that fits rubber-bands; the header
+    /// compresses with the rubber band and comes back with the bounce. Not a UIKit large title over short content, which
+    /// tracks its own collapse range 1:1, rubber-bands only past it and always rests expanded (measured on iOS 27 and 17).
+    public static let bounce = ZTronHeaderFittingScroll(kind: .bounce)
+    /// `.collapse(rest: .nearestEnd)`.
+    public static let collapse = ZTronHeaderFittingScroll(kind: .collapse(.nearestEnd))
+    /// The range is at least the header's collapse travel, so a drag up collapses the header 1:1 and it can stay collapsed:
+    /// `.compress` collapses through `R − min`, `.slideBehind` through `R` (`min` ignored), and with `fittingContent:
+    /// .headerFollows` the header first rises with the content (a `.stretch` header first shrinks back to its resting
+    /// height). Past the travel it rubber-bands like any edge. A release rests per `rest`. Inert on a banner (no vertical
+    /// axis) and on a header without a band.
+    public static func collapse(rest: Rest) -> Self { ZTronHeaderFittingScroll(kind: .collapse(rest)) }
+
+    enum Kind: Hashable, Sendable { case bounce, collapse(Rest) }
+    let kind: Kind
+
+    /// `.collapse` / `.collapse(rest:)`.
+    var collapses: Bool { if case .collapse = kind { return true } else { return false } }
+    /// The `rest:` of `.collapse` (`nil` for `.bounce`).
+    var rest: Rest? { if case let .collapse(r) = kind { return r } else { return nil } }
+}
+
 /// What the header does while the content scrolls up over it (the `collapse:` parameter of `withScalingHeader`, D68).
 /// A struct, like SwiftUI's `Animation`, so that both `.slideBehind` and `.slideBehind(parallax: 0.3)` can be written.
 ///
@@ -337,7 +373,9 @@ public struct ZTronHeaderGeometry: Equatable, Sendable {
     /// ≥ 0: how far `fittingContent: .headerFollows` moved the header down from its resting place to ride on the top edge
     /// of content that fits (`slack · alignment`, the content's own alignment padding); 0 in the other cases and once the
     /// content overflows. The header's drawn top edge is its resting top edge plus `lift`. 0 under `pull: .stretch`, whose
-    /// header grows by that amount instead (its top edge stays at rest; `stretch` and `height` include it).
+    /// header grows by that amount instead (its top edge stays at rest; `stretch` and `height` include it). D100: with
+    /// `fittingScroll: .collapse` a scroll up consumes the lift first (`lift − clamp(o′, 0, lift)`: the header rises onto
+    /// its resting place before it collapses).
     public var lift: CGFloat = 0
 
     /// What a reader sees before the header resolves or without a header: all zeros.
@@ -374,6 +412,13 @@ struct HeaderMetrics: Equatable, Sendable {
     /// D65: where a `.preserve` header's pull gap opens (`HeaderMath.gapAbove` / `gapBelow`); `.stretch` and banners ignore
     /// it. Resolved from the member, else the environment, else `.openGap` (a cold change, like `behavior`).
     var pull: ZTronHeaderPullBehavior = .openGap
+    /// D100, `fittingScroll:`: whether the vertical range's end is at least the collapse travel (`HeaderMath.reach`), and
+    /// where a release inside it rests. A cold change, like `pull`.
+    var fittingScroll: ZTronHeaderFittingScroll = .bounce
+    /// D100: a `.preserve` header's chain keeps consuming the lift after a `.collapse → .bounce` change made away from
+    /// rest (`o′ > 0`), until the drawn content is back at rest (`ZTronScrollState.releaseLiftLatch()`): the change's
+    /// animation draws the header on the chain it started on (the `.bounce` chain at `o′ > band` sits `L` lower).
+    var keepsLiftConsumed = false
     /// The scroll view's (viewport) width the size was resolved at.
     var width: CGFloat
     /// The vertical offset drives the header (`axes` contain `.vertical`). Off: a fixed banner, except while zoomed content

@@ -112,9 +112,9 @@ struct ContentShapeShift: GeometryEffect {
                            height: max(0, content.height + shape.height - committed.height))
             ins = ResizeMath.plus(p.insets, insets, minus: commit.current.insets)
         }
-        let a = ResizeMath.geometry(viewport: v, content: drawn, insets: ins, alignment: shape.alignment)
+        let a = ResizeMath.geometry(viewport: v, content: drawn, insets: ins, alignment: shape.alignment, reach: nil)
             .alignmentPadding(at: scale)
-        let b = ResizeMath.geometry(viewport: v, content: content, insets: ins, alignment: committed.alignment)
+        let b = ResizeMath.geometry(viewport: v, content: content, insets: ins, alignment: committed.alignment, reach: nil)
             .alignmentPadding(at: scale)
         return CGPoint(x: a.x - b.x, y: a.y - b.y)
     }

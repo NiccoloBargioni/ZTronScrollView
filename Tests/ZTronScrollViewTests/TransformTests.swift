@@ -91,7 +91,7 @@ struct TransformTests {
     @Test func alignmentPaddingOnlyWhenContentFits() {
         let v = CGSize(width: 400, height: 800)
         func pad(_ c: CGSize, _ a: UnitPoint) -> CGPoint {
-            ResizeMath.geometry(viewport: v, content: c, insets: EdgeInsets(), alignment: a).alignmentPadding(at: 1)
+            ResizeMath.geometry(viewport: v, content: c, insets: EdgeInsets(), alignment: a, reach: nil).alignmentPadding(at: 1)
         }
         #expect(pad(CGSize(width: 500, height: 2000), .center) == .zero)
         #expect(pad(CGSize(width: 200, height: 2000), .center) == CGPoint(x: 100, y: 0))

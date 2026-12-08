@@ -13,7 +13,8 @@ enum ContentGeometry {
 struct TransformVector: VectorArithmetic {
     var ox: CGFloat = 0, oy: CGFloat = 0, s: CGFloat = 0
     var top: CGFloat = 0, leading: CGFloat = 0, bottom: CGFloat = 0, trailing: CGFloat = 0
-    /// A spare scalar that feeds nothing drawn: only `FirstUseWarm`'s leaf (`ContentWarmLeaf`) changes it.
+    /// A spare scalar that feeds nothing drawn: `FirstUseWarm`'s leaf (`ContentWarmLeaf`) changes it, and `TransformHost`
+    /// before the first layout (item 64: a transaction motion waiting for the layout, `preLayoutTicket`).
     var w: CGFloat = 0
 
     static var zero: TransformVector { TransformVector() }
@@ -53,7 +54,8 @@ struct ContentTransform: GeometryEffect {
     /// D79: the values this effect is built with when the host tracks rest (`tracksRest()`); the probe learns a frame
     /// drawn at them (the drawn motion ended).
     var restModel: TransformVector?
-    /// `FirstUseWarm`'s spare scalar (drawn nowhere); 0 on every drawing instance.
+    /// The spare scalar (drawn nowhere): `FirstUseWarm`'s, and `TransformHost`'s before the first layout (item 64); 0 on
+    /// every drawing instance once laid out.
     var warm: CGFloat = 0
     /// `FirstUseWarm`'s own instance (`ContentWarmLeaf`): draws the identity and records nothing (no probe, no counters).
     var warmOnly = false
@@ -99,7 +101,8 @@ struct ContentTransform: GeometryEffect {
         let cur = commit.current
         if isPlainFrame(size: size) {
             let v = cur.viewport.width <= 0 || cur.viewport.height <= 0 ? size : cur.viewport
-            let g = ResizeMath.geometry(viewport: v, content: cur.contentSize, insets: insets, alignment: alignment)
+            let g = ResizeMath.geometry(viewport: v, content: cur.contentSize, insets: insets, alignment: alignment,
+                                        reach: nil)   // padding only
             return (offset, scale, g.alignmentPadding(at: scale))
         }
         return ResizeMath.resolve(size: size, offset: offset, scale: scale, insetsAnimated: insets, commit: commit,
@@ -225,6 +228,17 @@ struct TransformHost: ViewModifier {
             offset = CGPoint(x: ContentGeometry.snap(offset.x, scale: displayScale),
                              y: ContentGeometry.snap(offset.y, scale: displayScale))
         }
+        // Item 64 (header-first-use): before the first layout nothing is drawn, and the layout re-bases the offset (the
+        // start edge stays the start edge, D90). An app's appear-time `withAnimation { scroll(to:) }` must not start the
+        // drawn offset's animation then: the layout's unanimated re-base cancelled it (27.0) or kept its residual (17.5).
+        // The offset stays put and only the spare scalar takes the change (drawn nowhere), so the app's transaction still
+        // reaches the hooks, which hand its animation to the state; the first layout starts the motion
+        // (`ZTronScrollState.resumeFirstLayoutMotion`).
+        var warm: CGFloat = 0
+        if metrics.viewportSize.width <= 0 || metrics.viewportSize.height <= 0 {
+            offset = .zero
+            warm = state.preLayoutTicket
+        }
         // D11 (narrowed 2026-11-09, user ruling 16.11.1): content is not hit-testable while it moves without a finger (a
         // catching touch must not fire a Button) or while a drag is recognized; it takes the disabled state only while a
         // drag is recognized (a Button under the finger is cancelled instead of firing on lift). Native parity: a
@@ -237,7 +251,7 @@ struct TransformHost: ViewModifier {
             .modifier(ContentInteractionGate(blocked: InteractionGate.disabled(storage)))   // D11 narrowed (ruling 16.11.1)
             .modifier(ContentTransform(offset: offset, scale: scale, insets: metrics.adjustedContentInset,
                                        commit: metrics.resize, limits: state.zoomLimits, alignment: metrics.alignment.content,
-                                       paging: state.isPagingEnabled ? axes : [], probe: state.probe)
+                                       paging: state.isPagingEnabled ? axes : [], probe: state.probe, warm: warm)
                 .pinned(state.catchPinRef).tracksRest())
             .modifier(ContentShapeShift(shape: shape, committed: shape, scale: scale, insets: metrics.adjustedContentInset,
                                         commit: metrics.resize, base: metrics.shapeBase))   // D75: the drawn shape's padding (ContentShape.swift)

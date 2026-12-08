@@ -90,6 +90,7 @@ final class PositionDriver {
         guard let animation = transaction.animation, !transaction.disablesAnimations else { return }
         transactionAnimation = animation
         DispatchQueue.main.async { [weak self] in self?.transactionAnimation = nil }
+        state?.noteAnimatedTransaction(animation)   // item 64: a `scroll(to:)` made before the first layout
     }
 
     // MARK: Client → scroll view
@@ -183,7 +184,9 @@ final class PositionDriver {
         guard m.viewportSize.width > 0, m.viewportSize.height > 0, m.contentSize.width > 0, m.contentSize.height > 0 else { return }
         didApplyInitialOffset = true
         guard let a = state.initialOffsetAnchor else { return }
-        let g = state.makeZoomGeometry(m), z = state.peek.presentationZoom
+        // D100: placed by the content's own bounds (Q7: a `.bottom` start on content shorter than a header's collapse
+        // travel is expanded), which lie inside the motion range.
+        let g = state.makeZoomGeometry(m, reach: false), z = state.peek.presentationZoom
         let bx = g.x.bounds(at: z), by = g.y.bounds(at: z)
         var o = state.peek.presentationOffset
         if state.scrollAxes.contains(.horizontal) { o.x = bx.min + a.x * (bx.max - bx.min) }

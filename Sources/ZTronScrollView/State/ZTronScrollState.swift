@@ -151,6 +151,24 @@ public final class ZTronScrollState {
     private var motion: ClockMotion?
     private var transactionToken: UInt64?
     private var generation: UInt64 = 0
+    /// Item 64 (header-first-use): an app's offset command made before the first layout (`onAppear` runs before the
+    /// viewport's first report: the appear-time `withAnimation { scroll(to:) }` idiom), which the first layout carries out
+    /// with its metrics. Nothing is drawn before it, so `TransformHost` draws a transaction motion in its spare scalar
+    /// only (`preLayoutTicket`); the first layout keeps the app's offset (`firstLayoutTarget`, not clamped: the content's
+    /// size may not be known yet) and starts an animated command from where the content first appears
+    /// (`resumeFirstLayoutMotion`). A newer command or a finger drops it (`beginIntervention`).
+    private struct FirstLayoutMotion {
+        /// The command's offset, as the app passed it.
+        let target: CGPoint
+        /// `scroll(to:)`: its transaction motion's token; nil for `setContentOffset`.
+        var token: UInt64?
+        /// `scroll(to:)`: the animation of the transaction it was made in, as the container's `.transaction` hook first
+        /// sees it after the call (`noteAnimatedTransaction(_:)`); nil: none (drawn at its target from the first frame).
+        var animation: Animation?
+        /// `setContentOffset(_:animated: true)`: its clock spring (re-planned by the first layout).
+        var clock = false
+    }
+    private var firstLayoutMotion: FirstLayoutMotion?
     private var settleTicks = 0
     private var batchDepth = 0
     private var batchStart: (CGPoint, CGFloat)?
@@ -382,6 +400,7 @@ public final class ZTronScrollState {
 
     /// The user or code is about to move the view: any resize in flight commits and the sticky intent is dropped.
     private func beginIntervention() {
+        if storage.snapshot().metrics.header?.keepsLiftConsumed == true { releaseLiftLatch() }   // D100, before the window closes
         drawnMotionOpen = false                // D79: the user or code moves the view: no SwiftUI-drawn motion to catch
         pendingDidScrollToTop = false          // a newer command or a finger supersedes a scroll to top in flight
         positionDriver.interventionBegan()
@@ -395,6 +414,7 @@ public final class ZTronScrollState {
         closeReason = "intervention"
         #endif
         if isResizeOpen { closeResize() }
+        firstLayoutMotion = nil                // item 64: a newer command or a finger supersedes one held for the first layout
     }
 
     // MARK: Turn origin (D16/D17: the resize intent is captured from the drawn geometry)
@@ -460,7 +480,7 @@ public final class ZTronScrollState {
                                    header: m.headerObscured, focus: sizeChangesAnchor ?? .center, limits: zoomLimits,
                                    alignment: contentAlignment, headerGeometry: HeaderMath.resizeGeometry(m))
         let g = ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
-                                    alignment: contentAlignment)
+                                    alignment: contentAlignment, reach: HeaderMath.resizeReach(m))   // D100: the settle clamp
         return (g.clamped(r.offset, at: r.scale), r.scale)
     }
 
@@ -564,10 +584,11 @@ public final class ZTronScrollState {
             // while a second animation for the metrics in that turn (plain beside catchable) drops its frames.
             let z0 = old.presentationZoom
             let padOld = ResizeMath.geometry(viewport: old.metrics.viewportSize, content: old.metrics.contentSize,
-                                             insets: old.metrics.adjustedContentInset, alignment: old.metrics.alignment.content)
+                                             insets: old.metrics.adjustedContentInset, alignment: old.metrics.alignment.content,
+                                             reach: nil)
                 .alignmentPadding(at: z0)
             let padNew = ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
-                                             alignment: m.alignment.content).alignmentPadding(at: z0)
+                                             alignment: m.alignment.content, reach: nil).alignmentPadding(at: z0)
             let together = offsetMoves && follow != nil && padOld == padNew
             // R1-RC1-1: a resize's slow reflow is unanimated (D17): it moves the shape's base, not its animatable data.
             if settling { m.shapeBase = m.shapeBase + (m.shape - old.metrics.shape) }
@@ -621,10 +642,19 @@ public final class ZTronScrollState {
     /// The `.sizeChanges` rule's offset for a content-size change with no resize open: the anchor's content point kept, or
     /// the old offset clamped to the new geometry, at the drawn zoom.
     private func keptOffset(old: StorageSnapshot, new m: ScrollMetrics) -> CGPoint {
-        let gOld = makeZoomGeometry(old.metrics), gNew = makeZoomGeometry(m)
         let z = old.presentationZoom
         let o = old.presentationOffset
-        guard let a = sizeChangesAnchor else { return gNew.clamped(o, at: z) }
+        guard let a = sizeChangesAnchor else {
+            let gNew = makeZoomGeometry(m)
+            var kept = gNew.clamped(o, at: z)
+            // D100: the header's place in the travel (dead zone, band progress, collapsed) is kept, then clamped.
+            if let y = HeaderMath.keepTravel(offsetY: o.y, old: old.metrics, new: m, zoom: z) {
+                kept.y = gNew.y.bounds(at: z).clamped(y)
+            }
+            return kept
+        }
+        // D100: the `.sizeChanges` anchor places by the content's own bounds (Q7), inside the motion range.
+        let gOld = makeZoomGeometry(old.metrics, reach: false), gNew = makeZoomGeometry(m, reach: false)
         let pOld = CGPoint(x: gOld.x.insets.start + (gOld.x.viewportLength - gOld.x.insets.total) * a.x,
                            y: gOld.y.insets.start + (gOld.y.viewportLength - gOld.y.insets.total) * a.y)
         let u = ZoomSolver.contentPoint(under: pOld, offset: o, scale: z, geometry: gOld)
@@ -655,6 +685,8 @@ public final class ZTronScrollState {
     struct AlignmentKey: Equatable {
         var fitting: ZTronHeaderFittingContent?
         var anchor: UnitPoint?
+        /// D100: a `fittingScroll:` change is adopted in its transaction too (`fittingScrollChanged()`).
+        var fittingScroll: ZTronHeaderFittingScroll? = nil
     }
 
     /// D75: a number that changes whenever `key` does (cold, read in the container's body like
@@ -687,15 +719,28 @@ public final class ZTronScrollState {
                 // R1-RC1-1: unanimated while a resize draws: the base moves, an animation of the shape in flight keeps its curve.
                 if isResizeOpen { m.shapeBase = m.shapeBase + (m.shape - before) }
                 storage.metrics = m
+                // D100: a `fittingContent:` (or zoom-default) change moves the lift share of a collapse travel: the
+                // header keeps its place in it (collapsed stays collapsed, S10), in the change's animation. At rest only.
+                let s = storage.snapshot()
+                if !isResizeOpen, sizeChangesAnchor == nil, s.phase == .idle, !s.isTracking, m.viewportSize.height > 0,
+                   let y = HeaderMath.keepTravel(offsetY: s.presentationOffset.y, old: old, new: m,
+                                                 zoom: s.presentationZoom) {
+                    let oy = makeZoomGeometry(m).y.bounds(at: s.presentationZoom).clamped(y)
+                    if oy != s.presentationOffset.y {
+                        writeBoth(offset: CGPoint(x: s.presentationOffset.x, y: oy), zoom: s.presentationZoom)
+                    }
+                }
             }
         }
     }
 
-    /// Solver geometry for `metrics` (adjusted insets included).
-    func makeZoomGeometry(_ m: ScrollMetrics? = nil) -> ZoomGeometry {
+    /// Solver geometry for `metrics` (adjusted insets included). D100: with the vertical reach of a scaling header's
+    /// collapse travel (`HeaderMath.reach`, the motion range: gestures, commands, clamps); `reach: false` gives the
+    /// content's own bounds (reach-edge, the size anchors).
+    func makeZoomGeometry(_ m: ScrollMetrics? = nil, reach: Bool = true) -> ZoomGeometry {
         let m = m ?? storage.snapshot().metrics
         return ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
-                                   alignment: contentAlignment)
+                                   alignment: contentAlignment, reach: reach ? HeaderMath.reach(m) : nil)
     }
 
     /// Re-resolves fit/fill for the current geometry; a scale outside the new range is clamped around the visible
@@ -752,6 +797,44 @@ public final class ZTronScrollState {
         resolveZoomLimits()
     }
 
+    /// The refresh hold's bounds change with an offset derived from the new metrics (`keep`: the new metrics → the offset,
+    /// `nil` = it stays), the bounds and the offset in ONE unanimated write. Review R1: written in two transactions (the
+    /// bounds in the caller's, the offset in `setContentOffset`'s own `unanimated`), SwiftUI flushed the first one in the
+    /// second's `willSet` (`ObservationCenter.invalidate` → `GraphHost.flushTransactions`, 27.0 preferred path): the
+    /// transform host's body ran with the new insets and the OLD offset, and the offset's own mutation, already past its
+    /// `willSet`, never ran it again, so the content stayed drawn `a · hold` (30 pt) off until the next change (as
+    /// `setContentSize` and the resize commit write their pairs). `intervene` (at rest): the write is a command, as
+    /// `setContentOffset(_:animated: false)` (`beginIntervention`); without it (a running clock motion's own position,
+    /// which `retargetMotion` then continues) nothing is cancelled. Returns the offset written.
+    @discardableResult
+    func setRefreshHold(_ hold: EdgeInsets, keepingOffset keep: (ScrollMetrics) -> CGPoint?, intervene: Bool) -> CGPoint? {
+        guard hold != storage.snapshot().metrics.refreshHold else { return nil }
+        func next() -> ScrollMetrics {
+            var m = storage.snapshot().metrics
+            m.refreshHold = hold
+            m.adjustedContentInset = Self.adjusted(contentInset: m.contentInset, safe: m.safeAreaInsets,
+                                                   behavior: contentInsetAdjustmentBehavior, axes: scrollAxes, hold: hold,
+                                                   header: m.header)
+            syncCommit(&m, open: isResizeOpen)
+            return m
+        }
+        let p = storage.snapshot().presentationOffset
+        let kept = keep(next()).flatMap { $0.x.isFinite && $0.y.isFinite && $0 != p ? $0 : nil }
+        if kept != nil, intervene { beginIntervention() }
+        batch {
+            if kept != nil, intervene { cancelMotion() }
+            let m = next()
+            let z = storage.snapshot().presentationZoom
+            unanimated {
+                storage.metrics = m
+                if let kept { writeBoth(offset: kept, zoom: z) }
+            }
+            notifyAdjustedInsetChange()
+        }
+        resolveZoomLimits()
+        return kept
+    }
+
     // MARK: Reach edges (SPEC S9 "Edges", design M8b)
 
     func addReachEdgeWatcher(_ watcher: ReachEdgeWatcher) {
@@ -774,7 +857,7 @@ public final class ZTronScrollState {
         guard m.viewportSize.width > 0, m.viewportSize.height > 0, m.contentSize.width > 0, m.contentSize.height > 0 else { return }
         isEvaluatingReachEdges = true
         defer { isEvaluatingReachEdges = false }
-        let geometry = makeZoomGeometry(m)
+        let geometry = makeZoomGeometry(m, reach: false)   // D100: the content's own bounds (Q7)
         var fired: [ReachEdgeWatcher] = []
         for watcher in reachEdgeWatchers {
             let d = ReachEdgeWatcher.distance(edge: watcher.edge, offset: s.presentationOffset, zoom: s.presentationZoom,
@@ -837,8 +920,13 @@ public final class ZTronScrollState {
         let container = HeaderMath.containerHeight(viewport: viewport, safe: safe,
                                                    adjusted: contentInsetAdjustmentBehavior.edges(for: scrollAxes),
                                                    keyboard: keyboard)
-        return spec.resolve(width: viewport.width, natural: headerNatural, vertical: scrollAxes.contains(.vertical),
-                            containerHeight: container) ?? current
+        guard var h = spec.resolve(width: viewport.width, natural: headerNatural, vertical: scrollAxes.contains(.vertical),
+                                   containerHeight: container) else { return current }
+        // D100 (review R3): the `.collapse → .bounce` latch is the drawn picture's, not the spec's (`releaseLiftLatch`
+        // ends it): a re-resolution (a viewport, safe-area or keyboard change during the change's animation) keeps it, or
+        // the header's chain stopped consuming the lift mid-animation (its top edge stepped by `L`).
+        if let c = current, c.keepsLiftConsumed, h.fittingScroll == c.fittingScroll { h.keepsLiftConsumed = true }
+        return h
     }
 
     /// Registry callback (M6). Since D17 the resize preserves the normalized centre of the whole content (ZTronMapKit
@@ -864,7 +952,8 @@ public final class ZTronScrollState {
     private func alignedIDs(offset: CGPoint, scale: CGFloat, in cap: ResizeCommit.Snapshot, alignment: UnitPoint)
         -> (x: AnyHashable?, y: AnyHashable?)? {
         guard let aligned = alignedBehavior else { return nil }
-        let g = ResizeMath.geometry(viewport: cap.viewport, content: cap.contentSize, insets: cap.insets, alignment: alignment)
+        let g = ResizeMath.geometry(viewport: cap.viewport, content: cap.contentSize, insets: cap.insets, alignment: alignment,
+                                    reach: nil)
         let a = aligned.anchor ?? alignmentAnchor ?? .topLeading
         func id(_ axis: Axis, _ ag: AxisGeometry, _ o: CGFloat, _ unit: CGFloat) -> AnyHashable? {
             targets.nearestAligned(axis: axis, anchor: unit, scale: scale, pad: ag.alignmentPadding(at: scale),
@@ -940,7 +1029,7 @@ public final class ZTronScrollState {
     static func alignedPadMoves(old: ScrollMetrics, new: ScrollMetrics, zoom: CGFloat) -> Bool {
         func pad(_ m: ScrollMetrics) -> CGPoint {
             ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
-                                alignment: m.alignment.content).alignmentPadding(at: zoom)
+                                alignment: m.alignment.content, reach: nil).alignmentPadding(at: zoom)
         }
         guard old.contentSize.width > 0, old.contentSize.height > 0 else { return false }
         let a = pad(old), b = pad(new)
@@ -1046,7 +1135,8 @@ public final class ZTronScrollState {
                     // A header change that keeps the insets but not the band (D68: a `collapse:` switch, `R − min` ↔ `R`;
                     // a `min` change) keeps its progress too (S10), as one that moves them does below.
                     if hadViewport, sizeChangesAnchor == nil, let a = old.header, let b = m.header, a.band != b.band,
-                       let y = HeaderMath.keepProgress(offsetY: s.presentationOffset.y, old: old, new: m) {
+                       let y = HeaderMath.keepProgress(offsetY: s.presentationOffset.y, old: old, new: m,
+                                                       zoom: s.presentationZoom) {
                         let oy = makeZoomGeometry(m).y.bounds(at: s.presentationZoom).clamped(y)
                         if oy != s.presentationOffset.y {
                             writeBoth(offset: CGPoint(x: s.presentationOffset.x, y: oy), zoom: s.presentationZoom)
@@ -1070,13 +1160,24 @@ public final class ZTronScrollState {
                 var o = ResizeMath.insetChange(offset: s.presentationOffset, scale: s.presentationZoom, old: gOld, new: gNew,
                                                anchor: sizeChangesAnchor)
                 if hadViewport, sizeChangesAnchor == nil, old.header != m.header,
-                   let y = HeaderMath.keepProgress(offsetY: s.presentationOffset.y, old: old, new: m) {
+                   let y = HeaderMath.keepProgress(offsetY: s.presentationOffset.y, old: old, new: m,
+                                                   zoom: s.presentationZoom) {
                     o.y = gNew.y.bounds(at: s.presentationZoom).clamped(y)   // a header change keeps its progress (S10)
+                } else if hadViewport, sizeChangesAnchor == nil,
+                          let y = HeaderMath.keepTravel(offsetY: s.presentationOffset.y, old: old, new: m,
+                                                        zoom: s.presentationZoom) {
+                    // D100: an inset change (a refresh hold, the keyboard, a bar) that moves the travel (`L` follows the
+                    // slack) keeps the header's place in it: collapsed stays collapsed.
+                    o.y = gNew.y.bounds(at: s.presentationZoom).clamped(y)
+                }
+                if !hadViewport, let end = firstLayoutOffset(old: gOld, new: gNew, zoom: s.presentationZoom) {
+                    o = end   // item 64: an unanimated appear-time command is drawn at its offset from the first frame
                 }
                 if o != s.presentationOffset {
                     if hadViewport { writeBoth(offset: o, zoom: s.presentationZoom) } else { unanimated { writeBoth(offset: o, zoom: s.presentationZoom) } }
                 }
             } }
+            if !hadViewport { resumeFirstLayoutMotion(old: old) }   // item 64: after the layout's own batch
             resolveZoomLimits()
             return
         }
@@ -1089,11 +1190,13 @@ public final class ZTronScrollState {
         #endif
         let interrupted = motion != nil || transactionToken != nil
         if interrupted {
+            let drawnBySwiftUI = transactionToken != nil
             if transactionToken != nil, let p = probe.pending {
                 storage.presentationOffset = p.offset
                 storage.presentationZoom = p.zoom
             }
             interrupt()
+            if drawnBySwiftUI { pinDrawnResidual() }
         }
         batch {
             let s = storage.snapshot()
@@ -1306,6 +1409,23 @@ public final class ZTronScrollState {
         scheduleTurnHop()
         resolveZoomLimits()
         realignAlignedItems()
+        resumeLatchedSwitch()
+    }
+
+    /// D100 (review R3): a viewport change during a `.collapse → .bounce` change still drawn (`keepsLiftConsumed`) stops
+    /// the change where it is drawn (the resize keeps the change's travel, `HeaderMath.resizeReach`, as it stops an
+    /// animated `scroll(to:)` part way) instead of clamping the content into the new range in one frame while the header
+    /// went on on its curve (the seam opened by up to 176 pt): the change resumes here, on the clock, the header with it.
+    private func resumeLatchedSwitch() {
+        let s = storage.snapshot()
+        guard s.metrics.header?.keepsLiftConsumed == true, motion == nil, transactionToken == nil, !storage.isTracking,
+              !storage.isZooming, s.metrics.viewportSize.height > 0 else { return }
+        let y = makeZoomGeometry(s.metrics).y.bounds(at: s.presentationZoom).clamped(s.presentationOffset.y)
+        guard abs(y - s.presentationOffset.y) > 0.5 else { return }
+        #if DEBUG
+        dbg("resume latched switch y \(f(s.presentationOffset.y))->\(f(y))")
+        #endif
+        setContentOffset(CGPoint(x: s.presentationOffset.x, y: y), animated: true)
     }
     func setPhase(_ phase: ZTronScrollPhase) {
         batch { writePhase(phase) }
@@ -1342,9 +1462,18 @@ public final class ZTronScrollState {
         guard storage.snapshot().isClockRunning else { return }
         batch(deferScroll: true) {
             unanimated {
-                if let m = motion { stepClockMotion(m, at: date.timeIntervalSinceReferenceDate) }
+                let t = date.timeIntervalSinceReferenceDate
+                if let m = motion { stepClockMotion(m, at: t) }
                 if transactionToken != nil { probeTick() }
-                if isResizeOpen { resizeTick() }
+                if isResizeOpen {
+                    let moving = motion != nil
+                    resizeTick()
+                    // D100 (d100-review R3): a motion the resize's close started (the latched `.collapse → .bounce` switch
+                    // resumed, `resumeLatchedSwitch`) is drawn from its first sample in this frame. The clock runs through
+                    // the close, so no tick of its own comes in this frame, and `setContentOffset(_:animated:)` wrote its
+                    // end as the target: that end was drawn for one frame (content 154 → 302 → 154, then the spring).
+                    if !moving, let m = motion { stepClockMotion(m, at: t) }
+                }
                 if motion == nil && transactionToken == nil && !isResizeOpen && !storage.isTracking && !storage.isZooming { storage.isClockRunning = false }
             }
         }
@@ -1435,6 +1564,81 @@ public final class ZTronScrollState {
         }
     }
 
+    /// A clock motion runs (a deceleration, a clock animation, a zoom bounce).
+    var hasClockMotion: Bool { motion != nil }
+
+    /// D100 (d100-review R2, R5): where a running clock motion goes when the vertical range or the header's travel
+    /// changes under it (`planRetarget`, applied by `retargetMotion(_:)`).
+    struct MotionRetarget {
+        /// The drawn position before the change.
+        var from: CGFloat
+        /// Where it is drawn with the new metrics: the header keeps its place in the travel (`old` given), else `from`.
+        var at: CGFloat
+        /// The motion's new end, inside the new range.
+        var end: CGFloat
+    }
+
+    /// D100 (d100-review R2, R5): the vertical motion range or the header's travel changes under a running clock motion
+    /// (a `fittingScroll:` change, a refresh hold opening or closing) to `new`. `old` (a hold: the travel moved, the drawn
+    /// picture must not): the header keeps its place in the travel, as the at-rest rule keeps it (`HeaderMath.keepTravel`
+    /// maps the drawn position and the motion's end). Then the motion ends inside the new range: a deceleration is
+    /// re-solved from where it is drawn with the new bounds (past them: the spring back to the edge, as a release there;
+    /// else a decay that lands on its clamped end), an animation keeps its spring's velocity toward its clamped end. An
+    /// animation whose end was outside the old range (an app's own `setContentOffset`, which is not clamped) keeps its end
+    /// (`nil`), and so does a motion that cannot be retargeted (a zoom animation, a bounce, a finger). Before, the motion
+    /// ended where it was planned, outside the new range (`.collapse → .bounce` during a release rested collapsed over
+    /// content that fits; a hold opened during the clock's collapse rested 30 pt past the maximum with the content drawn
+    /// under the collapsed header). Reads the state only: the caller writes `at` with the new metrics in one transaction
+    /// (`setRefreshHold(_:keepingOffset:intervene:)`, review R1), then calls `retargetMotion(_:)`.
+    func planRetarget(keeping old: ScrollMetrics?, oldBounds: AxisBounds?, new: ScrollMetrics) -> MotionRetarget? {
+        guard let m = motion, m.bounce == nil, m.zoomAnimation == nil, !storage.isTracking, !storage.isZooming else { return nil }
+        let s = storage.snapshot()
+        let z = s.presentationZoom
+        func mapped(_ y: CGFloat) -> CGFloat {
+            guard let old, let k = HeaderMath.keepTravel(offsetY: y, old: old, new: new, zoom: z) else { return y }
+            return k
+        }
+        let planned = m.y.endPosition
+        if m.kind != .deceleration, let ob = oldBounds, ob.clamped(planned) != planned { return nil }
+        let from = s.presentationOffset.y
+        let r = MotionRetarget(from: from, at: mapped(from),
+                               end: makeZoomGeometry(new).y.bounds(at: z).clamped(mapped(planned)))
+        guard abs(r.at - r.from) > 1e-9 || abs(r.end - planned) > 1e-9 else { return nil }
+        return r
+    }
+
+    /// Re-solves the running clock motion from `r.at`, where it is drawn (the caller wrote it), to `r.end`.
+    func retargetMotion(_ r: MotionRetarget) {
+        guard var m = motion else { return }
+        let s = storage.snapshot()
+        let bounds = makeZoomGeometry(s.metrics).y.bounds(at: s.presentationZoom)
+        let t = now()
+        let v = m.y.sample(at: t).velocity
+        batch {
+            switch m.kind {
+            case .deceleration:
+                var rate = DecelerationRate.normal, bounces = true
+                if case let .decay(d, _, h) = m.y { rate = d.rate; bounces = h?.bounces ?? true }
+                m.y = ReleaseSolver.resolve(ReleaseContext(origin: r.at, velocity: v, bounds: bounds, rate: rate,
+                                                           bounces: bounces, target: r.end, rubberBandVelocity: v), at: t)
+            case .animation, .zoomBounce:
+                m.y = .spring(CriticalSpring(origin: r.at, target: r.end, initialVelocity: v), start: t)
+            }
+            motion = m
+            storage.isClockRunning = true
+        }
+        #if DEBUG
+        dbg("retarget \(m.kind) y \(f(r.from))->\(f(r.at)) end \(f(r.end)) v \(f(v))")
+        #endif
+    }
+
+    /// The range changed under a running clock motion with the metrics already committed and the drawn picture where it
+    /// was (a `fittingScroll:` change): the motion ends inside the new range.
+    func retargetMotion(oldBounds: AxisBounds?) {
+        guard let r = planRetarget(keeping: nil, oldBounds: oldBounds, new: storage.snapshot().metrics) else { return }
+        retargetMotion(r)
+    }
+
     // MARK: Public commands (design §9)
 
     /// UIKit `setContentOffset(_:animated:)`. Not clamped to content bounds in M2. Animated: clock-driven critically
@@ -1457,6 +1661,12 @@ public final class ZTronScrollState {
                 unanimated { writeBoth(offset: offset, zoom: s.presentationZoom) }
             }
         }
+        // Item 64: before the first layout the offset waits for it (`firstLayoutOffset`, `resumeFirstLayoutMotion`): the
+        // layout re-based it to the start edge (unanimated: dropped; animated: the spring's first tick jumped from the
+        // start edge to its pre-layout origin, 302 pt under a scaling header).
+        let m = storage.snapshot().metrics
+        firstLayoutMotion = m.viewportSize.width > 0 && m.viewportSize.height > 0 ? nil
+            : FirstLayoutMotion(target: offset, clock: motion != nil)
     }
 
     /// UIKit's scroll-to-top (status-bar tap, `scrollToTop(animated:)`): asks `scrollViewShouldScrollToTop` (the delegate and
@@ -1530,20 +1740,101 @@ public final class ZTronScrollState {
         guard offset.x.isFinite, offset.y.isFinite, offset != storage.snapshot().targetOffset else { return }
         beginIntervention()
         clearPin()          // D79: a transaction scroll is drawn by its own animation
-        batch {
-            cancelMotion()
-            generation += 1
-            transactionToken = generation
-            settleTicks = 0
-            probe.pending = nil
-            storage.targetOffset = offset
-            // cost5-C: a transaction-only motion is fed by its drawn frames (`drawnTick`), not by the frame clock: the
-            // clock (a schedule change and two ticks with nothing drawn yet on the first frame) starts only when the
-            // drawn value reaches the target, for the settle ticks, unless SwiftUI's completion ends the motion first.
-            let feed = !storage.isTracking && !storage.isZooming && !isResizeOpen && !storage.snapshot().isClockRunning
-            startAnimating(scroll: true, zoom: false, clock: !feed)
-            if feed { armDrawnFeed() }
+        batch { beginTransactionMotion(to: offset) }
+        // Item 64: before the first layout the motion waits for it (`resumeFirstLayoutMotion`); its animation is the first
+        // one the container's hook sees from now on (a transaction flushed at this call's own writes is an earlier one).
+        let m = storage.snapshot().metrics
+        firstLayoutMotion = m.viewportSize.width > 0 && m.viewportSize.height > 0 ? nil
+            : transactionToken.map { FirstLayoutMotion(target: offset, token: $0) }
+    }
+
+    /// `scroll(to:)`'s motion: a new transaction token, the target, and the drawn feed (or the clock). In a batch.
+    private func beginTransactionMotion(to offset: CGPoint) {
+        cancelMotion()
+        generation += 1
+        transactionToken = generation
+        settleTicks = 0
+        probe.pending = nil
+        storage.targetOffset = offset
+        // cost5-C: a transaction-only motion is fed by its drawn frames (`drawnTick`), not by the frame clock: the
+        // clock (a schedule change and two ticks with nothing drawn yet on the first frame) starts only when the
+        // drawn value reaches the target, for the settle ticks, unless SwiftUI's completion ends the motion first.
+        let feed = !storage.isTracking && !storage.isZooming && !isResizeOpen && !storage.snapshot().isClockRunning
+        startAnimating(scroll: true, zoom: false, clock: !feed)
+        if feed { armDrawnFeed() }
+    }
+
+    /// Item 64: where an offset command made before the first layout goes. Per axis, the start edge before the layout
+    /// (`old`'s) is the start edge after it (`new`'s), as `ResizeMath.insetChange` keeps the presentation; any other value
+    /// is the app's own, not clamped (`scroll(to:)` and `setContentOffset` never clamp, a `UIScrollView` keeps an offset
+    /// set before its first layout, and the content's size may not be known yet).
+    static func firstLayoutTarget(_ t: CGPoint, zoom: CGFloat, old: ZoomGeometry, new: ZoomGeometry) -> CGPoint {
+        let z = zoom > 0 && zoom.isFinite ? zoom : 1
+        let a = old.bounds(at: z), b = new.bounds(at: z)
+        return CGPoint(x: t.x <= a.x.min + 0.5 ? b.x.min : t.x, y: t.y <= a.y.min + 0.5 ? b.y.min : t.y)
+    }
+
+    /// Item 64: the offset the first layout writes for a command made before it that is drawn at once: an unanimated
+    /// `scroll(to:)` (the container's hook saw no animation for it) or `setContentOffset`, at its offset from the first
+    /// frame, as a native `ScrollView` draws an appear-time `scrollTo` (written after the layout, it was drawn one frame at
+    /// the start edge; before item 64 the layout's re-base dropped it). Nil when there is none or it animates
+    /// (`resumeFirstLayoutMotion` starts that one from the start edge).
+    private func firstLayoutOffset(old: ZoomGeometry, new: ZoomGeometry, zoom: CGFloat) -> CGPoint? {
+        guard let held = firstLayoutMotion, held.animation == nil, !held.clock, held.token == transactionToken else { return nil }
+        return Self.firstLayoutTarget(held.target, zoom: zoom, old: old, new: new)
+    }
+
+    /// Item 64: `TransformHost`'s spare scalar before the first layout: the token of a transaction motion waiting for it
+    /// (0 when none), so the app's transaction animates that scalar, which nothing draws, and reaches the hooks.
+    var preLayoutTicket: CGFloat { firstLayoutMotion?.token.map { CGFloat($0) } ?? 0 }
+
+    /// Item 64: the animation of a transaction the container's `.transaction` hook saw (`PositionDriver.noteTransaction`):
+    /// the first one after a `scroll(to:)` made before the first layout is that call's own (its writes reach
+    /// `TransformHost`'s spare scalar in it), except the container's own first-use warm-up (`FirstUseWarm.animation`, zero
+    /// duration: an inner appear action's, run after an app's `onAppear` on the content; taken for the app's, an unanimated
+    /// `scroll(to:)` was drawn one frame at the start edge, then at its target).
+    func noteAnimatedTransaction(_ animation: Animation) {
+        guard var held = firstLayoutMotion, held.token != nil, held.animation == nil, held.token == transactionToken,
+              animation != FirstUseWarm.animation else { return }
+        held.animation = animation
+        firstLayoutMotion = held
+    }
+
+    /// Item 64: the first layout ran (`applyViewport`). An animated command made before it is drawn from where the content
+    /// first appears (the presentation as the layout re-based it: the start edge stays the start edge) to its offset
+    /// (`firstLayoutTarget`): a `scroll(to:)` in the animation of the transaction it was made in, as one made now would
+    /// draw it; a `setContentOffset(_:animated: true)` on its spring, re-planned from there and from now. An unanimated
+    /// one is drawn at its offset from the first frame (`firstLayoutOffset`, in the layout's batch). Before, the layout
+    /// wrote the re-based start edge into the target, unanimated: a `scroll(to:)` was dropped (27.0 cancels the animation
+    /// in flight; 17.5 kept its residual), an unanimated `setContentOffset` too, and an animated one jumped at its first
+    /// tick from the start edge to its pre-layout origin.
+    private func resumeFirstLayoutMotion(old: ScrollMetrics) {
+        guard let held = firstLayoutMotion else { return }
+        firstLayoutMotion = nil
+        guard held.token == transactionToken else { return }
+        let s = storage.snapshot()
+        let start = s.presentationOffset
+        let z = s.presentationZoom
+        let end = Self.firstLayoutTarget(held.target, zoom: z, old: makeZoomGeometry(old), new: makeZoomGeometry(s.metrics))
+        #if DEBUG
+        dbg("first layout motion \(f(held.target)) -> \(f(start))...\(f(end)) animated:\(held.animation != nil) clock:\(held.clock)")
+        #endif
+        if held.clock {
+            // The clock writes each sample (target and presentation) from its next tick: the re-based start is drawn first.
+            guard var m = motion, m.kind == .animation, m.zoomAnimation == nil, m.bounce == nil else { return }
+            let t = now()
+            m.x = .spring(CriticalSpring(origin: start.x, target: end.x), start: t)
+            m.y = .spring(CriticalSpring(origin: start.y, target: end.y), start: t)
+            motion = m
+            return
         }
+        guard held.token != nil else { return }   // an unanimated `setContentOffset`: the layout's batch wrote it
+        guard let animation = held.animation, end != start else {
+            batch { unanimated { writeBoth(offset: end, zoom: z) } }
+            return
+        }
+        batch { unanimated { writeBoth(offset: start, zoom: z) } }
+        withAnimation(animation) { batch { beginTransactionMotion(to: end) } }
     }
 
     /// Arms the probe's drawn feed for the current transaction token, and its stall guard (`drawnStalled`).
@@ -1613,15 +1904,19 @@ public final class ZTronScrollState {
         var offset = TargetScrollMath.offset(for: frame, anchor: anchor, current: s.presentationOffset,
                                              scale: s.presentationZoom, geometry: geometry)
         if s.metrics.header?.vertical == true {
-            // The scaling header counts at the TARGET (M8b-3, M6 §4): the unobscured top is `aci.top + h(target) − R`,
-            // probed against the real bounds.
-            let bounds = geometry.y.bounds(at: s.presentationZoom)
-            offset.y = HeaderMath.solveTarget(metrics: s.metrics) { top in
+            // The scaling header counts at the TARGET (M8b-3, M6 §4): the unobscured top is `aci.top + δ(target)`,
+            // probed against the real bounds. D100 (review R7): the probed top moves the unobscured area only; the
+            // content's alignment padding (`slack · a`, the `.headerFollows` lift with it) is the real insets' one.
+            let z = s.presentationZoom
+            let bounds = geometry.y.bounds(at: z)
+            let pad = geometry.y.alignmentPadding(at: z)
+            offset.y = HeaderMath.solveTarget(metrics: s.metrics, zoom: z) { top in
                 var m = s.metrics
                 m.adjustedContentInset.top = top
-                return TargetScrollMath.axisOffset(lower: frame.minY, length: frame.height, anchor: anchor?.y,
-                                                   current: s.presentationOffset.y, scale: s.presentationZoom,
-                                                   axis: makeZoomGeometry(m).y, bounds: bounds)
+                let axis = makeZoomGeometry(m).y
+                let shift = (pad - axis.alignmentPadding(at: z)) / (z > 0 && z.isFinite ? z : 1)
+                return TargetScrollMath.axisOffset(lower: frame.minY + shift, length: frame.height, anchor: anchor?.y,
+                                                   current: s.presentationOffset.y, scale: z, axis: axis, bounds: bounds)
             }
         }
         if ambient {
@@ -1691,6 +1986,20 @@ public final class ZTronScrollState {
             return Animation(CatchableResetAnimation(base: animation, token: token))
         }
         return animation
+    }
+
+    /// D100 (d100-review R3, 17.5): a resize stopped a SwiftUI-drawn motion where it is drawn (an animated `scroll(to:)`, the
+    /// clamp of an animated `fittingScroll:` change): the model is the drawn state, but 17.x keeps the rest of that animation
+    /// in every effect that interpolates the offset through the unanimated write (27.0 cancels it there), so once the resize
+    /// closed, the content and the header drew the model plus the residual (the content 135 pt away for a frame, then back
+    /// over 0.3 s; the header at the switch's start). The effects pin their model values until their interpolation reaches
+    /// them, as after a drawn catch (`CatchPin`, D79); where SwiftUI cancelled at the write the pin is a no-op.
+    private func pinDrawnResidual() {
+        pinSeq += 1
+        catchSeq = pinSeq
+        #if DEBUG
+        dbg("pin drawn residual seq \(catchSeq)")
+        #endif
     }
 
     /// The pin ends before a SwiftUI-animated write by the library: what it animates is drawn.

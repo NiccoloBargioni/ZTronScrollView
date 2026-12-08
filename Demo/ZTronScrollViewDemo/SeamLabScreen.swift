@@ -85,12 +85,15 @@ import ZTronScrollView
 // (it wraps), `-ZTronSeamHeaderExtra field,toggle,spinner,material,symbol,button` platform-backed and special views at the
 // header's top; `-ZTronSeamCounters <s>[,<s>...]` prints the DEBUG render counters (`SEAMLAB counters`) at those times;
 // `-ZTronSeamPullTo <pt>` an animated pull to <pt> past the top 1 s after launch (easeInOut 1 s), held 3 s, then back.
+// `-ZTronSeamAppearScroll <y>` (item 64) an appear-time `withAnimation(.easeInOut(duration: 1.2)) { scroll(to: (0, y)) }`.
 // M8b-s8 s8 (D75): `-ZTronSeamAlign center|bottom` is `defaultScrollAnchor(_:for: .alignment)`, `-ZTronSeamFitting
 // top|follows|pinned` `withScalingHeader`'s `fittingContent:`, `-ZTronSeamFittingTo <case>[,<case>...]` makes `seam.width` set
 // the next case of the list (easeInOut 0.5 s, unanimated with `-ZTronSeamRowsPlain 1`; testFitting), `-ZTronSeamStart
 // bottom` scrolls to the content's bottom 0.6 s after launch.
 // M8b-s8 s9 (D75): `-ZTronSeamZoomable 1` makes the lab's (vertical) scroll view zoomable (`zoomRange(min: 1, max: 4)`;
 // centred alignment by default, testPinch).
+// D100: `-ZTronSeamFittingScroll bounce|collapse|anywhere` is `withScalingHeader`'s `fittingScroll:` (with `-ZTronSeamRows <n>`
+// short content: the header collapses over content that fits; testSnap / testScroll / testFling / testDrag).
 
 enum SeamLab {
     static let red = Color(red: 1, green: 0, blue: 0)
@@ -284,6 +287,12 @@ struct SeamLabScreen: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: kbFake ? SeamLab.fakeKeyboard ?? 0 : 0) }
         .background(SeamLab.blue.ignoresSafeArea())
         .overlay(alignment: .topLeading) { if SeamLab.info { SeamLabInfo(state: state) } }
+        .onAppear {
+            // `-ZTronSeamAppearScroll <y>` (item 64): the app's appear-time scroll, before the viewport's first report.
+            guard let y = SeamLab.appearScroll else { return }
+            print("SEAMLAB appear scroll -> \(y)")
+            withAnimation(.easeInOut(duration: 1.2)) { state.scroll(to: CGPoint(x: 0, y: y)) }
+        }
         .task {
             SeamLab.scheduleCounters()
             if let (delay, duration) = SeamLab.stretchSwitch {
@@ -409,7 +418,7 @@ extension SeamLabScreen {
         var view = SeamLab.noHeader ? zoomed : zoomed
             .withScalingHeader(size: SeamLab.size, collapse: SeamLab.collapse, pull: SeamLab.behavior, fade: SeamLab.fade,
                                background: SeamLab.background, overflow: SeamLab.overflow, fittingContent: fitting,
-                               stretchContent: stretchContent) { [tall] _ in SeamLabHeader(tall: tall) }
+                               fittingScroll: SeamLab.fittingScroll, stretchContent: stretchContent) { [tall] _ in SeamLabHeader(tall: tall) }
         if let pull = SeamLab.pull { view = view.scalingHeaderPullBehavior(pull) }
         if SeamLab.hold {
             if let (style, ho) = SeamLab.holdBuiltIn {
@@ -745,6 +754,15 @@ extension SeamLab {
         let list = HeaderDemo.argument("-ZTronSeamFittingTo", "").split(separator: ",").compactMap { fittingCase(String($0)) }
         return list.isEmpty ? nil : list
     }
+    /// `-ZTronSeamFittingScroll bounce|collapse|anywhere` (D100): `fittingScroll:` (default `.bounce`, the API's default;
+    /// anywhere = `.collapse(rest: .anywhere)`).
+    static var fittingScroll: ZTronHeaderFittingScroll {
+        switch HeaderDemo.argument("-ZTronSeamFittingScroll", "bounce") {
+        case "collapse": return .collapse
+        case "anywhere": return .collapse(rest: .anywhere)
+        default: return .bounce
+        }
+    }
     /// `-ZTronSeamZoomable 1` (M8b-s8 s9): the scroll view is zoomable (1...4).
     static var zoomable: Bool { HeaderDemo.argument("-ZTronSeamZoomable", "0") == "1" }
     /// `-ZTronSeamStart bottom`: scrolled to the content's bottom 0.6 s after launch.
@@ -844,6 +862,10 @@ extension SeamLab {
     }
     /// `-ZTronSeamPullTo <pt>`: 1 s after launch an animated pull to <pt> past the top (easeInOut 1 s), held 3 s, then back.
     static var pullTo: CGFloat? { Double(HeaderDemo.argument("-ZTronSeamPullTo", "")).map { CGFloat($0) } }
+    /// `-ZTronSeamAppearScroll <y>` (item 64, header-first-use): the lab's `onAppear` runs
+    /// `withAnimation(.easeInOut(duration: 1.2)) { state.scroll(to: (0, y)) }` (the "scroll to the initial item" idiom),
+    /// before the viewport's first report (SeamLabUITests.testAppear, scripts/seam/measure.sh `appear`).
+    static var appearScroll: CGFloat? { Double(HeaderDemo.argument("-ZTronSeamAppearScroll", "")).map { CGFloat($0) } }
     /// `-ZTronSeamHoldHeight <pt>`: the white-probe hold's `holdOffset` (nil: the indicator's 60 pt).
     static var holdHeight: CGFloat? { Double(HeaderDemo.argument("-ZTronSeamHoldHeight", "")).map { CGFloat($0) } }
     /// `-ZTronSeamHoldProbe 0`: the white probe drawn transparent (a screenshot of the header without the square).

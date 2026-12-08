@@ -174,8 +174,11 @@ struct HeaderLiftHost: ViewModifier {
         // Lifted only while a vertical header is resolved (before it resolves nothing is drawn to ride on the content).
         if metrics.header?.vertical != true { metrics.alignment.liftY = 0 }
         // Per frame only where the lift can be non-zero (the committed lift alignment, or an active `.headerFollows`
-        // slot); elsewhere a metrics publish (an option change, a content-size change) is enough.
-        let hot = active && (metrics.alignment.liftY != 0 || state.headerSpec?.fitting == .headerFollows)
+        // slot); elsewhere a metrics publish (an option change, a content-size change) is enough. Item 64: not before the
+        // first layout, so an app's appear-time `withAnimation { scroll(to:) }` starts no lift animation before the layout
+        // starts the motion (as `TransformHost`, whose offset waits for it too).
+        let laidOut = metrics.viewportSize.width > 0 && metrics.viewportSize.height > 0
+        let hot = active && laidOut && (metrics.alignment.liftY != 0 || state.headerSpec?.fitting == .headerFollows)
         if let channels = storage as? ChannelStorage {
             relay.subscribe(to: hot ? [.target, .metrics, .phase] : [.metrics], of: channels)
         }
@@ -243,7 +246,16 @@ enum HeaderStretchLift {
     /// alignments are 0, i.e. outside `.headerFollows` and its animated way in or out).
     static func applies(_ m: ScrollMetrics) -> Bool {
         guard let h = m.header else { return false }
-        return h.vertical && h.behavior == .stretch
+        return consumesLift(h)
+    }
+
+    /// The header's frame chain takes the lift `L` (`HeaderLiveInput.lifted(_:)`): a vertical `.stretch` header (D75 s10,
+    /// it grows by `L`), and D100 a vertical `.preserve` header with `fittingScroll: .collapse` (it rises with the content
+    /// through `[0, L]` before it compresses, so collapsed is the same picture as over long content). Keyed by the
+    /// configuration, not by the content's size.
+    static func consumesLift(_ h: HeaderMetrics) -> Bool {
+        h.vertical && (h.behavior == .stretch
+            || (h.behavior == .preserve && (h.fittingScroll.collapses || h.keepsLiftConsumed)))
     }
 }
 

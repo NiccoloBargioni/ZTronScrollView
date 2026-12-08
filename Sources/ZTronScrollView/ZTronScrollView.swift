@@ -142,7 +142,8 @@ struct ScrollContainer<Content: View>: View {
         state.headerSpec = sizing
         // D75: a number that changes with what decides the content's alignment, so the `.transaction` hook below sees the
         // transaction of a `fittingContent:` or anchor change (the hooks publish the alignment in its animation).
-        let alignmentTicket = state.alignmentTicket(.init(fitting: sizing?.fitting, anchor: alignmentAnchor))
+        let alignmentTicket = state.alignmentTicket(.init(fitting: sizing?.fitting, anchor: alignmentAnchor,
+                                                                    fittingScroll: sizing?.fittingScroll))
         // D80: the refresh slot behind the content, only on the path without layer groups (the state's flag, fixed for its
         // life: 17+ build the tree without it).
         let refreshBehind = !state.usesGeometryGroup
@@ -154,7 +155,16 @@ struct ScrollContainer<Content: View>: View {
             // content-integral overlays: it moves with the content and covers exactly its rect, so a `.slideBehind` header
             // never shows through a content without its own background). Always applied (`Color.clear`, drawing and
             // hit-testing nothing, without one): a backdrop or collapse mode change never changes the content's structure.
-            .background { header?.collapse.backdrop ?? Color.clear }
+            // D100 Q8 (b): with `fittingScroll: .collapse` under `.slideBehind(parallax: k < 1)` a tail of the backdrop below
+            // the content's frame covers the collapsed header's part below short content (nothing at rest). Its leaf is in
+            // the tree for every `fittingScroll:` (an option change neither inserts nor removes it, and an animated
+            // `.collapse → .bounce` keeps the tail on the header's curve, review R6), cold while it cannot draw.
+            .background {
+                ContentBackdrop(state: state, color: header?.collapse.backdrop,
+                                tails: header.map { h in
+                                    h.collapse.backdrop != nil && axes.contains(.vertical) && (h.collapse.kind.parallax ?? 1) < 1
+                                } ?? false)
+            }
             // Content-integral overlays (M6b): laid out from the content's own size, inside both content spaces and under
             // the transform; twins below members. Always applied (an empty list draws nothing).
             .overlay(alignment: .topLeading) {
@@ -188,7 +198,7 @@ struct ScrollContainer<Content: View>: View {
             // the header in the one of its mode.
             .background(alignment: .top) {
                 if headerSlots {
-                    HeaderOverlay(spec: header, state: state, behind: true)
+                    HeaderOverlay(header: config.headerBox, state: state, behind: true)
                         .ignoresSafeArea(.all, edges: edges.subtracting([.top, .bottom]))
                         .ignoresSafeArea(.keyboard, edges: .bottom)
                         .modifier(HeaderLiftHost(state: state, axes: axes, viewportSized: false, slot: .headerBehind,
@@ -209,7 +219,7 @@ struct ScrollContainer<Content: View>: View {
             // onto fitting content's top edge, the content's padding term for term; identity on a view that never lifts.
             .overlay(alignment: .top) {
                 if headerSlots {
-                    HeaderOverlay(spec: header, state: state)
+                    HeaderOverlay(header: config.headerBox, state: state)
                         .ignoresSafeArea(.all, edges: edges.subtracting([.top, .bottom]))
                         .ignoresSafeArea(.keyboard, edges: .bottom)
                         .modifier(HeaderLiftHost(state: state, axes: axes, viewportSized: false, slot: .headerFront,
