@@ -246,4 +246,63 @@ struct HeaderRestExpandedTests {
                     "\(fitting) \(to.kind) → \(from.kind) in the spring-back: the header keeps its height \(h1) -> \(r.s.headerGeometry?.height ?? -1)")
         }
     }
+
+    /// A refresh hold (the `.uikit` hold above the content): the rest is `o′ = −hold`; a drag up from there collapses 1:1
+    /// through the travel and the release springs back to the hold's rest, indicator shown again.
+    @Test(arguments: OSPath.allCases, [ZTronHeaderFittingContent.topAligned, .headerFollows])
+    func aRefreshHoldIsTheRestOfTheSpringBack(path: OSPath, fitting: ZTronHeaderFittingContent) {
+        var c = HeaderFittingScrollStateTests.Config()
+        c.fitting = fitting
+        c.fittingScroll = Self.expanded
+        let r = rig(path, c)
+        r.s.setRefreshHold(EdgeInsets(top: 60, leading: 0, bottom: 0, trailing: 0), followsOffset: false)
+        h.scrollTo(oPrime: -60, r.s)
+        down(r)
+        #expect(r.s.fingerHolds)
+        drag(r, up: 150)
+        #expect(h.oPrime(r.s) > 40, "collapsing from the hold's rest: \(h.oPrime(r.s))")
+        r.clock.t += 0.3
+        lift(r, up: 150)
+        _ = frames(r)
+        #expect(abs(h.oPrime(r.s) + 60) < 0.5, "back at the hold's rest: \(h.oPrime(r.s))")
+        // the hold ends while the finger holds the header collapsed: the release springs to the new rest
+        down(r)
+        drag(r, up: 150)
+        r.s.setRefreshHold(EdgeInsets(), followsOffset: true)
+        r.clock.t += 0.3
+        lift(r, up: 150)
+        _ = frames(r)
+        #expect(abs(h.oPrime(r.s)) < 0.5, "the new rest: \(h.oPrime(r.s))")
+    }
+
+    /// `pull: .stretch`: the same release.
+    @Test(arguments: OSPath.allCases) func aStretchHeaderSpringsBackToo(path: OSPath) {
+        var c = HeaderFittingScrollStateTests.Config()
+        c.fitting = .headerFollows
+        c.behavior = .stretch
+        c.fittingScroll = Self.expanded
+        let r = rig(path, c)
+        down(r); drag(r, up: 200)
+        r.clock.t += 0.3
+        lift(r, up: 200)
+        _ = frames(r)
+        #expect(abs(h.oPrime(r.s)) < 0.5, "rests expanded: \(h.oPrime(r.s))")
+        #expect(r.s.headerGeometry?.progress == 0)
+    }
+
+    /// An inert header (without a band) and a banner (no vertical axis): `.expanded` = `.bounce`.
+    @Test(arguments: OSPath.allCases) func inertWithoutABandOrAnAxis(path: OSPath) {
+        var c = HeaderFittingScrollStateTests.Config()
+        c.fittingScroll = Self.expanded
+        c.size = .fixed(min: 240, max: 240)
+        let r = rig(path, c)
+        down(r)
+        #expect(HeaderMath.reach(r.s.peek.metrics) == nil, "no band: no travel")
+        #expect(h.endO(r.s) == 0)
+        lift(r, up: 0)
+        let b = rig(path, nil)
+        let (s, _) = h.make(path, HeaderFittingScrollStateTests.Config(fittingScroll: Self.expanded), axes: .horizontal)
+        #expect(HeaderMath.reach(s.peek.metrics) == nil, "a banner: no travel")
+        _ = b
+    }
 }

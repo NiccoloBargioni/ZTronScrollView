@@ -1480,10 +1480,16 @@ public final class ZTronScrollState {
         setContentOffset(CGPoint(x: s.presentationOffset.x, y: y), animated: true)
     }
 
-    /// Where the latched `.collapse → .bounce` switch resumes (the offset clamped into the new range), `nil` when it does not.
+    /// Where the latched `.collapse → .bounce` switch (D108: or an `.expanded` release a resize stopped) resumes (the offset
+    /// clamped into the new range), `nil` when it does not.
     private func latchedSwitchTarget() -> CGFloat? {
         let s = storage.snapshot()
-        guard s.metrics.header?.keepsLiftConsumed == true, motion == nil, transactionToken == nil, !storage.isTracking,
+        // D108: `.expanded` too: a resize that stopped the release's spring-back (the resize keeps the travel it was drawn
+        // with, `HeaderMath.resizeReach`) leaves the offset in the travel; with nothing holding the content the spring-back
+        // resumes here, on the clock, into the content's own range.
+        let resumes = s.metrics.header?.keepsLiftConsumed == true
+            || (s.metrics.header?.fittingScroll.rest == .expanded && !fingerHolds)
+        guard resumes, motion == nil, transactionToken == nil, !storage.isTracking,
               !storage.isZooming, s.metrics.viewportSize.height > 0 else { return nil }
         let y = makeZoomGeometry(s.metrics).y.bounds(at: s.presentationZoom).clamped(s.presentationOffset.y)
         return abs(y - s.presentationOffset.y) > 0.5 ? y : nil

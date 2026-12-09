@@ -102,4 +102,31 @@ struct HeaderRestExpandedHostedTests {
             else { #expect(abs(h.oPrime(s)) < 0.5, "\(path) bounce: back at rest (\(h.oPrime(s)))") }
         }
     }
+
+    /// S7: a viewport change (a width change, animated or not) during the release's spring-back keeps the drawn position
+    /// (no step of the content or the header in one frame, the seam held) and the spring-back still ends expanded.
+    @Test(arguments: OSPath.allCases, [false, true])
+    func aViewportChangeDuringTheSpringBackKeepsTheSeamAndRestsExpanded(path: OSPath, animated: Bool) async {
+        var su = setup()
+        let width = F.WidthBox()
+        su.width = width
+        let r = f.host(path, .headerFollows, setup: su)
+        defer { r.sampler.stop(); unhost(r.window) }
+        let s = r.state, tag = "\(path) \(animated ? "animated" : "plain")"
+        let e = h.end(s)
+        await f.drainMainQueue()
+        h.drag(r, path: path, to: 0.8 * e)
+        pump(0.1)                                   // mid spring-back
+        #expect(h.oPrime(s) > 5, "\(tag): still springing (o′ \(h.oPrime(s)))")
+        let t0 = CACurrentMediaTime()
+        r.sampler.tick(nil)
+        if animated { withAnimation(.easeInOut(duration: 0.4)) { width.narrow = true } } else { width.narrow = true }
+        pump(1.6)
+        let xs = r.sampler.since(t0)
+        let c = F.motion(f.contentTops(xs))
+        print("D108 viewport \(tag): content \(c); \(f.seamText(f.seams(xs)))")
+        #expect(abs(h.oPrime(s)) < 0.5, "\(tag): rests expanded (o′ \(h.oPrime(s)))")
+        #expect(c.maxStepFraction <= 0.5, "\(tag): no step of half the change: \(c)")
+        #expect(h.seamsWithin(Array(xs.dropFirst(1)), 1.0), "\(tag): \(f.seamText(f.seams(xs)))")
+    }
 }
