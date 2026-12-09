@@ -260,7 +260,7 @@ enum HeaderStretchLift {
     /// configuration, not by the content's size.
     static func consumesLift(_ h: HeaderMetrics) -> Bool {
         h.vertical && (h.behavior == .stretch
-            || (h.behavior == .preserve && (h.fittingScroll.collapses || h.keepsLiftConsumed)))
+            || (h.behavior == .preserve && ((h.fittingScroll.collapses && !h.keepsBounce) || h.keepsLiftConsumed)))
     }
 }
 

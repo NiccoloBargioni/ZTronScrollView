@@ -210,4 +210,40 @@ struct HeaderRestExpandedTests {
         _ = frames(r)
         #expect(abs(h.oPrime(r.s)) < 0.5, "the travel left the range: back at rest")
     }
+
+    func switchTo(_ r: Rig, _ c: HeaderFittingScrollStateTests.Config, _ fs: ZTronHeaderFittingScroll) {
+        r.s.headerSpec = HeaderSizing(size: c.size, behavior: c.behavior, collapse: c.collapse, snap: c.snap,
+                                      fitting: c.fitting, fittingScroll: fs)
+        r.s.headerSpecChanged()
+    }
+
+    /// A switch to `.expanded` (or away from it) with the content away from rest moves no drawn pixel: while a finger holds
+    /// it (the rubber band under `.bounce`), and during the spring-back after the lift.
+    @Test(arguments: OSPath.allCases, [ZTronHeaderFittingContent.topAligned, .headerFollows])
+    func aSwitchAwayFromRestDrawsTheSamePicture(path: OSPath, fitting: ZTronHeaderFittingContent) {
+        for (from, to) in [(ZTronHeaderFittingScroll.bounce, Self.expanded), (Self.expanded, .bounce), (Self.expanded, .collapse),
+                           (.collapse, Self.expanded), (.bounce, .collapse)] {
+            var c = HeaderFittingScrollStateTests.Config()
+            c.fitting = fitting
+            c.fittingScroll = from
+            let r = rig(path, c)
+            down(r); drag(r, up: 120)
+            let (o0, h0, p0) = (h.oPrime(r.s), r.s.headerGeometry?.height ?? -1, r.s.peek.presentationOffset.y)
+            switchTo(r, c, to)
+            #expect(abs(h.oPrime(r.s) - o0) < 0.01 && abs(r.s.peek.presentationOffset.y - p0) < 0.01,
+                    "\(fitting) \(from.kind) → \(to.kind) held: the offset is untouched")
+            #expect(abs((r.s.headerGeometry?.height ?? -1) - h0) < 0.5,
+                    "\(fitting) \(from.kind) → \(to.kind) held: the header keeps its height \(h0) -> \(r.s.headerGeometry?.height ?? -1)")
+            r.clock.t += 0.3
+            lift(r, up: 120)
+            for _ in 0..<5 { r.clock.t += 1.0 / 60; r.s.step(to: Date(timeIntervalSinceReferenceDate: r.clock.t)) }
+            let (o1, h1) = (h.oPrime(r.s), r.s.headerGeometry?.height ?? -1)
+            let hdr = r.s.peek.metrics.header
+            switchTo(r, c, from)
+            print("D108 switch \(fitting) \(from.kind) → \(to.kind): o0 \(o0) h0 \(h0); spring-back o1 \(o1) h1 \(h1) latch \(hdr?.keepsBounce ?? false) \(hdr?.keepsLiftConsumed ?? false); after back: o \(h.oPrime(r.s)) h \(r.s.headerGeometry?.height ?? -1) latch \(r.s.peek.metrics.header?.keepsBounce ?? false) \(r.s.peek.metrics.header?.keepsLiftConsumed ?? false)")
+            #expect(abs(h.oPrime(r.s) - o1) < 0.01, "\(fitting) \(to.kind) → \(from.kind) released: the offset is untouched")
+            #expect(abs((r.s.headerGeometry?.height ?? -1) - h1) < 0.5,
+                    "\(fitting) \(to.kind) → \(from.kind) in the spring-back: the header keeps its height \(h1) -> \(r.s.headerGeometry?.height ?? -1)")
+        }
+    }
 }

@@ -94,8 +94,13 @@ extension ZTronScrollState {
         }
         // D100: `.collapse → .bounce` away from rest keeps the chain consuming the lift until the drawn content rests.
         if let n = next, !n.fittingScroll.collapses, let old = m.header,
-           old.keepsLiftConsumed || old.fittingScroll.collapses, drawnHeaderOffset() > 0.5 {
+           old.keepsLiftConsumed || (old.fittingScroll.collapses && !old.keepsBounce), drawnHeaderOffset() > 0.5 {
             next?.keepsLiftConsumed = true
+        }
+        // D108: `.bounce → .collapse(…)` away from rest keeps `.bounce`'s picture and range until the drawn content rests.
+        if let n = next, n.fittingScroll.collapses, let old = m.header, old.keepsBounce || (!old.fittingScroll.collapses && !old.keepsLiftConsumed),
+           drawnHeaderOffset() > 0.5 {
+            next?.keepsBounce = true
         }
         guard next != m.header else { return }
         let oldBounds = makeZoomGeometry(m).y.bounds(at: peek.presentationZoom)
@@ -114,8 +119,9 @@ extension ZTronScrollState {
     /// there, so the cold change draws nothing new). From `beginIntervention()` (a finger, a command) and the header's
     /// next spec change.
     func releaseLiftLatch() {
-        guard var h = peek.metrics.header, h.keepsLiftConsumed, drawnHeaderOffset() <= 0.5 else { return }
+        guard var h = peek.metrics.header, h.keepsLiftConsumed || h.keepsBounce, drawnHeaderOffset() <= 0.5 else { return }
         h.keepsLiftConsumed = false
+        h.keepsBounce = false
         unanimated { setHeaderMetrics(h) }
     }
 

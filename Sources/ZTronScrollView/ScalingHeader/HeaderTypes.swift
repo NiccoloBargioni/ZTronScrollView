@@ -427,6 +427,11 @@ struct HeaderMetrics: Equatable, Sendable {
     /// rest (`o′ > 0`), until the drawn content is back at rest (`ZTronScrollState.releaseLiftLatch()`): the change's
     /// animation draws the header on the chain it started on (the `.bounce` chain at `o′ > band` sits `L` lower).
     var keepsLiftConsumed = false
+    /// D108 (mirror of `keepsLiftConsumed`): a `.bounce → .collapse(…)` change made away from rest (`o′ > 0`: a finger holds
+    /// the rubber band, or the release springs back) keeps `.bounce`'s picture and range (the chain consumes no lift, the
+    /// travel is not in the range) until the drawn content is back at rest, so the change draws nothing and the drag
+    /// under the finger does not step. The next touch at rest is the new option's.
+    var keepsBounce = false
     /// The scroll view's (viewport) width the size was resolved at.
     var width: CGFloat
     /// The vertical offset drives the header (`axes` contain `.vertical`). Off: a fixed banner, except while zoomed content

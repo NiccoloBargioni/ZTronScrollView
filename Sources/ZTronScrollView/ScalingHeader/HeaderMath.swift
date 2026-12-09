@@ -772,7 +772,7 @@ enum HeaderMath {
     /// call from the committed metrics, never stored. `nil` (the content's bounds, bit for bit) unless the header is
     /// resolved, drives the vertical offset, has `fittingScroll: .collapse` and a band, and the viewport is known (D90).
     static func reach(_ m: ScrollMetrics) -> AxisReach? {
-        guard let header = m.header, header.vertical, header.fittingScroll.collapses, header.band > 0,
+        guard let header = m.header, header.vertical, header.fittingScroll.collapses, !header.keepsBounce, header.band > 0,
               m.viewportSize.height > 0 else { return nil }
         return AxisReach(origin: m.refreshHold.bottom - base(m), length: header.band, freeShare: m.alignment.liftY)
     }

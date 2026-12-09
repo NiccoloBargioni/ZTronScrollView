@@ -405,7 +405,7 @@ public final class ZTronScrollState {
 
     /// The user or code is about to move the view: any resize in flight commits and the sticky intent is dropped.
     private func beginIntervention() {
-        if storage.snapshot().metrics.header?.keepsLiftConsumed == true { releaseLiftLatch() }   // D100, before the window closes
+        if let h = storage.snapshot().metrics.header, h.keepsLiftConsumed || h.keepsBounce { releaseLiftLatch() }   // D100, before the window closes
         drawnMotionOpen = false                // D79: the user or code moves the view: no SwiftUI-drawn motion to catch
         pendingDidScrollToTop = false          // a newer command or a finger supersedes a scroll to top in flight
         positionDriver.interventionBegan()
@@ -957,7 +957,10 @@ public final class ZTronScrollState {
         // D100 (review R3): the `.collapse → .bounce` latch is the drawn picture's, not the spec's (`releaseLiftLatch`
         // ends it): a re-resolution (a viewport, safe-area or keyboard change during the change's animation) keeps it, or
         // the header's chain stopped consuming the lift mid-animation (its top edge stepped by `L`).
-        if let c = current, c.keepsLiftConsumed, h.fittingScroll == c.fittingScroll { h.keepsLiftConsumed = true }
+        if let c = current, h.fittingScroll == c.fittingScroll {
+            if c.keepsLiftConsumed { h.keepsLiftConsumed = true }
+            if c.keepsBounce { h.keepsBounce = true }
+        }
         return h
     }
 

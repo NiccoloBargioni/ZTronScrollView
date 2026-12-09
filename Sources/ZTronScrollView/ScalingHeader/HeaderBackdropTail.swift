@@ -161,7 +161,7 @@ nonisolated struct HeaderBackdropTail: View, Animatable {
     /// is still drawn (`keepsLiftConsumed`: the header opens on the change's curve; the tail follows it to rest). The
     /// backdrop is checked by the caller.
     static func applies(_ h: HeaderMetrics) -> Bool {
-        guard h.vertical, h.fittingScroll.collapses || h.keepsLiftConsumed, let k = h.collapse.parallax else { return false }
+        guard h.vertical, (h.fittingScroll.collapses && !h.keepsBounce) || h.keepsLiftConsumed, let k = h.collapse.parallax else { return false }
         return k < 1
     }
 

@@ -188,8 +188,8 @@ final class PanCoordinator: ObservableObject {
         var event = incoming
         // D108: a finger holds the content from a sequence's first event (before any environment is read).
         switch incoming {
-        case .touchDown: state.fingerHolds = true
-        case .dragChanged: if case .idle = session.phase { state.fingerHolds = true }
+        case .touchDown: state.fingerHolds = true; state.releaseLiftLatch()
+        case .dragChanged: if case .idle = session.phase { state.fingerHolds = true; state.releaseLiftLatch() }
         default: break
         }
         #if DEBUG
