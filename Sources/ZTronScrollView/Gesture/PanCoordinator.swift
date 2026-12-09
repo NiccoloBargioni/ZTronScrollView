@@ -329,19 +329,6 @@ final class PanCoordinator: ObservableObject {
         }
     }
 
-    /// D108: the lift of a finger that held the content. For `fittingScroll: .collapse(rest: .expanded)` the travel leaves
-    /// the vertical range here (`fingerHolds` false): the returned environment has the content's own bounds, keeps the
-    /// bounce flags of the drag (the content returns through the band, as a `.bounce` release does) and the release
-    /// springs an offset left in the travel back from where it is, with the pan's last velocity. Any other option: `env`.
-    private func liftingFinger(_ env: PanEnvironment) -> PanEnvironment {
-        guard state.fingerHolds else { return env }
-        state.fingerHolds = false
-        guard state.peek.metrics.header?.fittingScroll.rest == .expanded else { return env }
-        var e = env
-        e.boundsY = makeZoomGeometry().bounds(at: state.peek.presentationZoom).y
-        return e
-    }
-
     /// D108: a sequence ended without a lift that went through `liftingFinger` (a pinch's end, a zoom bounce's settle, a
     /// pan the pinch owned): the finger flag clears once nothing holds the content, and an offset left in the travel
     /// springs back into the range.
@@ -403,14 +390,13 @@ final class PanCoordinator: ObservableObject {
                 // The refresh hold opens (or its reset closes) BEFORE the release reads the bounds: an over-pulled release
                 // springs to the hold position, a late reset springs back to rest.
                 let boundsChanged = refresh?.lift(isScrollEnabled: env.isScrollEnabled, cancelled: r.zeroVelocity) ?? false
-                state.endDrag(r, tracker: tracker, env: liftingFinger(boundsChanged ? peekEnvironment() : env),
-                              settings: release)
+                state.endDrag(r, tracker: tracker, env: boundsChanged ? peekEnvironment() : env, settings: release)
                 if boundsChanged { refresh?.finishRelease() }
             case .endSequence:
                 pendingBegin = false; pinchOwnedPan = false
                 // A touch that caught motion and never dragged (a tap on a bounce, or on the refresh reset it caught
                 // where it was drawn, D79): content it left out of its bounds springs back to them, as UIKit's does.
-                let lifted = liftingFinger(peekEnvironment())
+                let lifted = state.liftingFinger(peekEnvironment())
                 if state.catchLocksContent || (lifted.boundsY.clamped(lifted.presentationOffset.y) != lifted.presentationOffset.y) {
                     state.endCaughtTouch(env: lifted, settings: releaseSettings())
                 } else {

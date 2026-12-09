@@ -156,14 +156,21 @@ struct HeaderRestExpandedTests {
         #expect(abs(h.oPrime(held.s) - 176) < 0.5, "held: \(h.oPrime(held.s))")
     }
 
-    @Test(arguments: OSPath.allCases) func overflowByLessThanTheTravelReturnsToTheContentsEnd(path: OSPath) {
+    /// G0b: UIKit snaps the large title to its nearer end over content that overflows by less than the title's range
+    /// (20 and 45 pt over 52, iOS 27 and 17.5): `.expanded` is `.nearestEnd` there.
+    @Test(arguments: OSPath.allCases) func overflowByLessThanTheTravelSnapsToTheNearerEnd(path: OSPath) {
         let r = rig(path, content: 538 + 100)     // N = 100 < E = 176
         down(r); drag(r, up: 160)
         #expect(h.oPrime(r.s) > 100, "held: past N, inside E")
         r.clock.t += 0.3
         lift(r, up: 160)
         _ = frames(r)
-        #expect(abs(h.oPrime(r.s) - 100) < 0.5, "the content's own end: \(h.oPrime(r.s))")
+        #expect(abs(h.oPrime(r.s) - 176) < 0.5, "past the middle: collapsed, as UIKit's title: \(h.oPrime(r.s))")
+        down(r); drag(r, up: 40, steps: 6, over: 0.6)
+        r.clock.t += 0.3
+        lift(r, up: 40)
+        _ = frames(r)
+        #expect(abs(h.oPrime(r.s)) < 0.5 || abs(h.oPrime(r.s) - 176) < 0.5, "an end: \(h.oPrime(r.s))")
     }
 
     @Test(arguments: OSPath.allCases) func longContentIsInert(path: OSPath) {

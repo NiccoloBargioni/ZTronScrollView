@@ -15,7 +15,7 @@ struct HeaderSnapBehavior {
     let lift: CGFloat
 
     /// `nil` unless the view has a header with `.immediately` snapping, or (D100) `snap: .disabled` with
-    /// `fittingScroll: .collapse(rest: .nearestEnd)` while the travel binds (the content's own range is shorter than it):
+    /// `fittingScroll: .collapse(rest: .nearestEnd)` (or `.expanded`, D108: over content that overflows; over content that fits the range has no travel at the lift) while the travel binds (the content's own range is shorter than it):
     /// then the positions are the two ends, `[0, 1]`, with `.immediately` semantics.
     init?(state: ZTronScrollState) {
         let s = state.peek
@@ -26,7 +26,8 @@ struct HeaderSnapBehavior {
         case .immediately:
             positions = spec.snap.positions
         case .disabled:
-            guard header.fittingScroll.rest == .nearestEnd, let travel, travel.binds else { return nil }
+            guard let rest = header.fittingScroll.rest, rest == .nearestEnd || rest == .expanded, let travel, travel.binds
+            else { return nil }
             positions = [0, 1]
         case .afterFinishAccelerating:
             return nil

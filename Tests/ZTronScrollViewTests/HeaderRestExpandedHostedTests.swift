@@ -1,0 +1,105 @@
+import SwiftUI
+import Testing
+import UIKit
+import ZTronScrollPhysics
+@testable import ZTronScrollView
+
+/// D108 (`fittingScroll: .collapse(rest: .expanded)`), hosted: the drawn frames of `HeaderFittingScrollHostedTests`' rig.
+/// The release springs back (no one-frame jump of the header or the content, the seam held), the S4 counters stay at 0
+/// through drags, releases and switches, and an animated switch to and from `.expanded` while collapsed moves on the
+/// change's curve.
+@MainActor
+@Suite(.serialized)
+struct HeaderRestExpandedHostedTests {
+    typealias F = HeaderFittingContentTests
+    let f = F()
+    let h = HeaderFittingScrollHostedTests()
+    static let expanded = ZTronHeaderFittingScroll.collapse(rest: .expanded)
+
+    func setup() -> F.Setup {
+        var s = F.Setup()
+        s.fittingScroll = Self.expanded
+        return s
+    }
+
+    @Test(arguments: OSPath.allCases, [ZTronHeaderFittingContent.topAligned, .headerFollows])
+    func aDragAndItsReleaseSpringBackWithoutAJumpOrABody(path: OSPath, fitting: ZTronHeaderFittingContent) async {
+        let r = f.host(path, fitting, setup: setup())
+        defer { r.sampler.stop(); unhost(r.window) }
+        let s = r.state, tag = "\(path) \(fitting)"
+        let e = h.end(s)
+        #expect(e > 150, "\(tag): a travel (E \(e))")
+        await f.drainMainQueue()
+        ZTronRenderCounters.reset()
+        let bodies = r.bodies.content
+        for (name, x, frames) in [("0.7 E", 0.7 * e, 30), ("0.2 E", 0.2 * e, 20), ("E + 60", e + 60, 20)] {
+            let t0 = CACurrentMediaTime()
+            r.sampler.tick(nil)
+            h.drag(r, path: path, to: x, frames: frames)
+            let tLift = CACurrentMediaTime()
+            pump(1.6)
+            #expect(abs(h.oPrime(s)) < 0.5, "\(tag) \(name): rests expanded (o′ \(h.oPrime(s)))")
+            let xs = Array(r.sampler.since(tLift))
+            let c = F.motion(f.contentTops(xs))
+            let both = r.sampler.since(t0).filter { $0.content != nil && $0.header != nil }
+            print("D108 \(tag) \(name): release content \(c); \(f.seamText(f.seams(r.sampler.since(t0))))")
+            #expect(c.maxStepFraction <= 0.5, "\(tag) \(name): no step of half the change at the lift: \(c)")
+            if x > e { _ = both } else {
+                #expect(h.seamsWithin(Array(r.sampler.since(t0).dropFirst(2))), "\(tag) \(name): \(f.seamText(f.seams(r.sampler.since(t0))))")
+            }
+        }
+        #expect(r.bodies.content == bodies, "\(tag): the content body re-ran \(r.bodies.content - bodies) times (S4)")
+        #expect(ZTronRenderCounters.value("header.builder") == 0, "\(tag): the header builder ran")
+    }
+
+    /// `.collapse → .expanded` (animated) while collapsed opens the header on the change's curve; `.expanded →
+    /// .collapse` at rest moves nothing.
+    @Test(arguments: OSPath.allCases, [ZTronHeaderFittingContent.topAligned, .headerFollows])
+    func anAnimatedSwitchToExpandedWhileCollapsedOpensOnTheCurve(path: OSPath, fitting: ZTronHeaderFittingContent) async {
+        var su = F.Setup()
+        su.fittingScroll = .collapse
+        let r = f.host(path, fitting, setup: su)
+        defer { r.sampler.stop(); unhost(r.window) }
+        let s = r.state, tag = "\(path) \(fitting)"
+        s.snapHeader(to: .collapsed, animated: false)
+        pump(0.4)
+        let e = h.end(s)
+        await f.drainMainQueue()
+        var t0 = CACurrentMediaTime()
+        r.sampler.tick(nil)
+        withAnimation(.easeInOut(duration: 0.6)) { r.option.fittingScroll = Self.expanded }
+        pump(1.1)
+        var xs = r.sampler.since(t0)
+        let c = F.motion(f.contentTops(xs))
+        print("D108 option \(tag) collapse → expanded: content \(c); \(f.seamText(f.seams(xs)))")
+        #expect(abs(h.oPrime(s)) < 0.5 && abs(h.progress(s)) < 1e-6, "\(tag): opened (o′ \(h.oPrime(s)))")
+        #expect(abs(c.total - e) < 1 && c.movesIn500 >= 15 && c.maxStepFraction <= 0.25, "\(tag): content \(c)")
+        #expect(h.seamsWithin(xs), "\(tag): \(f.seamText(f.seams(xs)))")
+        await f.drainMainQueue()
+        t0 = CACurrentMediaTime()
+        r.sampler.tick(nil)
+        withAnimation(.easeInOut(duration: 0.6)) { r.option.fittingScroll = .collapse }
+        pump(0.8)
+        xs = r.sampler.since(t0)
+        let back = F.motion(f.contentTops(xs))
+        #expect(back.range < 0.5 && abs(h.oPrime(s)) < 0.5, "\(tag) expanded → collapse at rest moves nothing: \(back)")
+    }
+
+    /// The default path is the one it was: `.bounce` and `.collapse` over the same drag release as before (a collapse rests
+    /// where it is released, `.bounce` springs back), and neither takes the finger flag's travel away.
+    @Test(arguments: OSPath.allCases)
+    func theOtherOptionsRestAsBefore(path: OSPath) async {
+        for (opt, rests) in [(ZTronHeaderFittingScroll.collapse, true), (.bounce, false)] {
+            var su = F.Setup()
+            su.fittingScroll = opt
+            let r = f.host(path, .topAligned, setup: su)
+            defer { r.sampler.stop(); unhost(r.window) }
+            let s = r.state
+            let e = h.end(s)
+            h.drag(r, path: path, to: 0.7 * e)
+            pump(1.6)
+            if rests { #expect(h.collapsed(s), "\(path) collapse: rests collapsed (\(h.oPrime(s)))") }
+            else { #expect(abs(h.oPrime(s)) < 0.5, "\(path) bounce: back at rest (\(h.oPrime(s)))") }
+        }
+    }
+}

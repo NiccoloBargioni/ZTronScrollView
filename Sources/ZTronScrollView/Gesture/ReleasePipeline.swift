@@ -63,8 +63,9 @@ extension ZTronScrollState {
     /// Lift: runs the whole release (design §5). `tracker` holds finger locations (offset velocity = -finger velocity). Delegate order: didScroll (pending) -> willEndDragging ->
     /// didEndDragging(willDecelerate:) -> [willBeginDecelerating, clock...]. Returns the motions it started.
     @discardableResult
-    func endDrag(_ r: ReleaseRequest, tracker: PointVelocityTracker, env: PanEnvironment,
+    func endDrag(_ r: ReleaseRequest, tracker: PointVelocityTracker, env incoming: PanEnvironment,
                  settings: ReleaseSettings) -> (x: AxisMotion, y: AxisMotion) {
+        let env = liftingFinger(incoming)   // D108: the travel leaves the range at the lift
         flushPendingScroll()
         let lift = r.liftTime.isFinite ? r.liftTime : now()
         func axisVelocity(_ t: VelocityTracker, fallback: CGFloat?, caught: CGFloat, enabled: Bool) -> CGFloat {
@@ -121,7 +122,8 @@ extension ZTronScrollState {
     /// back to them from rest, as UIKit bounces a caught overscroll back at the lift (a tap on a bounce, or on the refresh
     /// reset the touch caught where it was drawn, D79); in bounds the sequence just ends (`endTracking()`). No drag began,
     /// so no drag delegate callbacks: the spring is a deceleration (`willBeginDecelerating` ... `didEndDecelerating`).
-    func endCaughtTouch(env: PanEnvironment, settings: ReleaseSettings) {
+    func endCaughtTouch(env incoming: PanEnvironment, settings: ReleaseSettings) {
+        let env = liftingFinger(incoming)
         let p = peek.presentationOffset
         let start = now()
         func axis(_ origin: CGFloat, _ bounds: AxisBounds, _ bounces: Bool) -> AxisMotion {

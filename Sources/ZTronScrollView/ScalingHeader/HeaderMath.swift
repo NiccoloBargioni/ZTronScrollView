@@ -771,13 +771,9 @@ enum HeaderMath {
     /// band + L − base + hold.bottom)`, i.e. `o′ ∈ [−hold.top, max(N, E) + hold.bottom]` with `E = band + L`. Derived per
     /// call from the committed metrics, never stored. `nil` (the content's bounds, bit for bit) unless the header is
     /// resolved, drives the vertical offset, has `fittingScroll: .collapse` and a band, and the viewport is known (D90).
-    ///
-    /// D108 `rest: .expanded`: `held` says whether a finger holds the content. The picture (every caller but the solver
-    /// geometry) keeps the travel; `ZTronScrollState.makeZoomGeometry` passes `fingerHolds`, so the motion range has the
-    /// travel only while a touch holds the content and at the lift it is the content's own (the release springs back).
-    static func reach(_ m: ScrollMetrics, held: Bool = true) -> AxisReach? {
+    static func reach(_ m: ScrollMetrics) -> AxisReach? {
         guard let header = m.header, header.vertical, header.fittingScroll.collapses, header.band > 0,
-              m.viewportSize.height > 0, held || header.fittingScroll.rest != .expanded else { return nil }
+              m.viewportSize.height > 0 else { return nil }
         return AxisReach(origin: m.refreshHold.bottom - base(m), length: header.band, freeShare: m.alignment.liftY)
     }
 

@@ -757,7 +757,21 @@ public final class ZTronScrollState {
     func makeZoomGeometry(_ m: ScrollMetrics? = nil, reach: Bool = true) -> ZoomGeometry {
         let m = m ?? storage.snapshot().metrics
         return ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
-                                   alignment: contentAlignment, reach: reach ? HeaderMath.reach(m, held: fingerHolds) : nil)
+                                   alignment: contentAlignment, reach: reach ? motionReach(m) : nil)
+    }
+
+    /// The vertical reach of the MOTION range (`HeaderMath.reach` is the drawn one). D108 `fittingScroll: .collapse(rest:
+    /// .expanded)`: while no finger holds the content and the content fits (its own range is empty, at the presentation
+    /// zoom), the travel is not part of the range: a release springs back to rest like a bounce and a command clamps to rest,
+    /// so the header never stays collapsed where a UIKit large title cannot. Content that overflows (by less than the
+    /// travel: UIKit snaps the title to its nearer end there, measured G0b) keeps the travel, so `.expanded` is
+    /// `.nearestEnd` there; longer content has no travel to add.
+    private func motionReach(_ m: ScrollMetrics) -> AxisReach? {
+        guard let r = HeaderMath.reach(m) else { return nil }
+        guard !fingerHolds, m.header?.fittingScroll.rest == .expanded else { return r }
+        let own = ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
+                                      alignment: contentAlignment, reach: nil).y.bounds(at: storage.snapshot().presentationZoom)
+        return own.max - own.min > 0.5 ? r : nil
     }
 
     /// Re-resolves fit/fill for the current geometry; a scale outside the new range is clamped around the visible
@@ -2237,6 +2251,19 @@ public final class ZTronScrollState {
     /// this is set (`HeaderMath.reach(_:held:)`). Set at a sequence's first event, cleared at the lift.
     var fingerHolds = false
 
+    /// D108: the lift of a finger that held the content. For `fittingScroll: .collapse(rest: .expanded)` the travel leaves the
+    /// vertical range here (`fingerHolds` false): the returned environment has the lifted bounds (`motionReach`), keeps the
+    /// bounce flags of the drag (the content returns through the band, as a `.bounce` release does) and the release springs
+    /// an offset left in the travel back from where it is, with the pan's last velocity. Any other option: `env`.
+    func liftingFinger(_ env: PanEnvironment) -> PanEnvironment {
+        guard fingerHolds else { return env }
+        fingerHolds = false
+        guard peek.metrics.header?.fittingScroll.rest == .expanded else { return env }
+        var e = env
+        e.boundsY = makeZoomGeometry().bounds(at: peek.presentationZoom).y
+        return e
+    }
+
     func beginTracking() {
         fingerHolds = true
         beginIntervention()
@@ -2260,6 +2287,7 @@ public final class ZTronScrollState {
 
     /// Sequence over without a deceleration (tap, ignored sequence, released at rest). No delegate.
     func endTracking() {
+        if !storage.isZooming { fingerHolds = false }   // D108: a pinch keeps the hold until its own end
         catchLocksContent = false
         batch {
             storage.isTracking = false
