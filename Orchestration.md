@@ -780,6 +780,13 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    `AxisGeometry.bounds`, an `AxisReach?` per geometry, the cold backdrop leaf); T16 compared `.collapse` with `.bounce` on the
    D100 library only (equal). No code cut found without a number. Next: in the round-6 verify (cost lock, ABAB, load < 30)
    one batch `.bounce` at the integrated tree vs 0d796b1 (pull, release, long content), 27.0 p / f and 17.5.
+78. **D100 default path vs the tip: a small residual (2026-12-09, d100-cost69, OPEN, measured)**: item 69's size (+10 % p95 f, +0.5 ms
+   first frame) is not reproduced. 27.0 p Debug, 68 pairs, 4 batches: frame median -1 % n / +1 % f, p95 +3 % n / +2 % f, start row
+   +0.15 ms at n (p .010); forced 34 pairs n p95 +9 % (p .012); 17.5 and 27.0 Release: nothing significant. Scratch cuts (old backdrop,
+   cheap latch check, reach nil, old consumesLift) do not separate from D at 17 pairs. Evidence: `docs/progress/M8b-d100-cost69.md`.
+79. **integ-7 as a whole not tested (2026-12-09, d100-cost69, OPEN)**: hosted 27.0 / 17.5, ShortCollapseUITests 27.0 / forced and S4 / A2 vs
+   the tip were not run (disk below 8 GB).
+80. **Micro bench T side (2026-12-09, d100-cost69, OPEN, minor)**: D only (chromeSample 895 ns, makeZoomGeometry+bounds 849 ns).
 70. **The first drag after hosting draws the header one frame ahead of the content on the preferred path (2026-11-17,
    integ-close, pre-existing, OPEN, FIX)**: 4–7 pt for one frame, the first drag's first moving frame only, 27.0 preferred
    (d100-build's control). Hosted `HeaderFittingScrollHostedTests.controlTheFirstDragOnOverflowingBounceContentKeepsTheSeam`

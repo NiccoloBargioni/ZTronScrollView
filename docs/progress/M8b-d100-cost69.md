@@ -1,0 +1,8 @@
+# M8b-d100-cost69 handoff · 2026-12-09 · Opus 5.5 workflow subagent
+Status: partial — item 69 replicated and bounded (no code change); steps 5 (hosted 27.0 / 17.5, ShortCollapseUITests, S4 / A2) NOT run: the shared disk fell to 6-7 GB free (rule: stop below 8 GB).
+Changed: docs only (this file, Orchestration items 78-80, STATE row). No Sources, Tests or Packages change on claude/d100-cost69 (= 9fe6e3a + this commit).
+Decisions: no cut shipped. The D vs T default path (long content, `.bounce`) is not dearer by the recorded size (+10 % p95 f, +0.5 ms first frame): 4 batches on 27.0 p Debug (68 pairs): frame median -1 % n / +1 % f, p95 +3 % n (p .057) / +2 % f; only the start row at n is higher, +0.15 ms (44/68, p .010). Forced (34 pairs) n p95 +9 % (p .012). Release, 17.5: nothing significant. Scratch cuts of every switchable D100 guard do not separate from D at 17 pairs; micro costs (a few hundred ns per call) put D100's additions at tens of us per frame. A cut would be unmeasurable, so none is made (D104 not needed).
+Open: item 78 (residual +0.15 ms start row at n, +9 % forced n p95, unattributed; a 4-batch pooled A/B of SALL vs T would resolve it); item 79 (steps 5 not run on integ-7: hosted 27.0 / 17.5, ShortCollapseUITests 27.0 and forced, S4 / A2); item 80 (micro T vs D, T side not run).
+Next: 1. when >= 8 GB are free run item 79; 2. decide whether item 78 needs the pooled SALL batch; 3. fold D100 per the ruling if the user accepts the residual.
+Tests: timing only, see R/d100/cost69.md (tables). Hosted: `CostMicroTests` scratch only (1 test, D). Nothing else run.
+Usage: n/a
