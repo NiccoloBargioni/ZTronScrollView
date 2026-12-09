@@ -495,11 +495,23 @@ public final class ZTronScrollState {
     #endif
 
     private func writeBoth(offset: CGPoint, zoom: CGFloat) {
+        awaitsFirstSample = false
+        if let t = liftTransition, abs(offset.y - t.end) < 0.5 { liftTransition = nil }
         storage.targetOffset = offset
         storage.presentationOffset = offset
         storage.targetZoom = zoom
         storage.presentationZoom = zoom
     }
+
+    /// Item 84 (d100-seams2): a clock motion started by a call outside a tick (`setContentOffset(_:animated: true)`) holds
+    /// its END as the target from the call (the contract: `TargetPresentationTests`, `ScrollToTests`) and gets its first
+    /// sample at the next tick. A frame rendered between the two drew the end (27.0 preferred, once, under load: 157 → 700
+    /// → 145). While this is set the hosts draw the presentation (the motion's origin, no movement) where they read the
+    /// target (`drawnTargetOffset`); the first sample's write (`writeBoth`) or a cancel clears it.
+    private(set) var awaitsFirstSample = false
+
+    /// The target the hosts draw: the target offset, or the presentation while a clock motion awaits its first sample.
+    var drawnTargetOffset: CGPoint { awaitsFirstSample ? storage.presentationOffset : storage.targetOffset }
 
     func setMetrics(_ metrics: ScrollMetrics) {
         batch {
@@ -891,6 +903,7 @@ public final class ZTronScrollState {
     /// The scaling header's metrics changed (install / removal, `size`, a new `.fit` measurement): a discrete inset change
     /// through the inset-only rule (M5 section 6, the header keeps its collapse progress); applies a pending `snapHeader`.
     func setHeaderMetrics(_ header: HeaderMetrics?) {
+        liftTransition = nil     // item 67 edge: a header change ends a kept transition
         headerOverride = .some(header)
         adjustedInputsChanged()
         headerOverride = nil
@@ -1396,13 +1409,20 @@ public final class ZTronScrollState {
             unanimated {
                 storage.metrics = m
                 writeBoth(offset: r.offset, zoom: r.scale)
-                if storage.phase == .animating, motion == nil, transactionToken == nil { writePhase(.idle) }
+                // Item 83 (b) (d100-seams2): a latched `.collapse → .bounce` switch resumes below on the clock. The idle
+                // phase and the stopped clock written here and undone by the resume in the same batch left the frame
+                // clock's timeline paused on the forced path (its body evaluated between the two writes, and the second
+                // write's notification was already spent for the batch): the resumed motion never ticked and the header
+                // stayed collapsed. The phase and the clock simply stay on while a resume follows.
+                if storage.phase == .animating, motion == nil, transactionToken == nil, latchedSwitchTarget() == nil { writePhase(.idle) }
             }
             #if DEBUG
             dbg("close reason:\(closeReason) vp:\(f(m.resize.current.viewport)) content:\(f(m.contentSize)) o:\(f(r.offset)) z:\(f(r.scale)) target:\(f(s.targetOffset))")
             closeReason = "?"
             #endif
-            if motion == nil, transactionToken == nil, !storage.isTracking, !storage.isZooming { storage.isClockRunning = false }
+            if motion == nil, transactionToken == nil, !storage.isTracking, !storage.isZooming, latchedSwitchTarget() == nil {
+                storage.isClockRunning = false
+            }
         }
         // The settle window: a reflow or safe area that lands within the next few turns is still this resize.
         postResizeTurns = 3
@@ -1417,15 +1437,21 @@ public final class ZTronScrollState {
     /// animated `scroll(to:)` part way) instead of clamping the content into the new range in one frame while the header
     /// went on on its curve (the seam opened by up to 176 pt): the change resumes here, on the clock, the header with it.
     private func resumeLatchedSwitch() {
+        guard let y = latchedSwitchTarget() else { return }
         let s = storage.snapshot()
-        guard s.metrics.header?.keepsLiftConsumed == true, motion == nil, transactionToken == nil, !storage.isTracking,
-              !storage.isZooming, s.metrics.viewportSize.height > 0 else { return }
-        let y = makeZoomGeometry(s.metrics).y.bounds(at: s.presentationZoom).clamped(s.presentationOffset.y)
-        guard abs(y - s.presentationOffset.y) > 0.5 else { return }
         #if DEBUG
         dbg("resume latched switch y \(f(s.presentationOffset.y))->\(f(y))")
         #endif
         setContentOffset(CGPoint(x: s.presentationOffset.x, y: y), animated: true)
+    }
+
+    /// Where the latched `.collapse → .bounce` switch resumes (the offset clamped into the new range), `nil` when it does not.
+    private func latchedSwitchTarget() -> CGFloat? {
+        let s = storage.snapshot()
+        guard s.metrics.header?.keepsLiftConsumed == true, motion == nil, transactionToken == nil, !storage.isTracking,
+              !storage.isZooming, s.metrics.viewportSize.height > 0 else { return nil }
+        let y = makeZoomGeometry(s.metrics).y.bounds(at: s.presentationZoom).clamped(s.presentationOffset.y)
+        return abs(y - s.presentationOffset.y) > 0.5 ? y : nil
     }
     func setPhase(_ phase: ZTronScrollPhase) {
         batch { writePhase(phase) }
@@ -1483,6 +1509,27 @@ public final class ZTronScrollState {
         if !storage.snapshot().isClockRunning, storage.phase == .idle { positionDriver.settled() }
     }
 
+    /// Item 85 (d100-seams2): the token of a `scroll(to:)` made while another transaction motion was in flight. The call
+    /// cannot see whether its transaction animates; the content's `.transaction` hook (`CompletionObserver`) does, in the
+    /// update the write caused (`contentTransactionSeen`).
+    private var ambientToken: UInt64?
+
+    /// The content host's transaction of the update a `scroll(to:)` caused (`CompletionObserver`). An UNANIMATED call
+    /// interrupting an animated one is composed by SwiftUI with the animation in flight (the drawing went to the old
+    /// animation's start, 364 pt away for 0.5 s on 27.0 and 17.5, both paths): the native `ScrollView` + `ScrollViewReader`
+    /// jumps to the new place at once (17.5, `NativeSeamParityTests`). The effects pin the model (the new target) as after
+    /// a catch (`CatchPin`), and the hosts are asked to rebuild them with it in this update.
+    func contentTransactionSeen(_ t: Transaction) {
+        guard let token = ambientToken else { return }
+        ambientToken = nil
+        guard token == transactionToken, t.animation == nil || t.disablesAnimations else { return }
+        pinDrawnResidual()
+        storage.republishTarget()
+        #if DEBUG
+        dbg("ambient unanimated scroll(to:) pins the drawn residual")
+        #endif
+    }
+
     /// Item 73: the callbacks of a clock tick are being delivered (`step(to:)`): a clock motion they start is sampled at once.
     private var deliveringTick = false
 
@@ -1501,6 +1548,9 @@ public final class ZTronScrollState {
         guard let t = liftTransition, abs(t.start - t.end) > 0.01 else { return 0 }
         return t.from * Swift.min(Swift.max((y - t.end) / (t.start - t.end), 0), 1)
     }
+
+    /// A new hold change ends a transition a cancelled motion kept (item 67 edge).
+    func endLiftTransition() { liftTransition = nil }
 
     /// Starts the transition after the offset command that moves `start` to `end` (after `setContentOffset`, which cancels
     /// the previous one). `old` / `new`: the metrics before and after the hold's change. Only for a header that rests at its
@@ -1693,6 +1743,7 @@ public final class ZTronScrollState {
                     x: .spring(CriticalSpring(origin: s.presentationOffset.x, target: offset.x), start: t),
                     y: .spring(CriticalSpring(origin: s.presentationOffset.y, target: offset.y), start: t),
                     )
+                awaitsFirstSample = !deliveringTick
                 storage.targetOffset = offset
                 startAnimating(scroll: true, zoom: false)
                 // Item 73 (d100-seams): the motion gets its first sample only at the next tick, so its end, written as the
@@ -1785,7 +1836,9 @@ public final class ZTronScrollState {
         guard offset.x.isFinite, offset.y.isFinite, offset != storage.snapshot().targetOffset else { return }
         beginIntervention()
         clearPin()          // D79: a transaction scroll is drawn by its own animation
+        let interrupts = transactionToken != nil
         batch { beginTransactionMotion(to: offset) }
+        ambientToken = interrupts ? transactionToken : nil
         // Item 64: before the first layout the motion waits for it (`resumeFirstLayoutMotion`); its animation is the first
         // one the container's hook sees from now on (a transaction flushed at this call's own writes is an earlier one).
         let m = storage.snapshot().metrics
@@ -2284,7 +2337,10 @@ public final class ZTronScrollState {
     /// write, where the pin is a no-op. `scroll(to:)` replaces the motion with its own animation (`false`: drawn).
     private func cancelMotion(pinning: Bool = true) {
         if pinning, transactionToken != nil { pinDrawnResidual() }
-        liftTransition = nil     // item 67
+        // Item 67 edge (d100-seams2): a cancelled motion keeps its lift transition: the residual is a function of the drawn
+        // offset (`liftResidual(offsetY:)`), so the header stays continuous wherever the content is stopped; it ends when the
+        // offset reaches the transition's end (`writeBoth`), at the next hold change or header change.
+        awaitsFirstSample = false
         if motion?.bounce != nil {
             storage.isZoomBouncing = false; storage.isZooming = false
             didBeginZooming = false; willBeginZoomingPending = false

@@ -163,11 +163,24 @@ struct HeaderDemoChrome: View {
             // view below it (ShortCollapseUITests T10).
             .overlay(Color.clear.accessibilityElement().accessibilityIdentifier("counter.pan.catch")
                 .accessibilityValue("\(snapshot["pan.catch"] ?? 0)"))
+            // Item 75 (d100-seams2): `header.slow`, a long animated pull (a window of seconds, whatever the host's load) for
+            // the catch row that never gets the bounce-back's 0.2 s window; an overlay for the same reason (no layout change).
+            .overlay(alignment: .trailing) {
+                Button { slowPull() } label: { Color.clear }
+                    .frame(width: 24, height: 12).accessibilityIdentifier("header.slow")
+            }
             readoutText
                 // An overlay: the list never changes the chrome's height (a taller readout resizes the scroll view).
                 .overlay(Color.clear.accessibilityElement().accessibilityIdentifier("vo.header").accessibilityValue(voiceOver))
         }
         .font(.caption)
+    }
+
+    /// A 12 s linear pull of 150 pt past the top edge (SwiftUI-drawn): the view moves without a finger for the catch row.
+    private func slowPull() {
+        withAnimation(.linear(duration: 12)) {
+            state.scroll(to: CGPoint(x: 0, y: -state.adjustedContentInset.top - 150))
+        }
     }
 
     @ViewBuilder private var readoutText: some View {

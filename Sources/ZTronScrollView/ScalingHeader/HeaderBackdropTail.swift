@@ -45,7 +45,7 @@ struct HeaderBackdropTailLeaf: View {
         var inputs = HeaderBackdropTail.Inputs(metrics: m, offsetY: -HeaderMath.base(m), zoom: 1)
         if model.active {
             let zoom = storage.targetZoom
-            var y = storage.targetOffset.y
+            var y = state.drawnTargetOffset.y
             if storage.phase == .idle, !m.resize.isOpen { y = ContentGeometry.snap(y, scale: displayScale) }
             inputs = HeaderBackdropTail.Inputs(metrics: m, offsetY: y, zoom: zoom)
             #if DEBUG

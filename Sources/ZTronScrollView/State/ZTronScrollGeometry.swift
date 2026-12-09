@@ -138,6 +138,7 @@ final class SnapshotStorage: StateStorage {
     var isZooming: Bool { get { v.isZooming } set { v.isZooming = newValue } }
     var isZoomBouncing: Bool { get { v.isZoomBouncing } set { v.isZoomBouncing = newValue } }
     func snapshot() -> StorageSnapshot { v }
+    func republishTarget() {}
     func beginBatch() {}
     func endBatch() {}
 }

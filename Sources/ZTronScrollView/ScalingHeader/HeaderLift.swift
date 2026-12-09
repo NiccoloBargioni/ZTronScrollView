@@ -190,7 +190,7 @@ struct HeaderLiftHost: ViewModifier {
         #endif
         let peek = hot ? nil : state.peek
         let scale = peek?.targetZoom ?? storage.targetZoom
-        var offset = peek?.targetOffset ?? storage.targetOffset
+        var offset = peek?.targetOffset ?? state.drawnTargetOffset
         let phase = peek?.phase ?? storage.phase
         if phase == .idle, !metrics.resize.isOpen {
             offset = CGPoint(x: ContentGeometry.snap(offset.x, scale: displayScale),

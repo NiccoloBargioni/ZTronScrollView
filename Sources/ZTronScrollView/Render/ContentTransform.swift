@@ -221,7 +221,7 @@ struct TransformHost: ViewModifier {
         #endif
         let storage = state.storage
         let scale = storage.targetZoom
-        var offset = storage.targetOffset
+        var offset = state.drawnTargetOffset   // item 84: the presentation until a started motion's first sample
         let metrics = storage.metrics
         // No pixel snap while a resize is in flight: the effect maps the unclamped target exactly.
         if storage.phase == .idle, !metrics.resize.isOpen {
@@ -380,6 +380,7 @@ struct CompletionObserver: ViewModifier {
     func body(content: Content) -> some View {
         if state.usesAnimationCompletion, #available(iOS 17, *) {
             content.transaction { t in
+                MainActor.assumeIsolated { state.contentTransactionSeen(t) }   // item 85
                 guard t.animation != nil, !t.disablesAnimations, let token = MainActor.assumeIsolated({ state.activeTransactionToken })
                 else { return }
                 t.addAnimationCompletion(criteria: .removed) {
@@ -387,7 +388,7 @@ struct CompletionObserver: ViewModifier {
                 }
             }
         } else {
-            content
+            content.transaction { t in MainActor.assumeIsolated { state.contentTransactionSeen(t) } }   // item 85
         }
     }
 }

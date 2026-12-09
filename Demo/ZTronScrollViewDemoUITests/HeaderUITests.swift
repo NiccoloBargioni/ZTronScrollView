@@ -227,7 +227,7 @@ final class HeaderUITests: XCTestCase {
         let button = element(app, "header.button")
         XCTAssertTrue(button.waitForExistence(timeout: 3))
         let spot = button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let attempts = 6
+        let attempts = 3
         var caught = false
         var missed = 0
         for attempt in 1...attempts {
@@ -242,11 +242,33 @@ final class HeaderUITests: XCTestCase {
             XCTAssertFalse(catches == 0 && taps == 0, "attempt \(attempt): the tap reached neither the library's catch nor the button")
             missed += 1
             print("HEADER \(path) catch row attempt \(attempt): the touch landed after the bounce (taps \(taps), pan.catch \(catches))")
-            if catches == 0 && taps == 0 { return }
         }
-        if !caught { throw XCTSkip("the host delivered the tap after the bounce-back in all \(missed) attempts (item 75: XCUITest's own delay)") }
-        app.buttons["Reset"].tap()
-        Thread.sleep(forTimeInterval: 1.0)
+        // Item 75 (d100-seams2): a host that delivers the tap after the bounce-back (0.2 s) gets a window it cannot miss: a
+        // 12 s animated pull (`header.slow`), started by the app and confirmed by it (its Info readout carries the catch
+        // counter after the tap). The same gate decides: a tap on a view that moves without a finger catches it.
+        var viaSlow = false
+        if !caught {
+            viaSlow = true
+            app.buttons["Reset"].tap()
+            Thread.sleep(forTimeInterval: 1.0)
+            app.buttons["header.slow"].tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            spot.tap()
+            Thread.sleep(forTimeInterval: 0.5)
+            let i = info(app, "catch slow")
+            let catches = i.counters["pan.catch"] ?? -2, taps = i.double("taps")
+            print("HEADER \(path) catch row slow route after \(missed) missed bounce-backs: taps \(taps), pan.catch \(catches)")
+            XCTAssertGreaterThanOrEqual(catches, 1, "the tap on the moving view reached no catch (pan.catch \(catches), taps \(taps))")
+            XCTAssertEqual(taps, 0, "a tap that caught the moving view fired the header's button")
+            caught = catches >= 1 && taps == 0
+        }
+        XCTAssertTrue(caught)
+        if !viaSlow {
+            app.buttons["Reset"].tap()
+            Thread.sleep(forTimeInterval: 1.0)
+        } else {
+            Thread.sleep(forTimeInterval: 1.5)    // the catch stopped the pull: the view rests where it was caught
+        }
         spot.tap()
         Thread.sleep(forTimeInterval: 0.3)
         let i = info(app, "rest")

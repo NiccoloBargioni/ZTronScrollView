@@ -372,6 +372,7 @@ final class RefreshCoordinator: ObservableObject {
     /// Opens the hold: bounds only, the offset stays where it is (the release pipeline springs an over-pull to the new
     /// bound). `reveal`: nothing springs it (programmatic begin), so an offset at or past the edge scrolls to the hold.
     private func openHold(_ edge: Edge, amount: CGFloat, reveal: Bool) {
+        state.endLiftTransition()
         let before = state.peek
         let pulled = RefreshMath.signedPull(edge: edge, offset: before.presentationOffset, zoom: before.presentationZoom,
                                             metrics: before.metrics, alignment: state.contentAlignment)
@@ -432,6 +433,7 @@ final class RefreshCoordinator: ObservableObject {
     /// content to rest when it sits in the hold, inside the reset animation (`nil` / not `animated` = unanimated; `.uikit`
     /// = the clock curve after the bounds changed); a user who scrolled away sees nothing move.
     private func closeHold(_ edge: Edge, atLift: Bool, animated: Bool, animation: ZTronScrollAnimation?) {
+        state.endLiftTransition()
         holds[edge] = nil
         let inset = holdInset
         if atLift {

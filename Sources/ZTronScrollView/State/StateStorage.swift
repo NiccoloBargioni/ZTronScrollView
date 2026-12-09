@@ -40,6 +40,8 @@ protocol StateStorage: AnyObject {
     var isZooming: Bool { get set }
     var isZoomBouncing: Bool { get set }
     func snapshot() -> StorageSnapshot
+    /// Item 85: wakes the readers of the target offset without a change of value (the hosts rebuild their effects).
+    func republishTarget()
     /// Batches nest; at most one publish per channel (fallback) per outermost batch.
     func beginBatch()
     func endBatch()
@@ -73,6 +75,8 @@ final class ObservationStorage: StateStorage, Observable {
     private let gate = BatchGate()
     private var v = StorageSnapshot()
 
+
+    func republishTarget() { registrar.withMutation(of: self, keyPath: \.targetOffset) {} }
 
     var targetOffset: CGPoint {
         get { registrar.access(self, keyPath: \.targetOffset); return v.targetOffset }
@@ -253,6 +257,8 @@ final class ChannelStorage: StateStorage {
         object[keyPath: keyPath] = new
         return true
     }
+
+    func republishTarget() { targetChannel.send() }
 
     private func publishTarget() {
         if gate.shouldPublish(StateChannel.target.rawValue) { targetChannel.send() }
