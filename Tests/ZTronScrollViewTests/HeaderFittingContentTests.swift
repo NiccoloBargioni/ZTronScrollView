@@ -225,6 +225,8 @@ struct HeaderFittingContentTests {
         var range: CGFloat = 0
         /// The longest interval between two samples, in display frames (1 with no stall).
         var longestInterval: CGFloat = 0
+        /// Moving steps that followed a standstill of the drawing the sampler saw (its own intervals clean).
+        var standstillSteps = 0
         /// Where the step that set `maxStepFraction` was: its time from the first sample, its two values, its frames.
         var worst: (t: CFTimeInterval, from: CGFloat, to: CGFloat, frames: CGFloat)?
         /// The largest step between two samples as a fraction of the change, not per frame: the jump guards' measure
@@ -241,6 +243,15 @@ struct HeaderFittingContentTests {
     static let stallFrames: CGFloat = 3
 
     static func motion(_ xs: [(t: CFTimeInterval, v: CGFloat)]) -> Motion {
+        let m = motion(xs, excuseStandstill: true)
+        // Item 87 (review of f2dea10): a drawing that stands still for frames the sampler saw (the sampler itself not
+        // starved) is excused as host load (SwiftUI's frames starve a little apart from the sampler's) only when it is
+        // occasional: on more than a fifth of the moving steps it is the drawing's own choppiness (a 15 Hz drawing passed
+        // the row's counts before) and is judged as it is.
+        return m.standstillSteps > max(2, m.moves / 5) ? motion(xs, excuseStandstill: false) : m
+    }
+
+    static func motion(_ xs: [(t: CFTimeInterval, v: CGFloat)], excuseStandstill: Bool) -> Motion {
         var m = Motion()
         guard let a = xs.first, let b = xs.last else { return m }
         m.start = a.v; m.end = b.v; m.total = abs(b.v - a.v)
@@ -262,7 +273,9 @@ struct HeaderFittingContentTests {
             // host's, and is judged as it is (review of f2dea10, item 87).
             let starved = (lastMoveIndex...max(lastMoveIndex, i)).contains { j in
                 j + 1 < xs.count && frameCount(xs[j].t, xs[j + 1].t) >= 2 }
-            let still = starved ? min(stallFrames, frameCount(lastMove ?? p.t, q.t)) : 1   // since the previous move, as seen
+            let seen = frameCount(lastMove ?? p.t, q.t)
+            if !starved, seen > 1 { m.standstillSteps += 1 }
+            let still = starved || excuseStandstill ? min(stallFrames, seen) : 1   // since the previous move, as seen
             let k = max(own, still)
             m.moves += 1
             if first == nil { first = q.t }

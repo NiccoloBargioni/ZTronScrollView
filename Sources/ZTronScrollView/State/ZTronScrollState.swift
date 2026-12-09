@@ -169,6 +169,11 @@ public final class ZTronScrollState {
         var clock = false
     }
     private var firstLayoutMotion: FirstLayoutMotion?
+    /// Item 89: the presentation when the first command was made before the first layout (the start edge, as a rule). An
+    /// animated motion starts from it at the layout, not from where a pre-layout clock tick left the presentation (a first
+    /// layout 0.45 s late drew a spring 80 % of its way), and not from an earlier command's unanimated write either (a
+    /// newer command supersedes it: it starts from where the content first appears, as before).
+    private var preLayoutOrigin: CGPoint?
     private var settleTicks = 0
     private var batchDepth = 0
     private var batchStart: (CGPoint, CGFloat)?
@@ -1074,7 +1079,20 @@ public final class ZTronScrollState {
         let sizeChanged = size != old.viewportSize
         let insetsChanged = m.adjustedContentInset != old.adjustedContentInset
         guard size.width > 0, size.height > 0 else {
-            batch { storage.metrics = m }
+            batch {
+                storage.metrics = m
+                // Item 90 (d100-first-use): a first report with no height (a sheet's 72 x 0 on 17.5, a container laid out
+                // late) still records the insets, a header's among them. The content stands at the start edge: the start
+                // edge stays the start edge, as the first layout's inset change keeps it (before: the offset stayed 0, the
+                // content drawn under the header at the layout, 302 pt above its rest, and not re-based by it either).
+                if !hadViewport, m.adjustedContentInset != old.adjustedContentInset {
+                    let (gOld, gNew) = (makeZoomGeometry(old), makeZoomGeometry(m))
+                    let o = Self.firstLayoutTarget(before.presentationOffset, zoom: before.presentationZoom, old: gOld, new: gNew)
+                    if o != before.presentationOffset { unanimated { writeBoth(offset: o, zoom: before.presentationZoom) } }
+                    // A command made before this report started from the start edge too (`resumeFirstLayoutMotion`).
+                    preLayoutOrigin = preLayoutOrigin.map { Self.firstLayoutTarget($0, zoom: before.presentationZoom, old: gOld, new: gNew) }
+                }
+            }
             return
         }
 
@@ -1733,6 +1751,7 @@ public final class ZTronScrollState {
     /// damped spring (omega = 10/s), v0 = 0.
     public func setContentOffset(_ offset: CGPoint, animated: Bool) {
         guard offset.x.isFinite, offset.y.isFinite else { return }
+        notePreLayoutOrigin()
         beginIntervention()
         batch {
             cancelMotion()
@@ -1834,6 +1853,7 @@ public final class ZTronScrollState {
     /// interpolates and the probe feeds presentation (parts b/c wire the clock and effect).
     public func scroll(to offset: CGPoint) {
         guard offset.x.isFinite, offset.y.isFinite, offset != storage.snapshot().targetOffset else { return }
+        notePreLayoutOrigin()
         beginIntervention()
         clearPin()          // D79: a transaction scroll is drawn by its own animation
         let interrupts = transactionToken != nil
@@ -1882,6 +1902,16 @@ public final class ZTronScrollState {
         return Self.firstLayoutTarget(held.target, zoom: zoom, old: old, new: new)
     }
 
+    /// Item 89: the first offset command before the first layout notes where the content stands (`preLayoutOrigin`).
+    private func notePreLayoutOrigin() {
+        let m = storage.snapshot().metrics
+        guard preLayoutOrigin == nil, !(m.viewportSize.width > 0 && m.viewportSize.height > 0) else { return }
+        preLayoutOrigin = storage.snapshot().presentationOffset
+    }
+
+    /// Item 89: a held command that animates (a clock spring, or a transaction motion with the app's animation).
+    private func animatedFirst(_ held: FirstLayoutMotion) -> Bool { held.clock || held.animation != nil }
+
     /// Item 64: `TransformHost`'s spare scalar before the first layout: the token of a transaction motion waiting for it
     /// (0 when none), so the app's transaction animates that scalar, which nothing draws, and reaches the hooks.
     var preLayoutTicket: CGFloat { firstLayoutMotion?.token.map { CGFloat($0) } ?? 0 }
@@ -1907,19 +1937,25 @@ public final class ZTronScrollState {
     /// in flight; 17.5 kept its residual), an unanimated `setContentOffset` too, and an animated one jumped at its first
     /// tick from the start edge to its pre-layout origin.
     private func resumeFirstLayoutMotion(old: ScrollMetrics) {
+        let origin = preLayoutOrigin
+        preLayoutOrigin = nil
         guard let held = firstLayoutMotion else { return }
         firstLayoutMotion = nil
         guard held.token == transactionToken else { return }
         let s = storage.snapshot()
-        let start = s.presentationOffset
         let z = s.presentationZoom
-        let end = Self.firstLayoutTarget(held.target, zoom: z, old: makeZoomGeometry(old), new: makeZoomGeometry(s.metrics))
+        let (gOld, gNew) = (makeZoomGeometry(old), makeZoomGeometry(s.metrics))
+        let end = Self.firstLayoutTarget(held.target, zoom: z, old: gOld, new: gNew)
+        // Where the content first appears: the offset it stood at when the command was made, the start edge re-based by
+        // the layout. Not the presentation: a clock that ticked before a late layout had moved it on, invisibly.
+        let start = animatedFirst(held) ? origin.map { Self.firstLayoutTarget($0, zoom: z, old: gOld, new: gNew) } ?? s.presentationOffset : s.presentationOffset
         #if DEBUG
         dbg("first layout motion \(f(held.target)) -> \(f(start))...\(f(end)) animated:\(held.animation != nil) clock:\(held.clock)")
         #endif
         if held.clock {
             // The clock writes each sample (target and presentation) from its next tick: the re-based start is drawn first.
             guard var m = motion, m.kind == .animation, m.zoomAnimation == nil, m.bounce == nil else { return }
+            if start != s.presentationOffset { batch { unanimated { writeBoth(offset: start, zoom: z) } } }
             let t = now()
             m.x = .spring(CriticalSpring(origin: start.x, target: end.x), start: t)
             m.y = .spring(CriticalSpring(origin: start.y, target: end.y), start: t)

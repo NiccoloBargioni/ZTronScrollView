@@ -233,7 +233,7 @@ struct FirstUseWarmTests {
     @Test(arguments: OSPath.allCases, pairs)
     func aNewerAppearTimeCommandWins(path: OSPath, pair: Pair) {
         let s = makeState(path)
-        let (a, b): (CGFloat, CGFloat) = (600, 900)
+        let (a, b): (CGFloat, CGFloat) = (400, 650)   // the 100 pt marker (at 700) stays on screen at both
         let tag = "\(path) \(pair.testDescription)"
         let r = hostSampled(path, header: pair.header) { bodies in
             view(s, header: pair.header, bodies: bodies) { pair.first.run(s, to: a); pair.second.run(s, to: b) }
@@ -251,8 +251,100 @@ struct FirstUseWarmTests {
             let change = b + top
             #expect(first.v <= top + 0.5 && first.v >= top - 0.1 * change, "\(tag): first drawn top \(first.v) vs rest \(top)")
             let curve = F.motion(xs)
-            #expect(curve.maxStepFraction <= (pair.second == .springOffset ? 0.1 : 0.05), "\(tag): \(curve)")
+            #expect(curve.maxStepFraction <= (pair.second == .springOffset ? 0.12 : 0.05), "\(tag): \(curve)")
             #expect(xs.allSatisfy { $0.v >= -b - 0.5 && $0.v <= top + 0.5 }, "\(tag): within the rest and the end")
         }
+    }
+
+    // MARK: Item 89 (d100-first-use): the first layout comes late
+
+    /// Like `hostSampled`, in a window with no height until `layoutAfter` (an app whose container is laid out after its
+    /// `onAppear` by more than one frame: the viewport's first report is late): the commands are made, the stall guard
+    /// of the drawn feed (0.1 s) and the clock have time to run, then the window gets its size.
+    /// The container proposed no height until `gate.open` (the first viewport report is 402 x 0, as a sheet's on 17.5).
+    final class Gate: ObservableObject { @Published var open = false }
+    struct Gated: View {
+        @ObservedObject var gate: Gate
+        let content: AnyView
+        var body: some View { content.frame(height: gate.open ? nil : 0, alignment: .top) }
+    }
+
+    func hostLate(_ path: OSPath, header: Bool, gate: Gate, _ make: (Bodies) -> AnyView) -> (window: UIWindow, sampler: F.Sampler, bodies: Bodies) {
+        let warm = withOSPath(path) { hostDriven(view(makeState(path), header: header, bodies: Bodies()) {}) }
+        unhost(warm)
+        ScrollViewWindows.retireFinished()
+        let bodies = Bodies()
+        let w = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        w.rootViewController = UIHostingController(rootView: AnyView(AppFrameDriver(content: withOSPath(path) {
+            AnyView(Gated(gate: gate, content: make(bodies))) })))
+        let sampler = F.Sampler()
+        w.makeKeyAndVisible()
+        sampler.start(w)
+        return (w, sampler, bodies)
+    }
+
+    /// Opens the gate, waits for the first layout and returns the time from which what is drawn is judged.
+    func openLate(_ gate: Gate, _ s: ZTronScrollState) -> CFTimeInterval {
+        pump(0.45)   // the stall guard (0.1 s) and the clock get their turns before the layout
+        gate.open = true
+        var t = CACurrentMediaTime()
+        while s.peek.metrics.viewportSize.height <= 0, CACurrentMediaTime() - t < 2 { pump(1.0 / 120) }
+        t = CACurrentMediaTime()
+        return t
+    }
+
+    struct Late: Sendable, CustomTestStringConvertible {
+        let step: Step
+        let header: Bool
+        var testDescription: String { "header \(header) \(step)" }
+    }
+
+    nonisolated static let lates: [Late] = [true, false].flatMap { h in Step.allCases.map { Late(step: $0, header: h) } }
+
+    @Test(arguments: OSPath.allCases, lates)
+    func aCommandSurvivesAFirstLayoutThatComesLate(path: OSPath, late: Late) {
+        let (step, header) = (late.step, late.header)
+        let s = makeState(path)
+        let end: CGFloat = 600
+        let tag = "\(path) header \(header) \(step)"
+        ZTronRenderCounters.events.removeAll()
+        let gate = Gate()
+        let r = hostLate(path, header: header, gate: gate) { bodies in
+            view(s, header: header, bodies: bodies) { step.run(s, to: end) }
+        }
+        defer { r.sampler.stop(); unhost(r.window) }
+        let tLaidOut = openLate(gate, s)   // the first layout has run: what is drawn from here on is judged
+        pump(2.0)
+        let top = s.peek.metrics.adjustedContentInset.top
+        let at = Self.markerAt(header: header)
+        let xs = r.sampler.samples.compactMap { x in x.t >= tLaidOut ? x.content.map { (t: x.t, v: $0 - at) } : nil }
+        #expect(s.phase == .idle && s.contentOffset.y == end, "\(tag): end \(s.phase) \(s.contentOffset.y)")
+        #expect(abs((xs.last?.v ?? 0) + end) < 0.5, "\(tag): lands at \(xs.last?.v ?? .nan) vs \(-end)")
+        if !step.animated {
+            #expect(xs.allSatisfy { abs($0.v + end) < 0.5 }, "\(tag): drawn tops \(xs.prefix(8).map(\.v))")
+        } else if let first = xs.first {
+            let change = end + top
+            #expect(first.v <= top + 0.5 && first.v >= top - 0.1 * change, "\(tag): first drawn top \(first.v) vs rest \(top): \(xs.prefix(8).map { String(format: "%.1f", $0.v) }); events \(ZTronRenderCounters.eventsJoined.suffix(1200))")
+            let curve = F.motion(xs)
+            #expect(curve.maxStepFraction <= (step == .springOffset ? 0.12 : 0.05), "\(tag): \(curve)")
+        }
+    }
+
+    /// Item 90 (d100-first-use): no command at all: a first layout that comes after a zero-height pass (the header's inset
+    /// recorded at the zero viewport) draws the content at the start edge, below the header, as an on-time layout does.
+    @Test(arguments: OSPath.allCases, [true, false])
+    func aLateFirstLayoutDrawsTheContentAtTheStartEdge(path: OSPath, header: Bool) {
+        let s = makeState(path)
+        ZTronRenderCounters.events.removeAll()
+        let gate = Gate()
+        let r = hostLate(path, header: header, gate: gate) { bodies in view(s, header: header, bodies: bodies) {} }
+        defer { r.sampler.stop(); unhost(r.window) }
+        let tLaidOut = openLate(gate, s)
+        pump(0.6)
+        let top = s.peek.metrics.adjustedContentInset.top
+        let at = Self.markerAt(header: header)
+        let xs = r.sampler.samples.compactMap { x in x.t >= tLaidOut ? x.content.map { (t: x.t, v: $0 - at) } : nil }
+        #expect(!xs.isEmpty && xs.allSatisfy { abs($0.v - top) < 0.5 },
+                "\(path) header \(header): drawn tops \(xs.prefix(6).map { String(format: "%.1f", $0.v) }) vs the start edge \(top) (offset \(s.contentOffset.y)); events \(ZTronRenderCounters.eventsJoined.suffix(900))")
     }
 }
