@@ -752,12 +752,17 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    frame), phase idle at 0.6 s, both paths, 27.0, on the tip 4e47af8, 0d796b1 and 1f11bfb. Without a header the same idiom
    animates (FirstUseWarmTests). Native: a ScrollView's appear-time scrollTo runs. Next: trace the target through the
    header's first resolution (likely re-based to the start edge). Evidence: side-session `d76-fold/` f1-tip / f1-head / f1b.
+   **Status 2026-12-09 (d100-first-use): FIXED by 07b9775 (header-first-use), reviewed adversarially in d100-first-use (items 88-90):
+   newer commands win (48 rows), a first layout that comes late (items 89, 90) fixed; full hosted 27.0 and 17.5 green on the rows.**
 65. **Order-dependent header rows in full and partial runs (2026-11-10, M8b-cost-fold, OPEN)**:
    `HeaderStretchScaleTests.aStretchHoldKeepsTheScaleAcrossAnAnimatedWidthChange` `.keepTextSize` red in 2-suite runs on
    27.0 (0d796b1 both paths, 7a89524 preferred; seam 90 pt, lateral 80 pt) and green alone on the tip, 0ce0213, 6dfc6f4 and in
    both full runs at 1f11bfb; `HeaderStretchContentTests.aSwitchDuringAFingerPullKeepsTheSeam` p (4 unsynced vs 3) and
    `HeaderFittingContentTests.aStretchingHeaderFollowsRowChangesAcrossTheKink` p `.keepTextSize` (19 moving frames vs 20) red
    in the 17.5 full run, 41/41 alone on 1f11bfb and on 0d796b1. Next: find the shared state, as item 54.
+   **Status 2026-12-09 (d100-first-use, item 92): the order-dependent header rows are green in the full hosted runs on 27.0 and
+   17.5 at 4985b95 (theDefaultIsD69BitForBit, aFollowingHeaderGrowsAndShrinksWithItsContent, the pinned rows, the stalled-sampler twin):
+   no library first-use cause left; f2dea10's frame counting is kept and tightened (item 87).**
    2026-11-17 (integ-close, 87e528e): `HeaderFittingContentTests.aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve`
    p `.internal` shrink red in the 17.5 full run (17 moving frames vs 21, max step 0.259 vs 0.25), 28 / 28 alone.
 (Item 66 is on `claude/uikitpan-u3-u5-dcb75f`, not on this branch: a vertical drag that starts on a control, UIKITPAN-s5.)
@@ -843,6 +848,34 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    failure; in the full `HeaderUITests` class on 27.0 / 17.5 / forced it passed. The first form of the demo change (a sixth counter
    row) wrapped the counters row in portrait and moved the scroll view by 13 pt: `ShortCollapseUITests.testT10RotationWhileCollapsed`
    red on 27.0 preferred and forced, green on the base and, as an overlay element, here (4eed812).
+87. **f2dea10's `motion` excused a choppy drawing (2026-12-09, d100-first-use, FIXED)**: frames the sampler saw standing still counted
+   (3 at most) for the step that ends them whatever the sampler saw, so a drawing that updated every 3rd or 4th frame (15-20 Hz)
+   passed `movesIn500 >= 20` and the per-frame bound (synthetic: 16 steps x 3 frames). Now a standstill is excused when the sampler
+   itself was starved in between (an interval of 2+ frames: host load) or when it is occasional (at most max(2, moves / 5)
+   steps); otherwise the step counts 1 frame (`HeaderFittingContentTests.motion`, `Motion.standstillSteps`). Rows:
+   `aSampledCleanCurvePassesTheRowsCriteria`, `aStarvedSamplerIsExcusedItsStalls`, `aChoppyDrawingTheSamplerSawIsNotExcused` (3, 4).
+   The 2 stalled-sampler twins and every HeaderFittingContentTests row stay green (27.0 and 17.5 full runs).
+88. **07b9775 review: a newer appear-time command (2026-12-09, d100-first-use, no library change)**: `FirstUseWarmTests.aNewerAppearTimeCommandWins`
+   (header on / off x both paths x 12 ordered pairs of `scroll(to:)` animated / plain and `setContentOffset` animated / plain): the
+   newer wins, an unanimated one is drawn at its target from the first frame, an animated one starts at the resting top and
+   never draws the older target. 48 / 48 on 27.0 and 17.5 (full runs). One open edge, not changed: an unrelated animated transaction in
+   the same `onAppear` as an unanimated `scroll(to:)` reaches the container's hook first and is taken for its animation
+   (`noteAnimatedTransaction` cannot tell them apart).
+89. **An animated appear-time command and a first layout that comes late (2026-12-09, d100-first-use, FIXED)**: the frame clock ticks
+   (or the stall guard hands it a stalled feed) before the first layout, so `setContentOffset(_:animated: true)` was 80 % of its way
+   when the layout came 0.45 s late (27.0 and 17.5: first drawn frame at -571 of -650, nothing animated). `resumeFirstLayoutMotion`
+   now starts every animated command from the offset it was made at (`preLayoutOrigin`, the start edge re-based by the layout),
+   not from the presentation. `FirstUseWarmTests.aCommandSurvivesAFirstLayoutThatComesLate` (the container gets no height for
+   0.45 s: `Gate`).
+90. **A first report with no height recorded a header's inset without re-basing the start edge (2026-12-09, d100-first-use, FIXED)**:
+   `applyViewport`'s zero-size branch recorded the insets (the header's 240 pt) and left the presentation at 0: the content drew
+   under the header at the layout (top 0 instead of 302, both paths, 27.0), not re-based by the layout either (the old geometry
+   already had the inset). Sheets report 72 x 0 first on 17.5. The branch now keeps the start edge (`firstLayoutTarget`) and the
+   held command's origin. `FirstUseWarmTests.aLateFirstLayoutDrawsTheContentAtTheStartEdge`.
+91. **Item 70 not reproduced (2026-12-09, d100-first-use, OPEN: no fix, no guard)**: see item 70's status. If it returns in a full
+   run, the row prints the first frames (`D100 control ...`); next step then is a per-frame probe of the header chain against
+   `TransformHost` on the first drag of a fresh process.
+92. **Item 65 closed (2026-12-09, d100-first-use)**: see item 65's status.
 116. **Item 83 (d100-seams2): (b) FIXED, (a) and (c) BLOCKERS (2026-12-09)**: (b) forced path, an UNANIMATED `.collapse -> .bounce` change after a
    resize began left the header collapsed (content 123, final offset 53): not the option change but the frame clock. The resize's
    close (`closeResize`) wrote the idle phase and stopped the clock, then `resumeLatchedSwitch` (a `setContentOffset(animated:)`
@@ -900,6 +933,10 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    (d100-build's control). Hosted `HeaderFittingScrollHostedTests.controlTheFirstDragOnOverflowingBounceContentKeepsTheSeam`
    (`withKnownIssue`, intermittent). Next: trace the first-use frame of the header's frame chain against `TransformHost`
    (a first-use type or warm-up gap, D43 / F1).
+   **Status 2026-12-09 (d100-first-use, item 91): NOT REPRODUCED, no fix. The row (withKnownIssue removed) is green in 52 isolated
+   fresh-process runs on 27.0 (6 + 25 idle and 15 under 24 burners at b8aafda; 6 under 24 burners with 9fe6e3a's library), in the whole
+   HeaderFittingScrollHostedTests suite and in both full hosted runs (27.0, 17.5): first frames 298/298 294/294 290/290 (header =
+   content). The guard is gone; S4's `dropFirst(2)` stays until the cause is found.**
 71. **Unverified: the backdrop tail ignores the D79 catch pin (2026-11-17, integ-close, d100-review R10, 17.5 only, FIXED in d100-seams, item 82)**:
    `HeaderBackdropTailLeaf` reads `targetOffset` without `state.catchPinRef`, which `ContentTransform` applies, so a touch
    that catches a SwiftUI-drawn motion (the option switch, an animated `scroll(to:)`) under `.collapse` with a backdrop could
@@ -1652,3 +1689,4 @@ Xcode 27.0 (27A266a), Swift 6.4, macOS 27, 8 cores / 24 GB (≤ 2 simulators at 
 | 2026-11-17 | Opus 5.5 workflow subagent (fold-ht6) | HT6 folded alone (d76-magnified §18.5 option (b)) on `claude/m8b-fold-ht6`, a fast-forward of this branch: 454fe34 (HT6 + stall guard) and 90f87bf (iOS 18 catch gate) from `claude/d76-cost6-ht6`, 2bb3b91 cherry-picked as 080916a (ProofUITests counts HT6's drawn feed). Docs: handoff `docs/progress/M8b-cost6-ht6.md` for the HT6-only tree (round-6 verify verdict per lane and batch, the pooled p95 proposal, the guard in 17.5's app-less host, the real 15/16 checklist), item 60 status, items 70 and 73–75 copied from `claude/m8b-integ-6`, new item 76. D100 and items 67–69, 71, 72 stay on `claude/m8b-integ-6` until item 69 is cut. The full hosted (27.0, 17.5) and demo UI (27.0, 17.5, 27.0 forced) suites run on this sha after the commit | not read |
 | 2026-12-09 | Opus 5.5 workflow subagent (d109-write) | D109 recorded (user: drop the async-renderer lead, keep E, document the alternative): d76-magnified §19 (spike check) added to `docs/design/M8b-s8-d76-magnified.md` with §19.8 (ruling) and §19.9 (guide for reopening), `docs/design/spikes/` (patch `git diff --binary c842d8b 426f6a6` + README), items 98–104 parked, new item 105, engine-track status in item 60, handoff `docs/progress/M8b-s9-async-spike.md`. Docs only; branch `claude/d109-docs` on 9dae514 | not read |
 | 2026-12-09 | Opus 5.5 workflow subagent (d100-seams) | items 67, 71-75 of D100's follow-ups on `claude/d100-seams` (from 35c4c64): hosted drawn-frame probes first (`SeamProbeTests`, both paths, 27.0 and 17.5), then the smallest fix at the cause: 67 the lift transition of a `.uikit` hold at rest (`liftTransition`, `HeaderLiftBase.residual`), 71 the backdrop tail's catch pin, 72 `HeaderResize.lerp` shrinks an ending reach along the curve, 73 a motion a tick's callback starts is sampled at once, 74 `cancelMotion` pins a stopped transaction motion, 75 the catch row reads `pan.catch` and retries / skips a touch that landed after the bounce. Open: 83 (header first frame, forced-path collapsed state, animated install), 84 (outside a tick), 85 (the ambient `scroll(to:)`). Handoff `docs/progress/M8b-d100-seams.md`, items 81-86 | not measured |
+| 2026-12-09 | Opus 5.5 workflow subagent (d100-first-use) | 07b9775 / f2dea10 reviewed on `claude/d100-first-use` (from b8aafda): `motion` tightened (87), newer-command rows (88), first layout that comes late: animated commands start from their origin (89), a zero-height first report keeps the start edge under a header (90), item 70 not reproduced (91; withKnownIssue removed), item 65 rows green in the full runs (92). Handoff `docs/progress/M8b-d100-first-use.md`, items 87-92 | not measured |

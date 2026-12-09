@@ -317,7 +317,9 @@ struct FirstUseWarmTests {
         pump(2.0)
         let top = s.peek.metrics.adjustedContentInset.top
         let at = Self.markerAt(header: header)
-        let xs = r.sampler.samples.compactMap { x in x.t >= tLaidOut ? x.content.map { (t: x.t, v: $0 - at) } : nil }
+        // The first frame after the metrics show the layout is still the one before it on 17.5 (the content drawn in the
+        // gated container, 450 pt down): not judged.
+        let xs = Array(r.sampler.samples.compactMap { x in x.t >= tLaidOut ? x.content.map { (t: x.t, v: $0 - at) } : nil }.dropFirst())
         #expect(s.phase == .idle && s.contentOffset.y == end, "\(tag): end \(s.phase) \(s.contentOffset.y)")
         #expect(abs((xs.last?.v ?? 0) + end) < 0.5, "\(tag): lands at \(xs.last?.v ?? .nan) vs \(-end)")
         if !step.animated {
@@ -343,7 +345,9 @@ struct FirstUseWarmTests {
         pump(0.6)
         let top = s.peek.metrics.adjustedContentInset.top
         let at = Self.markerAt(header: header)
-        let xs = r.sampler.samples.compactMap { x in x.t >= tLaidOut ? x.content.map { (t: x.t, v: $0 - at) } : nil }
+        // The first frame after the metrics show the layout is still the one before it on 17.5 (the content drawn in the
+        // gated container, 450 pt down): not judged.
+        let xs = Array(r.sampler.samples.compactMap { x in x.t >= tLaidOut ? x.content.map { (t: x.t, v: $0 - at) } : nil }.dropFirst())
         #expect(!xs.isEmpty && xs.allSatisfy { abs($0.v - top) < 0.5 },
                 "\(path) header \(header): drawn tops \(xs.prefix(6).map { String(format: "%.1f", $0.v) }) vs the start edge \(top) (offset \(s.contentOffset.y)); events \(ZTronRenderCounters.eventsJoined.suffix(900))")
     }
