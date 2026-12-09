@@ -23,11 +23,11 @@ enum ControlClaimCore {
         return nil
     }
 
-    /// Touch-down: the sequence's only touch, inside the viewport, on a control, with a tip for B2's host stop (route A finds
-    /// none when no superview of the hit view holds the viewport's visible part, §9.3). Anything else fails the claim, an event
-    /// that lists no touches (`allTouches` nil) too.
-    static func tracks(touches: Int, eventTouches: Int?, inViewport: Bool, hasTip: Bool, control: Control?) -> Bool {
-        touches == 1 && eventTouches == 1 && inViewport && hasTip && control != nil
+    /// Touch-down: the sequence's only touch, inside the viewport, on a control. Anything else fails the claim, an event that
+    /// lists no touches (`allTouches` nil) too. Only a tracked touch looks for B2's tip, and fails without one (route A finds
+    /// none when no superview of the hit view holds the viewport's visible part, §9.3): an untracked touch-down walks nothing.
+    static func tracks(touches: Int, eventTouches: Int?, inViewport: Bool, control: Control?) -> Bool {
+        touches == 1 && eventTouches == 1 && inViewport && control != nil
     }
 
     /// Travel from the touch-down point (window coordinates) at which the claim decides.
@@ -114,6 +114,15 @@ extension ControlClaimCore {
         frame.width > 0 && frame.height > 0 && windowBounds.contains(CGPoint(x: frame.midX, y: frame.midY))
     }
 
+    /// Route A's frame report while the view waits unplaced: check again, unless the last check found the frame unresolvable in
+    /// its window (`offscreenBounds`, read now) and it still is. An off-screen pager page moving with its pager then costs one
+    /// stored frame per frame, not a scene walk. Other waits (no scene, a pending identity, a dismissing presentation) end on
+    /// their own triggers or within a transition, and check again at each report.
+    static func rechecks(frame: CGRect, offscreenBounds: CGRect?) -> Bool {
+        guard let offscreenBounds else { return true }
+        return isResolvable(frame: frame, windowBounds: offscreenBounds)
+    }
+
     /// What the view's leaf knows of its window (W1, §10.2). SwiftUI's `undoManager` is the window's own: distinct per window
     /// and the same through sheets, pager pages and covers (17.5). A sheet's root content reads nil at its first appearance
     /// and the window's one update later (5 to 12 ms).
@@ -187,7 +196,8 @@ extension ControlClaimCore {
     }
 
     enum SheetCheck: Equatable, Sendable {
-        /// Checked again one hop after the next appearance or frame report; meanwhile route A, with no recognizer.
+        /// Checked again one hop after the next appearance or frame report (an unresolvable frame: the first report that is
+        /// resolvable, `rechecks`); meanwhile route A, with no recognizer.
         case wait
         /// In a sheet, or in a cover or popover presented from one: route A's recognizer goes on that window.
         case sheet

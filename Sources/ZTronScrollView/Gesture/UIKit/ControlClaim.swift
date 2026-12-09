@@ -19,7 +19,7 @@ import UIKit.UIGestureRecognizerSubclass
     func scrollsHorizontally(under local: CGPoint) -> Bool
     /// The claim took the sequence that went down at `local` (viewport space): its drag is the control's, not the views'.
     func controlClaimed(under local: CGPoint)
-    /// The claimed sequence is over (the recognizer reset).
+    /// The claimed sequence is over (the recognizer reset, or moved or was removed mid-claim).
     func controlClaimEnded()
 }
 
@@ -61,6 +61,10 @@ final class ControlClaimRecognizer: UIGestureRecognizer {
 
     func install(on window: UIWindow?) {
         guard view !== window else { return }
+        // A claimed sequence ends with the recognizer's move or removal (the view disappeared mid-claim), whether or not UIKit
+        // resets the recognizer then: the views it marked take drags again. `reset()` then reports nothing twice.
+        if claimedSequence { owner?.controlClaimEnded() }
+        claimedSequence = false
         view?.removeGestureRecognizer(self)
         window?.addGestureRecognizer(self)
     }
@@ -85,12 +89,14 @@ final class ControlClaimRecognizer: UIGestureRecognizer {
         }
         let control = Self.control(at: touch.view)
         let (local, inViewport) = place?.locate(touch) ?? (.zero, false)
-        tip = place?.tip(above: touch.view)
+        // The tip's superview walk runs for a tracked touch only.
         guard ControlClaimCore.tracks(touches: touches.count, eventTouches: event.allTouches?.count,
-                                      inViewport: inViewport, hasTip: tip != nil, control: control) else {
+                                      inViewport: inViewport, control: control),
+              let tip = place?.tip(above: touch.view) else {
             state = .failed
             return
         }
+        self.tip = tip
         claimed = control
         start = (touch.location(in: nil), local)
         startScrollsX = owner?.scrollsHorizontally(under: local) == true
@@ -293,6 +299,9 @@ struct ViewWindowIdentity: Equatable {
     private(set) var global: CGRect = .zero
     private var appeared = false
     private var checkPending = false
+    /// The window in which the last check found the frame unresolvable: until the frame is resolvable there again, frame
+    /// reports only store it (`ControlClaimCore.rechecks`).
+    private weak var offscreenWindow: UIWindow?
 
     init() {
         #if DEBUG
@@ -301,13 +310,15 @@ struct ViewWindowIdentity: Equatable {
         finder.onRecheck = { [weak self] in self?.scheduleCheck() }
     }
 
-    /// The leaf's report, in each frame in which an ancestor moves: one stored frame, and a check while the view is unplaced.
+    /// The leaf's report, in each frame in which an ancestor moves: one stored frame, and a check while the view is unplaced
+    /// (not while its frame stays outside the window the last check found it outside of).
     func note(_ frame: CGRect) {
         global = frame
         #if DEBUG
         ZTronRenderCounters.increment("claim.route.action")
         #endif
-        if appeared, recognizer.view == nil { scheduleCheck() }
+        if appeared, recognizer.view == nil,
+           ControlClaimCore.rechecks(frame: frame, offscreenBounds: offscreenWindow?.bounds) { scheduleCheck() }
     }
 
     /// The leaf's `undoManager`, at its appearance and at each change (a sheet's root content gets it one update late).
@@ -342,6 +353,7 @@ struct ViewWindowIdentity: Equatable {
         guard appeared, !usesAnchor, recognizer.view == nil else { return }
         var decision = ControlClaimCore.SheetCheck.wait
         var window: UIWindow?
+        offscreenWindow = nil
         switch finder.placement() {
         case .wait:
             break
@@ -349,6 +361,7 @@ struct ViewWindowIdentity: Equatable {
             decision = .anchor
         case let .windows(windows):
             let resolvable = ControlClaimCore.isResolvable(frame: global, windowBounds: windows[0].bounds)
+            if !resolvable { offscreenWindow = windows[0] }
             let centre = CGPoint(x: global.midX, y: global.midY)
             let attribution = resolvable ? SheetSceneWalk.attribute(windowPoint: centre, windows: windows) : nil
             decision = ControlClaimCore.sheetCheck(resolvable: resolvable, outcome: attribution?.outcome,

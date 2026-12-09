@@ -28,6 +28,14 @@ final class ClaimTouch: UITouch {
     func controlClaimEnded() { ended += 1 }
 }
 
+/// A place that counts the tip lookups (route A's superview walk) and puts every touch in or out of the viewport.
+@MainActor final class CountingClaimPlace: ControlClaimPlace {
+    var inViewport = true
+    private(set) var tips = 0
+    func locate(_ touch: UITouch) -> (local: CGPoint, inViewport: Bool) { (touch.location(in: nil), inViewport) }
+    func tip(above hit: UIView?) -> UIView? { tips += 1; return hit }
+}
+
 @MainActor final class ClaimHostModel: ObservableObject {
     @Published var on = true
     @Published var owner = FakeClaimOwner()
@@ -81,7 +89,9 @@ struct ControlClaimShellTests {
             return t
         }
 
-        func event(_ touches: UITouch...) -> ScriptedEvent {
+        func event(_ touches: UITouch...) -> ScriptedEvent { event(touches) }
+
+        func event(_ touches: [UITouch]) -> ScriptedEvent {
             let e = ScriptedEvent()
             e.touchSet = Set(touches)
             return e
@@ -216,6 +226,51 @@ struct ControlClaimShellTests {
         gone.anchor.recognizer.place = nil                                         // no place: no viewport
         _ = gone.drag(gone.slider, at: CGPoint(x: 50, y: 115), by: .zero)
         #expect(gone.claim.claimed == nil && (!Self.statesMove || gone.claim.state == .failed))
+    }
+
+    /// Review item 97 (2): only a touch-down the claim tracks looks for the tip.
+    @Test func onlyATrackedTouchDownLooksForTheTip() {
+        let rig = Rig()
+        let place = CountingClaimPlace()
+        func down(_ hit: UIView, inViewport: Bool = true, second: Bool = false) -> ControlClaimRecognizer {
+            let claim = ControlClaimRecognizer(place: place)
+            place.inViewport = inViewport
+            let t = rig.touch(hit, at: CGPoint(x: 50, y: 115))
+            let others = second ? [t, rig.touch(hit, at: CGPoint(x: 80, y: 115))] : [t]
+            claim.touchesBegan([t], with: rig.event(others))
+            return claim
+        }
+        #expect(down(rig.host).claimed == nil)                                      // off a control
+        #expect(down(rig.slider, inViewport: false).claimed == nil)                 // off the viewport
+        #expect(down(rig.slider, second: true).claimed == nil)                      // a second touch
+        #expect(place.tips == 0)
+        #expect(down(rig.slider).claimed == .slider && place.tips == 1)
+    }
+
+    /// Review item 97 (3): the view disappears mid-claim. The recognizer's removal ends the claim once, whether or not UIKit
+    /// resets the recognizer then, and the coordinator takes drags again.
+    @Test func aRemovalMidClaimEndsTheClaimOnce() {
+        let rig = Rig()
+        _ = rig.drag(rig.slider, at: CGPoint(x: 50, y: 115), by: CGVector(dx: 6, dy: 0))
+        #expect(rig.owner.claimedAt.count == 1 && rig.owner.ended == 0)
+        rig.anchor.removeFromSuperview()                                            // `install(on: nil)`
+        #expect(rig.claim.view == nil && rig.owner.ended == 1)
+        rig.claim.reset()
+        #expect(rig.owner.ended == 1)                                               // once
+        let other = UIWindow(frame: rig.window.frame)
+        other.addSubview(rig.anchor)                                                // a move with no claim reports nothing
+        #expect(rig.claim.view === other && rig.owner.ended == 1)
+
+        let real = Rig()
+        let s = makeState(.preferred)
+        s.setMetrics(ScrollMetrics(viewportSize: CGSize(width: 300, height: 500), contentSize: CGSize(width: 300, height: 2000),
+                                   displayScale: 2))
+        let coordinator = PanCoordinator(state: s, axes: .vertical)
+        real.claim.owner = coordinator
+        _ = real.drag(real.slider, at: CGPoint(x: 50, y: 115), by: CGVector(dx: 6, dy: -2))
+        #expect(coordinator.declinedForControl)
+        real.anchor.removeFromSuperview()
+        #expect(!coordinator.declinedForControl)
     }
 
     @Test func touchesOutsideTheSequenceChangeNothing() {

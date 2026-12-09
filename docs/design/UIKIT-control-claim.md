@@ -484,7 +484,8 @@ controller's root view and asks `hitTest(_:with:)`.
 
 **Cost.** Outside sheets: one hop and one attribution per appearance, then the anchor, which runs nothing per frame. In sheets:
 route A, one transform and one stored frame per frame in which an ancestor moves (2.1 µs per frame in §9's harness), per
-opted-in tree.
+opted-in tree. An unplaced view re-checked at each frame report until item 97's review (§10.8): one whose frame stays empty
+or off screen now only stores it.
 
 **Counters (DEBUG).** `claim.route.sheet`, `claim.route.anchor`, `claim.route.wait` (the check's outcomes), `claim.route.action`
 (frame reports); `claim.made` stays one per view (a switched anchor does not count again). The demo shows them as `rs`, `ra`,
@@ -671,3 +672,22 @@ searches the scene's other windows, because the overlay window is key.
    checks again (`onRecheck`, which the identity wait's timeout also calls). The observation ends with the finder.
 3. Multi-scene and app extensions are measured by unit fakes only. A real run needs an iPad with Stage Manager, and the demo
    has no extension target.
+
+### 10.8 The integration review's fixes (UIKITPAN-s5, 2026-12-09; Orchestration open item 97 (1)–(3); the user: "Yes, fix them")
+
+1. **Re-checks of an off-screen view.** `ControlClaimRoute.note` scheduled a check at each frame report while the view was
+   unplaced, and each check walked the scenes before testing the frame. An off-screen pager page in a sheet therefore walked
+   them in every frame of pager or detent motion. Now `check()` keeps the window in which it found the frame unresolvable
+   (weak), and a report re-checks only once the frame is resolvable in that window's current bounds
+   (`ControlClaimCore.rechecks`). Other waits (no scene, a pending identity, a dismissing presentation) still re-check at each
+   report: they end on their own triggers or within a transition.
+2. **Touch-down.** The tip's superview walk ran before `tracks` rejected the touch. It now runs for a tracked touch only (one
+   touch, in the viewport, on a control); `tracks` lost its `hasTip` argument.
+3. **Removal mid-claim.** The views a claim marked cleared their mark only at the recognizer's `reset()` or a `.dragEnded`.
+   `install(on:)` now ends a claimed sequence when the recognizer moves or is removed (the view disappeared mid-claim),
+   whether or not UIKit resets it then; `reset()` reports nothing twice.
+
+Gate (fresh devices and derived data): unit, 20 UIKit suites with coverage, 261 / 261 on 17.5, 18.5 and 27.0; `--uikit`
+subset 17.5 88 tests 0 failures, 18.5 only the 3 known wheel `Picker` rows; P2 / P1 on 17.5 as at 5060209 (the claim, the
+picker, both, a key overlay window: P2 top 399 medium = native; `-ZTronClaimRoute anchor` 69); `ControlClaim.swift` and
+`ControlClaimCore.swift` 100 % lines, regions and functions; scope 0 violations. Items (4) and (5) stay open (item 97).

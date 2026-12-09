@@ -184,12 +184,27 @@ struct ControlClaimRouteTests {
         ViewWindowFinder.sceneSource = rig.scene()
         let route = placed(CGRect(x: 0, y: 700, width: 72, height: 0))       // 17.5's first sheet frame
         #expect(route.recognizer.view == nil && !route.usesAnchor && ZTronRenderCounters.value("claim.route.wait") == 1)
-        route.note(CGRect(x: 400, y: 500, width: 400, height: 200))          // a pager page off screen
+        route.note(CGRect(x: 400, y: 500, width: 400, height: 200))          // a pager page off screen: stored, no check
+        route.note(CGRect(x: 300, y: 500, width: 400, height: 200))          // moving with its pager, its centre still off
         pump(0.05)
-        #expect(route.recognizer.view == nil && ZTronRenderCounters.value("claim.route.wait") == 2)
+        #expect(route.recognizer.view == nil && ZTronRenderCounters.value("claim.route.wait") == 1)       // review item 97 (1)
+        #expect(route.global == CGRect(x: 300, y: 500, width: 400, height: 200))
         route.note(CGRect(x: 0, y: 500, width: 400, height: 200))            // swiped in
         pump(0.05)
         #expect(route.recognizer.view === rig.window && ZTronRenderCounters.value("claim.route.sheet") == 1)
+    }
+
+    /// Other waits check again at each report (review item 97 (1) skips only a frame that stays unresolvable).
+    @Test func aDismissingSheetChecksAgainAtEachReport() {
+        ZTronRenderCounters.reset()
+        let rig = SceneRig.sheet()
+        rig.sheet.dismissing = true
+        ViewWindowFinder.sceneSource = rig.scene()
+        let route = placed(CGRect(x: 0, y: 500, width: 400, height: 200))
+        #expect(route.recognizer.view == nil && ZTronRenderCounters.value("claim.route.wait") == 1)
+        route.note(CGRect(x: 0, y: 540, width: 400, height: 200))            // the sheet slides down
+        pump(0.05)
+        #expect(ZTronRenderCounters.value("claim.route.wait") == 2)
     }
 
     @Test func noForegroundSceneWaitsAndAnExtensionWithNoWindowTakesTheAnchor() {

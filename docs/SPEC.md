@@ -132,7 +132,8 @@ Requirements:
       the sheet large-only. There, in an app, the claim starts without the anchor:
       - a pure SwiftUI leaf in the view's background (`onGeometryChange`) stores the viewport's frame in SwiftUI's `.global`
         space. It holds no state, and costs one transform and one stored frame per frame in which an ancestor moves;
-      - one run-loop hop (`RunLoop.main.perform`) after the leaf appears, and after a frame report while the view is not placed, D89's attribution
+      - one run-loop hop (`RunLoop.main.perform`) after the leaf appears, and after a frame report while the view is not placed (not while
+        its frame stays empty or off screen in the window where the last check found it so: then a report only stores it), D89's attribution
         places it (`SheetSceneWalk.swift`, public UIKit only). It reads the windows of the one foreground window scene of
         `UIApplication.shared.connectedScenes` (`activationState`, `windows`, `isKeyWindow`, `rootViewController`), walks each
         window's presentation chain top down (`presentedViewController`, `presentingViewController`, `parent`,

@@ -20,14 +20,13 @@ struct ControlClaimCoreTests {
     }
 
     @Test func touchDownNeedsOneTouchInTheViewportOnAControl() {
-        #expect(Core.tracks(touches: 1, eventTouches: 1, inViewport: true, hasTip: true, control: .slider))
-        #expect(Core.tracks(touches: 1, eventTouches: 1, inViewport: true, hasTip: true, control: .toggle))
-        #expect(!Core.tracks(touches: 2, eventTouches: 2, inViewport: true, hasTip: true, control: .slider))
-        #expect(!Core.tracks(touches: 1, eventTouches: 2, inViewport: true, hasTip: true, control: .slider))
-        #expect(!Core.tracks(touches: 1, eventTouches: 1, inViewport: false, hasTip: true, control: .slider))
-        #expect(!Core.tracks(touches: 1, eventTouches: 1, inViewport: true, hasTip: true, control: nil))
-        #expect(!Core.tracks(touches: 1, eventTouches: 1, inViewport: true, hasTip: false, control: .slider))   // route A, no tip
-        #expect(!Core.tracks(touches: 1, eventTouches: nil, inViewport: true, hasTip: true, control: .slider))  // no event touches
+        #expect(Core.tracks(touches: 1, eventTouches: 1, inViewport: true, control: .slider))
+        #expect(Core.tracks(touches: 1, eventTouches: 1, inViewport: true, control: .toggle))
+        #expect(!Core.tracks(touches: 2, eventTouches: 2, inViewport: true, control: .slider))
+        #expect(!Core.tracks(touches: 1, eventTouches: 2, inViewport: true, control: .slider))
+        #expect(!Core.tracks(touches: 1, eventTouches: 1, inViewport: false, control: .slider))
+        #expect(!Core.tracks(touches: 1, eventTouches: 1, inViewport: true, control: nil))
+        #expect(!Core.tracks(touches: 1, eventTouches: nil, inViewport: true, control: .slider))  // no event touches
     }
 
     @Test func theDecisionWaitsFor4ptThenWantsMostlyHorizontalTravel() {
@@ -109,6 +108,18 @@ struct ControlClaimCoreTests {
         #expect(!Core.isResolvable(frame: CGRect(x: 0, y: 700, width: 72, height: 0), windowBounds: window))     // 17.5's first
         #expect(!Core.isResolvable(frame: CGRect(x: 0, y: 0, width: 0, height: 300), windowBounds: window))
         #expect(!Core.isResolvable(frame: CGRect(x: 0, y: 0, width: 400, height: 300), windowBounds: .zero))      // no window
+    }
+
+    /// Review item 97 (1): a frame report re-checks unless the last check found the frame unresolvable in its window and it
+    /// still is there.
+    @Test func aFrameReportReChecksUnlessItStaysOffScreen() {
+        let window = CGRect(x: 0, y: 0, width: 400, height: 800)
+        #expect(Core.rechecks(frame: CGRect(x: 400, y: 0, width: 400, height: 300), offscreenBounds: nil))        // no such check
+        #expect(!Core.rechecks(frame: CGRect(x: 400, y: 0, width: 400, height: 300), offscreenBounds: window))    // still off
+        #expect(!Core.rechecks(frame: CGRect(x: 0, y: 700, width: 72, height: 0), offscreenBounds: window))       // still empty
+        #expect(Core.rechecks(frame: CGRect(x: 100, y: 0, width: 400, height: 300), offscreenBounds: window))     // centre inside
+        #expect(Core.rechecks(frame: CGRect(x: 400, y: 0, width: 400, height: 300),                              // rotated
+                              offscreenBounds: CGRect(x: 0, y: 0, width: 800, height: 400)))
     }
 
     @Test func theSheetCheckKeepsRouteAWhenInDoubt() {
