@@ -762,7 +762,7 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    p `.internal` shrink red in the 17.5 full run (17 moving frames vs 21, max step 0.259 vs 0.25), 28 / 28 alone.
 (Item 66 is on `claude/uikitpan-u3-u5-dcb75f`, not on this branch: a vertical drag that starts on a control, UIKITPAN-s5.)
 67. **A `.uikit` refresh hold at rest steps an `.openGap` header by `a · hold` in one frame (2026-11-17, integ-close, d100-review
-   R12 remainder, pre-existing D75, OPEN, FIX)**: under `.headerFollows` with `pull: .openGap` a `beginRefreshing()` /
+   R12 remainder, pre-existing D75, FIXED in d100-seams, item 81)**: under `.headerFollows` with `pull: .openGap` a `beginRefreshing()` /
    `endRefreshing()` (`.uikit` reset) at rest moves the header's rest by `a · hold` (30 pt for a 60 pt hold): the content
    no longer steps since R12 (d9710ed: the offset takes the padding's change in the bounds' write, then the clock animates
    what is out of range), but the header's held rest at `L` is not driven by the clock, so the header steps 30 pt in one
@@ -787,35 +787,91 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
 79. **integ-7 as a whole not tested (2026-12-09, d100-cost69, OPEN)**: hosted 27.0 / 17.5, ShortCollapseUITests 27.0 / forced and S4 / A2 vs
    the tip were not run (disk below 8 GB).
 80. **Micro bench T side (2026-12-09, d100-cost69, OPEN, minor)**: D only (chromeSample 895 ns, makeZoomGeometry+bounds 849 ns).
+81. **Item 67 FIXED (2026-12-09, d100-seams)**: reproduced on 27.0 and 17.5, both paths (`SeamProbeTests.aUIKitHoldAtRestStepsNoHeader`,
+   `.openGap` begin and end: the header's bottom 421 → 391 and 391 → 421 in one display frame, the content on the clock's curve,
+   2.0 pt a frame). Cause: the lift `L = slack · a` is a function of the insets (the hold narrows the slack by `hold`), which the
+   metrics write changes at once; the content's offset takes the padding's change in the same write and the clock then animates
+   it (R12), but the header's rest lift has no offset term. Fix: `ZTronScrollState.liftTransition` (from `L_old − L_new`, the
+   kept offset and the clock motion's end, set by `RefreshCoordinator.openHold` / `closeHold` `.uikit` right after the offset
+   command, cleared when the motion settles or is cancelled) and `HeaderLiftBase.residual` (the host adds `from · (y − end) /
+   (start − end)` per frame, the top indicator's host too: it stays at the lifted header's edge). After: max step 2.0-2.5 pt a
+   frame, seam steps ≤ 6 pt, both paths, 27.0 and 17.5. `HeaderFittingContentTests.aHoldInFollowsKeepsTheIndicatorAtTheLiftedHeader`
+   counts the indicator "over the content" only once the gap fits it (the gap now opens on the curve; the one-frame step opened 30 pt
+   at the first frame). Open edge: a finger or command that cancels the motion half way drops the residual (≤ 30 pt step, not
+   probed).
+82. **Item 71 FIXED on 17.x (2026-12-09, d100-seams)**: 27.0 never reproduced (SwiftUI cancels the residual at the write); 17.5, both
+   paths, after a resize that stops an animated `scroll(to:)` (`SeamProbeTests.theBackdropTailFollowsTheContentThroughAPin`, `.resize`):
+   the tail drawn 104 pt (`.topAligned`) / 209 pt (`.headerFollows`) below the header and the content for 26-27 frames while the
+   content stayed pinned. Cause as named: `HeaderBackdropTail` animated the offset without the catch pin. Fix:
+   `CatchPin.Key.backdropTail`, `HeaderBackdropTail.pinned(_:)` (the offset and zoom half, the leaf passes `state.catchPinRef`).
+   The catch and stop rows on 17.5 moved the content too (item 85); all 12 rows (2 paths x 2 fittings x 3 stops) green on 27.0
+   and 17.5 after.
+83. **Item 72: the clamp FIXED, three remainders OPEN (2026-12-09, d100-seams)**: reproduced as an option change in the transaction
+   of an animated resize (`withAnimation { width.narrow = true; option.fittingScroll = .bounce }` over collapsed short content, 17.5
+   both paths): the content took the whole 356 pt in one frame (`HeaderResize.lerp` returned `b`'s nil reach at t = 0, so the drawn
+   clamp dropped to the range's end). Fix: a reach that ends (`b == nil`) shrinks along the curve (`length`, `freeShare` · (1 − t)
+   at `a`'s origin). After: the content follows the resize's curve (max step 0.036 of the change, 27.0 and 17.5, both paths).
+   Not reproduced: an option change or a header install mid-resize (the commit's snapshots are not rebuilt by it). Remainders:
+   (a) the header's own first frame in that case still takes 179 pt (126 → 305; `withKnownIssue` in the probe), a second
+   mechanism in the header's live input while a resize is open; (b) forced path only: an UNANIMATED `.collapse → .bounce` change
+   after the resize began leaves the header collapsed (content 122.8 → 123.0) where the preferred path opens it (→ 479.5):
+   `collapseToBounce` and `retarget` rows, printed; (c) an animated header install (`withAnimation { headerOn = true }`) moves the
+   content in one frame, with or without a resize (`installControl`: 120 pt, `install`: 235 pt; the app's inset appears at once).
+84. **Item 73 FIXED for callbacks a tick delivers (2026-12-09, d100-seams)**: reproduced on 17.5 forced, `scrollViewDidScroll`
+   starting `setContentOffset(_:animated: true)` (`SeamProbeTests.aCommandMadeInsideATickDrawsNoEnd`, `.scrolled`: first drawn
+   frames 59.5, 700.0, 73.7: the end for one frame); `scrollViewDidEndScrollingAnimation` did not reproduce, 27.0 neither.
+   Fix: the motion started while `step(to:)` delivers is sampled at once (`deliveringTick`). Open: a call OUTSIDE a tick can draw
+   the end for a frame when a frame renders between the call and the first tick (27.0 preferred control, once, at load ~100:
+   157 → 700 → 145); `TargetPresentationTests.clockStepWritesBoth` and `ScrollToTests.uikitAnimationRunsOnTheClock` pin
+   `targetOffset == end` at the call (a first sample there broke both), so the fix would be in the hosts (draw the presentation
+   while a clock motion runs), not in the state.
+85. **Item 74 FIXED except the ambient `scroll(to:)` (2026-12-09, d100-seams)**: 17.5, both paths: `stopScrollingAndZooming()`,
+   `setContentOffset(_:animated: false)` and `(…animated: true)` interrupting an animated `scroll(to:)` drew the animation's start
+   (488.7 against a stop at 103.8, 385 pt for 0.5 s, then back); 27.0 cancels at the write and was clean. Fix: `cancelMotion()` pins
+   the effects when it stops a transaction motion (`pinDrawnResidual()`, as the catch and the resize; `beginTransactionMotion` does
+   not). After: no drawn frame away from the stop on 27.0 and 17.5. OPEN: an UNANIMATED ambient `scroll(to:)` (no `withAnimation`)
+   interrupting an animated one is drawn 365 pt away for 0.5 s on 27.0 AND 17.5, both paths (`withKnownIssue` in
+   `anUnanimatedStopKeepsNoResidual`, `.scrollTo`): SwiftUI composes an unanimated write inside a running animation additively, and
+   the call cannot tell it from an animated one (no public access to the caller's transaction; a speculative pin would draw an
+   animated one at its end). The explicit routes are clean (`scrollTo(id:animation:)`, `setContentOffset`).
+86. **Item 75 FIXED (2026-12-09, d100-seams)**: `HeaderUITests.testHeaderButtonCatchDuringBounceDoesNotFire` now reads the library's
+   `pan.catch` counter (the demo's header screens list it) and the button's count after each attempt: caught (1 catch, no tap) is the
+   assertion; fired at rest (no catch, 1 tap) means the touch landed after the bounce and is retried (6 attempts, then `XCTSkip`);
+   a catch with a tap, or neither, fails. Proof (27.0 and 17.5, private devices, other sessions' host load 65-100): 5 iterations
+   each, 5 / 5 pass (27.0: 4-5 attempts in iterations 1-2, one in the rest; 17.5: one retry in all); at host load 130-480 (24
+   `yes` burners on top) the row skips after 6 attempts (every touch landed after the bounce: 1 tap, `pan.catch` 0), never a
+   failure; in the full `HeaderUITests` class on 27.0 / 17.5 / forced it passed. The first form of the demo change (a sixth counter
+   row) wrapped the counters row in portrait and moved the scroll view by 13 pt: `ShortCollapseUITests.testT10RotationWhileCollapsed`
+   red on 27.0 preferred and forced, green on the base and, as an overlay element, here (4eed812).
 70. **The first drag after hosting draws the header one frame ahead of the content on the preferred path (2026-11-17,
    integ-close, pre-existing, OPEN, FIX)**: 4–7 pt for one frame, the first drag's first moving frame only, 27.0 preferred
    (d100-build's control). Hosted `HeaderFittingScrollHostedTests.controlTheFirstDragOnOverflowingBounceContentKeepsTheSeam`
    (`withKnownIssue`, intermittent). Next: trace the first-use frame of the header's frame chain against `TransformHost`
    (a first-use type or warm-up gap, D43 / F1).
-71. **Unverified: the backdrop tail ignores the D79 catch pin (2026-11-17, integ-close, d100-review R10, not run, OPEN)**:
+71. **Unverified: the backdrop tail ignores the D79 catch pin (2026-11-17, integ-close, d100-review R10, 17.5 only, FIXED in d100-seams, item 82)**:
    `HeaderBackdropTailLeaf` reads `targetOffset` without `state.catchPinRef`, which `ContentTransform` applies, so a touch
    that catches a SwiftUI-drawn motion (the option switch, an animated `scroll(to:)`) under `.collapse` with a backdrop could
    draw the tail for the target while the content stays pinned. Next: a hosted catch during an animated `scroll(to:)` while
    collapsed over short content with a backdrop; if red, pin the tail's offset layer as the content's.
 72. **Unverified: an option change or a header install during an open resize clamps with the final reach (2026-11-17,
-   integ-close, d100-review R14, not run, OPEN)**: `HeaderResize.lerp` takes `b`'s reach when either side is `nil`, and
+   integ-close, d100-review R14, content clamp FIXED in d100-seams, remainders open, item 83)**: `HeaderResize.lerp` takes `b`'s reach when either side is `nil`, and
    `ResizeMath.resolve` clamps every slow-path frame with the presented reach. Next: a hosted `fittingScroll:` change (and a
    header added) inside an app-animated width change; if a frame is clamped early, lerp from the side that has a reach.
 73. **Unverified: `setContentOffset(_:animated:)` from a callback delivered inside a clock tick may draw its end for one frame
-   (2026-11-17, integ-close, OPEN)**: the R3 mechanism (135ca1b): a clock motion started inside `step(to:)` writes its end as
+   (2026-11-17, integ-close, FIXED for callbacks a tick delivers in d100-seams, item 84)**: the R3 mechanism (135ca1b): a clock motion started inside `step(to:)` writes its end as
    the target and gets its first sample only at the next tick, so the end is drawn for one frame. R3's fix samples motions
    started in the resize's close; one an app starts in a delegate callback the tick delivers (`scrollViewDidEndDecelerating`,
    `scrollViewDidEndScrollingAnimation`, `scrollViewDidScroll`) is not sampled. Next: a hosted test (snap in
    `didEndDecelerating`, drawn frames) and, if red, sample any motion started while a tick runs at the tick's date.
 74. **Unverified: 17.x keeps a SwiftUI animation's residual through the other unanimated stops (2026-11-17, integ-close,
-   OPEN)**: the R3 17.5 mechanism (the pin fix of the resize path): 17.x keeps the rest of a running SwiftUI animation in
+   FIXED in d100-seams except the ambient `scroll(to:)`, item 85)**: the R3 17.5 mechanism (the pin fix of the resize path): 17.x keeps the rest of a running SwiftUI animation in
    the effects that interpolate the offset through an unanimated write of the model (27.0 cancels it), so a stop that
    makes the model the drawn state draws model + residual afterwards. The catch (D79) and, since the R3 follow-up, a
    resize pin the effects; `stopScrollingAndZooming()` and `scrollTo(id:)` / `scroll(to:)` interrupting an animated
    `scroll(to:)` do not. Next: a hosted 17.5 row per call (an animated `scroll(to:)`, stopped half way: no drawn frame away
    from the stop) and, if red, take `pinDrawnResidual()` in `interrupt()` for every stopped transaction motion.
 75. **`HeaderUITests.testHeaderButtonCatchDuringBounceDoesNotFire` races XCUITest's own delays under host load (2026-11-17,
-   integ-close, pre-existing, OPEN, FIX the test)**: the row taps the header's button right after a fast pull's release and
+   integ-close, pre-existing, FIXED in d100-seams, item 86)**: the row taps the header's button right after a fast pull's release and
    expects the tap to catch the bounce-back; when XCUITest synthesizes slowly (≥ 0.17 s from idle to the tap's
    synthesis in all 11 red iterations, ≤ 0.15 s in every green one) the touch lands after the bounce and the button
    fires, as it should at rest. Red on 9cf8553 and on the integrated tree alike: ABAB, 5 iterations each on 27.0, 9cf8553 5/5 (load
@@ -1542,3 +1598,4 @@ Xcode 27.0 (27A266a), Swift 6.4, macOS 27, 8 cores / 24 GB (≤ 2 simulators at 
 | 2026-11-17 | Opus 5.5 workflow subagent (integ-close) | d100-review fixes on `claude/d100-fitting-scroll`, one commit each: R4 42043e7, R6 08c8624 + 80bd511, R2 / R5 79a6244 + 98c920d, R1 + R12 d9710ed, R3 135ca1b + bd6d30b (17.5: the resize pins a SwiftUI-drawn motion's residual), R7 fd7508c, R8 574b98c, R11 d5c7658; R9 → item 69, R13 = the merge. `claude/m8b-integ-6` from 9cf8553: D100 merged (ffce28f; Orchestration session-log conflict, both rows kept), HT6 merged (b4b451d, no conflict), ProofUITests counts HT6's drawn feed (2bb3b91) | `docs/progress/M8b-d100.md`, `docs/progress/M8b-cost6-ht6.md`. Tree 87e528e: hosted 984 / 95 on 27.0 (17 issues, 11 known) and 17.5 (14, 8 known), only known / flaky reds (44, 54, the parallax row; a 17.5 pinned-header row green alone → item 65); demo UI 229 per lane, 27.0 2 failures, 17.5 4, 27.0 forced 1, all classified (ProofUITests fixed in 2bb3b91; the catch row a load race, red on 9cf8553 alike → item 75; a 17.5 XCTest-infrastructure crash, 3 / 3 alone; the 2 known); ShortCollapseUITests 18.6 / 26.5 21 / 21. New open items 67–75 |
 | 2026-11-17 | Opus 5.5 workflow subagent (fold-ht6) | HT6 folded alone (d76-magnified §18.5 option (b)) on `claude/m8b-fold-ht6`, a fast-forward of this branch: 454fe34 (HT6 + stall guard) and 90f87bf (iOS 18 catch gate) from `claude/d76-cost6-ht6`, 2bb3b91 cherry-picked as 080916a (ProofUITests counts HT6's drawn feed). Docs: handoff `docs/progress/M8b-cost6-ht6.md` for the HT6-only tree (round-6 verify verdict per lane and batch, the pooled p95 proposal, the guard in 17.5's app-less host, the real 15/16 checklist), item 60 status, items 70 and 73–75 copied from `claude/m8b-integ-6`, new item 76. D100 and items 67–69, 71, 72 stay on `claude/m8b-integ-6` until item 69 is cut. The full hosted (27.0, 17.5) and demo UI (27.0, 17.5, 27.0 forced) suites run on this sha after the commit | not read |
 | 2026-12-09 | Opus 5.5 workflow subagent (d109-write) | D109 recorded (user: drop the async-renderer lead, keep E, document the alternative): d76-magnified §19 (spike check) added to `docs/design/M8b-s8-d76-magnified.md` with §19.8 (ruling) and §19.9 (guide for reopening), `docs/design/spikes/` (patch `git diff --binary c842d8b 426f6a6` + README), items 98–104 parked, new item 105, engine-track status in item 60, handoff `docs/progress/M8b-s9-async-spike.md`. Docs only; branch `claude/d109-docs` on 9dae514 | not read |
+| 2026-12-09 | Opus 5.5 workflow subagent (d100-seams) | items 67, 71-75 of D100's follow-ups on `claude/d100-seams` (from 35c4c64): hosted drawn-frame probes first (`SeamProbeTests`, both paths, 27.0 and 17.5), then the smallest fix at the cause: 67 the lift transition of a `.uikit` hold at rest (`liftTransition`, `HeaderLiftBase.residual`), 71 the backdrop tail's catch pin, 72 `HeaderResize.lerp` shrinks an ending reach along the curve, 73 a motion a tick's callback starts is sampled at once, 74 `cancelMotion` pins a stopped transaction motion, 75 the catch row reads `pan.catch` and retries / skips a touch that landed after the bounce. Open: 83 (header first frame, forced-path collapsed state, animated install), 84 (outside a tick), 85 (the ambient `scroll(to:)`). Handoff `docs/progress/M8b-d100-seams.md`, items 81-86 | not measured |
