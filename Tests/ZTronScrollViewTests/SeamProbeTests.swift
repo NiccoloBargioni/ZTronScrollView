@@ -106,14 +106,19 @@ struct SeamProbeTests {
             #expect(s.peek.targetOffset.y == base.y + 700, "rep \(rep): the target is the end at the call")
             #expect(s.drawnTargetOffset == s.peek.presentationOffset, "rep \(rep): the hosts draw the origin until the first tick")
             pump(0.3)
-            let ys = f.contentTops(r.sampler.since(t0)).map { c0 - $0.v }
-            frames += ys.count
-            // A critically damped spring (omega 10/s) of 700 pt moves 700 · (1 - (1 + x) e^-x) with x = 10 t: 5 frames = 83 ms
-            // -> under 20 % of the travel; a frame at the end (700) is the item.
-            worstAhead = max(worstAhead, ys.prefix(4).max() ?? 0)
+            // By time, not by frame count: under host load a few frames cover a long interval and the spring has legitimately
+            // moved. A critically damped spring (omega 10/s) of 700 pt is at 700 · (1 - (1 + x) e^-x), x = 10 · t; a drawn
+            // value above that curve (a 0.08 s lead and 15 pt of tolerance) is a frame that drew more than the motion has.
+            for sample in f.contentTops(r.sampler.since(t0)) {
+                let x = max(0, 10 * (sample.t - t0 + 0.08))
+                let allowed = 700 * (1 - (1 + x) * exp(-x)) + 15
+                let drawn = c0 - sample.v
+                frames += 1
+                if drawn - allowed > worstAhead { worstAhead = drawn - allowed }
+            }
         }
-        print("SEAMPROBE 84 \(path): \(frames) frames, the largest drawn offset in the first 4 frames of a start: \(worstAhead) of 700")
-        #expect(worstAhead < 700 * 0.25, "\(path): the end was drawn at a start (\(worstAhead) of 700)")
+        print("SEAMPROBE 84 \(path): \(frames) frames; the most a frame drew above the spring's curve (+0.08 s, +15 pt): \(worstAhead) pt")
+        #expect(worstAhead <= 0, "\(path): a frame drew \(worstAhead) pt above the spring's curve (the end drawn at a start)")
     }
 
     // MARK: Item 74: the unanimated stops of an animated `scroll(to:)`
