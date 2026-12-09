@@ -250,12 +250,19 @@ struct HeaderFittingContentTests {
         m.longestInterval = zip(xs, xs.dropFirst()).map { frameCount($0.t, $1.t) }.max() ?? 0
         var first: CFTimeInterval?
         var lastMove: CFTimeInterval?
+        var lastMoveIndex = 0            // the sample the previous move ended at
         var stalledBefore: CGFloat = 0   // the frames of the previous moving step when it was stalled, else 0
         var perFrame: CGFloat = 0
-        for (p, q) in zip(xs, xs.dropFirst()) where abs(q.v - p.v) > 0.01 {
+        for (i, (p, q)) in zip(xs, xs.dropFirst()).enumerated() where abs(q.v - p.v) > 0.01 {
             let step = abs(q.v - p.v)
             let own = frameCount(p.t, q.t)                                    // the sampler's interval
-            let still = min(stallFrames, frameCount(lastMove ?? p.t, q.t))    // since the previous move, as seen
+            // Frames the drawing stood still count only when the sampler itself was starved since the previous move (an
+            // interval of 2 frames or more in between: the main thread stalled, SwiftUI's frames with it). A sampler that
+            // ticked every frame saw the drawing skip them: that is the library's choppiness (a 15 Hz drawing), not the
+            // host's, and is judged as it is (review of f2dea10, item 87).
+            let starved = (lastMoveIndex...max(lastMoveIndex, i)).contains { j in
+                j + 1 < xs.count && frameCount(xs[j].t, xs[j + 1].t) >= 2 }
+            let still = starved ? min(stallFrames, frameCount(lastMove ?? p.t, q.t)) : 1   // since the previous move, as seen
             let k = max(own, still)
             m.moves += 1
             if first == nil { first = q.t }
@@ -266,9 +273,44 @@ struct HeaderFittingContentTests {
             if step / span > perFrame { perFrame = step / span; m.worst = (q.t - a.t, p.v, q.v, span) }
             stalledBefore = k > 1 ? k : 0
             lastMove = q.t
+            lastMoveIndex = i + 1
         }
         m.maxStepFraction = m.total > 0.5 ? perFrame / m.total : 0
         return m
+    }
+
+    // MARK: Item 87 (d100-first-use): what `motion` excuses (f2dea10 reviewed)
+
+    /// A 0.5 s ease from 0 to 100 sampled per display frame; `drawEvery` keeps the drawn value for that many frames
+    /// (a choppy drawing), `stall` removes the samples of the frames after every 7th (a starved sampler: nothing seen).
+    static func synthetic(drawEvery: Int = 1, stall: Bool = false) -> [(t: CFTimeInterval, v: CGFloat)] {
+        var out: [(t: CFTimeInterval, v: CGFloat)] = []
+        var held: CGFloat = 0
+        for f in 0...48 {
+            if stall, f % 7 > 0, f % 7 < 3 { continue }
+            let u = min(1, CGFloat(f) / 30)
+            if f % drawEvery == 0 { held = 100 * (u * u * (3 - 2 * u)) }
+            out.append((t: Double(f) / 60, v: held))
+        }
+        return out
+    }
+
+    @Test func aSampledCleanCurvePassesTheRowsCriteria() {
+        let m = Self.motion(Self.synthetic())
+        #expect(m.movesIn500 >= 20 && m.maxStepFraction <= 0.25, "\(m)")
+    }
+
+    @Test func aStarvedSamplerIsExcusedItsStalls() {
+        let m = Self.motion(Self.synthetic(stall: true))
+        #expect(m.longestInterval >= 2.5, "the stalls are seen: \(m)")
+        #expect(m.movesIn500 >= 20 && m.maxStepFraction <= 0.25, "\(m)")
+    }
+
+    /// The drawing skips frames while the sampler sees every one (a 15 Hz drawing): not the host's stall, so not excused
+    /// (f2dea10 counted up to 3 frames for a step after a standstill whatever the sampler saw, and passed it).
+    @Test(arguments: [3, 4]) func aChoppyDrawingTheSamplerSawIsNotExcused(every: Int) {
+        let m = Self.motion(Self.synthetic(drawEvery: every))
+        #expect(m.movesIn500 < 20, "the row's count of moving frames fails it: \(m)")
     }
 
     struct Rig {

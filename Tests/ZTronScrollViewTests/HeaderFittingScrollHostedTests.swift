@@ -156,13 +156,7 @@ struct HeaderFittingScrollHostedTests {
         let xs = r.sampler.since(t0)
         print("D100 control \(path): first frames " + xs.prefix(4).map { String(format: "%.1f/%.1f", $0.content ?? -1, $0.header ?? -1) }.joined(separator: " ")
               + "; \(f.seamText(f.seams(xs))); o′ \(oPrime(s))")
-        if path == .preferred {
-            withKnownIssue("pre-existing (not D100): the first frame of the first drag after hosting draws the header one frame ahead of the content on the preferred path", isIntermittent: true) {
-                #expect(seamsWithin(xs), "\(path): \(f.seamText(f.seams(xs)))")
-            }
-        } else {
-            #expect(seamsWithin(xs), "\(path): \(f.seamText(f.seams(xs)))")
-        }
+        #expect(seamsWithin(xs), "\(path): \(f.seamText(f.seams(xs)))")
     }
 
     // MARK: The lift kink

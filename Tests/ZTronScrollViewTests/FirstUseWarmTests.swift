@@ -199,4 +199,60 @@ struct FirstUseWarmTests {
         #expect(!xs.isEmpty && xs.allSatisfy { abs($0 + end) < 0.5 }, "\(tag): drawn tops \(xs.prefix(8))")
         #expect(s.phase == .idle && s.contentOffset.y == end, "\(tag): \(s.phase) \(s.contentOffset.y)")
     }
+    // MARK: Item 88 (d100-first-use): a newer appear-time command
+
+    /// One appear-time command, to `y`.
+    enum Step: String, Sendable, CaseIterable {
+        case linearScroll, plainScroll, springOffset, plainOffset
+        var animated: Bool { self == .linearScroll || self == .springOffset }
+        @MainActor func run(_ s: ZTronScrollState, to y: CGFloat) {
+            switch self {
+            case .linearScroll: withAnimation(.linear(duration: 1.2)) { s.scroll(to: CGPoint(x: 0, y: y)) }
+            case .plainScroll: s.scroll(to: CGPoint(x: 0, y: y))
+            case .springOffset: s.setContentOffset(CGPoint(x: 0, y: y), animated: true)
+            case .plainOffset: s.setContentOffset(CGPoint(x: 0, y: y), animated: false)
+            }
+        }
+    }
+
+    struct Pair: Sendable, CustomTestStringConvertible {
+        let header: Bool
+        let first: Step
+        let second: Step
+        var testDescription: String { "header \(header) \(first) then \(second)" }
+    }
+
+    nonisolated static let pairs: [Pair] = [true, false].flatMap { h in
+        Step.allCases.flatMap { a in Step.allCases.filter { $0 != a }.map { Pair(header: h, first: a, second: $0) } }
+    }
+
+    /// Item 88: two appear-time commands before the first layout: the newer one wins (`beginIntervention` drops the held
+    /// one), whatever the transactions the older one left for the container's hook: the final offset is the newer's, an
+    /// unanimated one is drawn at its target from the first frame, an animated one starts at the resting top and never
+    /// jumps (and never draws the older command's target).
+    @Test(arguments: OSPath.allCases, pairs)
+    func aNewerAppearTimeCommandWins(path: OSPath, pair: Pair) {
+        let s = makeState(path)
+        let (a, b): (CGFloat, CGFloat) = (600, 900)
+        let tag = "\(path) \(pair.testDescription)"
+        let r = hostSampled(path, header: pair.header) { bodies in
+            view(s, header: pair.header, bodies: bodies) { pair.first.run(s, to: a); pair.second.run(s, to: b) }
+        }
+        defer { r.sampler.stop(); unhost(r.window) }
+        pump(2.0)
+        let top = s.peek.metrics.adjustedContentInset.top
+        let at = Self.markerAt(header: pair.header)
+        let xs = r.sampler.samples.compactMap { x in x.content.map { (t: x.t, v: $0 - at) } }
+        #expect(s.phase == .idle && s.contentOffset.y == b, "\(tag): end \(s.phase) \(s.contentOffset.y)")
+        #expect(abs((xs.last?.v ?? 0) + b) < 0.5, "\(tag): lands at \(xs.last?.v ?? .nan) vs \(-b)")
+        if !pair.second.animated {
+            #expect(xs.allSatisfy { abs($0.v + b) < 0.5 }, "\(tag): drawn tops \(xs.prefix(8).map(\.v))")
+        } else if let first = xs.first {
+            let change = b + top
+            #expect(first.v <= top + 0.5 && first.v >= top - 0.1 * change, "\(tag): first drawn top \(first.v) vs rest \(top)")
+            let curve = F.motion(xs)
+            #expect(curve.maxStepFraction <= (pair.second == .springOffset ? 0.1 : 0.05), "\(tag): \(curve)")
+            #expect(xs.allSatisfy { $0.v >= -b - 0.5 && $0.v <= top + 0.5 }, "\(tag): within the rest and the end")
+        }
+    }
 }
