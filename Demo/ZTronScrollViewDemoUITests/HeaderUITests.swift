@@ -40,9 +40,10 @@ final class HeaderUITests: XCTestCase {
         app.buttons["Info"].tap()
         Thread.sleep(forTimeInterval: 0.4)
         var counters: [String: Int] = [:]
-        for k in ["content.body", "header.builder", "header.frame", "refresh.actions", "header.measure", "pan.catch"] {
+        for k in ["content.body", "header.builder", "header.frame", "refresh.actions", "header.measure"] {
             counters[k] = Int(app.staticTexts["counter.\(k)"].value as? String ?? "") ?? -2
         }
+        counters["pan.catch"] = Int(element(app, "counter.pan.catch").value as? String ?? "") ?? -2   // item 75 (an overlay)
         let raw = app.staticTexts["stateInfo"].value as? String ?? ""
         print("HEADER \(path) \(tag) \(raw) \(counters.sorted { $0.key < $1.key })")
         return Info(counters: counters, raw: raw)

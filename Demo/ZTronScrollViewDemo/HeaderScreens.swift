@@ -74,9 +74,7 @@ enum HeaderDemo {
     /// `-ZTronHeaderPlain 1`: the profile header's background is pure white.
     static var plain: Bool { argument("-ZTronHeaderPlain", "0") == "1" }
 
-    /// `pan.catch` (item 75): the touches that caught a moving view, so a row can tell a tap the library caught from one that
-    /// landed at rest.
-    static let keys = ["content.body", "header.builder", "header.frame", "refresh.actions", "header.measure", "pan.catch"]
+    static let keys = ["content.body", "header.builder", "header.frame", "refresh.actions", "header.measure"]
 
     /// The largest stretch and height the header's readers saw since the last reset (written by leaves, read by `Info`).
     @MainActor static var maxStretch: CGFloat = 0
@@ -160,6 +158,11 @@ struct HeaderDemoChrome: View {
             HStack(spacing: 6) {
                 ForEach(HeaderDemo.keys, id: \.self) { CounterRow(key: $0, value: snapshot[$0] ?? 0) }
             }
+            // Item 75: `pan.catch`, the touches that caught a moving view, so a row can tell a tap the library caught from one
+            // that landed at rest. An overlay, not a sixth counter: a sixth wrapped the row in portrait and moved the scroll
+            // view below it (ShortCollapseUITests T10).
+            .overlay(Color.clear.accessibilityElement().accessibilityIdentifier("counter.pan.catch")
+                .accessibilityValue("\(snapshot["pan.catch"] ?? 0)"))
             readoutText
                 // An overlay: the list never changes the chrome's height (a taller readout resizes the scroll view).
                 .overlay(Color.clear.accessibilityElement().accessibilityIdentifier("vo.header").accessibilityValue(voiceOver))
