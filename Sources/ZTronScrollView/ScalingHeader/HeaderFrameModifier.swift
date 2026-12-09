@@ -110,7 +110,7 @@ struct HeaderFrameModifier: ViewModifier {
         if stretch {
             var offset = CGPoint.zero
             if lifting {
-                offset = storage.targetOffset
+                offset = state.drawnTargetOffset
                 if storage.phase == .idle, !metrics.resize.isOpen {
                     offset = CGPoint(x: ContentGeometry.snap(offset.x, scale: displayScale),
                                      y: ContentGeometry.snap(offset.y, scale: displayScale))
@@ -147,7 +147,7 @@ struct HeaderFrameModifier: ViewModifier {
         let zoom = metrics.header?.vertical == false ? storage.targetZoom : 1
         var live = Self.liveInput(size: size, overflow: overflow, metrics: metrics,
                                   edges: state.contentInsetAdjustmentBehavior.edges(for: state.scrollAxes),
-                                  target: storage.targetOffset, zoom: zoom, held: reporter.heldOffset,
+                                  target: state.drawnTargetOffset, zoom: zoom, held: reporter.heldOffset,
                                   tracksPull: HeaderFadeMath.tracksPull(fade))
         if live.followsOffset { reporter.heldOffset = live.offset }
         live.natural = state.headerNatural
