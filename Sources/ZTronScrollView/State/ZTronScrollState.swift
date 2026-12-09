@@ -757,7 +757,7 @@ public final class ZTronScrollState {
     func makeZoomGeometry(_ m: ScrollMetrics? = nil, reach: Bool = true) -> ZoomGeometry {
         let m = m ?? storage.snapshot().metrics
         return ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
-                                   alignment: contentAlignment, reach: reach ? HeaderMath.reach(m) : nil)
+                                   alignment: contentAlignment, reach: reach ? HeaderMath.reach(m, held: fingerHolds) : nil)
     }
 
     /// Re-resolves fit/fill for the current geometry; a scale outside the new range is clamped around the visible
@@ -2232,7 +2232,13 @@ public final class ZTronScrollState {
     /// fire a Button. Read by `TransformHost`, which re-renders on the phase change that always accompanies it.
     var catchLocksContent = false
 
+    /// D108: a finger holds the content (a plain stored flag, never published: no storage write, body or observer at the
+    /// touch-down or the lift). `fittingScroll: .collapse(rest: .expanded)` has the travel in the motion range only while
+    /// this is set (`HeaderMath.reach(_:held:)`). Set at a sequence's first event, cleared at the lift.
+    var fingerHolds = false
+
     func beginTracking() {
+        fingerHolds = true
         beginIntervention()
         batch {
             storage.isTracking = true

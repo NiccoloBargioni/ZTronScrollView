@@ -1,0 +1,206 @@
+import SwiftUI
+import Testing
+import ZTronScrollPhysics
+@testable import ZTronScrollView
+
+/// D108: `fittingScroll: .collapse(rest: .expanded)` on the state through the pan coordinator (a finger's events, not the
+/// solver alone): the travel is in the range while a finger holds the content, and at the lift the release springs
+/// back to the content's own end. Same fixture as `HeaderFittingScrollStateTests` (`E = 176` for `.compress`).
+@MainActor
+@Suite(.serialized)
+struct HeaderRestExpandedTests {
+    let h = HeaderFittingScrollStateTests()
+    static let expanded = ZTronHeaderFittingScroll.collapse(rest: .expanded)
+
+    struct Rig {
+        let s: ZTronScrollState
+        let clock: HeaderFittingScrollStateTests.Clock
+        let pan: PanCoordinator
+        var t: TimeInterval { clock.t }
+    }
+
+    func rig(_ path: OSPath, _ c: HeaderFittingScrollStateTests.Config? = nil, content: CGFloat = 150) -> Rig {
+        var cfg = c ?? HeaderFittingScrollStateTests.Config()
+        if c == nil { cfg.fittingScroll = Self.expanded }
+        let (s, clock) = h.make(path, cfg, content: content)
+        let pan = withOSPath(path) { PanCoordinator(state: s, axes: .vertical) }
+        return Rig(s: s, clock: clock, pan: pan)
+    }
+
+    let start = CGPoint(x: 200, y: 600)
+
+    func down(_ r: Rig) { r.pan.handle(.touchDown(location: start, time: r.t, touchCount: 1)) }
+
+    /// Moves the finger up by `d` points in `steps` frames (translation grows).
+    func drag(_ r: Rig, up d: CGFloat, steps: Int = 6, over dt: TimeInterval = 0.3) {
+        for i in 1...steps {
+            r.clock.t += dt / Double(steps)
+            r.pan.handle(.dragChanged(translation: CGSize(width: 0, height: -d * CGFloat(i) / CGFloat(steps)),
+                                      startLocation: start, time: r.t))
+        }
+    }
+
+    func lift(_ r: Rig, up d: CGFloat) {
+        r.pan.handle(.dragEnded(translation: CGSize(width: 0, height: -d), time: r.t, fallbackVelocity: nil))
+        r.pan.handle(.touchesEnded(time: r.t))
+    }
+
+    /// The per-frame `o′` of a settle.
+    func frames(_ r: Rig, max n: Int = 900) -> [CGFloat] {
+        var out: [CGFloat] = []
+        var i = 0
+        while r.s.isClockRunning, i < n {
+            r.clock.t += 1.0 / 60
+            r.s.step(to: Date(timeIntervalSinceReferenceDate: r.clock.t))
+            out.append(h.oPrime(r.s))
+            i += 1
+        }
+        return out
+    }
+
+    @Test(arguments: OSPath.allCases) func theTravelIsInTheRangeWhileHeldAndOnlyThen(path: OSPath) {
+        let r = rig(path)
+        #expect(!r.s.fingerHolds)
+        #expect(abs(h.endO(r.s)) < 1e-9, "at rest the range is the content's own")
+        down(r)
+        #expect(r.s.fingerHolds)
+        #expect(abs(h.endO(r.s) - 176) < 1e-9, "held: E = band")
+        drag(r, up: 100)
+        let o = h.oPrime(r.s)
+        #expect(o > 60 && o <= 100, "1:1 through the travel (hysteresis aside): \(o)")
+        drag(r, up: 400)
+        #expect(h.oPrime(r.s) > 176, "past E: the rubber band")
+        #expect(h.oPrime(r.s) < 176 + 874, "the S6 band is bounded by the viewport")
+        lift(r, up: 400)
+        #expect(!r.s.fingerHolds)
+        #expect(abs(h.endO(r.s)) < 1e-9, "lifted: the range is the content's own again")
+    }
+
+    @Test(arguments: OSPath.allCases) func aReleaseInsideTheTravelAlwaysRestsExpanded(path: OSPath) {
+        for up in [CGFloat(30), 100, 170] {
+            let r = rig(path)
+            down(r)
+            drag(r, up: up + 10)
+            let before = h.oPrime(r.s)
+            r.clock.t += 0.3                      // held still: no velocity at the lift
+            lift(r, up: up + 10)
+            #expect(r.s.isClockRunning, "the spring back runs on the clock")
+            let f = frames(r)
+            #expect(abs((f.first ?? 0) - before) < before * 0.5 + 1, "no jump at the lift: \(before) -> \(f.first ?? -1)")
+            for (a, b) in zip(f, f.dropFirst()) { #expect(b <= a + 0.01, "monotone back to rest (\(a) -> \(b))") }
+            #expect(abs(h.oPrime(r.s)) < 0.5, "rests expanded (\(up)): \(h.oPrime(r.s))")
+            #expect(r.s.headerGeometry?.progress == 0)
+        }
+    }
+
+    @Test(arguments: OSPath.allCases) func aFlingUpAndAFullCollapseComeBack(path: OSPath) {
+        let r = rig(path)
+        down(r)
+        drag(r, up: 400, steps: 5, over: 0.08)    // fast: the release has velocity
+        lift(r, up: 400)
+        _ = frames(r)
+        #expect(abs(h.oPrime(r.s)) < 0.5)
+        // a full collapse held still
+        down(r)
+        drag(r, up: 190)
+        r.clock.t += 0.3
+        #expect(h.oPrime(r.s) > 150)
+        lift(r, up: 190)
+        _ = frames(r)
+        #expect(abs(h.oPrime(r.s)) < 0.5)
+    }
+
+    @Test(arguments: OSPath.allCases) func aTapAndACancelClearTheHold(path: OSPath) {
+        let r = rig(path)
+        down(r)
+        r.pan.handle(.touchesEnded(time: r.t))
+        #expect(!r.s.fingerHolds)
+        down(r)
+        drag(r, up: 100)
+        r.pan.handle(.cancelled)
+        #expect(!r.s.fingerHolds)
+        _ = frames(r)
+        #expect(abs(h.oPrime(r.s)) < 0.5, "a cancelled drag returns too")
+    }
+
+    @Test(arguments: OSPath.allCases) func aCatchOfTheSpringBackContinuesFromWhereItIsDrawn(path: OSPath) {
+        let r = rig(path)
+        down(r); drag(r, up: 150)
+        r.clock.t += 0.3
+        lift(r, up: 150)
+        for _ in 0..<6 { r.clock.t += 1.0 / 60; r.s.step(to: Date(timeIntervalSinceReferenceDate: r.clock.t)) }
+        let drawn = h.oPrime(r.s)
+        #expect(drawn > 0.5 && drawn < 150)
+        r.pan.handle(.touchDown(location: start, time: r.t, touchCount: 1))
+        #expect(r.s.fingerHolds)
+        #expect(abs(h.oPrime(r.s) - drawn) < 0.5, "the catch keeps the drawn position")
+        r.pan.handle(.touchesEnded(time: r.t))
+        _ = frames(r)
+        #expect(abs(h.oPrime(r.s)) < 0.5)
+    }
+
+    @Test(arguments: OSPath.allCases) func snapHeaderClampsToRestOverFittingContent(path: OSPath) {
+        let r = rig(path)
+        r.s.snapHeader(to: .collapsed, animated: false)
+        #expect(abs(h.oPrime(r.s)) < 0.5, "snapHeader cannot leave it collapsed: \(h.oPrime(r.s))")
+        // `.collapse` can: the control of this row
+        var c = HeaderFittingScrollStateTests.Config()
+        c.fittingScroll = .collapse
+        let q = rig(path, c)
+        q.s.snapHeader(to: .collapsed, animated: false)
+        #expect(abs(h.oPrime(q.s) - 176) < 0.5, "\(h.oPrime(q.s))")
+        // while held, the travel is in the range: the same command reaches it
+        let held = rig(path)
+        down(held)
+        held.s.snapHeader(to: .collapsed, animated: false)
+        #expect(abs(h.oPrime(held.s) - 176) < 0.5, "held: \(h.oPrime(held.s))")
+    }
+
+    @Test(arguments: OSPath.allCases) func overflowByLessThanTheTravelReturnsToTheContentsEnd(path: OSPath) {
+        let r = rig(path, content: 538 + 100)     // N = 100 < E = 176
+        down(r); drag(r, up: 160)
+        #expect(h.oPrime(r.s) > 100, "held: past N, inside E")
+        r.clock.t += 0.3
+        lift(r, up: 160)
+        _ = frames(r)
+        #expect(abs(h.oPrime(r.s) - 100) < 0.5, "the content's own end: \(h.oPrime(r.s))")
+    }
+
+    @Test(arguments: OSPath.allCases) func longContentIsInert(path: OSPath) {
+        let r = rig(path, content: 3000)
+        down(r)
+        #expect(HeaderMath.travel(r.s.peek.metrics, zoom: 1)?.binds == false)
+        drag(r, up: 120)
+        r.clock.t += 0.3
+        lift(r, up: 120)
+        _ = frames(r)
+        #expect(h.oPrime(r.s) > 60, "rests where it is released, as `.bounce`: \(h.oPrime(r.s))")
+    }
+
+    @Test(arguments: OSPath.allCases) func theOtherRestsAndBounceAreUnchanged(path: OSPath) {
+        for fs in [ZTronHeaderFittingScroll.collapse, .collapse(rest: .anywhere), .bounce] {
+            var c = HeaderFittingScrollStateTests.Config()
+            c.fittingScroll = fs
+            let r = rig(path, c)
+            down(r)
+            #expect(r.s.fingerHolds)
+            let held = h.endO(r.s)
+            lift(r, up: 0)
+            #expect(!r.s.fingerHolds)
+            #expect(abs(h.endO(r.s) - held) < 1e-9, "\(fs.kind): the lift does not change the range")
+        }
+    }
+
+    @Test(arguments: OSPath.allCases) func aSwitchToExpandedWhileCollapsedOpensTheHeader(path: OSPath) {
+        var c = HeaderFittingScrollStateTests.Config()
+        c.fittingScroll = .collapse
+        let r = rig(path, c)
+        r.s.snapHeader(to: .collapsed, animated: false)
+        #expect(abs(h.oPrime(r.s) - 176) < 0.5)
+        r.s.headerSpec = HeaderSizing(size: c.size, behavior: c.behavior, collapse: c.collapse, snap: c.snap,
+                                      fitting: c.fitting, fittingScroll: Self.expanded)
+        r.s.headerSpecChanged()
+        _ = frames(r)
+        #expect(abs(h.oPrime(r.s)) < 0.5, "the travel left the range: back at rest")
+    }
+}

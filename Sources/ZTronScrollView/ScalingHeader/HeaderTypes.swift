@@ -114,11 +114,19 @@ public struct ZTronHeaderFittingScroll: Hashable, Sendable {
         case nearestEnd
         /// Where it is released, as a scroll view whose range grew by the travel.
         case anywhere
+        /// A UIKit large title over content that fits (D108): while a finger holds the content the travel is part of the
+        /// range (a drag up collapses the header 1:1 through the travel, then rubber-bands past it, as `.collapse`), and at
+        /// the lift the range is the content's own again: the release springs back like a bounce, so the header always
+        /// rests expanded and never stays collapsed over content that fits. Commands and snap positions clamp to rest.
+        /// Over content that overflows by less than the travel the release returns to the content's own end; longer
+        /// content is not affected (the option is inert there, as `.collapse`'s).
+        case expanded
     }
 
     /// The default: the travel adds nothing to the range. A drag up on content that fits rubber-bands; the header
     /// compresses with the rubber band and comes back with the bounce. Not a UIKit large title over short content, which
-    /// tracks its own collapse range 1:1, rubber-bands only past it and always rests expanded (measured on iOS 27 and 17).
+    /// tracks its own collapse range 1:1, rubber-bands only past it and always rests expanded (measured on iOS 27 and 17):
+    /// that is `.collapse(rest: .expanded)`.
     public static let bounce = ZTronHeaderFittingScroll(kind: .bounce)
     /// `.collapse(rest: .nearestEnd)`.
     public static let collapse = ZTronHeaderFittingScroll(kind: .collapse(.nearestEnd))
