@@ -74,7 +74,9 @@ enum HeaderDemo {
     /// `-ZTronHeaderPlain 1`: the profile header's background is pure white.
     static var plain: Bool { argument("-ZTronHeaderPlain", "0") == "1" }
 
-    static let keys = ["content.body", "header.builder", "header.frame", "refresh.actions", "header.measure"]
+    /// `pan.catch` (item 75): the touches that caught a moving view, so a row can tell a tap the library caught from one that
+    /// landed at rest.
+    static let keys = ["content.body", "header.builder", "header.frame", "refresh.actions", "header.measure", "pan.catch"]
 
     /// The largest stretch and height the header's readers saw since the last reset (written by leaves, read by `Info`).
     @MainActor static var maxStretch: CGFloat = 0

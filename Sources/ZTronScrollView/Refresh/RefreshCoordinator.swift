@@ -402,14 +402,19 @@ final class RefreshCoordinator: ObservableObject {
         }
         guard amount > 0 else { return }
         if reveal {
-            if pulled >= -0.5 { scrollToHold(edge) }
+            if pulled >= -0.5 {
+                let start = state.peek.presentationOffset.y
+                let end = scrollToHold(edge)
+                if !moving, edge == .top { state.beginLiftTransition(old: before.metrics, start: start, end: end) }   // item 67
+            }
         } else if pulled > 0, pulled < amount - 0.5 {
             revealAfterRelease.insert(edge)
         }
     }
 
     /// Scrolls (on the clock) to the bound the hold opened: the position where the indicator is fully shown.
-    private func scrollToHold(_ edge: Edge) {
+    @discardableResult
+    private func scrollToHold(_ edge: Edge) -> CGFloat {
         let s = state.peek
         let b = state.makeZoomGeometry(s.metrics).bounds(at: s.presentationZoom)
         var target = s.presentationOffset
@@ -420,6 +425,7 @@ final class RefreshCoordinator: ObservableObject {
         case .trailing: target.x = b.x.max
         }
         if target != s.presentationOffset { state.setContentOffset(target, animated: true) }
+        return target.y
     }
 
     /// Closes the hold. At the lift the release pipeline follows: bounds only. Otherwise the M5 inset rule returns the
@@ -473,7 +479,11 @@ final class RefreshCoordinator: ObservableObject {
                 target = state.makeZoomGeometry(m).clamped(kept, at: z)
                 return kept
             }, intervene: true)
-            if target != state.peek.presentationOffset { state.setContentOffset(target, animated: true) }
+            if target != state.peek.presentationOffset {
+                let start = state.peek.presentationOffset.y
+                state.setContentOffset(target, animated: true)
+                if edge == .top { state.beginLiftTransition(old: p.metrics, start: start, end: target.y) }   // item 67
+            }
         }
     }
 

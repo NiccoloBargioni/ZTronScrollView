@@ -31,6 +31,8 @@ struct HeaderFittingContentTests {
         @Published var fitting: ZTronHeaderFittingContent
         /// D100: overrides `Setup.fittingScroll` when set (a run-time option change).
         @Published var fittingScroll: ZTronHeaderFittingScroll? = nil
+        /// Item 72 (d100-seams): the header installed at run time (`withScalingHeader` applied while it is `true`).
+        @Published var headerOn = true
         init(_ f: ZTronHeaderFittingContent) { fitting = f }
     }
 
@@ -102,14 +104,16 @@ struct HeaderFittingContentTests {
                 if let inner { Inner(rows: inner, bodies: bodies) } else { RowStack(n: ext, bodies: bodies) }
             }
             if setup.zoomable { scroll = scroll.zoomRange(min: .absolute(1), max: .absolute(4)) }
-            let view = scroll
-            .defaultScrollAnchor(.center, for: .alignment)
-            .withScalingHeader(size: .fixed(min: 64, max: 240), collapse: setup.collapse, pull: setup.behavior,
-                               fittingContent: option.fitting, fittingScroll: option.fittingScroll ?? setup.fittingScroll,
-                               stretchContent: setup.stretchContent) { _ in
-                HeaderFittingContentTests.color(HeaderFittingContentTests.headerMarker)
+            var view = scroll.defaultScrollAnchor(.center, for: .alignment)
+            if option.headerOn {
+                view = view.withScalingHeader(size: .fixed(min: 64, max: 240), collapse: setup.collapse, pull: setup.behavior,
+                                              fittingContent: option.fitting,
+                                              fittingScroll: option.fittingScroll ?? setup.fittingScroll,
+                                              stretchContent: setup.stretchContent) { _ in
+                    HeaderFittingContentTests.color(HeaderFittingContentTests.headerMarker)
+                }
+                .scalingHeaderPullBehavior(setup.pull)
             }
-            .scalingHeaderPullBehavior(setup.pull)
             return Group {
                 if hold {
                     view.refresher(refreshView: { _ in
@@ -755,7 +759,10 @@ struct HeaderFittingContentTests {
         for x in xs {
             guard let i = x.indicator, !i.isNull, i.height > 0.5, let c = x.content, let hb = x.header, let ht = x.headerTop else { continue }
             frames += 1
-            if i.maxY > c + 0.5 { over += 1; worstOver = max(worstOver, i.maxY - c) }
+            // Item 67 (d100-seams): a hold's change of the lift is drawn on the content's curve, so the gap between the header's
+            // bottom and the content's top opens gradually; while it is smaller than the indicator, the indicator cannot be
+            // inside it (before, the header's one-frame step opened 30 pt of gap at the first frame). Judged once it fits.
+            if i.maxY > c + 0.5, c - hb >= i.height - 0.5 { over += 1; worstOver = max(worstOver, i.maxY - c) }
             switch pull {
             case .openGap:
                 if i.minY < hb - 0.5 { offBase += 1; worstBase = max(worstBase, hb - i.minY) }

@@ -16,8 +16,15 @@ struct HeaderResize: Equatable, Sendable {
                             reach: lerp(a.reach, b.reach, t))
     }
 
-    /// The reaches interpolated field by field when both exist; otherwise the end's (`b`).
+    /// The reaches interpolated field by field when both exist; otherwise the end's (`b`), except a reach that ends (`b`
+    /// `nil`, an option change or a removed header inside the resize's transaction, item 72): it shrinks to none along the
+    /// resize's curve (its travel's length and share of the slack to 0 at `a`'s origin), so the drawn clamp follows the
+    /// curve instead of dropping the reach at the first frame and clamping the collapsed content to the range's end at once.
     static func lerp(_ a: AxisReach?, _ b: AxisReach?, _ t: CGFloat) -> AxisReach? {
+        if let a, b == nil, t < 1 {
+            let k = Swift.max(0, 1 - t)
+            return AxisReach(origin: a.origin, length: a.length * k, freeShare: a.freeShare * k)
+        }
         guard let a, let b else { return b }
         return AxisReach(origin: a.origin + (b.origin - a.origin) * t, length: a.length + (b.length - a.length) * t,
                          freeShare: a.freeShare + (b.freeShare - a.freeShare) * t)

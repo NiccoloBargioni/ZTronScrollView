@@ -52,7 +52,9 @@ struct HeaderBackdropTailLeaf: View {
             ZTronRenderCounters.increment("header.backdropTail")
             #endif
         }
-        return HeaderBackdropTail(inputs: inputs, model: model, color: color)
+        // Item 71: the tail takes the catch pin as the content does (`ContentTransform`): 17.x keeps the rest of a SwiftUI
+        // animation through the unanimated write of a catch or a stop, and the tail drew it while the content stayed pinned.
+        return HeaderBackdropTail(inputs: inputs, model: model, color: color).pinned(model.active ? state.catchPinRef : nil)
     }
 }
 
@@ -135,6 +137,19 @@ nonisolated struct HeaderBackdropTail: View, Animatable {
     var inputs: Inputs
     let model: Model
     let color: Color
+    /// Item 71: the catch pin and the model offset and zoom this tail was built with (`pinned(_:)`).
+    var pin: CatchPin.Ref?
+    var pinY: CGFloat = 0, pinScale: CGFloat = 1
+
+    /// This tail with the pin of the last drawn catch (or stop); its host's target offset and zoom are the pin's model.
+    func pinned(_ ref: CatchPin.Ref?) -> HeaderBackdropTail {
+        guard let ref else { return self }
+        var c = self
+        c.pin = ref
+        c.pinY = inputs.y
+        c.pinScale = inputs.scale
+        return c
+    }
 
     /// The offset half: the offset and the zoom.
     var animatableData: AnimatablePair<CGFloat, CGFloat> {
@@ -151,8 +166,13 @@ nonisolated struct HeaderBackdropTail: View, Animatable {
     }
 
     @MainActor var body: some View {
-        HeaderBackdropTailRect(base: inputs.base, top: inputs.top, lift: inputs.lift, y: inputs.y, scale: inputs.scale,
-                               model: model, color: color)
+        var v = inputs
+        if let pin, pin.pins(.backdropTail, converged: abs(v.y - pinY) <= CatchPin.tolerance
+                             && abs(v.scale - pinScale) <= CatchPin.zoomTolerance) {
+            v.y = pinY
+            v.scale = pinScale
+        }
+        return HeaderBackdropTailRect(base: v.base, top: v.top, lift: v.lift, y: v.y, scale: v.scale, model: model, color: color)
     }
 }
 

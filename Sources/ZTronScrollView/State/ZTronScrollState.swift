@@ -1477,8 +1477,45 @@ public final class ZTronScrollState {
                 if motion == nil && transactionToken == nil && !isResizeOpen && !storage.isTracking && !storage.isZooming { storage.isClockRunning = false }
             }
         }
+        deliveringTick = true
         deliverPending()
+        deliveringTick = false
         if !storage.snapshot().isClockRunning, storage.phase == .idle { positionDriver.settled() }
+    }
+
+    /// Item 73: the callbacks of a clock tick are being delivered (`step(to:)`): a clock motion they start is sampled at once.
+    private var deliveringTick = false
+
+    /// Item 67 (d100-seams): a `.uikit` refresh hold changed at rest under `.headerFollows` + `.openGap` moves the lift `L` by
+    /// `from` (`a · hold`) in one write of the metrics, and the content's offset takes the padding's change in the same
+    /// write (the drawn content does not move) before the clock animates it to `end`. The header's rest has no offset
+    /// term, so it stepped by `from`; it now carries the part of the change the offset has not yet made (`from` at `start`,
+    /// 0 at `end`: the content's curve). Cleared when the clock motion ends or is cancelled.
+    struct LiftTransition: Equatable {
+        var from: CGFloat, start: CGFloat, end: CGFloat
+    }
+    private(set) var liftTransition: LiftTransition?
+
+    /// The residual lift at drawn offset `y` (0 outside a transition).
+    func liftResidual(offsetY y: CGFloat) -> CGFloat {
+        guard let t = liftTransition, abs(t.start - t.end) > 0.01 else { return 0 }
+        return t.from * Swift.min(Swift.max((y - t.end) / (t.start - t.end), 0), 1)
+    }
+
+    /// Starts the transition after the offset command that moves `start` to `end` (after `setContentOffset`, which cancels
+    /// the previous one). `old` / `new`: the metrics before and after the hold's change. Only for a header that rests at its
+    /// lift (`.preserve` + `.openGap` under `.headerFollows`): `.followContent` rides on the content already.
+    func beginLiftTransition(old: ScrollMetrics, start: CGFloat, end: CGFloat) {
+        let s = storage.snapshot()
+        guard motion != nil, let h = s.metrics.header, h.vertical, h.behavior == .preserve, h.pull == .openGap,
+              s.metrics.alignment.liftY != 0 else { return }
+        let z = s.presentationZoom
+        let from = HeaderMath.lift(zoom: z, metrics: old) - HeaderMath.lift(zoom: z, metrics: s.metrics)
+        guard abs(from) > 0.5, abs(start - end) > 0.5 else { return }
+        liftTransition = LiftTransition(from: from, start: start, end: end)
+        #if DEBUG
+        dbg("lift transition \(f(from)) \(f(start)) -> \(f(end))")
+        #endif
     }
 
     private func stepClockMotion(_ m: ClockMotion, at t: TimeInterval) {
@@ -1522,6 +1559,7 @@ public final class ZTronScrollState {
         writeBoth(offset: offset, zoom: zoom)
         if settled {
             motion = nil
+            liftTransition = nil     // item 67
             storage.isScrollAnimating = false
             storage.isZoomAnimating = false
             if m.kind == .deceleration {
@@ -1657,6 +1695,13 @@ public final class ZTronScrollState {
                     )
                 storage.targetOffset = offset
                 startAnimating(scroll: true, zoom: false)
+                // Item 73 (d100-seams): the motion gets its first sample only at the next tick, so its end, written as the
+                // target (the contract: `TargetPresentationTests`, `ScrollToTests`), was drawn for one frame when the call
+                // came from a callback the tick delivers (`scrollViewDidScroll`: 17.5 forced drew 700 pt for a frame in a
+                // 54 → 70 pt motion): the frame the tick published is rendered after the callback. Its first sample (the
+                // origin, at `t`: no movement) is written in the same batch, as the resize's close does (R3). A call
+                // outside a tick keeps the target at the end until the first tick (Orchestration item 84).
+                if deliveringTick, let m = motion { unanimated { stepClockMotion(m, at: t) } }
             } else {
                 unanimated { writeBoth(offset: offset, zoom: s.presentationZoom) }
             }
@@ -1750,7 +1795,7 @@ public final class ZTronScrollState {
 
     /// `scroll(to:)`'s motion: a new transaction token, the target, and the drawn feed (or the clock). In a batch.
     private func beginTransactionMotion(to offset: CGPoint) {
-        cancelMotion()
+        cancelMotion(pinning: false)
         generation += 1
         transactionToken = generation
         settleTicks = 0
@@ -2232,7 +2277,14 @@ public final class ZTronScrollState {
         endTracking()
     }
 
-    private func cancelMotion() {
+    /// `pinning`: item 74 (d100-seams): stopping a SwiftUI-drawn motion (`transactionToken`) where it is drawn pins the
+    /// effects, as the catch (D79) and the resize (R3) do: 17.x keeps the rest of the animation through the unanimated write
+    /// of the stop (`stopScrollingAndZooming()`, `setContentOffset(_:animated:)`, a drag, `interrupt()`), and the drawing went
+    /// back to the animation's start for a frame, then slid to the stop (17.5: 385 pt). 27.0 cancels the animation at the
+    /// write, where the pin is a no-op. `scroll(to:)` replaces the motion with its own animation (`false`: drawn).
+    private func cancelMotion(pinning: Bool = true) {
+        if pinning, transactionToken != nil { pinDrawnResidual() }
+        liftTransition = nil     // item 67
         if motion?.bounce != nil {
             storage.isZoomBouncing = false; storage.isZooming = false
             didBeginZooming = false; willBeginZoomingPending = false

@@ -25,6 +25,8 @@ final class CatchPin: @unchecked Sendable {
         /// in both slots; each effect keeps its own latch, so the one that does not draw never ends the drawn one's).
         case refreshBehind(Edge)
         case headerStretch, headerClip, headerTranslation, headerSlot, headerFallback, headerFade
+        /// D100 Q8 (b): the backdrop tail's offset layer (item 71: the tail drew the residual the content did not).
+        case backdropTail
         /// D75: the lift's transform-vector effect (`HeaderLiftBase`), per slot.
         case lift(HeaderLift.Slot)
         /// D75 `.headerFollows` + `.stretch`: the header frame's lift carrier (`HeaderStretchLiftBase`; one header slot).

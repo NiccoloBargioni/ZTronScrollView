@@ -105,6 +105,9 @@ struct HeaderLiftBase: GeometryEffect {
     let slot: HeaderLift.Slot
     var pin: CatchPin.Ref?
     var pinModel = TransformVector()
+    /// Item 67: what is left of a refresh hold's change of the lift while the clock moves the offset to its end
+    /// (`ZTronScrollState.liftResidual`; 0 otherwise). Plain, evaluated per frame by the host from the drawn offset.
+    var residual: CGFloat = 0
 
     var animatableData: TransformVector {
         get { base.animatableData }
@@ -114,7 +117,7 @@ struct HeaderLiftBase: GeometryEffect {
     func lift(size: CGSize) -> CGFloat {
         var t = base
         if let pin, pin.pins(.lift(slot), converged: t.animatableData.within(pinModel)) { t.animatableData = pinModel }
-        return HeaderLift.value(t, viewport: CGSize(width: size.width, height: span.viewport(slot: size.height)))
+        return HeaderLift.value(t, viewport: CGSize(width: size.width, height: span.viewport(slot: size.height))) + residual
     }
 
     func effectValue(size: CGSize) -> ProjectionTransform {
@@ -207,8 +210,10 @@ struct HeaderLiftHost: ViewModifier {
         let t = HeaderLift.transform(offset: offset, scale: scale, metrics: metrics, limits: state.zoomLimits,
                                      paging: state.isPagingEnabled ? axes : [])
         let shape = metrics.shapeModel   // R1-RC1-1: a resize's reflow in `shapeBase`, as the content's
+        // Item 67: the header's lift and the top refresh indicator's (the indicator stays at the lifted header's edge).
+        let residual = hot ? state.liftResidual(offsetY: offset.y) : 0
         return content
-            .modifier(HeaderLiftBase(base: t, span: span, slot: slot).pinned(state.catchPinRef))
+            .modifier(HeaderLiftBase(base: t, span: span, slot: slot, residual: residual).pinned(state.catchPinRef))
             .modifier(HeaderLiftShift(shift: ContentShapeShift(shape: shape, committed: shape, scale: scale,
                                                                insets: metrics.adjustedContentInset, commit: metrics.resize,
                                                                base: metrics.shapeBase),
