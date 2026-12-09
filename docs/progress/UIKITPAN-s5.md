@@ -1,4 +1,4 @@
-# UIKITPAN-s5 handoff · 2026-11-09 → 2026-12-08 · Opus 5.5 (side session; U5 of docs/design/UIKIT-pan.md + open item 47)
+# UIKITPAN-s5 handoff · 2026-11-09 → 2026-12-09 · Opus 5.5 (side session; U5 of docs/design/UIKIT-pan.md + open item 47)
 Status: done, landed on main 2026-12-08. U5 docs done. Item 47 is built as option B2 with the opt-out (D101, user
 2026-11-16, verbatim "Ok B2 with opt out"), and its 17.5 rows are native. The claim's anchor made a 17.x pager sheet large-only. The user chose route A ("A now",
 2026-11-17), then option 2 of design §9.2 ("Only in sheets", D102), then option 1 of design §10.6 for the anchor's last cases
@@ -9,7 +9,8 @@ D103's full gate ran: only known failures, plus a 26+ row that was a demo-layout
 (5060209, user "Yes, after matrix"), with the fixes for the 11 coverage gaps D103's gate found. Its delta gate is green,
 coverage 100 % in all 14 files of `Gesture/UIKit/`. Item 47 is built and gated. Integration review done 2026-12-08 (user "Ok
 with integration review and merge"): no rule violation and no confirmed bug; five minor findings are open item 97. The branch
-`claude/uikitpan-u3-u5-dcb75f` landed on main by fast-forward (main = this handoff's last commit). Nothing pushed.
+`claude/uikitpan-u3-u5-dcb75f` landed on main by fast-forward at 69e0eab. Item 97 (1)–(3) fixed and gated on 2026-12-09 (user
+"Yes, fix them", beed937); that commit and the docs after it are on the branch only. Nothing pushed.
 
 Changed:
 - deddd74: SPEC S2 / S12 and CLAUDE.md text for D60 N (user-accepted 2026-11-09, "approvato").
@@ -77,8 +78,14 @@ Changed:
   new-Mac docs and a Swift 6 fix in `ScrollObservers.swift` and `ViewportSpaces.swift`; the one conflict was `Orchestration.md`
   (status line and session log, both sides kept).
 - f0e7da5 (docs only): the merge in this handoff and STATE.
-- Then (this commit, docs only): the integration review (open item 97), this handoff, Orchestration status line / item 47 /
-  item 97 / session log, STATE. Main fast-forwarded to it.
+- 69e0eab (docs only): the integration review (open item 97), this handoff, Orchestration status line / item 47 / item 97 /
+  session log, STATE. Main fast-forwarded to it.
+- beed937: item 97 (1)–(3) (design §10.8): `ControlClaimCore.rechecks` and `ControlClaimRoute`'s weak `offscreenWindow`;
+  `tracks` without `hasTip` and the tip walk after it; `install(on:)` ends a claimed sequence. Tests: core `rechecks`, shell
+  `onlyATrackedTouchDownLooksForTheTip` and `aRemovalMidClaimEndsTheClaimOnce`, route `aDismissingSheetChecksAgainAtEachReport`
+  and the off-screen reports in `anUnresolvableFrameWaitsForTheNextReport`. SPEC S2 wording (a report of a frame that stays
+  off screen only stores it).
+- Then (this commit, docs only): this handoff, Orchestration status line / item 97 / session log, STATE.
 
 Decisions (measured in the design; the user chose B2 + the opt-out on 2026-11-16, D101):
 - Claim after 4 pt of mostly horizontal travel, not at touch-down: touch-down also took a 60° diagonal (17.5: slider 23 where
@@ -102,9 +109,9 @@ Open:
 
   In sheets, route A costs one stored frame per frame of ancestor motion (2.1 µs in §9's harness).
 - One native-like reading of the app-gesture cell on a first launch during the spike: 1 of 6 on 17.5, not seen since.
-- Open item 97: the integration review's five minor findings (route A's per-frame re-check while a view waits unplaced on
-  17.x, route A's touch-down tip walk, the drop flags if a recognizer is removed mid-claim, `UIKitPanCore.sequenceEnded`,
-  `NestedScrollArbiter.inner(at:)` ties). None blocks; none is a confirmed functional bug. Details in Orchestration item 97.
+- Open item 97 (4) and (5): `UIKitPanCore.sequenceEnded` keeps `translationCorrection` / `recognition` (only a missed
+  touch-down carries them over); `NestedScrollArbiter.inner(at:)` breaks equal-area ties by dictionary order. (1)–(3) fixed
+  (beed937). Details in Orchestration item 97.
 - Open item 66: a vertical drag that starts on a Slider's thumb (17.5, 18.5) or a Toggle (17.5) does not scroll a plain ZTron
   view (native scrolls; 150 ms content delay). Owner open.
 - Pre-existing on main, not this branch's: the wheel `Picker` rows of `UIKitControlsUITests` on 27.0 / 26.5 / 18.5; the 18.5
@@ -122,10 +129,17 @@ Next:
    the new Mac reads `origin`, so push main when the user says so.
 3. Kept on purpose: the local spike branches `claude/uikitpan-claim-wip`, `claude/uikitpan-claim-route-wip` (19eb3dd, cited in
    design §9) and `claude/uikitpan-claim-perf-wip`. Delete them when the design no longer needs the citation.
-4. Open item 97's fixes (1)–(3) first: the claim unit suites on 17.5 / 18.5 / 27.0, coverage-uikit, `ControlClaimUITests` on
-   17.5.
+4. Done 2026-12-09: item 97 (1)–(3) (beed937). Main does not have it yet: fast-forwarding main to the branch needs the user.
+5. Item 97 (4) and (5) if wanted: (4) touches `UIKitPanCore` (26+ N), so its gate adds `UIKitPanUITests` and `--uikit` on
+   26.5 / 27.0.
 
 Tests:
+- Item 97 (1)–(3), gate `gate97` (2026-12-09, fresh clones and derived data, scripts in the kit): unit, 20 UIKit suites with
+  coverage, 261 / 261 on 27.0, 18.5 and 17.5; `--uikit` 17.5 88 tests 0 failures, 18.5 88 with the 3 known wheel `Picker`
+  rows; P2 / P1 on 17.5 with the claim, the picker, both, a key overlay window: P2 top 399 medium, as native; `-ZTronClaimRoute
+  anchor` 69 (the §8 baseline). Coverage: `ControlClaim.swift` 281 / 281 lines, 161 / 161 regions, 71 / 71 functions;
+  `ControlClaimCore.swift` 81 / 81, 83 / 83, 32 / 32 (`UIKitPanRecognizer.swift`, unchanged, needs the 26+ lanes this gate did
+  not run). Scope 0 violations.
 - Integration (2026-12-08): demo UI full suite on 27.0 at f0e7da5 (fresh iPhone 17 Pro, own derived data, under the lock):
   366 tests, 49 skipped, 3 failures, the known wheel `Picker` rows (items 37–39); the filler row passes. Physics 119 / 119,
   arbitration 39 / 39, scope gate 0 violations. The 26+ lane is the one main's Swift 6 change (`onGeometryChange` paths) reaches
