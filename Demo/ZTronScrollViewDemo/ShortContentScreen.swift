@@ -17,7 +17,7 @@ import ZTronScrollView
 // D100 (`fittingScroll:`, design docs/design/M8b-s8-d100-collapse-fitting.md §5.8 / §6): `short.scroll` ("Bounce" /
 // "Collapse" / "Anywhere": `.bounce`, `.collapse`, `.collapse(rest: .anywhere)`; an animated change, 0.5 s) and
 // `short.collapse` ("Compress" / "Slide 1" / "Slide 0.5": `.compress`, `.slideBehind(parallax: 1)`,
-// `.slideBehind(parallax: 0.5)`). Launch arguments: `-ZTronShortScroll bounce|collapse|anywhere` (default bounce),
+// `.slideBehind(parallax: 0.5)`). Launch arguments: `-ZTronShortScroll bounce|collapse|anywhere|expanded` (default bounce),
 // `-ZTronShortRest nearest|anywhere` (with collapse: the `rest:`), `-ZTronShortCollapse compress|slide1|slide<k>`
 // (default compress; slide<k> = parallax k, e.g. slide0.5), `-ZTronShortSnap none|immediately|after|mid` (`snap:`, default
 // none = `.disabled`; mid = `.immediately(at: [0, 0.5, 1])`), `-ZTronShortBounce automatic|basedOnSize|never`
@@ -39,12 +39,16 @@ enum ShortDemo {
 
     static var fittingScroll: ZTronHeaderFittingScroll {
         let arg = HeaderDemo.argument("-ZTronShortScroll", "bounce")
+        if arg == "expanded" { return .collapse(rest: .expanded) }
         guard arg == "collapse" || arg == "anywhere" else { return .bounce }
         let anywhere = arg == "anywhere" || HeaderDemo.argument("-ZTronShortRest", "nearest") == "anywhere"
         return anywhere ? .collapse(rest: .anywhere) : .collapse
     }
 
     static let orange = Color(red: 1, green: 0.5, blue: 0)
+
+    /// `-ZTronShortCurve 1` (D108): record every release's per-frame curve (`ShortCurveRecorder`).
+    static var curve: Bool { HeaderDemo.argument("-ZTronShortCurve", "0") == "1" }
 
     static var backdrop: Bool { HeaderDemo.argument("-ZTronShortBackdrop", "0") == "1" }
 
@@ -116,7 +120,10 @@ struct ShortZTronScreen: View {
                 .accessibilityIdentifier("short.scroller")
         }
         .padding(.horizontal, 6)
+        .onAppear { if ShortDemo.curve { recorder.start(state) } }
     }
+
+    @State private var recorder = ShortCurveRecorder()
 
     private var controls: some View {
         VStack(spacing: 4) {
@@ -142,6 +149,7 @@ struct ShortZTronScreen: View {
                     Text("Bounce").tag(ZTronHeaderFittingScroll.bounce)
                     Text("Collapse").tag(ZTronHeaderFittingScroll.collapse)
                     Text("Anywhere").tag(ZTronHeaderFittingScroll.collapse(rest: .anywhere))
+                    Text("Expanded").tag(ZTronHeaderFittingScroll.collapse(rest: .expanded))
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("short.scroll")
@@ -266,7 +274,9 @@ struct ShortUIKitLargeTitleScreen: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UINavigationController {
         let table = ShortG0TableController(rows: Int(HeaderDemo.argument("-ZTronShortRows", "3")) ?? 3)
         let nav = UINavigationController(rootViewController: table)
-        nav.navigationBar.prefersLargeTitles = true
+        // `-ZTronG0Large 0` (D108, G0b): the same table without the large title, a plain UIScrollView bounce control.
+        nav.navigationBar.prefersLargeTitles = HeaderDemo.argument("-ZTronG0Large", "1") == "1"
+        if !nav.navigationBar.prefersLargeTitles { table.tableView.alwaysBounceVertical = true }
         return nav
     }
 
@@ -323,6 +333,57 @@ final class ShortG0TableController: UITableViewController {
     @objc private func pan(_ pan: UIPanGestureRecognizer) {
         guard pan.state == .ended || pan.state == .cancelled else { return }
         lift = String(format: "%.1f@%.0f", tableView.contentOffset.y, pan.velocity(in: tableView).y)
+        startRecording()
+    }
+
+    // G0b (D108, item 68): `-ZTronG0Overflow <pt>` sizes the table footer so the content's own range
+    // `contentSize + adjustedInset.bottom - bounds + adjustedInset.top` is that many points (after the first layout with the
+    // bar expanded), and every lift records the release's per-frame curve (`CADisplayLink`, demo only): time since the lift,
+    // offset and bar height per frame until it holds still for 10 frames (or 2.5 s). Shown in `g0.state`'s value as `curve=`.
+    private var overflowApplied = false
+    private var link: CADisplayLink?
+    private var samples: [(t: Double, y: CGFloat, bar: CGFloat)] = []
+    private var liftTime = 0.0
+    private var curve = ""
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard !overflowApplied, let target = Double(HeaderDemo.argument("-ZTronG0Overflow", "")),
+              tableView.bounds.height > 0, (navigationController?.navigationBar.frame.height ?? 0) > 60 else { return }
+        overflowApplied = true
+        let inset = tableView.adjustedContentInset
+        let n0 = tableView.contentSize.height + inset.bottom - tableView.bounds.height + inset.top
+        let h = max(0, label.frame.height + CGFloat(target) - n0)
+        label.frame = CGRect(x: 0, y: 0, width: 300, height: h)
+        tableView.tableFooterView = label
+    }
+
+    private func startRecording() {
+        link?.invalidate()
+        samples = []
+        liftTime = CACurrentMediaTime()
+        let l = CADisplayLink(target: self, selector: #selector(tick))
+        l.add(to: .main, forMode: .common)
+        link = l
+        record()
+    }
+
+    private func record() {
+        samples.append((CACurrentMediaTime() - liftTime, tableView.contentOffset.y,
+                        navigationController?.navigationBar.frame.height ?? 0))
+    }
+
+    @objc private func tick() {
+        record()
+        let still = samples.count > 10 && samples.suffix(10).allSatisfy { abs($0.y - samples.last!.y) < 0.01 }
+        guard still || samples.last!.t > 2.5 else { return }
+        link?.invalidate(); link = nil
+        // settle = the last frame more than 0.5 pt from the final offset
+        let end = samples.last!.y
+        let settle = samples.last { abs($0.y - end) > 0.5 }?.t ?? 0
+        let body = samples.enumerated().filter { $0.offset % 2 == 0 }
+            .map { String(format: "%.3f:%.1f:%.1f", $0.element.t, $0.element.y, $0.element.bar) }.joined(separator: ",")
+        curve = String(format: "settle=%.3f n=%d [%@]", settle, samples.count, body)
     }
 
     @objc private func readout() {
@@ -331,8 +392,8 @@ final class ShortG0TableController: UITableViewController {
                        tableView.contentOffset.y, tableView.adjustedContentInset.top, maxY, minBar,
                        tableView.contentSize.height, tableView.bounds.height, lift)
         label.text = s
-        label.accessibilityValue = s
-        maxY = tableView.contentOffset.y; minBar = bar.height; lift = "none"
+        label.accessibilityValue = curve.isEmpty ? s : s + " curve=" + curve
+        maxY = tableView.contentOffset.y; minBar = bar.height; lift = "none"; curve = ""
     }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { rows }
@@ -342,5 +403,50 @@ final class ShortG0TableController: UITableViewController {
         cell.textLabel?.text = "Row \(indexPath.row)"
         cell.accessibilityIdentifier = "header.row.\(indexPath.row)"
         return cell
+    }
+}
+
+/// D108 (`-ZTronShortCurve 1`, demo only): the ZTron page's counterpart of G0b's recorder. A `CADisplayLink` samples the
+/// state's offset and the drawn header height each frame; from every lift (the phase leaving `.interacting`) it records the
+/// time since the lift, offset and header height until they hold still for 10 frames (or 2.5 s) and publishes
+/// `settle=<s> n=<frames> [t:y:h,...]` (every second frame) as `HeaderDemo.curve` (read by `Info`, `curve=`). It writes no
+/// state the page observes: nothing re-renders.
+@MainActor
+final class ShortCurveRecorder: NSObject {
+    private var link: CADisplayLink?
+    private weak var state: ZTronScrollState?
+    private var wasDragging = false
+    private var recording = false
+    private var origin = 0.0
+    private var samples: [(t: Double, y: CGFloat, h: CGFloat)] = []
+
+    func start(_ state: ZTronScrollState) {
+        guard link == nil else { return }
+        self.state = state
+        let l = CADisplayLink(target: self, selector: #selector(tick))
+        l.add(to: .main, forMode: .common)
+        link = l
+    }
+
+    @objc private func tick() {
+        guard let state else { return }
+        let dragging = state.phase == .interacting
+        if wasDragging, !dragging {
+            recording = true
+            origin = CACurrentMediaTime()
+            samples = []
+            HeaderDemo.curve = ""
+        }
+        wasDragging = dragging
+        guard recording else { return }
+        samples.append((CACurrentMediaTime() - origin, state.contentOffset.y, state.headerGeometry?.height ?? 0))
+        let last = samples.last!
+        let still = samples.count > 10 && samples.suffix(10).allSatisfy { abs($0.y - last.y) < 0.01 }
+        guard still || last.t > 2.5 else { return }
+        recording = false
+        let settle = samples.last { abs($0.y - last.y) > 0.5 }?.t ?? 0
+        let body = samples.enumerated().filter { $0.offset % 2 == 0 }
+            .map { String(format: "%.3f:%.1f:%.1f", $0.element.t, $0.element.y, $0.element.h) }.joined(separator: ",")
+        HeaderDemo.curve = String(format: "settle=%.3f n=%d [%@]", settle, samples.count, body)
     }
 }

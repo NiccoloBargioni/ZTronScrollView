@@ -92,7 +92,7 @@ import ZTronScrollView
 // bottom` scrolls to the content's bottom 0.6 s after launch.
 // M8b-s8 s9 (D75): `-ZTronSeamZoomable 1` makes the lab's (vertical) scroll view zoomable (`zoomRange(min: 1, max: 4)`;
 // centred alignment by default, testPinch).
-// D100: `-ZTronSeamFittingScroll bounce|collapse|anywhere` is `withScalingHeader`'s `fittingScroll:` (with `-ZTronSeamRows <n>`
+// D100: `-ZTronSeamFittingScroll bounce|collapse|anywhere|expanded` is `withScalingHeader`'s `fittingScroll:` (with `-ZTronSeamRows <n>`
 // short content: the header collapses over content that fits; testSnap / testScroll / testFling / testDrag).
 
 enum SeamLab {
@@ -754,12 +754,13 @@ extension SeamLab {
         let list = HeaderDemo.argument("-ZTronSeamFittingTo", "").split(separator: ",").compactMap { fittingCase(String($0)) }
         return list.isEmpty ? nil : list
     }
-    /// `-ZTronSeamFittingScroll bounce|collapse|anywhere` (D100): `fittingScroll:` (default `.bounce`, the API's default;
+    /// `-ZTronSeamFittingScroll bounce|collapse|anywhere|expanded` (D100): `fittingScroll:` (default `.bounce`, the API's default;
     /// anywhere = `.collapse(rest: .anywhere)`).
     static var fittingScroll: ZTronHeaderFittingScroll {
         switch HeaderDemo.argument("-ZTronSeamFittingScroll", "bounce") {
         case "collapse": return .collapse
         case "anywhere": return .collapse(rest: .anywhere)
+        case "expanded": return .collapse(rest: .expanded)
         default: return .bounce
         }
     }

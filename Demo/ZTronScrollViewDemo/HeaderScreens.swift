@@ -82,6 +82,8 @@ enum HeaderDemo {
     /// D100: the smallest height the header's reader saw since the last reset (`hmin`; 9999 before any).
     @MainActor static var minSeenHeight: CGFloat = 9999
     @MainActor static var taps = 0
+    /// D108 (`-ZTronShortCurve 1`): the last release's per-frame curve (`ShortCurveRecorder`), shown by `Info` as `curve=`.
+    @MainActor static var curve = ""
     /// `-ZTronScreen appbanner`: the largest drawn bottom edge (global y) and width of the image its probe saw.
     @MainActor static var maxBottom: CGFloat = 0
     @MainActor static var maxWidth: CGFloat = 0
@@ -217,10 +219,11 @@ struct HeaderDemoChrome: View {
         voiceOver = VoiceOverTree.identifiers(prefix: "header.").joined(separator: ",")
         let g = state.headerGeometry
         let geo = state.geometry
-        info = String(format: "y=%.1f p=%.4f h=%.1f R=%.3f smax=%.1f hmax=%.1f taps=%d phase=%d bmax=%.2f wmax=%.2f hook=%d lift=%.2f st=%.2f omin=%.2f omax=%.2f z=%.3f hmin=%.1f",
+        info = String(format: "y=%.1f p=%.4f h=%.1f R=%.3f smax=%.1f hmax=%.1f taps=%d phase=%d bmax=%.2f wmax=%.2f hook=%d lift=%.2f st=%.2f omin=%.2f omax=%.2f z=%.3f hmin=%.1f%@",
                       state.contentOffset.y, g?.progress ?? -1, g?.height ?? -1, g?.restingHeight ?? -1, HeaderDemo.maxStretch,
                       HeaderDemo.maxHeight, HeaderDemo.taps, state.phase.rawValue, HeaderDemo.maxBottom, HeaderDemo.maxWidth, PressScrollHook.fired,
-                      g?.lift ?? -1, g?.stretch ?? -1, geo.minimumContentOffset.y, geo.maximumContentOffset.y, state.zoomScale, HeaderDemo.minSeenHeight)
+                      g?.lift ?? -1, g?.stretch ?? -1, geo.minimumContentOffset.y, geo.maximumContentOffset.y, state.zoomScale, HeaderDemo.minSeenHeight,
+                      HeaderDemo.curve.isEmpty ? "" : " curve=" + HeaderDemo.curve)
     }
 }
 
