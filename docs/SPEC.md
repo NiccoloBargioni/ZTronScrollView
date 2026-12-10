@@ -571,6 +571,7 @@ public struct ZTronHeaderFittingScroll: Hashable, Sendable {
     public enum Rest: Hashable, Sendable {
         case nearestEnd   // the default: a release inside the travel goes to the nearer end (velocity-aware), while N < E
         case anywhere     // rests where it lands (a UIScrollView whose range grew by the travel)
+        case expanded     // D108 (user 2026-11-17): the travel is in the range while a finger holds the content; at the lift it springs back
     }
     public static let bounce: Self                     // the default: nothing added (today's and the native transient collapse)
     public static let collapse: Self                   // = .collapse(rest: .nearestEnd)
@@ -752,8 +753,8 @@ positions and progress share one convention (0 = expanded, 1 = collapsed); the r
     `docs/progress/M8b-d100.md`): a `UITableViewController` large title over short content tracks its 52 pt collapse range
     1:1, rubber-bands only past it (a 300 pt held drag travels 170 pt: 52 at 1:1 + `f(248)`, `d` = the bounds' height) and
     always rests expanded (bar 106 → 54 at the peak on 27.0, 96 → 44 on 17.5), where `.bounce` compresses the header by
-    the rubber-banded distance (240 → 112.9, T7) and `.collapse` rests at the nearer end; a third option that matches it
-    is open (Orchestration item 68). On content that fits a drag up is overscroll (S6 rubber band), the
+    the rubber-banded distance (240 → 112.9, T7) and `.collapse` rests at the nearer end; that is
+    `.collapse(rest: .expanded)` (D108). On content that fits a drag up is overscroll (S6 rubber band), the
     header compresses (or is covered) by the rubber-banded distance and comes back with the bounce; with
     `scrollBounceBehavior(.basedOnSize)` and no refresher there is no drag at all.
   - `.collapse` (= `.collapse(rest: .nearestEnd)`) and `.collapse(rest: .anywhere)`: the end of the vertical offset range is at
@@ -764,6 +765,17 @@ positions and progress share one convention (0 = expanded, 1 = collapsed); the r
     reaches 0 where the slack does, and once `N ≥ E` the bounds are exactly the content's (the option is inert on long
     content). Inert on a banner (no vertical axis), without a band (`min ≥ R` under `.compress`), at a zero viewport (D90)
     and while the header is unresolved (a DEBUG note, once).
+  - `.collapse(rest: .expanded)` (D108, Orchestration item 68; measured against the large title, G0b, iOS 27.0 and 17.5): a UIKit
+    large title over content that fits. While a finger holds the content the range is `.collapse`'s (1:1 through `E`, the S6
+    rubber band past it); at the lift the travel leaves the range (`HeaderMath.reach` keeps it for everything that DRAWS or
+    reports, `ZTronScrollState.motionReach` drops it for the solver geometry while nothing holds the content and the content
+    fits), so the release springs back like a bounce (velocity-aware, the UIKit-calibrated spring, no frame written by the lift)
+    and the header always rests expanded, partial drag, full collapse, fast lift or fling alike. Over content that overflows by
+    less than the travel it is `.nearestEnd` (G0b: UIKit snaps the title to its nearer end, 20 pt lifts back, 40 pt and flicks
+    collapse, the offset past the content's end); longer content is untouched (inert, the title's own snap is the header's
+    `snap:`). Commands and `snapHeader(to:)` clamp to rest over content that fits. A switch to `.expanded` (or `.collapse`) away
+    from rest keeps `.bounce`'s picture and range until the drawn content rests (`HeaderMetrics.keepsBounce`). Inert on a banner
+    and without a band. `.bounce` stays the default.
   - The header through the travel. `.topAligned` / `.headerPinned`: as over long content, `c = clamp(o′, 0, band)`
     (`.headerPinned` keeps the gap `slack·a` between header and content). `.headerFollows` `.preserve`: the lift is consumed
     first: for `0 ≤ o′ ≤ L` header (height `R`) and content rise together (drawn lift `L − clamp(o′, 0, L)`), then the header
