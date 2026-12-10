@@ -1,0 +1,27 @@
+{
+ "udid": "4E63F009-E464-4A4F-8DD3-997C37276FAA",
+ "name": "i29-27",
+ "deviceType": "iPhone-18-Pro",
+ "runtime": "iOS-27-0",
+ "scale": 3,
+ "test": "scroll",
+ "launchArgs": [
+  "-ZTronHeaderSize",
+  "fixed",
+  "-ZTronSeamStart",
+  "half",
+  "-ZTronHeaderBehavior",
+  "preserve",
+  "-ZTronSeamCollapse",
+  "slideBehind",
+  "-ZTronSeamBlend",
+  "difference",
+  "-ZTronSpikeOuter",
+  "1",
+  "-ZTronSeamScrollBand",
+  "0.95",
+  "-ZTronSeamScrollFrom",
+  "0.4"
+ ],
+ "forced": false
+}

@@ -1,0 +1,30 @@
+--- 27pb 27pb-pf-AK (22:01:38 load 2.15)
+27pb-pf-AK.vf: magFrames=98 stale>0.2%=0 stale>2%=0 first=[]
+VF SUMMARY frames=392 magFrames=98 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=1.0000 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=5
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=9
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=9
+ASYNC evalMain=3 evalOff=34 armedMain=0 armedOff=34 frames=33 resetsSeen=1 resetsFixed=1 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x14.5ms giveUps=0 armed=0 maxDensity=4.5 live=0/0 inTree=0 cs= factor=1.0 probe=1 boundary=1
+--- 27pb 27pb-pf-APK (22:01:48 load 2.13)
+27pb-pf-APK.vf: magFrames=98 stale>0.2%=0 stale>2%=0 first=[]
+VF SUMMARY frames=391 magFrames=98 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=1.0000 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=9
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=10
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=10
+ASYNC evalMain=2 evalOff=34 armedMain=0 armedOff=34 frames=33 resetsSeen=1 resetsFixed=1 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x12.3ms giveUps=0 armed=0 maxDensity=4.5 live=0/0 inTree=0 cs= factor=1.0 probe=0 boundary=0
+--- 27pb 27pb-fin-AK (22:01:57 load 2.27)
+27pb-fin-AK.vf: magFrames=185 stale>0.2%=3 stale>2%=3 first=[(1.0333, 0.9677, 0.9677), (1.0333, 0.9677, 0.9677), (1.0333, 0.9677, 0.9677)]
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=5
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=25 indicators.host.body=3 transformHost.body=46
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=65 indicators.host.body=3 transformHost.body=127
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=67 indicators.host.body=3 transformHost.body=131
+ASYNC evalMain=64 evalOff=69 armedMain=57 armedOff=69 frames=123 resetsSeen=0 resetsFixed=0 restores=3 arms=3 attempts=3 failures=0 foreign=0 lastFail=- keep=0/0 hops=3 locate=3x17.1ms giveUps=0 armed=0 maxDensity=5.0 live=0/0 inTree=0 cs= factor=1.0 probe=1 boundary=1
+--- 27pb 27pb-fin-APK (22:02:07 load 2.23)
+27pb-fin-APK.vf: magFrames=186 stale>0.2%=1 stale>2%=1 first=[(1.0333, 0.9677, 0.9677)]
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=25 indicators.host.body=3 transformHost.body=48
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=66 indicators.host.body=3 transformHost.body=130
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=67 indicators.host.body=3 transformHost.body=132
+ASYNC evalMain=61 evalOff=69 armedMain=59 armedOff=69 frames=125 resetsSeen=2 resetsFixed=2 restores=3 arms=3 attempts=1 failures=0 foreign=0 lastFail=- keep=2/0 hops=3 locate=1x5.6ms giveUps=0 armed=0 maxDensity=5.0 live=0/0 inTree=0 cs= factor=1.0 probe=0 boundary=0

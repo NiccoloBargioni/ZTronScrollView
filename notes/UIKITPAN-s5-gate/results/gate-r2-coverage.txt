@@ -1,0 +1,334 @@
+bundle /private/tmp/claude-501/s/246426363369/scratchpad/dd-r2u-175: 14/14 files of Sources/ZTronScrollView/Gesture/UIKit/ listed, binaries: 1
+bundle /private/tmp/claude-501/s/246426363369/scratchpad/dd-r2u-185: 14/14 files of Sources/ZTronScrollView/Gesture/UIKit/ listed, binaries: 1
+bundle /private/tmp/claude-501/s/246426363369/scratchpad/dd-r2u-27: 14/14 files of Sources/ZTronScrollView/Gesture/UIKit/ listed, binaries: 1
+bundle /private/tmp/claude-501/s/246426363369/scratchpad/dd-r2k-27: 14/14 files of Sources/ZTronScrollView/Gesture/UIKit/ listed, binaries: 2
+bundle /private/tmp/claude-501/s/246426363369/scratchpad/dd-r2k-265: 14/14 files of Sources/ZTronScrollView/Gesture/UIKit/ listed, binaries: 2
+bundle /private/tmp/claude-501/s/246426363369/scratchpad/dd-r2x-175: 14/14 files of Sources/ZTronScrollView/Gesture/UIKit/ listed, binaries: 2
+bundle /private/tmp/claude-501/s/246426363369/scratchpad/dd-r2x-185: 14/14 files of Sources/ZTronScrollView/Gesture/UIKit/ listed, binaries: 2
+bundle /private/tmp/claude-501/s/246426363369/scratchpad/dd-r2p-175: 14/14 files of Sources/ZTronScrollView/Gesture/UIKit/ listed, binaries: 2
+bundle /private/tmp/claude-501/s/246426363369/scratchpad/dd-rr2-175: 14/14 files of Sources/ZTronScrollView/Gesture/UIKit/ listed, binaries: 2
+OK   Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift: 100.0 % lines (272/272)
+     regions 157/157, functions 71/71
+OK   Sources/ZTronScrollView/Gesture/UIKit/ControlClaimCore.swift: 100.0 % lines (77/77)
+     regions 81/81, functions 32/32
+OK   Sources/ZTronScrollView/Gesture/UIKit/PickerProbeRoute.swift: 100.0 % lines (60/60)
+     regions 34/34, functions 20/20
+OK   Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift: 100.0 % lines (63/63)
+     regions 48/48, functions 12/12
+OK   Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift: 100.0 % lines (151/151)
+     regions 119/119, functions 76/76
+OK   Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift: 100.0 % lines (30/30)
+     regions 24/24, functions 14/14
+OK   Sources/ZTronScrollView/Gesture/UIKit/SheetSceneWalk.swift: 100.0 % lines (44/44)
+     regions 40/40, functions 25/25
+OK   Sources/ZTronScrollView/Gesture/UIKit/TouchObserverCore.swift: 100.0 % lines (99/99)
+     regions 64/64, functions 18/18
+OK   Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift: 100.0 % lines (138/138)
+     regions 98/98, functions 51/51
+OK   Sources/ZTronScrollView/Gesture/UIKit/UIKitPanPath.swift: 100.0 % lines (52/52)
+     regions 40/40, functions 19/19
+OK   Sources/ZTronScrollView/Gesture/UIKit/UIKitPanRecognizer.swift: 100.0 % lines (114/114)
+     regions 53/53, functions 28/28
+OK   Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift: 100.0 % lines (99/99)
+     regions 58/58, functions 31/31
+OK   Sources/ZTronScrollView/Gesture/UIKit/ZTronUIKitPanOptIn.swift: 100.0 % lines (8/8)
+     regions 6/6, functions 6/6
+OK   Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift: 100.0 % lines (22/22)
+     regions 12/12, functions 9/9
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift:83: state = .failed
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift:84: return
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift:122: break
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift:131: override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift:132: super.touchesCancelled(touches, with: event)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift:133: finish(cancelled: true)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift:134: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift:213: static func dismantleUIView(_ view: ControlClaimAnchorView, coordinator: ()) { view.recognizer.install(on: nil) }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift:261: sceneWait = NotificationCenter.default.publisher(for: Self.activation).first().sink { [weak self] _ in
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift:262: MainActor.assumeIsolated {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift:263: self?.sceneWait = nil
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift:264: self?.onRecheck?()
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift:265: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift:266: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift:267: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift:349: decision = .anchor
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift:390: return nil
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaimCore.swift:147: var interactive = true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaimCore.swift:166: if owned.count > 1 { return .anchor }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaimCore.swift:170: break
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaimCore.swift:172: let interactive = present.filter(\.interactive)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaimCore.swift:173: return interactive.count == 1 ? .windows(interactive[0].windows) : .anchor
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ControlClaimCore.swift:186: return .anchor
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/PickerProbeRoute.swift:33: func disappear() {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/PickerProbeRoute.swift:34: appeared = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/PickerProbeRoute.swift:35: recognizer.install(on: nil)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/PickerProbeRoute.swift:36: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/PickerProbeRoute.swift:39: func noteIdentity(_ identity: UndoManager?) {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/PickerProbeRoute.swift:40: finder.identity = identity
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/PickerProbeRoute.swift:41: if appeared, recognizer.view == nil { scheduleCheck() }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/PickerProbeRoute.swift:42: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/PickerProbeRoute.swift:60: ZTronRenderCounters.increment("probe.route.wait")
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/PickerProbeRoute.swift:63: usesAnchor = true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/PickerProbeRoute.swift:65: ZTronRenderCounters.increment("probe.route.anchor")
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/PickerProbeRoute.swift:105: UIKitTouchObserverAnchor(coordinator: coordinator, catchState: catchState, feedsCore: false, reportsPickers: true)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/PickerProbeRoute.swift:106: .frame(width: 0, height: 0)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:36: self = .popover(adaptsToSheet: compactWidth)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:37: } else {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:38: self = .other
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:39: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:91: static func choose(isAppExtension: Bool, hasObservedKeyWindow: Bool) -> SheetSceneSource {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:92: guard isAppExtension else { return .connectedScenes }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:93: return hasObservedKeyWindow ? .observedKeyWindow : .unavailable
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:94: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:123: return SheetAttribution(outcome: .dismissing, node: node)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:129: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:130: return .unresolved
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:135: static func attribute(viewControllerChainFrom node: any SheetPresentationNode) -> SheetAttribution {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:136: var top = node
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:137: var depth = 0
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:138: while let parent = top.sheetNodeParent, depth < maximumDepth {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:139: top = parent
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:140: depth += 1
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:141: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:142: if top.sheetNodeIsBeingDismissed { return SheetAttribution(outcome: .dismissing, node: top) }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:143: return SheetAttribution(outcome: top.sheetNodePresentation.isSheet ? .sheet : .outside, node: top)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:144: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:161: static func needsRebuild(from old: SheetAttribution, to new: SheetAttribution) -> Bool {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:162: guard old.outcome == new.outcome else { return old.outcome == .sheet || new.outcome == .sheet }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:163: guard new.outcome == .sheet else { return false }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:164: return old.node !== new.node
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetDetector.swift:165: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:69: var top: CGFloat = 0
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:70: var left: CGFloat = 0
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:71: var bottom: CGFloat = 0
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:72: var right: CGFloat = 0
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:80: var size: CGSize = .zero
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:81: var contentSize: CGSize = .zero
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:82: var contentInset = SheetProxyInsets()
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:84: var bounces = true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:86: var bouncesHorizontally = true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:87: var bouncesVertically = true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:88: var alwaysBounceHorizontal = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:89: var alwaysBounceVertical = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:90: var isScrollEnabled = true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:91: var isDirectionalLockEnabled = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:99: var viewport: CGSize = .zero
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:102: var boundsX = AxisBounds(min: 0, max: 0)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:103: var boundsY = AxisBounds(min: 0, max: 0)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:105: var scrollsHorizontally = true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:106: var scrollsVertically = true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:108: var bouncesX = true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:109: var bouncesY = true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:112: var refresherHoldTop: CGFloat = 0
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:113: var isScrollEnabled = true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:114: var isDirectionalLockEnabled = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:115: var isZoomEnabled = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:123: static func geometry(_ i: SheetMirrorInput) -> SheetProxyGeometry {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:124: let x = axis(i.boundsX, viewport: i.viewport.width, enabled: i.scrollsHorizontally, hold: 0)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:125: let y = axis(i.boundsY, viewport: i.viewport.height, enabled: i.scrollsVertically, hold: i.refresherHoldTop)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:126: let bx = i.scrollsHorizontally && i.bouncesX
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:127: let by = i.scrollsVertically && i.bouncesY
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:128: var g = SheetProxyGeometry()
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:129: g.size = i.viewport
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:130: g.contentSize = CGSize(width: x.length, height: y.length)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:131: g.contentInset = SheetProxyInsets(top: y.start, left: x.start, bottom: y.end, right: x.end)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:132: g.bounces = bx || by
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:133: g.bouncesHorizontally = bx
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:134: g.bouncesVertically = by
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:135: g.alwaysBounceHorizontal = bx
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:136: g.alwaysBounceVertical = by
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:137: g.isScrollEnabled = i.isScrollEnabled
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:138: g.isDirectionalLockEnabled = i.isDirectionalLockEnabled
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:139: g.maximumTouches = i.isZoomEnabled ? 1 : nil
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:140: return g
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:141: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:144: hold: CGFloat) -> (start: CGFloat, length: CGFloat, end: CGFloat) {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:145: guard enabled else { return (0, viewport, 0) }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:146: let reach = b.max + viewport
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:147: let length = Swift.max(0, reach)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:148: return (-b.min - hold, length, reach - length)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:149: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:153: static func bounds(of g: SheetProxyGeometry, extraTop: CGFloat = 0) -> (x: AxisBounds, y: AxisBounds) {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:154: let x = AxisBounds(contentLength: g.contentSize.width, viewportLength: g.size.width,
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:155: insets: AxisInsets(start: g.contentInset.left, end: g.contentInset.right))
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:156: let y = AxisBounds(contentLength: g.contentSize.height, viewportLength: g.size.height,
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:157: insets: AxisInsets(start: g.contentInset.top + extraTop, end: g.contentInset.bottom))
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:158: return (x, y)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:159: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:163: static func needsPerAxisBounce(_ g: SheetProxyGeometry) -> Bool {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:164: let b = bounds(of: g)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:165: return g.bounces && ((b.x.isScrollable && !g.bouncesHorizontally) || (b.y.isScrollable && !g.bouncesVertically))
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:166: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:173: var isTracking = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:174: var isDragging = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:175: var isDecelerating = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:177: var isAnimatingRefreshInset = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:179: var isRefreshing = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:183: var ownsOffset: Bool { isTracking || isDragging || isDecelerating || isAnimatingRefreshInset }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:191: var isEmpty: Bool { geometry == nil && offset == nil }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:200: static func acceptsDidScroll(_ p: SheetProxyPhase) -> Bool { p.ownsOffset }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:206: proxyOffset: CGPoint, phase: SheetProxyPhase) -> SheetProxyWrite {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:207: guard !phase.ownsOffset else { return SheetProxyWrite() }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:208: var g = wanted
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:209: if phase.isRefreshing { g.contentInset = current.contentInset }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:210: var w = SheetProxyWrite()
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:211: if g != current { w.geometry = g }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:212: let moved = abs(ourOffset.x - proxyOffset.x) > offsetTolerance || abs(ourOffset.y - proxyOffset.y) > offsetTolerance
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:213: if moved && !phase.isRefreshing { w.offset = ourOffset }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:214: return w
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:215: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:220: static func catches(from old: SheetProxyPhase, to new: SheetProxyPhase, isOurMotionRunning: Bool) -> Bool {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:221: !old.isTracking && new.isTracking && isOurMotionRunning
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:222: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:233: private(set) var moved = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:236: mutating func begin(top: CGFloat) {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:237: topAtBegin = top
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:238: moved = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:239: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:242: mutating func note(top: CGFloat) {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:243: guard let start = topAtBegin else { return }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:244: if abs(top - start) > Self.tolerance { moved = true }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:245: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:260: caughtVelocity: CGVector = .zero) -> ReleaseRequest {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:261: var r = ReleaseRequest(origin: origin, dragStart: dragStart, liftTime: liftTime,
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:262: fallbackVelocity: CGVector(dx: -uikitVelocity.x * velocityScale,
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:263: dy: -uikitVelocity.y * velocityScale),
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:264: lock: nil, caughtAt: caughtAt, caughtVelocity: caughtVelocity, zeroVelocity: sheetMoved)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:265: r.springBackVelocity = panVelocity
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:266: return r
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:267: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:271: static func uikitTarget(contentOffset: CGPoint) -> CGPoint { contentOffset }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:302: static func decide(inner: CGRect, outer: Outer?) -> SheetNestPlacement {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:303: guard let outer, outer.isOnProxyPathInSameSheet else { return .hitHost }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:304: let origin = CGPoint(x: inner.minX - outer.viewport.minX + outer.contentOffset.x,
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:305: y: inner.minY - outer.viewport.minY + outer.contentOffset.y)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:306: return .insideOuterProxy(frame: CGRect(origin: origin, size: inner.size))
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:307: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:311: static func reframes(outerPhase: SheetProxyPhase) -> Bool { !outerPhase.ownsOffset }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:325: static func source(osMajor: Int) -> SheetMarkSource {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:326: osMajor >= representableMinimumOS ? .representable : .none
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:327: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:343: mutating func mark(touchDownAt time: TimeInterval) {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:344: markedTouchDown = time
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:345: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:349: mutating func receive(touchDownAt time: TimeInterval, location: CGPoint, proxyFrame: CGRect, isFirstTouch: Bool) -> Bool {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:350: guard isFirstTouch else { return acceptedTouchDown != nil }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:351: guard proxyFrame.contains(location) else {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:352: acceptedTouchDown = nil
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:353: return false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:354: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:355: acceptedTouchDown = time
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:356: return true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:357: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:362: func shouldBegin(source: SheetMarkSource) -> Bool {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:363: guard let accepted = acceptedTouchDown else { return false }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:364: switch source {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:365: case .none: return true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:366: case .representable:
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:367: guard let marked = markedTouchDown else { return false }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:368: return abs(marked - accepted) < Self.timeTolerance
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:369: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:370: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:373: mutating func sequenceEnded() {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:374: acceptedTouchDown = nil
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:375: markedTouchDown = nil
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetProxyCore.swift:376: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:27: static func owner(of edge: Edge, scrollsVertically: Bool) -> SheetRefreshOwner {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:28: edge == .top && scrollsVertically ? .refreshControl : .ours
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:29: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:32: static func needsRefreshControl(edges: Edge.Set, scrollsVertically: Bool) -> Bool {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:33: edges.contains(.top) && owner(of: .top, scrollsVertically: scrollsVertically) == .refreshControl
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:34: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:39: static func mirroredHold(adjustedTop: CGFloat, contentInsetTop: CGFloat) -> CGFloat {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:40: Swift.max(0, adjustedTop - contentInsetTop)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:41: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:43: private(set) var isControlRefreshing = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:44: private(set) var isOurRefreshing = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:48: mutating func controlValueChanged(isRefreshing: Bool) -> [Action] {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:49: let began = isRefreshing && !isControlRefreshing
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:50: isControlRefreshing = isRefreshing
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:51: guard began, !isOurRefreshing else { return [] }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:52: isOurRefreshing = true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:53: return [.beginOurRefresh]
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:54: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:58: mutating func ourRefreshChanged(isRefreshing: Bool) -> [Action] {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:59: defer { isOurRefreshing = isRefreshing }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:60: if isRefreshing && !isOurRefreshing && !isControlRefreshing {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:61: isControlRefreshing = true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:62: return [.beginControlRefreshing]
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:63: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:64: if !isRefreshing && isOurRefreshing && isControlRefreshing {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:65: isControlRefreshing = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:66: return [.endControlRefreshing]
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:67: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:68: return []
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetRefreshBridge.swift:69: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetSceneWalk.swift:12: var sheetNodeParent: (any SheetPresentationNode)? { parent }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetSceneWalk.swift:30: let known = ZTronWindowRegistry.windows
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetSceneWalk.swift:31: return known.isEmpty ? nil : [ControlClaimCore.SceneWindows(windows: known)]
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetSceneWalk.swift:87: static var windows: [UIWindow] {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetSceneWalk.swift:88: ControlClaimCore.keyFirst(entries.compactMap(\.window).filter { !$0.isHidden }, isKey: \.isKeyWindow)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetSceneWalk.swift:89: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/SheetSceneWalk.swift:92: static func reset() { entries = [] }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/TouchObserverCore.swift:88: moved = true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/TouchObserverCore.swift:89: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:52: var cross: Axis { self == .horizontal ? .vertical : .horizontal }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:75: var tolerance: Double = 30
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:96: subscript(axis: Axis) -> AxisInput { axis == .horizontal ? horizontal : vertical }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:145: sawSecondFinger = true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:146: guard isPanActive else { return ([], true) }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:147: isPanActive = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:148: return ([.dragEnded(translation: lastTranslation, time: time, fallbackVelocity: lastVelocity)], true)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:165: mutating func willReset(stateRaw: Int) {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:166: if stateRaw == RawState.began || stateRaw == RawState.changed { isSwallowArmed = true }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:167: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:239: isPanActive = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:240: guard !isSwallowArmed else { isSwallowArmed = false; return nil }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:241: return .cancelled
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:243: return nil
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:258: return true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:269: return CGSize(width: velocity.dx, height: velocity.dy)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:286: static func isOffAxis(_ v: CGSize, from axis: Axis, tolerance: Double) -> Bool {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:287: guard v.width != 0 || v.height != 0 else { return false }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:288: return angle(of: v, to: axis) > tolerance + angleSlack
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanCore.swift:289: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanPath.swift:95: loggedChange = true
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanPath.swift:96: ZTronRenderCounters.increment("uikitpan.latchIgnored")
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanPath.swift:97: NSLog("ZTronScrollView: ztronScrollUIKitPan changed after this view appeared; it keeps its first set (D60 latch)")
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanPath.swift:98: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanRecognizer.swift:65: func resetRecognizer() {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanRecognizer.swift:66: guard let g = recognizer else { return }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanRecognizer.swift:67: core.willReset(stateRaw: g.state.rawValue)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanRecognizer.swift:68: let enabled = g.isEnabled
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanRecognizer.swift:69: g.isEnabled = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanRecognizer.swift:70: g.isEnabled = enabled
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanRecognizer.swift:71: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanRecognizer.swift:191: content
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitPanRecognizer.swift:192: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:113: func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:117: override func canPrevent(_ other: UIGestureRecognizer) -> Bool {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:119: ZTronRenderCounters.increment("uikit.canPrevent")
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:121: return false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:122: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:13: override func didMoveToWindow() {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:14: super.didMoveToWindow()
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:15: ZTronWindowRegistry.note(window)
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:16: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:20: func makeUIView(context: Context) -> ZTronWindowRootView {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:21: let view = ZTronWindowRootView()
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:22: view.isUserInteractionEnabled = false
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:23: return view
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:24: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:26: func updateUIView(_ view: ZTronWindowRootView, context: Context) {}
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:32: @MainActor static var builds: Bool { override ?? launch }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:36: static func isNeeded(inExtension: Bool, route: ControlClaimCore.Route) -> Bool { inExtension && route == .sheetCheck }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:40: func body(content: Content) -> some View {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:41: if ZTronWindowRootPolicy.builds {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:42: content.background(ZTronWindowRootAnchor().frame(width: 0, height: 0).allowsHitTesting(false))
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:43: } else {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:44: content
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:45: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:46: }
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:57: public func ztronScrollWindowRoot() -> some View {
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:58: modifier(ZTronWindowRootModifier())
+  unit-run only (R6 / pinned answers / synthetic batch): Sources/ZTronScrollView/Gesture/UIKit/ZTronWindowRoot.swift:59: }
+coverage-uikit: PASS (100 % lines, kind-0 regions and functions in every file)

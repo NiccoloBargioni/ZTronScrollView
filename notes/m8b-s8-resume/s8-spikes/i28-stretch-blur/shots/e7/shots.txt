@@ -1,0 +1,4 @@
+p27-base-matover 15:13:14 load 11.68 101.69 325.63
+p27-base-glass 15:13:25 load 10.84 98.54 321.90
+p27-dg2-matover 15:13:35 load 9.72 95.41 318.17
+p27-dg2-glass 15:13:45 load 8.70 92.36 314.49

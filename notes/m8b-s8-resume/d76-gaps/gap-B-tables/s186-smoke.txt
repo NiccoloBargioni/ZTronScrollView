@@ -1,0 +1,8 @@
+  GAPB font size=24.0 opsz=auto name=.SFUI-Bold opt=- width=180.7453 w/size*24=180.7453 axes=["Larghezza[2003072104] 30.0...150.0", "Dimensione ottica[1869640570] 17.0...96.0", "GRAD[1196572996] 400.0...1000.0", "Peso[2003265652] 1.0...1000.0"] vars=["1869640570=24.0", "2003265652=700.0"] pos24=0.000,15.409,24.255,32.978,46.567,55
+  GAPB font size=27.84 opsz=auto name=.SFUI-Bold opt=- width=210.4346 w/size*24=181.4092 axes=["Larghezza[2003072104] 30.0...150.0", "Dimensione ottica[1869640570] 17.0...96.0", "GRAD[1196572996] 400.0...1000.0", "Peso[2003265652] 1.0...1000.0"] vars=["1869640570=27.84", "2003265652=700.0"] pos24=0.000,15.471,24.322,32.972,46.615,
+s 1.16: engine 1.458 1.269 1.557 1.489 | /auto x1.293 x0.976 x1.106 x0.979 | /opsz24 x1.000 x1.000 x1.000 x1.000 | glyphs eng=refo (13, 13) eng=auto (0, 13) | D69/opsz24 x1.275 x1.482 x1.410 x1.515
+s 1.28: engine 1.323 1.252 1.500 1.494 | /auto x0.945 x1.039 x0.955 x1.017 | /opsz24 x1.000 x1.000 x1.000 x1.000 | glyphs eng=refo (13, 13) eng=auto (0, 13) | D69/opsz24 x1.535 x1.579 x1.566 x1.602
+  rest off vs engine: 0 px (max 0) below the status bar
+  counters des-rest {'content.body': '1', 'header.builder': '1', 'header.content': '1'}
+  counters off-rest {'content.body': '1', 'header.builder': '1', 'header.content': '1'}
+  checker fast pull: frames=181 magFrames=75 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=1.0000 worstHigh=1.0000

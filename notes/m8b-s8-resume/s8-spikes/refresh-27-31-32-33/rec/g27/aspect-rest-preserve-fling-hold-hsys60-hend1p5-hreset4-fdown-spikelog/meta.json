@@ -1,0 +1,29 @@
+{
+ "udid": "0737C631-8833-4742-86FA-A4297A68A93D",
+ "name": "rf27-31-27",
+ "deviceType": "iPhone-18-Pro",
+ "runtime": "iOS-27-0",
+ "scale": 3,
+ "test": "fling",
+ "launchArgs": [
+  "-ZTronHeaderSize",
+  "aspect",
+  "-ZTronSeamStart",
+  "rest",
+  "-ZTronHeaderBehavior",
+  "preserve",
+  "-ZTronSeamHold",
+  "1",
+  "-ZTronSeamHoldSystem",
+  "60",
+  "-ZTronSeamHoldEnd",
+  "1.5",
+  "-ZTronSeamHoldReset",
+  "4",
+  "-ZTronSeamFlingFirst",
+  "down",
+  "-ZTronSpikeLog",
+  "1"
+ ],
+ "forced": false
+}

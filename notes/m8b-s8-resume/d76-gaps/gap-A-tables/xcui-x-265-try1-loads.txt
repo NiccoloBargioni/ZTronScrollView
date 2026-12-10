@@ -1,0 +1,2 @@
+start 08:27:22 load 16.44 123.45 129.58
+end 08:27:32 rc=65 load 16.46 119.91 128.26 	 Executed 1 test, with 1 failure (0 unexpected) in 0.650 (0.651) seconds 	 Executed 1 test, with 1 failure (0 unexpected) in 0.650 (0.652) seconds 

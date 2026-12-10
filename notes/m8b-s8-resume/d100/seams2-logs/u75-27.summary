@@ -1,0 +1,26 @@
+ 82 |         print("SHORT \(path) \(tag) \(raw) \(counters.sorted { $0.key < $1.key })")
+ 82 |         print("SHORT \(path) \(tag) \(raw) \(counters.sorted { $0.key < $1.key })")
+ 82 |         print("SHORT \(path) \(tag) \(raw) \(counters.sorted { $0.key < $1.key })")
+596 |             print("SHORT G0 \(tag) \(app.staticTexts["g0.state"].value as? String ?? "?")")
+596 |             print("SHORT G0 \(tag) \(app.staticTexts["g0.state"].value as? String ?? "?")")
+596 |             print("SHORT G0 \(tag) \(app.staticTexts["g0.state"].value as? String ?? "?")")
+596 |             print("SHORT G0 \(tag) \(app.staticTexts["g0.state"].value as? String ?? "?")")
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' passed (34.222 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' passed (33.591 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' passed (33.441 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' passed (33.252 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' passed (33.160 seconds).
+	 Executed 5 tests, with 0 failures (0 unexpected) in 167.666 (167.671) seconds
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testCatchDuringDecelerationDoesNotFireButton]' passed (11.115 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testCatchDuringDecelerationDoesNotFireButton]' passed (11.187 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testCatchDuringDecelerationDoesNotFireButton]' passed (11.242 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testCatchDuringDecelerationDoesNotFireButton]' passed (11.118 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testCatchDuringDecelerationDoesNotFireButton]' passed (11.063 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativeCatchDuringDecelerationDoesNotFireButton]' passed (13.280 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativeCatchDuringDecelerationDoesNotFireButton]' passed (12.903 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativeCatchDuringDecelerationDoesNotFireButton]' passed (12.893 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativeCatchDuringDecelerationDoesNotFireButton]' passed (13.159 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativeCatchDuringDecelerationDoesNotFireButton]' passed (13.129 seconds).
+	 Executed 10 tests, with 0 failures (0 unexpected) in 121.090 (121.095) seconds
+	 Executed 15 tests, with 0 failures (0 unexpected) in 288.756 (288.767) seconds
+	 Executed 15 tests, with 0 failures (0 unexpected) in 288.756 (288.767) seconds

@@ -1,0 +1,56 @@
+f27x-amb-bgE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, -11.0}, {402.0, 313.0}}
+f27x-ban-bgE vs off: DIFFER 1 lines
+    <                   Other, 0x, {{6.0, -360.3}, {390.0, 1170.0}}
+f27x-bann-bgE vs off: DIFFER 1 lines
+    <                   Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+f27x-bcoll-des vs off: DIFFER 2 lines
+    >                                   Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+    >                                   Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+f27x-bcoll-obs vs off: DIFFER 1 lines
+    >                                 Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+f27x-bcoll-obsrepE vs off: IDENTICAL (      38 lines)
+f27x-bcoll-repE vs off: IDENTICAL (      38 lines)
+f27x-bh60-des vs off: DIFFER 2 lines
+    >                                   Other, 0x, {{-53.4, 116.0}, {0.0, 0.0}}
+    >                                   Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+f27x-bh60-obs vs off: DIFFER 1 lines
+    >                                 Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+f27x-bh60-obsrepE vs off: IDENTICAL (      40 lines)
+f27x-bh60-repE vs off: IDENTICAL (      40 lines)
+f27x-h60-allE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+f27x-h60-bgE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+f27x-rest-allE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+f27x-rest-bgE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p27x-amb-bgE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, -11.0}, {402.0, 313.0}}
+p27x-ban-bgE vs off: DIFFER 1 lines
+    <                   Other, 0x, {{6.0, -360.3}, {390.0, 1170.0}}
+p27x-bann-bgE vs off: DIFFER 1 lines
+    <                   Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p27x-bcoll-des vs off: DIFFER 2 lines
+    >                                   Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+    >                                   Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+p27x-bcoll-obs vs off: DIFFER 1 lines
+    >                                 Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+p27x-bcoll-obsrepE vs off: IDENTICAL (      38 lines)
+p27x-bcoll-repE vs off: IDENTICAL (      38 lines)
+p27x-bh60-des vs off: DIFFER 2 lines
+    >                                   Other, 0x, {{-53.4, 116.0}, {0.0, 0.0}}
+    >                                   Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+p27x-bh60-obs vs off: DIFFER 1 lines
+    >                                 Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+p27x-bh60-obsrepE vs off: IDENTICAL (      40 lines)
+p27x-bh60-repE vs off: IDENTICAL (      40 lines)
+p27x-h60-allE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p27x-h60-bgE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p27x-rest-allE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p27x-rest-bgE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}

@@ -1,0 +1,4 @@
+rest-off 10:19:49 load 16.48 16.58 19.69
+h60-off 10:19:56 load 15.64 16.41 19.61
+h60-allviewsf 10:20:03 load 14.46 16.15 19.50
+after-allviewsf 10:20:12 load 13.00 15.78 19.33

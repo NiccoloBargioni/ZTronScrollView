@@ -1,0 +1,1 @@
+hold-follows-collapsed hold -ZTronSeamRows 3 -ZTronSeamFittingScroll collapse -ZTronSeamAlign center -ZTronSeamFitting follows -ZTronSeamStart collapsed -ZTronSeamHold 1 -ZTronSeamHoldEnd 3

@@ -1,0 +1,18 @@
+E after cand-1 vs off-1: 2 px max 1/255 pt x 165-171 y 81-82 | vs off-1: 2 px max 1/255 pt x 165-171 y 81-82
+E after cand-2 vs off-2: 2 px max 1/255 pt x 165-171 y 81-82 | vs off-1: 2 px max 1/255 pt x 165-171 y 81-82
+E after cand-3 vs off-3: 1 px max 1/255 pt x 165-165 y 81-81 | vs off-1: 1 px max 1/255 pt x 165-165 y 81-81
+E after cand2-1 vs off-1: 0 px | vs off-1: 0 px
+E after cand2-2 vs off-2: 0 px | vs off-1: 0 px
+E after cand2-3 vs off-3: 0 px | vs off-1: 0 px
+E after off-2 vs off-1: 0 px
+E after off-3 vs off-1: 0 px
+# shots (label time load0 load1 attempt)
+xE-off-after-1 04:55:26 load0 18.00 load1 17.05 attempt 1
+xE-cand-after-1 04:55:35 load0 17.05 load1 15.92 attempt 1
+xE-cand2-after-1 04:55:45 load0 15.05 load1 14.16 attempt 1
+xE-off-after-2 04:55:54 load0 13.75 load1 12.97 attempt 1
+xE-cand-after-2 04:56:04 load0 12.97 load1 13.29 attempt 1
+xE-cand2-after-2 04:56:13 load0 13.29 load1 12.53 attempt 1
+xE-off-after-3 04:56:23 load0 12.53 load1 12.18 attempt 1
+xE-cand-after-3 04:56:32 load0 12.18 load1 11.29 attempt 1
+xE-cand2-after-3 04:56:41 load0 11.29 load1 10.64 attempt 1

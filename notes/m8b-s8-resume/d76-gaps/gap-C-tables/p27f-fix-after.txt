@@ -1,0 +1,88 @@
+A after cand-1 vs off-1: 0 px | vs off-1: 0 px
+A after cand-2 vs off-2: 0 px | vs off-1: 0 px
+A after cand-3 vs off-3: 0 px | vs off-1: 0 px
+A after des-1 vs off-1: 0 px | vs off-1: 0 px
+A after des-2 vs off-2: 0 px | vs off-1: 0 px
+A after des-3 vs off-3: 0 px | vs off-1: 0 px
+A after off-2 vs off-1: 0 px
+A after off-3 vs off-1: 0 px
+B after cand-1 vs off-1: 0 px | vs off-1: 0 px
+B after cand-2 vs off-2: 0 px | vs off-1: 0 px
+B after cand-3 vs off-3: 0 px | vs off-1: 0 px
+B after des-1 vs off-1: 0 px | vs off-1: 0 px
+B after des-2 vs off-2: 0 px | vs off-1: 0 px
+B after des-3 vs off-3: 0 px | vs off-1: 0 px
+B after off-2 vs off-1: 0 px
+B after off-3 vs off-1: 0 px
+C after cand-1 vs off-1: 0 px | vs off-1: 0 px
+C after cand-2 vs off-2: 0 px | vs off-1: 0 px
+C after cand-3 vs off-3: 0 px | vs off-1: 0 px
+C after des-1 vs off-1: 0 px | vs off-1: 0 px
+C after des-2 vs off-2: 0 px | vs off-1: 0 px
+C after des-3 vs off-3: 0 px | vs off-1: 0 px
+C after off-2 vs off-1: 0 px
+C after off-3 vs off-1: 0 px
+D after cand-1 vs off-1: 0 px | vs off-1: 0 px
+D after cand-2 vs off-2: 0 px | vs off-1: 0 px
+D after cand-3 vs off-3: 0 px | vs off-1: 0 px
+D after des-1 vs off-1: 0 px | vs off-1: 0 px
+D after des-2 vs off-2: 0 px | vs off-1: 0 px
+D after des-3 vs off-3: 0 px | vs off-1: 0 px
+D after off-2 vs off-1: 0 px
+D after off-3 vs off-1: 0 px
+E after cand-1 vs off-1: 0 px | vs off-1: 0 px
+E after cand-2 vs off-2: 0 px | vs off-1: 0 px
+E after cand-3 vs off-3: 0 px | vs off-1: 0 px
+E after des-1 vs off-1: 0 px | vs off-1: 0 px
+E after des-2 vs off-2: 0 px | vs off-1: 0 px
+E after des-3 vs off-3: 0 px | vs off-1: 0 px
+E after off-2 vs off-1: 0 px
+E after off-3 vs off-1: 0 px
+# shots (label time load0 load1 attempt)
+xA-off-after-1 05:32:56 load0 4.89 load1 4.52 attempt 1
+xA-des-after-1 05:33:05 load0 4.52 load1 4.35 attempt 1
+xA-cand-after-1 05:33:14 load0 4.35 load1 4.21 attempt 1
+xA-off-after-2 05:33:24 load0 4.21 load1 4.03 attempt 1
+xA-des-after-2 05:33:33 load0 4.11 load1 4.26 attempt 1
+xA-cand-after-2 05:33:42 load0 4.26 load1 4.30 attempt 1
+xA-off-after-3 05:33:52 load0 4.30 load1 4.33 attempt 1
+xA-des-after-3 05:34:01 load0 4.33 load1 3.97 attempt 1
+xA-cand-after-3 05:34:11 load0 3.97 load1 4.05 attempt 1
+xB-off-after-1 05:34:20 load0 4.05 load1 4.26 attempt 1
+xB-des-after-1 05:34:29 load0 4.26 load1 4.24 attempt 1
+xB-cand-after-1 05:34:39 load0 4.22 load1 4.20 attempt 1
+xB-off-after-2 05:34:48 load0 4.35 load1 4.24 attempt 1
+xB-des-after-2 05:34:57 load0 4.24 load1 5.69 attempt 1
+xB-cand-after-2 05:35:07 load0 5.69 load1 5.49 attempt 1
+xB-off-after-3 05:35:16 load0 5.49 load1 5.27 attempt 1
+xB-des-after-3 05:35:26 load0 5.27 load1 4.92 attempt 1
+xB-cand-after-3 05:35:35 load0 4.92 load1 4.70 attempt 1
+xC-off-after-1 05:35:44 load0 4.70 load1 4.48 attempt 1
+xC-des-after-1 05:35:54 load0 4.60 load1 4.48 attempt 1
+xC-cand-after-1 05:36:03 load0 4.68 load1 4.62 attempt 1
+xC-off-after-2 05:36:13 load0 4.62 load1 4.76 attempt 1
+xC-des-after-2 05:36:22 load0 4.76 load1 4.56 attempt 1
+xC-cand-after-2 05:36:31 load0 4.56 load1 4.39 attempt 1
+xC-off-after-3 05:36:41 load0 4.39 load1 4.40 attempt 1
+xC-des-after-3 05:36:50 load0 4.40 load1 4.35 attempt 1
+xC-cand-after-3 05:37:00 load0 4.35 load1 4.24 attempt 1
+xD-off-after-1 05:37:09 load0 4.86 load1 9.92 attempt 1
+xD-des-after-1 05:37:20 load0 26.90 load1 40.92 attempt 1
+xD-cand-after-1 05:37:39 load0 59.50 load1 146.99 attempt 1
+xD-off-after-2 05:40:03 load0 112.36 load1 397.96 attempt 1
+xD-off-after-2 05:41:01 load0 160.47 load1 510.14 attempt 2
+xD-off-after-2 05:44:04 load0 171.72 load1 162.29 attempt 3
+xD-des-after-2 05:44:13 load0 162.29 load1 146.56 attempt 1
+xD-cand-after-2 05:44:23 load0 146.56 load1 132.38 attempt 1
+xD-off-after-3 05:44:32 load0 132.38 load1 120.76 attempt 1
+xD-des-after-3 05:44:42 load0 120.76 load1 109.92 attempt 1
+xD-cand-after-3 05:44:51 load0 109.92 load1 103.55 attempt 1
+xE-off-after-1 05:45:01 load0 103.55 load1 95.82 attempt 1
+xE-des-after-1 05:45:10 load0 95.82 load1 88.56 attempt 1
+xE-cand-after-1 05:45:20 load0 88.56 load1 85.23 attempt 1
+xE-off-after-2 05:45:29 load0 82.81 load1 80.34 attempt 1
+xE-des-after-2 05:45:39 load0 80.34 load1 71.72 attempt 1
+xE-cand-after-2 05:45:48 load0 71.72 load1 62.90 attempt 1
+xE-off-after-3 05:45:58 load0 62.90 load1 55.62 attempt 1
+xE-des-after-3 05:46:07 load0 55.62 load1 48.78 attempt 1
+xE-cand-after-3 05:46:17 load0 48.78 load1 42.04 attempt 1

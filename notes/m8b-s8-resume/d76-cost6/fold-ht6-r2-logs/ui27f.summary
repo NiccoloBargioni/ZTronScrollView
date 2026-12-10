@@ -1,0 +1,202 @@
+	 Executed 4 tests, with 4 tests skipped and 0 failures (0 unexpected) in 0.804 (0.813) seconds
+Test Case '-[ZTronScrollViewDemoUITests.ContentOverlayUITests testBannerAndTintFollowTheContentRect]' passed (36.610 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ContentOverlayUITests testBannerButtonFiresOnTapNotOnDrag]' passed (25.934 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ContentOverlayUITests testCounterScaledMarkerKeepsItsScreenSize]' passed (28.903 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ContentOverlayUITests testMarkerOverlayStaysOnItsContentPointAcrossRotations]' passed (38.456 seconds).
+	 Executed 4 tests, with 0 failures (0 unexpected) in 129.903 (129.905) seconds
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testAHeaderButtonWorksAtPartialHeightAndHidesAtZero]' passed (14.480 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testAmbientBackgroundIsHiddenAndNeverRunsPerFrame]' passed (14.665 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testAppBannerPullGrowsTheImage]' passed (45.213 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testAppBannerSlideBehindStaysBelowTheBar]' passed (11.335 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testBannerOnAHorizontalViewIsAFixedBannerAbove]' passed (13.014 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testBannerOverlayRefresherOverTheStretchedBand]' passed (11.979 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testBannerRotationKeepsTheCollapseProgress]' passed (15.443 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testBannerStretchesWithThePullAndSpringsBack]' passed (10.568 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testFitMeasuresTheNaturalHeight]' passed (10.634 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' passed (13.755 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testKeepTextSizeKeepsHeaderTextCrisp]' passed (29.494 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testProfileCollapsesAndSnapsImmediately]' passed (15.216 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testProfileOpenGapHeaderStaysStillUnderAPull]' passed (14.753 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testProfileRefreshesInTheGapAboveTheHeader]' passed (14.703 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testProfileSnapsAfterTheDecelerationEnds]' passed (10.563 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testSlideBehindHeaderButtonTapsOnlyWhereUncovered]' passed (18.569 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testSlideBehindMovesByTheParallaxAndIsAnnouncedFirst]' passed (17.883 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testSplitFadeCrossfadesByScrollDirection]' passed (37.247 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testStretchContentSwitchDuringADrag]' passed (31.151 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testStretchContentSwitchKeepsTheFrame]' passed (17.956 seconds).
+	 Executed 20 tests, with 0 failures (0 unexpected) in 368.620 (368.637) seconds
+Test Case '-[ZTronScrollViewDemoUITests.ImageUITests testFittingImageRubberBandsVertically]' passed (10.281 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ImageUITests testStatelessSnippetZooms]' passed (9.873 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ImageUITests testVerticalScrollsWhenTallAtOneX]' passed (10.049 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ImageUITests testZoomedPansHorizontallyAndVertically]' passed (18.095 seconds).
+	 Executed 4 tests, with 0 failures (0 unexpected) in 48.297 (48.302) seconds
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testCatchDuringDecelerationDoesNotFireButton]' passed (11.115 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testDragStartingOnAButtonCancelsThePress]' passed (11.431 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testHeaderPressBegunBeforeAnAppAnimatedPullFiresOnLift]' passed (11.398 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativeCatchDuringDecelerationDoesNotFireButton]' passed (13.223 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativeDragStartingOnAButtonCancelsThePress]' passed (11.331 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativePressBegunBeforeAnAppAnimatedScrollFiresOnLift]' passed (9.661 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testPressBegunBeforeAnAppAnimatedScrollFiresOnLift]' passed (9.636 seconds).
+	 Executed 7 tests, with 0 failures (0 unexpected) in 77.796 (77.802) seconds
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testAutomaticAtTrailingEdgePages]' passed (21.925 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testAutomaticPageBackFromListWithZoomedNeighbour]' passed (25.873 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testAutomaticPinchZoomsInner]' passed (10.755 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testAutomaticSwipeAtZoom1PagesAndBack]' passed (14.226 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testAutomaticVerticalAtZoom1DoesNotPage]' passed (9.846 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testAutomaticVerticalListScrollsAndHorizontalPages]' passed (13.886 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testAutomaticZoomedPansImageAndPageStays]' passed (13.232 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testIndependentZoomedSwipePagesAndImageBarelyMoves]' passed (13.355 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testInnerWhenZoomedAtTrailingEdgeRubberBandsAndStays]' passed (28.592 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testInnerWhenZoomedPinchZoomsInner]' passed (10.761 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testInnerWhenZoomedSwipeAtZoom1PagesAndBack]' passed (14.189 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testInnerWhenZoomedVerticalAtZoom1DoesNotPage]' passed (10.122 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.NestedPagerUITests testInnerWhenZoomedZoomedPansImageAndPageStays]' passed (13.175 seconds).
+	 Executed 13 tests, with 0 failures (0 unexpected) in 199.937 (199.949) seconds
+Test Case '-[ZTronScrollViewDemoUITests.ObservationUITests testDelegateModifiersAndPhasesShareOneOrder]' passed (11.697 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ObservationUITests testNativeScrollViewPhasesMatchOurs]' passed (17.207 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ObservationUITests testScrollToTopAsksTheDelegateAndTheModifierThenReportsBoth]' passed (14.647 seconds).
+	 Executed 3 tests, with 0 failures (0 unexpected) in 43.551 (43.554) seconds
+Test Case '-[ZTronScrollViewDemoUITests.PagerUITests testPagerArbitration]' passed (27.933 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 27.933 (27.935) seconds
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testButtonTapFires]' passed (8.008 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testCatchDuringDecelerationDoesNotFireButton]' passed (12.700 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testControlsUsable]' passed (12.654 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testFlingThenRest]' passed (13.850 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testPanStartingOnButtonScrollsWithoutFiring]' passed (10.791 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testRubberBandAtTopReturns]' passed (12.405 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testVerticalDragOnSliderScrolls]' passed (9.021 seconds).
+	 Executed 7 tests, with 0 failures (0 unexpected) in 79.429 (79.435) seconds
+Test Case '-[ZTronScrollViewDemoUITests.ProofUITests testAnimatedProgrammaticScroll]' passed (10.132 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ProofUITests testContentStateSurvives]' passed (10.552 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ProofUITests testNoClockTicksAtRest]' passed (8.233 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ProofUITests testRequestedPathIsActive]' passed (5.141 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ProofUITests testWithAnimationScroll]' passed (10.140 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ProofUITests testZoomOnlyReaderSilentDuringPan]' passed (11.681 seconds).
+	 Executed 6 tests, with 0 failures (0 unexpected) in 55.880 (55.885) seconds
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testABeginWhileThePullGoesBackSwitchesTheLookOnce]' passed (13.530 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testACustomIndicatorsBlendModeReachesWhatIsBehindIt]' passed (17.390 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testACustomIndicatorScrolledAwayLeavesTheAccessibilityTree]' passed (15.458 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testAFastPullShowsTheSameIndicator]' passed (12.177 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testAPullDuringARefreshNeverFiresTheAction]' passed (10.440 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testAPullLetGoBelowTheTriggerRetractsWithTheContent]' passed (35.649 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testASlowPullShowsTheWholeIndicatorUntilTheLift]' passed (40.173 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testBeginAndEndRefreshingRunNoActionAndHoldTheIndicator]' passed (10.079 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testCompletionHandlerPullSpinsAndRests]' passed (11.466 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testCustomIndicatorFollowsTheModes]' passed (13.117 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testDefaultLoaderShapePullSpinsAndRests]' passed (11.491 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testHorizontalViewRefreshesOnTheLeadingEdge]' passed (11.130 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testLoadMoreAppendsRowsAtTheBottomEdge]' passed (15.570 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testOverlayPullSpinsAndRests]' passed (11.481 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testRefreshableMapsToTheSystemRefresher]' passed (11.447 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testSystemPullSpinsAndRests]' passed (11.508 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.RefreshUITests testTheNamedAccessibilityElementsExist]' passed (7.667 seconds).
+	 Executed 17 tests, with 0 failures (0 unexpected) in 259.773 (259.789) seconds
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testReflowMiddleAt1xKeepsNormalizedCentre]' passed (13.460 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testReflowNearBottomKeepsNormalizedCentre]' passed (13.430 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testReflowNearTopKeepsNormalizedCentre]' passed (13.405 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testReflowZoomedKeepsNormalizedCentre]' passed (13.427 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testRotateAtFitKeepsCentreAndFit]' passed (13.280 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testRotateMidDecelerationStopsAndKeepsCentre]' passed (13.462 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testRotateNearEdgeClampsOnlyAsNeeded]' passed (13.125 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testRotateZoomedKeepsCentre]' passed (13.165 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testUserTree2ScreenSpaceCentreAndEvenRotationsRestore]' passed (18.912 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testUserTreeHorizontalAlwaysBounceIsDrawn]' passed (11.306 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testUserTreeScreenSpaceCentreAndEvenRotationsRestore]' passed (18.627 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testUserTreeVerticalOverscrollIsDrawn]' passed (10.881 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ResizeUITests testUserTreeZoomedDetailStaysCentredAcrossRotation]' passed (12.716 seconds).
+	 Executed 13 tests, with 0 failures (0 unexpected) in 179.197 (179.209) seconds
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testDisabledViewFollowsItsViewportNotTheFinger]' passed (13.370 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testEnabledScrolls]' passed (15.216 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testNativeScrollDisabledOnAParentStopsTheView]' passed (15.316 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testNativeScrollDisabledStopsTheView]' passed (15.383 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testScrollDisabledFalseScrolls]' passed (15.217 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testScrollDisabledFollowsTheModifier]' passed (24.598 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testSheetMediumScrollDisabledStopsTheView]' passed (19.723 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testSheetScrollDisabledStopsTheView]' passed (15.949 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testSheetZtronScrollDisabledStopsTheView]' passed (15.975 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ScrollDisabledUITests testZtronScrollDisabledStopsTheView]' passed (15.267 seconds).
+	 Executed 12 tests, with 2 tests skipped and 0 failures (0 unexpected) in 166.137 (166.147) seconds
+Test Case '-[ZTronScrollViewDemoUITests.SeamLabUITests testFitting]' passed (12.522 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SeamLabUITests testFling]' passed (14.592 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SeamLabUITests testHold]' passed (15.213 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SeamLabUITests testKeyboardRotate]' passed (19.291 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SeamLabUITests testPinch]' passed (16.067 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SeamLabUITests testPull]' passed (12.374 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SeamLabUITests testPullRegrab]' passed (12.701 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SeamLabUITests testRotate]' passed (13.670 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SeamLabUITests testRotateFromLandscape]' passed (14.904 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SeamLabUITests testRows]' passed (12.490 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SeamLabUITests testScroll]' passed (13.575 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SeamLabUITests testSnap]' passed (12.447 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SeamLabUITests testWidth]' passed (13.499 seconds).
+	 Executed 13 tests, with 0 failures (0 unexpected) in 183.345 (183.358) seconds
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testA1_ours]' passed (15.654 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testA2_ours]' passed (14.728 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testA3_ours]' passed (13.588 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testA4_ours]' passed (13.636 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testB1_ours]' passed (14.150 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testB2_ours]' passed (14.028 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testC1_ours]' passed (15.656 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testC2_ours]' passed (15.771 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testC3_ours]' passed (15.687 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testD1_ours]' passed (21.313 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testD2_ours]' passed (15.541 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testE1_ours]' passed (15.999 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testE2_ours]' passed (13.532 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testH1_ours]' passed (15.757 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testM1_ours]' passed (16.636 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testM2_ours]' passed (16.790 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testM3_ours]' passed (14.547 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP10_plainMagnify]' passed (16.357 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP11_plainDoubleTap]' passed (16.413 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP12_plainAllMaskedAtMedium]' passed (20.142 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP1_plainSimultaneous]' passed (16.074 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP2_plainSimultaneous0]' passed (16.088 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP3_plainGesture]' passed (16.120 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP4_plainHighPriority]' passed (16.156 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP5_plainNone]' passed (16.253 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP6_plainSimultaneousIntrospect]' passed (16.255 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP7_plainMaskedSubviews]' passed (15.216 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP8_plainMaskedAtMedium]' passed (20.150 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testP9_plainSpatial]' passed (16.127 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testV1_scrollDisabled]' passed (30.043 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testV2_hitTest]' passed (25.073 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testV3_pullReleaseMedium]' passed (16.958 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testV4_pullReleaseLarge]' passed (14.991 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testV5_pullReleaseNoDismiss]' passed (17.263 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testV6_ztronScrollDisabled]' passed (30.272 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testV7_scrollDisabledAlways]' passed (23.011 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testV8_ztronScrollDisabledAlways]' passed (22.320 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testY1_mediumUpwardDragExpandsThenTheContentScrolls]' passed (19.899 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testY2_atLargeTheContentScrollsAndATopDragNeverMovesTheSheet]' passed (25.583 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testY3_theRecipeAtLargeStillCollapsesTheSheet]' passed (14.961 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testY3b_atMediumWithNoDismissTheSheetGetsTheDragAndStaysUp]' passed (16.936 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testY5_aButtonInTheContentWorksWhileYielding]' passed (21.450 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.SheetUITests testY6_flippingWhileTheContentMoves]' passed (27.483 seconds).
+	 Executed 61 tests, with 18 tests skipped and 0 failures (0 unexpected) in 771.932 (771.992) seconds
+Test Case '-[ZTronScrollViewDemoUITests.TargetsUITests testCarouselPageDotsFollowTheSwipeAndTheDotsScroll]' passed (15.345 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.TargetsUITests testNativeAndZTronTargetVelocityUnits]' passed (18.368 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.TargetsUITests testPositionJumpsThenUserScrollWritesBack]' passed (18.418 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.TargetsUITests testProxyFirstMatchAgainstNativeReader]' passed (10.762 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.TargetsUITests testReaderAnimatedJumpAndUnknownIDs]' passed (14.632 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.TargetsUITests testReaderJumpMenu]' passed (24.710 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.TargetsUITests testViewAlignedLimitsAgainstSwiftUI]' passed (46.021 seconds).
+	 Executed 7 tests, with 0 failures (0 unexpected) in 148.256 (148.262) seconds
+Test Case '-[ZTronScrollViewDemoUITests.UIKitObserverUITests testButtonTapStillFires]' passed (9.014 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitObserverUITests testHideAndShowReinstalls]' passed (14.343 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitObserverUITests testPinchZoomsAroundCentroid]' passed (10.864 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitObserverUITests testPressAtRestSetsTrackingAtTouchDown]' passed (9.142 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitObserverUITests testSwipeScrollsAndLogsTouchDown]' passed (10.795 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitObserverUITests testTouchOutsideViewportIgnored]' passed (9.096 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.UIKitObserverUITests testTouchStopsDeceleration]' passed (11.968 seconds).
+	 Executed 8 tests, with 1 test skipped and 0 failures (0 unexpected) in 90.814 (90.820) seconds
+Test Case '-[ZTronScrollViewDemoUITests.ZoomUITests testButtonStillFires]' passed (8.014 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ZoomUITests testDoubleTapZoomsToMaxAndBack]' passed (12.858 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ZoomUITests testPanAfterZoomLeavesZoomReaderSilent]' passed (15.332 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ZoomUITests testPinchInKeepsCenterCell]' passed (10.998 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ZoomUITests testPinchInsideLimitsReleasesWithoutMotion]' passed (12.601 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ZoomUITests testPinchOutBouncesToMin]' passed (13.825 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.ZoomUITests testPinchPastMaxBouncesToMax]' passed (12.151 seconds).
+	 Executed 7 tests, with 0 failures (0 unexpected) in 85.778 (85.784) seconds
+	 Executed 207 tests, with 25 tests skipped and 0 failures (0 unexpected) in 2917.383 (2917.604) seconds
+	 Executed 207 tests, with 25 tests skipped and 0 failures (0 unexpected) in 2917.383 (2917.605) seconds

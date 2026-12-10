@@ -1,0 +1,46 @@
+{
+ "edge": "leading",
+ "frames": 345,
+ "restCentre": 29.55,
+ "restFrom": 140,
+ "onScreen": 78,
+ "inPlace": 66,
+ "off": 3,
+ "missing": 9,
+ "over": 0,
+ "tintOver": 0,
+ "ghost": 0,
+ "partial": 8,
+ "offscreen": 71,
+ "unknown": 26,
+ "maxDev": 12.03,
+ "maxOverPt": 0.0,
+ "offFrames": [
+  [
+   241,
+   12.03
+  ],
+  [
+   242,
+   5.16
+  ],
+  [
+   243,
+   1.24
+  ]
+ ],
+ "missingFrames": [
+  168,
+  169,
+  170,
+  171,
+  283,
+  284,
+  285,
+  286,
+  287
+ ],
+ "overFrames": [],
+ "tintFrames": [],
+ "ghostFrames": []
+}

@@ -1,0 +1,16 @@
+--- rel27 rel27-pn-E (23:47:24 load 1.95)
+rel27-pn-E.vf: magFrames=183 stale>0.2%=0 stale>2%=0 first=[]
+VF SUMMARY frames=421 magFrames=183 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=1.0000 worstHigh=1.0000
+GAPA summary t7.0 #0 layouts=119 lookups=237 hops={2:237} misses=0 refusals=0 noWindow=0 factor=1.0 probe=1 boundary=1
+--- rel27 rel27-pn-A (23:47:33 load 1.81)
+rel27-pn-A.vf: magFrames=178 stale>0.2%=0 stale>2%=0 first=[]
+VF SUMMARY frames=421 magFrames=178 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=0.9989 worstHigh=1.0000
+ASYNC evalMain=3 evalOff=118 armedMain=0 armedOff=118 frames=117 resetsSeen=0 resetsFixed=0 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x5.7ms giveUps=0 armed=0 maxDensity=4.5 live=0/0 inTree=0 cs= factor=1.0 probe=1 boundary=1
+--- rel27 rel27-pf-E (23:47:43 load 1.76)
+rel27-pf-E.vf: magFrames=100 stale>0.2%=0 stale>2%=0 first=[]
+VF SUMMARY frames=392 magFrames=100 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=1.0000 worstHigh=1.0000
+GAPA summary t6.0 #0 layouts=35 lookups=69 hops={2:69} misses=0 refusals=0 noWindow=0 factor=1.0 probe=1 boundary=1
+--- rel27 rel27-pf-A (23:47:52 load 1.78)
+rel27-pf-A.vf: magFrames=98 stale>0.2%=1 stale>2%=0 first=[(1.0122, 0.9879, 0.9879)]
+VF SUMMARY frames=391 magFrames=98 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=0.9879 worstHigh=1.0000
+ASYNC evalMain=3 evalOff=34 armedMain=0 armedOff=34 frames=33 resetsSeen=0 resetsFixed=0 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x13.6ms giveUps=0 armed=0 maxDensity=4.5 live=0/0 inTree=0 cs= factor=1.0 probe=1 boundary=1

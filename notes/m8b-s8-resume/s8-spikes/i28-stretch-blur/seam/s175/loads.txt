@@ -1,0 +1,8 @@
+fixed-rest-stretch-pull-text-sprelayout 17:24:13 load 9.39 38.71 76.59
+aspect-rest-stretch-rotate-uncapped-hold-sprelayout 17:25:38 load 225.15 85.43 89.90
+aspect-rest-stretch-width-hold-sprelayout 17:29:55 load 939.09 686.70 362.52
+aspect-rest-stretch-pull-refit-appbanner-sprelayout 17:32:39 load 528.99 888.34 507.48
+fixed-rest-stretch-rotate-hold-text-sprelayout 17:33:54 load 430.58 784.99 500.79
+fit-rest-stretch-rotate-hold-text-sprelayout 17:35:01 load 313.62 682.72 483.36
+fixed-rest-stretch-pull-text-spdg2 17:35:55 load 213.67 594.60 463.16
+fixed-rest-stretch-pull-text-spbase 17:36:56 load 140.25 505.67 438.93

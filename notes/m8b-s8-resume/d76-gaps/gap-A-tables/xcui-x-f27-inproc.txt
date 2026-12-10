@@ -1,0 +1,17 @@
+f27-rest-off base total elements=8 nodes=13 voiceOver=0
+f27-rest-des DIFFER 9 lines; added/changed: +. . . . C cls=AccessibilityNode frame={0.0,62.0,402.0,778.0} el=0 axHidden=0 viewHidden=0 ctype=4 traits=0 id | +. . . . . C cls=HeaderRasterBoundaryView frame={0.0,62.0,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits | +. . . . . C cls=HeaderRasterProbeView frame={0.0,62.0,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits=0  total elements=8 nodes=15 voiceOver=0
+f27-rest-repE IDENTICAL total elements=8 nodes=13 voiceOver=0
+f27-h60-off base total elements=10 nodes=15 voiceOver=0
+f27-h60-des DIFFER 9 lines; added/changed: +. . . . C cls=AccessibilityNode frame={-50.2,62.0,502.5,300.0} el=0 axHidden=0 viewHidden=0 ctype=4 traits=0  | +. . . . . C cls=HeaderRasterBoundaryView frame={0.0,62.0,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits | +. . . . . C cls=HeaderRasterProbeView frame={-50.2,62.0,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits= total elements=10 nodes=17 voiceOver=0
+f27-h60-repE IDENTICAL total elements=10 nodes=15 voiceOver=0
+f27-h120-off base total elements=10 nodes=15 voiceOver=0
+f27-h120-des DIFFER 9 lines; added/changed: +. . . . C cls=AccessibilityNode frame={-100.5,62.0,603.0,360.0} el=0 axHidden=0 viewHidden=0 ctype=4 traits=0 | +. . . . . C cls=HeaderRasterBoundaryView frame={0.0,62.0,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits | +. . . . . C cls=HeaderRasterProbeView frame={-100.5,62.0,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits total elements=10 nodes=17 voiceOver=0
+f27-h120-repE IDENTICAL total elements=10 nodes=15 voiceOver=0
+f27-rest-obs DIFFER 8 lines; added/changed: +. . . C cls=_UIHostingView<...> frame={0.0,0.0,402.0,874.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits=0 id= | +. . . . C cls=UIKitTouchAnchorView frame={0.0,62.0,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits=0 id= total elements=8 nodes=14 voiceOver=0
+f27-rest-obsrepE IDENTICAL total elements=8 nodes=13 voiceOver=0
+f27-h60-obs DIFFER 8 lines; added/changed: +. . . C cls=_UIHostingView<...> frame={0.0,0.0,402.0,874.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits=0 id= | +. . . . C cls=UIKitTouchAnchorView frame={0.0,62.0,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits=0 id= total elements=10 nodes=16 voiceOver=0
+f27-h60-obsrepE IDENTICAL total elements=10 nodes=15 voiceOver=0
+f27-rest-grp DIFFER 12 lines; added/changed: +. . . C cls=_UIHostingView<...> frame={0.0,0.0,402.0,874.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits=0 id= | +. . . . C cls=AccessibilityNode frame={0.0,62.0,402.0,240.0} el=0 axHidden=0 viewHidden=0 ctype=4 traits=0 id | +. . . . . C cls=GapAGroupProbeView frame={201.0,182.0,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits=0  | +. . . . C cls=GapAGroupProbeView frame={201.0,739.0,0.0,0.0} el=0 axHidden=1 viewHidden=0 ctype=0 traits=0 id total elements=8 nodes=15 voiceOver=0
+f27-rest-grprepE IDENTICAL total elements=8 nodes=13 voiceOver=0
+f27-h60-grp DIFFER 12 lines; added/changed: +. . . C cls=_UIHostingView<...> frame={0.0,0.0,402.0,874.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits=0 id= | +. . . . C cls=AccessibilityNode frame={-50.2,62.0,502.5,300.0} el=0 axHidden=0 viewHidden=0 ctype=4 traits=0  | +. . . . . C cls=GapAGroupProbeView frame={201.0,182.0,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits=0  | +. . . . C cls=GapAGroupProbeView frame={201.0,799.0,0.0,0.0} el=0 axHidden=1 viewHidden=0 ctype=0 traits=0 id total elements=10 nodes=17 voiceOver=0
+f27-h60-grprepE IDENTICAL total elements=10 nodes=15 voiceOver=0

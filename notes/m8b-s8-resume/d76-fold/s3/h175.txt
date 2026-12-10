@@ -1,0 +1,19 @@
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+2026-11-10 11:11:57.679391+0100 xctest[49989:43980005] Error: BSLogAddStateCaptureBlockWithTitle(EventDeferringState:A1B308CE-7049-483C-96F0-C21ED0C61315) state data format error: <NSError: 0x600000d70c30; domain: BSSharedStateCapturing; code: 1; "Input generated no data"> {
+2026-11-10 11:12:58.165725+0100 xctest[49989:43980005] Error: BSLogAddStateCaptureBlockWithTitle(EventDeferringState:1E4DEB2E-1D6A-42C3-B5D9-A5A147FAAEDB) state data format error: <NSError: 0x600000d10cc0; domain: BSSharedStateCapturing; code: 1; "Input generated no data"> {
+2026-11-10 11:13:57.703899+0100 xctest[49989:43980005] Error: BSLogAddStateCaptureBlockWithTitle(EventDeferringState:537D8B5C-CF67-4A07-817F-E1E31F2DDE00) state data format error: <NSError: 0x600000cee9d0; domain: BSSharedStateCapturing; code: 1; "Input generated no data"> {
+2026-11-10 11:20:22.422230+0100 xctest[49989:43980005] Error: BSLogAddStateCaptureBlockWithTitle(EventDeferringState:76CD9FAA-F81A-4F64-BC56-B3A4E2634F9F) state data format error: <NSError: 0x600000ca50e0; domain: BSSharedStateCapturing; code: 1; "Input generated no data"> {
+2026-11-10 11:26:06.228901+0100 xctest[49989:43980005] Error: BSLogAddStateCaptureBlockWithTitle(EventDeferringState:A4C09B99-AA12-455A-B9A3-99FAB364E3BC) state data format error: <NSError: 0x600000cdc8d0; domain: BSSharedStateCapturing; code: 1; "Input generated no data"> {
+2026-11-10 11:27:59.262825+0100 xctest[49989:43980005] Error: BSLogAddStateCaptureBlockWithTitle(EventDeferringState:DD1ED23D-5271-44F2-9779-E1FD1E6FFBD7) state data format error: <NSError: 0x600000cc8990; domain: BSSharedStateCapturing; code: 1; "Input generated no data"> {
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → preferred, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → forcedFallback, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+​✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) with 4 test cases failed after 23.278 seconds with 4 issues.
+✘ Suite HeaderFallbackSlotTests failed after 1229.336 seconds with 4 issues.
+✘ Test aResetThatSwiftUIAnimatesCarriesTheIndicatorWithTheContent(path:) recorded an issue with 1 argument path → preferred at RefreshRetractTests.swift:443:9: Expectation failed: zip(retracting, retracting.dropFirst()).allSatisfy { $1.vis <= $0.vis + 0.001 }
+✘ Test aResetThatSwiftUIAnimatesCarriesTheIndicatorWithTheContent(path:) recorded an issue with 1 argument path → forcedFallback at RefreshRetractTests.swift:443:9: Expectation failed: zip(retracting, retracting.dropFirst()).allSatisfy { $1.vis <= $0.vis + 0.001 }
+​✘ Test aResetThatSwiftUIAnimatesCarriesTheIndicatorWithTheContent(path:) with 2 test cases failed after 19.289 seconds with 2 issues.
+✘ Suite RefreshRetractTests failed after 1408.901 seconds with 2 issues.
+✘ Test run with 932 tests in 90 suites failed after 1544.495 seconds with 14 issues (including 8 known issues).
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.ccyOiKRzaN
+rc=65

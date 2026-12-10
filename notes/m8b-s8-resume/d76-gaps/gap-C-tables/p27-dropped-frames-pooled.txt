@@ -1,0 +1,12 @@
+P15 f engine: runs   6 (load >= 30: 0); runs with a first-4-frame drop 0; other drops 1; host stalls >= 100 ms 0
+P15 f off   : runs   3 (load >= 30: 0); runs with a first-4-frame drop 0; other drops 0; host stalls >= 100 ms 0
+P15 n engine: runs  72 (load >= 30: 30); runs with a first-4-frame drop 9; other drops 15; host stalls >= 100 ms 6
+P15 n off   : runs  23 (load >= 30: 6); runs with a first-4-frame drop 0; other drops 0; host stalls >= 100 ms 1
+P25 f engine: runs   6 (load >= 30: 0); runs with a first-4-frame drop 0; other drops 0; host stalls >= 100 ms 0
+P25 f off   : runs   3 (load >= 30: 0); runs with a first-4-frame drop 0; other drops 0; host stalls >= 100 ms 0
+P25 n engine: runs  32 (load >= 30: 10); runs with a first-4-frame drop 2; other drops 2; host stalls >= 100 ms 0
+P25 n off   : runs  17 (load >= 30: 3); runs with a first-4-frame drop 1; other drops 1; host stalls >= 100 ms 0
+T   f engine: runs   6 (load >= 30: 0); runs with a first-4-frame drop 0; other drops 0; host stalls >= 100 ms 0
+T   f off   : runs   3 (load >= 30: 0); runs with a first-4-frame drop 0; other drops 0; host stalls >= 100 ms 0
+T   n engine: runs   9 (load >= 30: 2); runs with a first-4-frame drop 0; other drops 3; host stalls >= 100 ms 1
+T   n off   : runs   6 (load >= 30: 2); runs with a first-4-frame drop 1; other drops 0; host stalls >= 100 ms 0

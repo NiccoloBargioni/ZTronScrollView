@@ -1,0 +1,7 @@
+p17-relayout-long-rest 15:22:30 load 391.38 535.21 428.69
+p17-relayout-long-h60 15:22:42 load 355.50 522.79 425.52
+p17-relayout-long-h120 15:22:55 load 393.32 522.75 427.20
+p17-dg2-long-rest 15:23:07 load 403.96 520.87 427.65
+p17-dg2-long-h60 15:23:19 load 474.72 530.18 432.56
+p17-dg2-long-h120 15:23:30 load 436.08 520.13 430.14
+p17-relayout-x-h60 15:23:41 load 397.08 508.91 427.20

@@ -1,0 +1,6 @@
+s-off-30638 cfg=off async=0 mainRender=40 mainBusy=265/2746 load=2.36
+s-E-22056 cfg=E async=0 mainRender=55 mainBusy=815/2424 load=2.89
+s-A-31597 cfg=A async=1 mainRender=31 mainBusy=125/2366 load=2.77
+s-off-26216 cfg=off async=1 mainRender=52 mainBusy=118/2680 load=2.62
+s-E-29466 cfg=E async=0 mainRender=56 mainBusy=896/2417 load=2.41
+s-A-14621 cfg=A async=1 mainRender=26 mainBusy=122/2353 load=2.34

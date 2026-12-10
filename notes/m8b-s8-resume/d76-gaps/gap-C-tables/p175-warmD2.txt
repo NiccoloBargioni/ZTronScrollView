@@ -1,0 +1,56 @@
+# gap-C p175/warmD2: onD (FIX2 + forced display timing) vs w2D (onD + -ZTronGapCWarm 2), T / P15 / P25 normal pulls, interleaved
+# runs (label time load0 load1)
+T-n-onD-1 06:31:45 load0 15.58 load1 13.87
+T-n-w2D-1 06:31:54 load0 13.87 load1 13.08
+P15-n-onD-1 06:32:04 load0 12.67 load1 12.06
+P15-n-w2D-1 06:32:13 load0 11.73 load1 11.19
+P25-n-onD-1 06:32:22 load0 11.19 load1 10.09
+P25-n-w2D-1 06:32:31 load0 10.09 load1 9.47
+T-n-onD-2 06:32:40 load0 9.47 load1 8.70
+T-n-w2D-2 06:32:49 load0 8.70 load1 8.43
+P15-n-onD-2 06:32:59 load0 8.43 load1 8.23
+P15-n-w2D-2 06:33:08 load0 8.13 load1 11.41
+P25-n-onD-2 06:33:17 load0 10.81 load1 10.35
+P25-n-w2D-2 06:33:26 load0 10.35 load1 9.22
+T-n-onD-3 06:33:36 load0 9.22 load1 8.34
+T-n-w2D-3 06:33:45 load0 8.34 load1 8.15
+P15-n-onD-3 06:33:55 load0 8.15 load1 7.80
+P15-n-w2D-3 06:34:04 load0 7.80 load1 7.57
+P25-n-onD-3 06:34:13 load0 7.37 load1 7.10
+P25-n-w2D-3 06:34:23 load0 7.97 load1 7.57
+# gcsum
+P15-n-onD      frame total med 2.46 p95 3.31 max 5.08 (rep p95/max 3.21/5.08 3.26/3.93 3.31/4.19) | busy pulled med 3.57 p95 4.67 max 7.38 hitches [0, 0, 0] | mem rest 18.00 hold +5.35 after +3.77 | load 8-13
+P15-n-w2D      frame total med 2.41 p95 3.27 max 3.70 (rep p95/max 3.42/3.70 3.14/3.49 3.18/3.40) | busy pulled med 3.73 p95 4.96 max 7.25 hitches [0, 0, 0] | mem rest 17.78 hold +5.32 after +4.50 | load 8-12
+P25-n-onD      frame total med 3.08 p95 4.21 max 6.63 (rep p95/max 4.28/4.82 4.11/6.63 4.11/4.72) | busy pulled med 4.04 p95 5.21 max 9.17 hitches [0, 0, 0] | mem rest 17.88 hold +12.25 after +6.31 | load 7-11
+P25-n-w2D      frame total med 3.02 p95 4.20 max 4.75 (rep p95/max 4.19/4.75 4.18/4.43 4.22/4.44) | busy pulled med 4.09 p95 5.24 max 6.00 hitches [0, 0, 0] | mem rest 17.88 hold +11.11 after +5.14 | load 8-10
+T-n-onD        frame total med 0.85 p95 1.05 max 7.57 (rep p95/max 1.09/7.57 1.03/3.25 1.04/3.96) | busy pulled med 2.10 p95 2.52 max 9.41 hitches [0, 0, 0] | mem rest 17.02 hold +2.61 after +2.51 | load 8-16
+T-n-w2D        frame total med 0.97 p95 1.41 max 1.76 (rep p95/max 1.08/1.19 1.41/1.71 1.50/1.76) | busy pulled med 2.40 p95 3.42 max 7.40 hitches [0, 0, 0] | mem rest 17.27 hold +2.34 after +2.47 | load 8-14
+# gcfirstvw (first pulled frame's visit+writes = first raise; rest p95/max)
+P15-n-onD-1.log                          pulls 2 first 3.70 0.21 | rest n 120 p95 0.51 max 0.78
+P15-n-onD-2.log                          pulls 2 first 2.59 0.19 | rest n 120 p95 0.44 max 0.92
+P15-n-onD-3.log                          pulls 2 first 1.09 0.14 | rest n 120 p95 0.52 max 0.80
+P15-n-w2D-1.log                          pulls 2 first 1.17 0.23 | rest n 120 p95 0.64 max 1.72
+P15-n-w2D-2.log                          pulls 2 first 0.83 0.12 | rest n 120 p95 0.44 max 0.95
+P15-n-w2D-3.log                          pulls 2 first 0.72 0.12 | rest n 120 p95 0.40 max 1.05
+P25-n-onD-1.log                          pulls 2 first 3.37 0.12 | rest n 120 p95 0.44 max 1.03
+P25-n-onD-2.log                          pulls 2 first 4.31 0.19 | rest n 120 p95 0.65 max 0.93
+P25-n-onD-3.log                          pulls 2 first 3.26 0.12 | rest n 120 p95 0.42 max 0.75
+P25-n-w2D-1.log                          pulls 2 first 0.78 0.12 | rest n 120 p95 0.44 max 0.85
+P25-n-w2D-2.log                          pulls 2 first 0.69 0.13 | rest n 120 p95 0.48 max 1.02
+P25-n-w2D-3.log                          pulls 2 first 0.76 0.12 | rest n 120 p95 0.40 max 0.75
+T-n-onD-1.log                            pulls 2 first 7.23 0.10 | rest n 120 p95 0.35 max 0.78
+T-n-onD-2.log                            pulls 2 first 2.91 0.08 | rest n 120 p95 0.36 max 0.84
+T-n-onD-3.log                            pulls 2 first 3.52 0.15 | rest n 120 p95 0.35 max 0.65
+T-n-w2D-1.log                            pulls 2 first 0.79 0.08 | rest n 120 p95 0.34 max 0.80
+T-n-w2D-2.log                            pulls 2 first 0.83 0.18 | rest n 120 p95 0.48 max 1.22
+T-n-w2D-3.log                            pulls 2 first 0.82 0.19 | rest n 120 p95 0.64 max 1.11
+# warm-up one-time (visit ms, kvo ms)
+P15-n-w2D-2.log:GAPC warm2 visit=1.5656 kvo=0.6199 found=1 n=9 up=2
+P15-n-w2D-3.log:GAPC warm2 visit=1.5187 kvo=0.7926 found=1 n=9 up=2
+P25-n-w2D-1.log:GAPC warm2 visit=2.5124 kvo=0.8062 found=1 n=9 up=2
+P25-n-w2D-2.log:GAPC warm2 visit=1.3685 kvo=0.6547 found=1 n=9 up=2
+P15-n-w2D-1.log:GAPC warm2 visit=2.9810 kvo=1.2644 found=1 n=9 up=2
+T-n-w2D-2.log:GAPC warm2 visit=2.9391 kvo=0.8873 found=1 n=8 up=2
+T-n-w2D-3.log:GAPC warm2 visit=1.3239 kvo=0.6370 found=1 n=8 up=2
+P25-n-w2D-3.log:GAPC warm2 visit=2.5743 kvo=0.8572 found=1 n=9 up=2
+T-n-w2D-1.log:GAPC warm2 visit=2.4349 kvo=0.6181 found=1 n=8 up=2

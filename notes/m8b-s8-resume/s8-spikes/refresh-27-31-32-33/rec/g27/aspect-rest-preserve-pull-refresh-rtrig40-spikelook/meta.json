@@ -1,0 +1,23 @@
+{
+ "udid": "0737C631-8833-4742-86FA-A4297A68A93D",
+ "name": "rf27-31-27",
+ "deviceType": "iPhone-18-Pro",
+ "runtime": "iOS-27-0",
+ "scale": 3,
+ "test": "pull",
+ "launchArgs": [
+  "-ZTronHeaderSize",
+  "aspect",
+  "-ZTronSeamStart",
+  "rest",
+  "-ZTronHeaderBehavior",
+  "preserve",
+  "-ZTronSeamRefresh",
+  "2.5",
+  "-ZTronSeamRefreshTrigger",
+  "40",
+  "-ZTronSpikeLook",
+  "1"
+ ],
+ "forced": false
+}

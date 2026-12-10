@@ -1,0 +1,10 @@
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+✘ Test aFitHeaderPulledMeasuresAtTheSlotWidth(path:c:) recorded an issue with 2 arguments path → forcedFallback, c → (ZTronScrollView.ZTronHeaderSize.fit(min: 300.0), ZTronScrollView.ZTronHeaderOverflow.uncapped) at HeaderFallbackSlotTests.swift:651:9: Expectation failed: abs((s.headerNatural ?? -1) - N) < 0.5
+✘ Test aFitHeaderPulledMeasuresAtTheSlotWidth(path:c:) recorded an issue with 2 arguments path → forcedFallback, c → (ZTronScrollView.ZTronHeaderSize.fit(min: 300.0), ZTronScrollView.ZTronHeaderOverflow.uncapped) at HeaderFallbackSlotTests.swift:660:13: Expectation failed: abs((s.headerNatural ?? -1) - N) < 0.5
+✘ Test aFitHeaderPulledMeasuresAtTheSlotWidth(path:c:) recorded an issue with 2 arguments path → forcedFallback, c → (ZTronScrollView.ZTronHeaderSize.fit(min: 300.0), ZTronScrollView.ZTronHeaderOverflow.uncapped) at HeaderFallbackSlotTests.swift:660:13: Expectation failed: abs((s.headerNatural ?? -1) - N) < 0.5
+✘ Test aFitHeaderPulledMeasuresAtTheSlotWidth(path:c:) recorded an issue with 2 arguments path → forcedFallback, c → (ZTronScrollView.ZTronHeaderSize.fit(min: 300.0), ZTronScrollView.ZTronHeaderOverflow.uncapped) at HeaderFallbackSlotTests.swift:660:13: Expectation failed: abs((s.headerNatural ?? -1) - N) < 0.5
+✘ Test aFitHeaderPulledMeasuresAtTheSlotWidth(path:c:) recorded an issue with 2 arguments path → forcedFallback, c → (ZTronScrollView.ZTronHeaderSize.fit(min: 300.0), ZTronScrollView.ZTronHeaderOverflow.uncapped) at HeaderFallbackSlotTests.swift:673:9: Expectation failed: abs((s.headerNatural ?? -1) - N) < 0.5
+✘ Suite HeaderFallbackSlotTests failed after 34.215 seconds with 5 issues.
+✘ Test run with 3 tests in 3 suites failed after 48.147 seconds with 5 issues.
+** TEST FAILED **

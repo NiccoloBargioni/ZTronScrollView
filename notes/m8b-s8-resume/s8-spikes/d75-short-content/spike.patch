@@ -1,0 +1,948 @@
+diff --git a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+index bd12ff4..e6953f5 100644
+--- a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
++++ b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+@@ -128,6 +128,9 @@ struct SeamLabScreen: View {
+         return s
+     }()
+     @State private var narrow = false
++    /// D75 SPIKE: `-ZTronSeamRows <n>` / `-ZTronSeamRowsTo <m>` (seam.width toggles the row count), internal via the model.
++    @State private var rowCount = SeamLab.rows
++    @StateObject private var rowsModel = SeamLabRowsModel()
+     /// `-ZTronSeamFitGrow 1`: `seam.width` toggles the header's content between 16:9 and 4:3 instead (review d16).
+     @State private var tall = false
+     @State private var far = false
+@@ -180,7 +183,16 @@ struct SeamLabScreen: View {
+                     }
+                     .accessibilityIdentifier("seam.scroll")
+                     Button {
+-                        if SeamLab.fakeKeyboard != nil {
++                        if let to = SeamLab.rowsTo {
++                            // D75 SPIKE: content growing / shrinking (external: this view's state; internal: the
++                            // content's own model, which the container never sees).
++                            let anim: Animation? = SeamLab.rowsPlain ? nil : .easeInOut(duration: 1.2)
++                            if SeamLab.rowsInternal {
++                                withAnimation(anim) { rowsModel.count = rowsModel.count == SeamLab.rows ? to : SeamLab.rows }
++                            } else {
++                                withAnimation(anim) { rowCount = rowCount == SeamLab.rows ? to : SeamLab.rows }
++                            }
++                        } else if SeamLab.fakeKeyboard != nil {
+                             withAnimation(.easeInOut(duration: 1.2)) { kbFake.toggle() }
+                         } else if SeamLab.realKeyboard {
+                             kbFocus.toggle()
+@@ -270,11 +282,15 @@ extension SeamLabScreen {
+     /// The lab's scroll view; with `-ZTronSeamRefresh <s>` a `.system` refresher whose action takes `s` seconds (the
+     /// refresh hold: the content rests below the indicator, the header follows it).
+     private var scroller: ZTronScrollView<SeamLabContent> {
+-        let base = ZTronScrollView(SeamLab.horizontal ? .horizontal : .vertical, state: state) { SeamLabContent() }
++        let base = ZTronScrollView(SeamLab.horizontal ? .horizontal : .vertical, state: state) {
++            SeamLabContent(rows: rowCount, model: rowsModel)
++        }
+             .scrollIndicators(.hidden)
++            .defaultScrollAnchor(SeamLab.alignCenter ? .center : nil, for: .alignment)
+         var view = SeamLab.noHeader ? base : base
+             .withScalingHeader(size: SeamLab.size, collapse: SeamLab.collapse, pull: SeamLab.behavior, fade: SeamLab.fade,
+-                               background: SeamLab.background, overflow: SeamLab.overflow) { [tall] _ in SeamLabHeader(tall: tall) }
++                               background: SeamLab.background, overflow: SeamLab.overflow,
++                               fittingContent: SeamLab.fitting) { [tall] _ in SeamLabHeader(tall: tall) }
+         if let pull = SeamLab.pull { view = view.scalingHeaderPullBehavior(pull) }
+         if SeamLab.hold {
+             if let ho = SeamLab.holdSystem {
+@@ -452,11 +468,17 @@ struct SeamLabRuler: View {
+     }
+ }
+ 
++final class SeamLabRowsModel: ObservableObject {
++    @Published var count = SeamLab.rows
++}
++
+ struct SeamLabContent: View {
++    var rows = 40
++    @ObservedObject var model: SeamLabRowsModel
+     var body: some View {
+         VStack(spacing: 0) {
+             SeamLab.green.frame(height: 80)
+-            ForEach(0..<40, id: \.self) { i in
++            ForEach(0..<(SeamLab.rowsInternal ? model.count : rows), id: \.self) { i in
+                 (i == 4 && SeamLab.marker ? SeamLab.cyan : i % 2 == 0 ? SeamLab.yellow : SeamLab.magenta)
+                     .frame(height: 60)
+             }
+@@ -534,3 +556,20 @@ extension SeamLab {
+         return Image(decorative: cg, scale: 1)
+     }()
+ }
++
++
++// MARK: D75 SPIKE: fitting content
++extension SeamLab {
++    static var rows: Int { Int(HeaderDemo.argument("-ZTronSeamRows", "40")) ?? 40 }
++    static var rowsTo: Int? { Int(HeaderDemo.argument("-ZTronSeamRowsTo", "")) }
++    static var rowsInternal: Bool { HeaderDemo.argument("-ZTronSeamRowsInternal", "0") == "1" }
++    static var rowsPlain: Bool { HeaderDemo.argument("-ZTronSeamRowsPlain", "0") == "1" }
++    static var alignCenter: Bool { HeaderDemo.argument("-ZTronSeamAlign", "") == "center" }
++    static var fitting: ZTronHeaderFittingContent {
++        switch HeaderDemo.argument("-ZTronSeamFitting", "top") {
++        case "follows": return .headerFollows
++        case "pinned": return .headerPinned
++        default: return .topAligned
++        }
++    }
++}
+diff --git a/Sources/ZTronScrollView/Render/ContentLayoutHost.swift b/Sources/ZTronScrollView/Render/ContentLayoutHost.swift
+index 32b61ad..4b95ee8 100644
+--- a/Sources/ZTronScrollView/Render/ContentLayoutHost.swift
++++ b/Sources/ZTronScrollView/Render/ContentLayoutHost.swift
+@@ -64,10 +64,32 @@ struct ContentSizeMeasure: ViewModifier {
+ 
+     @ViewBuilder
+     func body(content: Content) -> some View {
++        if D75Probe.fix >= 10 {   // D75 SPIKE: pure (no hook, no preference)
++            if state.usesGeometryChange, #available(iOS 16, *) {
++                content.onGeometryChange(for: CGSize.self, of: { $0.size }, action: { state.setContentSize($0) })
++            } else {
++                content
++                    .background(GeometryReader { Color.clear.preference(key: ContentSizeKey.self, value: $0.size) })
++                    .onPreferenceChange(ContentSizeKey.self) { state.setContentSize($0) }
++            }
++        } else {
++            spikedBody(content)
++        }
++    }
++
++    @ViewBuilder
++    func spikedBody(_ content: Content) -> some View {
++        // D75 SPIKE: the content's own transaction (fix 1) and its size as a preference (fix 2), both cold.
++        let spiked = content
++            .transaction { t in
++                D75Probe.record("contentTx", t.animation != nil ? 1 : 0)
++                if D75Probe.fix == 1 || D75Probe.fix >= 3 { state.positionDriver.noteTransaction(t) }
++            }
++            .background(GeometryReader { Color.clear.preference(key: D75ContentSizeKey.self, value: $0.size) })
+         if state.usesGeometryChange, #available(iOS 16, *) {
+-            content.onGeometryChange(for: CGSize.self, of: { $0.size }, action: { state.setContentSize($0) })
++            spiked.onGeometryChange(for: CGSize.self, of: { $0.size }, action: { state.setContentSize($0) })
+         } else {
+-            content
++            spiked
+                 .background(GeometryReader { Color.clear.preference(key: ContentSizeKey.self, value: $0.size) })
+                 .onPreferenceChange(ContentSizeKey.self) { state.setContentSize($0) }
+         }
+diff --git a/Sources/ZTronScrollView/Render/ContentTransform.swift b/Sources/ZTronScrollView/Render/ContentTransform.swift
+index 38357c8..b1069e7 100644
+--- a/Sources/ZTronScrollView/Render/ContentTransform.swift
++++ b/Sources/ZTronScrollView/Render/ContentTransform.swift
+@@ -95,6 +95,7 @@ struct ContentTransform: GeometryEffect {
+     func effectValue(size: CGSize) -> ProjectionTransform {
+         let r = resolved(size: size)
+         probe?.record(r.offset, r.scale, size: size)
++        if probe != nil { D75Probe.record("content", r.pad.y - r.offset.y) }   // D75 SPIKE: the drawn content top (viewport y)
+         #if DEBUG
+         if Thread.isMainThread {
+             let open = commit.isOpen
+@@ -200,13 +201,21 @@ struct TransformHost: ViewModifier {
+         // Content is not hit-testable while it moves without a finger (a catching touch must not fire a Button) or
+         // while a drag is recognized (a Button under the finger is cancelled instead of firing on lift).
+         let blocked = (storage.phase == .decelerating || storage.phase == .animating) && !storage.isTracking || storage.isDragging
++        // D75 SPIKE: the alignment padding drawn from the animated content size and alignment (bisect variants 5/7/8).
++        let f = D75Probe.fix
++        let shift = ContentAlignmentShift(base: ContentTransform(offset: offset, scale: scale, insets: metrics.adjustedContentInset,
++                                       commit: metrics.resize, limits: state.zoomLimits, alignment: state.contentAlignment,
++                                       paging: state.isPagingEnabled ? axes : [], probe: nil),
++                                          content: metrics.contentSize, alignment: state.contentAlignment, enabled: f == 1 || f >= 3)
+         return content
+-            .modifier(ContentLayerGroup(useGeometryGroup: state.usesGeometryGroup, hasHeader: hasHeader))
++            .modifier(ContentLayerGroup(useGeometryGroup: state.usesGeometryGroup && f != 7 && f != 14, hasHeader: hasHeader && f != 7 && f != 14))
+             .modifier(ContentInteractionGate(blocked: blocked))
++            .modifier(D75Inner(shift: f == 5 ? shift : nil))
+             .modifier(ContentTransform(offset: offset, scale: scale, insets: metrics.adjustedContentInset,
+                                        commit: metrics.resize, limits: state.zoomLimits, alignment: state.contentAlignment,
+-                                       paging: state.isPagingEnabled ? axes : [], probe: state.probe))
+-            .modifier(CompletionObserver(state: state))
++                                       paging: state.isPagingEnabled ? axes : [], probe: f == 8 ? nil : state.probe))
++            .modifier(D75Inner(shift: f == 5 || f == 10 || f >= 12 ? nil : shift))
++            .modifier(D75Wrap(m: f == 13 ? nil : CompletionObserver(state: state)))
+     }
+ }
+ 
+diff --git a/Sources/ZTronScrollView/Render/D75Spike.swift b/Sources/ZTronScrollView/Render/D75Spike.swift
+new file mode 100644
+index 0000000..8a15c2e
+--- /dev/null
++++ b/Sources/ZTronScrollView/Render/D75Spike.swift
+@@ -0,0 +1,263 @@
++import SwiftUI
++import ZTronScrollPhysics
++
++// D75 SPIKE (designer d75-short-content, never committed): fitting content under a scaling header.
++// fix 0: baseline. fix 1 ("txn"): the content size is adopted in the animation of the transaction its change came in
++//   (seen by a `.transaction` hook on the content and the container's), drawn by animatable inputs (content size and
++//   alignment) of the viewport-sized effect; the header lift reads the same state.
++// fix 2 ("frame"): the pad is drawn from the content's own (animated) layout frame by an effect at the content frame;
++//   the header lift gets the content size through a preference read in the header slot's transaction.
++
++final class D75Probe: @unchecked Sendable {
++    struct Sample: Sendable { var t: TimeInterval; var v: CGFloat }
++    nonisolated(unsafe) private static var lock = NSLock()
++    nonisolated(unsafe) private static var store: [String: [Sample]] = [:]
++    /// 0 baseline, 1 txn, 2 frame (tests set it; the demo reads `-ZTronD75Fix n`).
++    nonisolated(unsafe) static var fix: Int = UserDefaults.standard.integer(forKey: "ZTronD75Fix")
++
++    static func now() -> TimeInterval { ProcessInfo.processInfo.systemUptime }
++    static func record(_ key: String, _ v: CGFloat) {
++        lock.lock(); store[key, default: []].append(Sample(t: now(), v: v)); lock.unlock()
++    }
++    static func reset() { lock.lock(); store = [:]; lock.unlock() }
++    static func samples(_ key: String) -> [Sample] { lock.lock(); defer { lock.unlock() }; return store[key] ?? [] }
++}
++
++struct D75ContentSizeKey: PreferenceKey {
++    static let defaultValue: CGSize = .zero
++    static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
++        let n = nextValue()
++        if n != .zero { value = n }
++    }
++}
++
++private func d75Near(_ a: EdgeInsets, _ b: EdgeInsets) -> Bool {
++    abs(a.top - b.top) <= 1 && abs(a.leading - b.leading) <= 1 && abs(a.bottom - b.bottom) <= 1 && abs(a.trailing - b.trailing) <= 1
++}
++
++/// + pad(animated content size, animated alignment) - pad(committed) in a plain frame (0 while a resize draws).
++struct ContentAlignmentShift: GeometryEffect {
++    var base: ContentTransform
++    var content: CGSize
++    var alignment: UnitPoint
++    let enabled: Bool
++
++    var animatableData: AnimatablePair<TransformVector, AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<CGFloat, CGFloat>>> {
++        get { AnimatablePair(base.animatableData, AnimatablePair(AnimatablePair(content.width, content.height),
++                                                                 AnimatablePair(alignment.x, alignment.y))) }
++        set {
++            base.animatableData = newValue.first
++            content = CGSize(width: newValue.second.first.first, height: newValue.second.first.second)
++            alignment = UnitPoint(x: newValue.second.second.first, y: newValue.second.second.second)
++        }
++    }
++
++    func delta(size: CGSize) -> CGPoint {
++        guard enabled, base.isPlainFrame(size: size) else { return .zero }
++        let cur = base.commit.current
++        let v = cur.viewport.width <= 0 || cur.viewport.height <= 0 ? size : cur.viewport
++        let a = ResizeMath.geometry(viewport: v, content: content, insets: base.insets, alignment: alignment)
++            .alignmentPadding(at: base.scale)
++        let b = ResizeMath.geometry(viewport: v, content: cur.contentSize, insets: base.insets, alignment: base.alignment)
++            .alignmentPadding(at: base.scale)
++        return CGPoint(x: a.x - b.x, y: a.y - b.y)
++    }
++
++    func effectValue(size: CGSize) -> ProjectionTransform {
++        let d = delta(size: size)
++        D75Probe.record("shift", d.y)
++        return ProjectionTransform(CGAffineTransform(translationX: d.x, y: d.y))
++    }
++}
++
++/// fix 2, content side: at the content's own frame, + pad(drawn frame size) - pad(committed size), inside the scale.
++struct ContentFramePad: GeometryEffect {
++    var base: ContentTransform
++    var alignment: UnitPoint
++    let enabled: Bool
++
++    var animatableData: AnimatablePair<TransformVector, AnimatablePair<CGFloat, CGFloat>> {
++        get { AnimatablePair(base.animatableData, AnimatablePair(alignment.x, alignment.y)) }
++        set {
++            base.animatableData = newValue.first
++            alignment = UnitPoint(x: newValue.second.first, y: newValue.second.second)
++        }
++    }
++
++    func effectValue(size: CGSize) -> ProjectionTransform {
++        D75Probe.record("frame", size.height)
++        guard enabled else { return ProjectionTransform() }
++        let cur = base.commit.current
++        guard cur.viewport.width > 0, cur.viewport.height > 0, !base.commit.isOpen, d75Near(base.insets, cur.insets) else {
++            return ProjectionTransform()
++        }
++        let a = ResizeMath.geometry(viewport: cur.viewport, content: size, insets: base.insets, alignment: alignment)
++            .alignmentPadding(at: base.scale)
++        let b = ResizeMath.geometry(viewport: cur.viewport, content: cur.contentSize, insets: base.insets, alignment: base.alignment)
++            .alignmentPadding(at: base.scale)
++        let s = max(base.scale, 0.0001)
++        D75Probe.record("framePad", a.y - b.y)
++        return ProjectionTransform(CGAffineTransform(translationX: (a.x - b.x) / s, y: (a.y - b.y) / s))
++    }
++}
++
++/// The frame-pad leaf (per frame, as `TransformHost`): wraps the content placeholder only.
++struct ContentFramePadHost: ViewModifier {
++    let state: ZTronScrollState
++    let axes: Axis.Set
++    @StateObject private var relay = ChannelRelay()
++
++    func body(content: Content) -> some View {
++        if D75Probe.fix >= 10 { return content.modifier(D75Wrap<ContentFramePad>(m: nil)) }
++        if let storage = state.storage as? ChannelStorage {
++            relay.subscribe(to: [.target, .metrics, .phase], of: storage)
++        }
++        let storage = state.storage
++        let metrics = storage.metrics
++        let t = ContentTransform(offset: storage.targetOffset, scale: storage.targetZoom, insets: metrics.adjustedContentInset,
++                                 commit: metrics.resize, limits: state.zoomLimits, alignment: state.contentAlignment,
++                                 paging: state.isPagingEnabled ? axes : [], probe: nil)
++        return content.modifier(D75Wrap(m: ContentFramePad(base: t, alignment: state.contentAlignment, enabled: D75Probe.fix == 2)))
++    }
++}
++
++/// The header slot moved down by the content's drawn vertical alignment padding (`.headerFollows`): the content
++/// transform's own resolution at the viewport size this slot stands for (`size` + `dv`: the slot is the region between the
++/// safe areas, `dv` the committed viewport minus the committed slot), plus the animated-content shift.
++struct HeaderAlignmentLift: GeometryEffect {
++    var shift: ContentAlignmentShift
++    var weight: CGFloat
++    let dv: CGFloat
++
++    var animatableData: AnimatablePair<ContentAlignmentShift.AnimatableData, CGFloat> {
++        get { AnimatablePair(shift.animatableData, weight) }
++        set { shift.animatableData = newValue.first; weight = newValue.second }
++    }
++
++    func lift(size: CGSize) -> CGFloat {
++        let v = CGSize(width: size.width, height: size.height + dv)
++        return weight * (shift.base.resolved(size: v).pad.y + shift.delta(size: v).y)
++    }
++
++    func effectValue(size: CGSize) -> ProjectionTransform {
++        let l = lift(size: size)
++        if weight > 0 {
++            D75Probe.record("lift", l)
++            D75Probe.record("liftH", shift.content.height)
++            D75Probe.record("liftSize", size.height + dv)
++        }
++        return ProjectionTransform(CGAffineTransform(translationX: 0, y: l))
++    }
++}
++
++/// The lift's hot leaf: reads what `TransformHost` reads, in the same channels. `prefSize`: the content size from the
++/// preference (fix 2), read in the transaction of the content's change.
++struct HeaderLiftHost: ViewModifier {
++    let state: ZTronScrollState
++    let axes: Axis.Set
++    let edges: Edge.Set
++    let prefSize: CGSize
++    @Environment(\.displayScale) private var displayScale
++    @StateObject private var relay = ChannelRelay()
++
++    func body(content: Content) -> some View {
++        if let storage = state.storage as? ChannelStorage {
++            relay.subscribe(to: [.target, .metrics, .phase], of: storage)
++        }
++        let storage = state.storage
++        let scale = storage.targetZoom
++        var offset = storage.targetOffset
++        let metrics = storage.metrics
++        if storage.phase == .idle, !metrics.resize.isOpen {
++            offset = CGPoint(x: ContentGeometry.snap(offset.x, scale: displayScale),
++                             y: ContentGeometry.snap(offset.y, scale: displayScale))
++        }
++        let t = ContentTransform(offset: offset, scale: scale, insets: metrics.adjustedContentInset, commit: metrics.resize,
++                                 limits: state.zoomLimits, alignment: state.contentAlignment,
++                                 paging: state.isPagingEnabled ? axes : [], probe: nil)
++        let fix = D75Probe.fix
++        let size = fix == 2 && prefSize != .zero ? prefSize : metrics.contentSize
++        let shift = ContentAlignmentShift(base: t, content: size, alignment: state.contentAlignment, enabled: fix != 0)
++        let active = state.headerSpec?.fitting == .headerFollows && metrics.header?.vertical == true
++        let v = metrics.resize.current.viewport.height > 0 ? metrics.resize.current.viewport : metrics.viewportSize
++        let slot = HeaderMath.containerHeight(viewport: v, safe: metrics.safeAreaInsets, adjusted: edges,
++                                              keyboard: metrics.keyboardExtension)
++        return content.modifier(HeaderAlignmentLift(shift: shift, weight: active ? 1 : 0, dv: v.height - slot))
++    }
++}
++
++/// A header slot (the region between the safe areas, the sides and the keyboard ignored, as before) carrying the lift.
++struct D75HeaderSlot: View {
++    let spec: HeaderSpec?
++    let state: ZTronScrollState
++    let axes: Axis.Set
++    let edges: Edge.Set
++    let behind: Bool
++    let prefSize: CGSize
++
++    var body: some View {
++        Color.clear
++            .ignoresSafeArea(.all, edges: edges.subtracting([.top, .bottom]))
++            .ignoresSafeArea(.keyboard, edges: .bottom)
++            .overlay(alignment: .top) {
++                HeaderOverlay(spec: spec, state: state, behind: behind)
++                    .ignoresSafeArea(.all, edges: edges.subtracting([.top, .bottom]))
++                    .ignoresSafeArea(.keyboard, edges: .bottom)
++            }
++            .modifier(HeaderLiftHost(state: state, axes: axes, edges: edges, prefSize: prefSize))
++    }
++}
++
++/// Applies the shift when given (spike bisect: inner or outer of `ContentTransform`).
++struct D75Inner: ViewModifier {
++    let shift: ContentAlignmentShift?
++    @ViewBuilder
++    func body(content: Content) -> some View {
++        if let shift { content.modifier(shift) } else { content }
++    }
++}
++
++/// Applies the modifier when given (fix >= 10: the pure chain).
++struct D75Wrap<M: ViewModifier>: ViewModifier {
++    let m: M?
++    @ViewBuilder
++    func body(content: Content) -> some View {
++        if let m { content.modifier(m) } else { content }
++    }
++}
++
++/// fix >= 10: the original header slots; otherwise the spike's preference-fed slots.
++struct D75SlotSwitch: ViewModifier {
++    let header: HeaderSpec?
++    let state: ZTronScrollState
++    let axes: Axis.Set
++    let edges: Edge.Set
++    let behind: Bool
++
++    @ViewBuilder
++    func body(content: Content) -> some View {
++        if D75Probe.fix >= 10 {
++            if behind {
++                content.background(alignment: .top) {
++                    HeaderOverlay(spec: header, state: state, behind: true)
++                        .ignoresSafeArea(.all, edges: edges.subtracting([.top, .bottom]))
++                        .ignoresSafeArea(.keyboard, edges: .bottom)
++                }
++            } else {
++                content.overlay(alignment: .top) {
++                    HeaderOverlay(spec: header, state: state)
++                        .ignoresSafeArea(.all, edges: edges.subtracting([.top, .bottom]))
++                        .ignoresSafeArea(.keyboard, edges: .bottom)
++                }
++            }
++        } else if behind {
++            content.backgroundPreferenceValue(D75ContentSizeKey.self) { s in
++                D75HeaderSlot(spec: header, state: state, axes: axes, edges: edges, behind: true, prefSize: s)
++            }
++        } else {
++            content.overlayPreferenceValue(D75ContentSizeKey.self) { s in
++                D75HeaderSlot(spec: header, state: state, axes: axes, edges: edges, behind: false, prefSize: s)
++            }
++        }
++    }
++}
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderSpec.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderSpec.swift
+index 976de58..df2cdbc 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderSpec.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderSpec.swift
+@@ -13,12 +13,14 @@ struct HeaderSpec {
+     var fade: ZTronHeaderFade?
+     var background: ZTronHeaderBackground?
+     var overflow: ZTronHeaderOverflow = .uncapped
++    var fitting: ZTronHeaderFittingContent = .topAligned
+     var builder: (ZTronHeaderProxy) -> AnyView
+ 
+     /// The state's cold values with the resolved pull behavior (D65: the member, else the environment, else `.openGap`;
+     /// resolved by the container, which reads both).
+     func sizing(pull: ZTronHeaderPullBehavior) -> HeaderSizing {
+-        HeaderSizing(size: size, behavior: behavior, collapse: collapse, snap: snap, overflow: overflow, pull: pull)
++        HeaderSizing(size: size, behavior: behavior, collapse: collapse, snap: snap, overflow: overflow, pull: pull,
++                     fitting: fitting)
+     }
+ }
+ 
+@@ -33,6 +35,7 @@ struct HeaderSizing: Equatable {
+     /// D65: where a `.preserve` header's pull gap opens (carried into `HeaderMetrics.pull`). A change is a cold spec change
+     /// (`headerSpecChanged()`), like a behavior change.
+     var pull: ZTronHeaderPullBehavior = .openGap
++    var fitting: ZTronHeaderFittingContent = .topAligned
+ 
+     /// `HeaderMath.metrics` plus its DEBUG warnings (cold: the state's commits, never the layout path); `nil` while the
+     /// width is unknown or `.fit` unmeasured.
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderTypes.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderTypes.swift
+index d2e03eb..651e857 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderTypes.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderTypes.swift
+@@ -144,6 +144,16 @@ public enum ZTronHeaderPullBehavior: Hashable, Sendable {
+     case followContent
+ }
+ 
++/// D75 SPIKE: where content that fits (shorter than the viewport on the vertical axis) sits under a scaling header.
++public enum ZTronHeaderFittingContent: Hashable, Sendable {
++    /// D63: top-aligned vertically, it starts at the header's bottom edge.
++    case topAligned
++    /// The content keeps its own alignment; the header's bottom edge stays on the content's top edge.
++    case headerFollows
++    /// The content keeps its own alignment; the header stays at its resting place (the gap lies between them).
++    case headerPinned
++}
++
+ /// Snapping inside the collapse band. Positions are collapse progress: 0 expanded, 1 collapsed (the reference's inverse
+ /// convention is gone).
+ public struct ZTronHeaderSnap: Equatable, Sendable {
+diff --git a/Sources/ZTronScrollView/ScalingHeader/ScalingHeaderAPI.swift b/Sources/ZTronScrollView/ScalingHeader/ScalingHeaderAPI.swift
+index 3dbc3f6..074e74a 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/ScalingHeaderAPI.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/ScalingHeaderAPI.swift
+@@ -67,10 +67,12 @@ extension ZTronScrollView {
+                                                 snap: ZTronHeaderSnap = .disabled, fade: ZTronHeaderFade? = nil,
+                                                 background: ZTronHeaderBackground? = nil,
+                                                 overflow: ZTronHeaderOverflow = .uncapped,
++                                                fittingContent: ZTronHeaderFittingContent = .topAligned,
+                                                 @ViewBuilder header: @escaping (ZTronHeaderProxy) -> Header) -> Self {
+         var copy = self
+         copy.config.header = HeaderSpec(size: size, behavior: pull, collapse: collapse, snap: snap, fade: fade,
+-                                        background: background, overflow: overflow, builder: { AnyView(header($0)) })
++                                        background: background, overflow: overflow, fitting: fittingContent,
++                                        builder: { AnyView(header($0)) })
+         return copy
+     }
+ 
+diff --git a/Sources/ZTronScrollView/State/ZTronScrollState.swift b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+index 71aea72..eec3402 100644
+--- a/Sources/ZTronScrollView/State/ZTronScrollState.swift
++++ b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+@@ -497,10 +497,21 @@ public final class ZTronScrollState {
+     func setContentSize(_ size: CGSize) {
+         let old = storage.snapshot()
+         guard size != old.metrics.contentSize else { return }
++        if D75Probe.fix == 16, old.metrics.contentSize.height > 0 { D75Probe.record("cs16", size.height); return }   // D75 SPIKE
+         let hadContent = old.metrics.contentSize.width > 0 && old.metrics.contentSize.height > 0
+         let idle = motion == nil && transactionToken == nil && !storage.isTracking && !storage.isZooming
+             && old.metrics.viewportSize.width > 0
+-        batch {
++        // D75 SPIKE: adopt the measurement in the container's animated transaction of this turn (M8b-s5 pattern).
++        let inTurn = positionDriver.animationInTurn
++        let follow: Animation? = switch D75Probe.fix {
++        case 1: inTurn
++        case 3: inTurn.map { $0.speed(1) }
++        case 4, 5, 7, 8, 9, 11: inTurn.map { _ in Animation.easeInOut(duration: 0.5) }
++        default: nil
++        }
++        D75Probe.record("cs", size.height)
++        D75Probe.record("csTx", positionDriver.animationInTurn != nil ? 1 : 0)
++        withAnimationIfAny(follow) { batch {
+             var m = old.metrics
+             m.contentSize = size
+             if isResizeOpen {
+@@ -557,11 +568,13 @@ public final class ZTronScrollState {
+             } else {
+                 o = gNew.clamped(o, at: z)
+             }
+-            if o != old.presentationOffset { unanimated { writeBoth(offset: o, zoom: z) } }
++            if o != old.presentationOffset {
++                if follow != nil { writeBoth(offset: o, zoom: z) } else { unanimated { writeBoth(offset: o, zoom: z) } }
++            }
+             #if DEBUG
+             dbg("cs idle \(f(old.metrics.contentSize))->\(f(size)) vp:\(f(old.metrics.viewportSize)) wroteOffset:\(o != old.presentationOffset) \(f(old.presentationOffset))->\(f(o)) z:\(f(z))")
+             #endif
+-        }
++        } }
+         resolveZoomLimits()
+         positionDriver.layoutChanged()
+         applyPendingHeaderSnap()
+@@ -573,7 +586,8 @@ public final class ZTronScrollState {
+     /// fits never leaves a gap below the header (review d16: centred content sat 119 pt below it, at rest and pulled).
+     var contentAlignment: UnitPoint {
+         let a = alignmentAnchor ?? (isZoomEnabled ? .center : .topLeading)
+-        return headerSpec == nil ? a : UnitPoint(x: a.x, y: 0)
++        guard let spec = headerSpec, spec.fitting == .topAligned else { return a }
++        return UnitPoint(x: a.x, y: 0)
+     }
+ 
+     /// Solver geometry for `metrics` (adjusted insets included).
+diff --git a/Sources/ZTronScrollView/ZTronScrollView.swift b/Sources/ZTronScrollView/ZTronScrollView.swift
+index fa5fec0..be5194a 100644
+--- a/Sources/ZTronScrollView/ZTronScrollView.swift
++++ b/Sources/ZTronScrollView/ZTronScrollView.swift
+@@ -147,7 +147,8 @@ struct ScrollContainer<Content: View>: View {
+             .modifier(NamedSpaceModifier(name: "ztronScroll.content", useNew: state.usesNamedCoordinateSpace))
+             .modifier(NamedSpaceModifier(name: nested.coordinateSpaceName, useNew: state.usesNamedCoordinateSpace))
+             .modifier(HeaderContentReserve(state: state))   // a horizontal view's content lays out below the banner (M8b-3)
+-            .modifier(ContentLayoutHost(axes: axes, useLayout: state.usesLayoutProtocol))
++            .modifier(ContentFramePadHost(state: state, axes: axes))   // D75 SPIKE (fix 2)
++            .modifier(ContentLayoutHost(axes: axes, useLayout: state.usesLayoutProtocol && D75Probe.fix != 12))
+             .modifier(TransformHost(state: state, axes: axes, hasHeader: header != nil))
+             .modifier(NamedSpaceModifier(name: "ztronScroll.viewport", useNew: state.usesNamedCoordinateSpace))
+             .ignoresSafeArea(.all, edges: edges)
+@@ -155,11 +156,7 @@ struct ScrollContainer<Content: View>: View {
+             // handling), BEHIND the content, which slides over it. Touches in the band the content leaves uncovered reach
+             // it (the content's hit area is its own drawn frame). Both slots are always attached; `HeaderOverlay` shows
+             // the header in the one of its mode.
+-            .background(alignment: .top) {
+-                HeaderOverlay(spec: header, state: state, behind: true)
+-                    .ignoresSafeArea(.all, edges: edges.subtracting([.top, .bottom]))
+-                    .ignoresSafeArea(.keyboard, edges: .bottom)
+-            }
++            .modifier(D75SlotSwitch(header: header, state: state, axes: axes, edges: edges, behind: true))   // D75 SPIKE
+             // Scaling header (M8b-3), attached AFTER `.ignoresSafeArea`: SwiftUI places its slot's top edge at the safe-area
+             // top in the same layout pass as the container size (no state, so a rotation or an animated resize moves it with
+             // the content); the side edges are ignored again (full width). The bottom safe area is NOT ignored: the slot
+@@ -170,11 +167,7 @@ struct ScrollContainer<Content: View>: View {
+             // The keyboard is not part of the container (D64): the slot also ignores the `.keyboard` region on the bottom
+             // edge, so showing or hiding the keyboard never changes `R` (the state resolves the same region:
+             // `ScrollMetrics.keyboardExtension` from `ViewportObserver`'s probe); the content's inset still includes it.
+-            .overlay(alignment: .top) {
+-                HeaderOverlay(spec: header, state: state)
+-                    .ignoresSafeArea(.all, edges: edges.subtracting([.top, .bottom]))
+-                    .ignoresSafeArea(.keyboard, edges: .bottom)
+-            }
++            .modifier(D75SlotSwitch(header: header, state: state, axes: axes, edges: edges, behind: false))   // D75 SPIKE
+             // Above the header (z-order contract), in the viewport's own frame again, so their metric coordinates hold.
+             .overlay(RefreshOverlay(state: state, pan: coordinator, axes: axes, member: config.refreshers)
+                 .ignoresSafeArea(.all, edges: edges))   // refresh indicators (M8b)
+@@ -182,7 +175,7 @@ struct ScrollContainer<Content: View>: View {
+                 .ignoresSafeArea(.all, edges: edges))   // chrome leaves: the viewport's own frame (M8)
+             .modifier(ViewportObserver(state: state, edges: edges))
+             .modifier(MeasurementIsolation())
+-            .background(FrameClockDriver(state: state))
++            .background(Group { if D75Probe.fix != 9 { FrameClockDriver(state: state) } })   // D75 SPIKE: 9 = no clock
+             .background(TargetEnvironmentCapture(state: state))
+             .background(Group { if let proxyScope { ProxyFrameReporter(scope: proxyScope, state: state) } })
+             .clipped()
+diff --git a/Tests/ZTronScrollViewTests/D75SpikeTests.swift b/Tests/ZTronScrollViewTests/D75SpikeTests.swift
+new file mode 100644
+index 0000000..f9a4727
+--- /dev/null
++++ b/Tests/ZTronScrollViewTests/D75SpikeTests.swift
+@@ -0,0 +1,338 @@
++import SwiftUI
++import Testing
++import UIKit
++@testable import ZTronScrollView
++
++/// D75 SPIKE (designer d75-short-content, never committed): numbers for the design, printed as `D75 ...` lines.
++/// Ground truth: the drawn layer frames of the header marker and of the content's first row, sampled every display frame.
++@MainActor
++@Suite(.serialized)
++struct D75SpikeTests {
++    static let headerMarker = (r: 0.13, g: 0.26, b: 0.39)
++    static let contentMarker = (r: 0.41, g: 0.17, b: 0.29)
++    static func color(_ m: (r: Double, g: Double, b: Double)) -> Color { Color(red: m.r, green: m.g, blue: m.b) }
++
++    final class Rows: ObservableObject {
++        @Published var n: Int
++        init(_ n: Int) { self.n = n }
++    }
++
++    static func row(_ i: Int) -> some View {
++        (i == 0 ? color(contentMarker) : (i % 2 == 0 ? Color.green : Color.yellow)).frame(height: 60)
++    }
++
++    /// The content's own view: observes the model (an internal change re-evaluates only this view).
++    struct Inner: View {
++        @ObservedObject var rows: Rows
++        var body: some View {
++            VStack(spacing: 0) { ForEach(0..<rows.n, id: \.self) { D75SpikeTests.row($0) } }
++        }
++    }
++
++    /// The content from a plain value (an external change re-evaluates the container).
++    struct Plain: View {
++        let n: Int
++        var body: some View {
++            VStack(spacing: 0) { ForEach(0..<n, id: \.self) { D75SpikeTests.row($0) } }
++                .modifier(UFrame())
++                .modifier(UVal(v: CGFloat(n)))
++        }
++    }
++    /// The user's own content: its animated frame size ("uframe") and an animatable value driven by `n` ("uval").
++    struct UFrame: GeometryEffect {
++        var key = "uframe"
++        var animatableData: EmptyAnimatableData { get { EmptyAnimatableData() } set {} }
++        func effectValue(size: CGSize) -> ProjectionTransform { D75Probe.record(key, size.height); return ProjectionTransform() }
++    }
++    struct UVal: GeometryEffect {
++        var v: CGFloat
++        var animatableData: CGFloat { get { v } set { v = newValue } }
++        func effectValue(size: CGSize) -> ProjectionTransform { D75Probe.record("uval", v); return ProjectionTransform() }
++    }
++
++    enum Mode: String, CaseIterable { case none, top, follows, pinned }
++
++    struct Host: View {
++        @ObservedObject var ext: Rows
++        let internalRows: Rows?
++        let state: ZTronScrollState
++        let mode: Mode
++        var body: some View {
++            let base = ZTronScrollView(.vertical, state: state) {
++                if let internalRows { Inner(rows: internalRows) } else { Plain(n: ext.n) }
++            }
++            .defaultScrollAnchor(.center, for: .alignment)
++            let h = { (_: ZTronHeaderProxy) in D75SpikeTests.color(D75SpikeTests.headerMarker) }
++            switch mode {
++            case .none: return base
++            case .top: return base.withScalingHeader(size: .fixed(min: 64, max: 240), fittingContent: .topAligned, header: h)
++            case .follows: return base.withScalingHeader(size: .fixed(min: 64, max: 240), fittingContent: .headerFollows, header: h)
++            case .pinned: return base.withScalingHeader(size: .fixed(min: 64, max: 240), fittingContent: .headerPinned, header: h)
++            }
++        }
++    }
++
++    @MainActor final class Sampler: NSObject {
++        struct S { var t: CFTimeInterval; var header: CGRect?; var content: CGRect? }
++        var samples: [S] = []
++        weak var window: UIWindow?
++        private var link: CADisplayLink?
++        func start(_ w: UIWindow) {
++            window = w
++            let l = CADisplayLink(target: self, selector: #selector(tick(_:)))
++            l.add(to: .main, forMode: .common)
++            link = l
++        }
++        @objc func tick(_ l: CADisplayLink?) {
++            guard let w = window else { return }
++            let h = D75SpikeTests.frames(of: D75SpikeTests.headerMarker, in: w).first
++            let c = D75SpikeTests.frames(of: D75SpikeTests.contentMarker, in: w).first
++            samples.append(S(t: CACurrentMediaTime(), header: h, content: c))
++        }
++        func stop() { link?.invalidate(); link = nil }
++    }
++
++    /// The window frames of the layers filled with `marker`, as drawn now (the presentation tree).
++    static func frames(of marker: (r: Double, g: Double, b: Double), in window: UIWindow) -> [CGRect] {
++        var out: [CGRect] = []
++        let root = window.layer.presentation() ?? window.layer
++        func visit(_ layer: CALayer) {
++            if let c = layer.backgroundColor {
++                var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
++                if UIColor(cgColor: c).getRed(&r, green: &g, blue: &b, alpha: &a), a > 0.5,
++                   abs(r - marker.r) < 0.02, abs(g - marker.g) < 0.02, abs(b - marker.b) < 0.02 {
++                    out.append(layer.convert(layer.bounds, to: root))
++                }
++            }
++            layer.sublayers?.forEach(visit)
++        }
++        visit(root)
++        return out
++    }
++
++    func window<V: View>(_ view: V) -> UIWindow {
++        let w = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
++        w.rootViewController = UIHostingController(rootView: view)
++        w.makeKeyAndVisible()
++        pump(0.5)
++        return w
++    }
++
++    /// One phase's numbers from the samples in [t0, t1].
++    func analyze(_ all: [Sampler.S], _ t0: CFTimeInterval, _ t1: CFTimeInterval, mode: Mode) -> String {
++        let xs = all.filter { $0.t >= t0 && $0.t <= t1 }
++        let ct = xs.compactMap { $0.content?.minY }
++        let hb = xs.compactMap { $0.header?.maxY }
++        func motion(_ v: [CGFloat]) -> String {
++            guard let a = v.first, let b = v.last else { return "n/a" }
++            var m: CGFloat = 0, n = 0
++            for (p, q) in zip(v, v.dropFirst()) where abs(q - p) > 0.01 { m = max(m, abs(q - p)); n += 1 }
++            let total = abs(b - a)
++            let ratio = total > 0.5 ? m / total : 0
++            return String(format: "%.1f->%.1f moves %d maxStep %.1f (%.2f of total)", a, b, n, m, ratio)
++        }
++        var seam = "n/a"
++        if mode != .none {
++            let pairs = xs.compactMap { s -> CGFloat? in
++                guard let c = s.content?.minY, let h = s.header?.maxY else { return nil }
++                return c - h
++            }
++            if let lo = pairs.min(), let hi = pairs.max() {
++                seam = String(format: "[%.1f, %.1f]", lo, hi)
++            }
++        }
++        return "samples \(xs.count); content top \(motion(ct)); header bottom \(motion(hb)); seam (content top - header bottom) \(seam)"
++    }
++
++    enum Case: String, CaseIterable { case ext12, ext13, ext14, ext16 }
++
++    @Test(arguments: OSPath.allCases, Case.allCases)
++    func rows(path: OSPath, kase: Case) {
++        let internalChange = kase.rawValue.hasPrefix("int")
++        let fix = Int(kase.rawValue.dropFirst(3))!
++        for mode in [Mode.none, Mode.pinned] {
++            D75Probe.fix = fix
++            defer { D75Probe.fix = 0 }
++            let s = makeState(path), ext = Rows(5)
++            let inner: Rows? = internalChange ? Rows(5) : nil
++            let w = withOSPath(path) { window(Host(ext: ext, internalRows: inner, state: s, mode: mode)) }
++            defer { unhost(w) }
++            var k = 0
++            while mode != .none, s.peek.metrics.header == nil, k < 40 { pump(0.1); k += 1 }
++            pump(0.3)
++            func set(_ n: Int, _ animated: Bool) {
++                if animated {
++                    withAnimation(.easeInOut(duration: 0.5)) { if let inner { inner.n = n } else { ext.n = n } }
++                } else {
++                    if let inner { inner.n = n } else { ext.n = n }
++                }
++            }
++            let sampler = Sampler()
++            sampler.start(w)
++            pump(0.1)
++            D75Probe.reset()
++            var lines: [String] = []
++            var tA = CACurrentMediaTime()
++            func phase(_ name: String, _ body: () -> Void) {
++                tA = CACurrentMediaTime()
++                sampler.tick(nil)   // the drawn state before the change
++                D75Probe.reset()
++                let t0 = D75Probe.now()
++                body()
++                pump(0.9)
++                let tB = CACurrentMediaTime()
++                if name == "grow animated" || name.hasPrefix("shrink animated at") {
++                    let xs = sampler.samples.filter { $0.t >= tA && $0.t <= tB }
++                    let base = xs.first?.t ?? tA
++                    let sv = xs.map { s in String(format: "%.0f:%.1f/%.1f", (s.t - base) * 1000, s.content?.minY ?? -1, s.header?.maxY ?? -1) }
++                    print("D75TS \(path) \(kase.rawValue) \(mode) \(name) drawn(ms:contentTop/headerBottom) " + sv.joined(separator: " "))
++                    for key in ["content", "shift", "framePad", "lift", "liftH", "frame", "cs", "csTx", "contentTx", "uval", "uframe"] {
++                        let ps = D75Probe.samples(key)
++                        if ps.isEmpty { continue }
++                        let v = ps.prefix(80).map { String(format: "%.0f:%.1f", ($0.t - t0) * 1000, $0.v) }
++                        print("D75TS   \(key) n=\(ps.count) " + v.joined(separator: " "))
++                    }
++                }
++                let csTx = D75Probe.samples("csTx").map { Int($0.v) }
++                let contentTx = D75Probe.samples("contentTx").map { Int($0.v) }
++                let frames = Set(D75Probe.samples("frame").map { Int($0.v.rounded()) }).count
++                let liftH = Set(D75Probe.samples("liftH").map { Int($0.v.rounded()) }).count
++                lines.append("  \(name): \(analyze(sampler.samples, tA, tB, mode: mode)); csTx \(csTx) contentTx \(contentTx.prefix(6)) frameH \(frames) liftH \(liftH)")
++            }
++            phase("grow animated") { set(10, true) }
++            phase("shrink animated") { set(5, true) }
++            phase("grow plain") { set(10, false) }
++            phase("shrink plain") { set(5, false) }
++            // Shrink while scrolled to the bottom (the offset clamp).
++            set(10, false); pump(0.4)
++            let m = s.peek.metrics
++            let maxY = m.contentSize.height - (m.viewportSize.height - m.adjustedContentInset.bottom)
++            s.setContentOffset(CGPoint(x: 0, y: maxY), animated: false)
++            pump(0.4)
++            phase("shrink animated at bottom (offset \(Int(maxY)))") { set(5, true) }
++            sampler.stop()
++            print("D75 \(path) \(kase.rawValue) \(mode): aci.top \(s.adjustedContentInset.top) R \(s.peek.metrics.header?.resting ?? -1)\n" + lines.joined(separator: "\n"))
++        }
++    }
++
++    // MARK: Minimal SwiftUI experiment: does an animation started in a post-layout callback tick?
++
++    final class Counter { var values: [(TimeInterval, CGFloat)] = [] }
++    final class AnimBox { var anim: Animation? }
++    struct ProbeEffect: GeometryEffect {
++        var v: CGFloat
++        let c: Counter
++        var animatableData: CGFloat { get { v } set { v = newValue } }
++        func effectValue(size: CGSize) -> ProjectionTransform {
++            c.values.append((ProcessInfo.processInfo.systemUptime, v))
++            return ProjectionTransform(CGAffineTransform(translationX: 0, y: v))
++        }
++    }
++    /// An inner effect with a non-animatable input changed in the same transaction (as `ContentTransform`'s commit).
++    struct NonAnim: GeometryEffect {
++        let p: CGFloat
++        let group: Bool
++        var animatableData: EmptyAnimatableData { get { EmptyAnimatableData() } set {} }
++        func effectValue(size: CGSize) -> ProjectionTransform { ProjectionTransform(CGAffineTransform(translationX: p * 0.0001, y: 0)) }
++    }
++    final class Model: ObservableObject {
++        @Published var h: CGFloat = 100
++        @Published var v: CGFloat = 100
++    }
++    struct Exp: View {
++        @ObservedObject var m: Model
++        let c: Counter
++        let mode: Int
++        let box: AnimBox
++        var body: some View {
++            if mode == 6 || mode == 7 { ancestor } else if mode >= 11 { stallProbe } else { siblings }
++        }
++        /// modes 11 / 12: the user's own animation (a frame and an effect driven by `m.h`) while `onGeometryChange` writes
++        /// state that an ANCESTOR effect reads (as `setContentSize` -> `TransformHost`): 11 plain, 12 `disablesAnimations`.
++        var stallProbe: some View {
++            VStack(spacing: 0) {
++                Color.red.frame(height: m.h)
++                    .modifier(UFrame(key: "mframe"))
++                    .modifier(ProbeEffect(v: m.h, c: c))
++                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { h in
++                        if mode == 12 {
++                            var t = Transaction(); t.disablesAnimations = true
++                            withTransaction(t) { m.v = h }
++                        } else {
++                            m.v = h
++                        }
++                    }
++            }
++            .modifier(NonAnim(p: m.v, group: false))
++        }
++        /// modes 6 / 7: the animated effect is an ANCESTOR of the measured view (as `TransformHost` is of the content).
++        var ancestor: some View {
++            VStack(spacing: 0) {
++                Color.red.frame(height: m.h)
++                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { h in
++                        let a: Animation? = mode == 6 ? box.anim : Animation.easeInOut(duration: 0.5)
++                        if let a { withAnimation(a) { m.v = h } } else { m.v = h }
++                    }
++            }
++            .modifier(ProbeEffect(v: m.v, c: c))
++            .transaction { t in if let a = t.animation { box.anim = a } }
++        }
++        var siblings: some View {
++            VStack(spacing: 0) {
++                Color.red.frame(height: m.h)
++                    .modifier(UFrame(key: "mframe"))
++                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { h in
++                        guard mode > 0 else { return }
++                        let a: Animation? = mode == 1 || mode >= 4 ? box.anim : (mode == 2 ? Animation.easeInOut(duration: 0.5) : box.anim?.speed(1))
++                        if let a { withAnimation(a) { m.v = h } } else { m.v = h }
++                    }
++                Group {
++                    if mode == 5 {
++                        Color.blue.frame(width: 50, height: 50)
++                            .geometryGroup()
++                            .modifier(NonAnim(p: m.h, group: true))
++                            .modifier(ProbeEffect(v: m.v, c: c))
++                    } else if mode == 4 || mode == 8 || mode == 9 {
++                        Color.blue.frame(width: 50, height: 50)
++                            .modifier(NonAnim(p: m.h, group: false))
++                            .modifier(ProbeEffect(v: m.v, c: c))
++                    } else {
++                        Color.blue.frame(width: 50, height: 50).modifier(ProbeEffect(v: m.v, c: c))
++                    }
++                }
++            }
++            .transaction { t in if let a = t.animation { box.anim = a } }
++            // modes 8 / 9: the library's frame clock beside the content (8 paused, 9 running).
++            .background(Group {
++                if mode == 8 || mode == 9 {
++                    TimelineView(.animation(minimumInterval: nil, paused: mode == 8)) { ctx in
++                        Color.clear.frame(width: 0, height: 0).onChange(of: ctx.date) { _, _ in }
++                    }
++                }
++            })
++        }
++    }
++
++    /// mode 0: v animated directly (control); 1: v set in onGeometryChange with the captured animation; 2: a fresh one;
++    /// 3: the captured one re-boxed (`speed(1)`).
++    @Test(arguments: [4, 11, 12])
++    func postLayoutAnimationTicks(mode: Int) {
++        let m = Model(), c = Counter(), box = AnimBox()
++        let w = window(Exp(m: m, c: c, mode: mode, box: box))
++        defer { unhost(w) }
++        pump(0.3)
++        c.values = []
++        D75Probe.reset()
++        let t0 = ProcessInfo.processInfo.systemUptime
++        if mode == 0 {
++            withAnimation(.easeInOut(duration: 0.5)) { m.v = 300 }
++        } else {
++            withAnimation(.easeInOut(duration: 0.5)) { m.h = 300 }
++        }
++        pump(0.9)
++        let mf = D75Probe.samples("mframe").map { String(format: "%.0f:%.1f", ($0.t - t0) * 1000, $0.v) }
++        print("D75EXP mode \(mode): mframe n=\(mf.count) " + mf.prefix(40).joined(separator: " "))
++        let vs = c.values.map { String(format: "%.0f:%.1f", ($0.0 - t0) * 1000, $0.1) }
++        print("D75EXP mode \(mode): evaluations \(c.values.count) " + vs.prefix(40).joined(separator: " "))
++    }
++}

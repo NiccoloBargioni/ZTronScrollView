@@ -1,0 +1,586 @@
+diff --git a/Demo/ZTronScrollViewDemo/VerifyLab.swift b/Demo/ZTronScrollViewDemo/VerifyLab.swift
+index 8868928..e1a394d 100644
+--- a/Demo/ZTronScrollViewDemo/VerifyLab.swift
++++ b/Demo/ZTronScrollViewDemo/VerifyLab.swift
+@@ -35,6 +35,22 @@ import ZTronScrollView
+         if let s = arg("-ZTronVerifyA11yDump").flatMap(Double.init) {
+             DispatchQueue.main.asyncAfter(deadline: .now() + s) { a11yDump() }
+         }
++        // gap-A `-ZTronGapADump t1,t2,...`: the full in-process accessibility walk (every node: class, frame, label,
++        // identifier, traits, element / container, child source) at those times; `-ZTronGapASummary t1,...`: the D76
++        // engines' probe / lookup tallies at those times.
++        if let list = arg("-ZTronGapADump") {
++            for t in list.split(separator: ",").compactMap({ Double($0) }) {
++                DispatchQueue.main.asyncAfter(deadline: .now() + t) { gapADump(String(format: "t%.1f", t)) }
++            }
++        }
++        if let list = arg("-ZTronGapASummary") {
++            for t in list.split(separator: ",").compactMap({ Double($0) }) {
++                DispatchQueue.main.asyncAfter(deadline: .now() + t) {
++                    let tag = gapALabel.isEmpty ? String(format: "t%.1f", t) : "\(gapALabel)@" + String(format: "t%.1f", t)
++                    ZTronGapADebug.summaries(tag).forEach { gapAOut($0) }
++                }
++            }
++        }
+         if let list = arg("-ZTronVerifyMem") {
+             for t in list.split(separator: ",").compactMap({ Double($0) }) {
+                 DispatchQueue.main.asyncAfter(deadline: .now() + t) {
+@@ -77,6 +93,54 @@ import ZTronScrollView
+         print("A11YIN total elements=\(n)")
+     }
+ 
++    static let gapALabel = arg("-ZTronGapALabel") ?? ""
++    static var gapAFile: FileHandle? = {
++        guard arg("-ZTronGapADumpFile") == "1" else { return nil }
++        let url = FileManager.default.temporaryDirectory.appendingPathComponent("gapa-ax.log")
++        if !FileManager.default.fileExists(atPath: url.path) { FileManager.default.createFile(atPath: url.path, contents: nil) }
++        let h = try? FileHandle(forWritingTo: url)
++        h?.seekToEndOfFile()
++        return h
++    }()
++    static func gapAOut(_ line: String) {
++        print(line)
++        gapAFile?.write((line + "\n").data(using: .utf8)!)
++    }
++    static func gapADump(_ t: String) {
++        let tag = gapALabel.isEmpty ? t : "\(gapALabel)@\(t)"
++        guard let window = keyWindow() else { gapAOut("A11YGA \(tag) no key window"); return }
++        var n = 0, nodes = 0
++        func children(_ o: NSObject) -> (String, [NSObject]) {
++            if let e = o.accessibilityElements { return ("elements", e.compactMap { $0 as? NSObject }) }
++            let c = o.accessibilityElementCount()
++            if c != NSNotFound, c > 0 { return ("count", (0..<c).compactMap { o.accessibilityElement(at: $0) as? NSObject }) }
++            if let v = o as? UIView { return ("subviews", v.subviews) }
++            return ("none", [])
++        }
++        var seen = Set<ObjectIdentifier>()
++        func walk(_ o: NSObject, _ d: Int) {
++            guard d < 60, nodes < 4000 else { return }
++            if !seen.insert(ObjectIdentifier(o)).inserted { gapAOut("A11YGA \(tag) \(String(repeating: ". ", count: d))CYCLE cls=\(type(of: o))"); return }
++            nodes += 1
++            let v = o as? UIView
++            let f = o.accessibilityFrame
++            let skip = (v?.isHidden == true) || o.accessibilityElementsHidden
++            let (src, kids) = (skip || o.isAccessibilityElement) ? ("-", []) : children(o)
++            if o.isAccessibilityElement { n += 1 }
++            let cls = String(describing: type(of: o))
++            gapAOut(String(format: "A11YGA %@ %@%@ cls=%@ frame={%.1f,%.1f,%.1f,%.1f} el=%d axHidden=%d viewHidden=%d ctype=%ld traits=%llu id=%@ label=%@ value=%@ src=%@ n=%d",
++                         tag, String(repeating: ". ", count: d), o.isAccessibilityElement ? "E" : "C", cls, f.minX, f.minY, f.width, f.height,
++                         o.isAccessibilityElement ? 1 : 0, o.accessibilityElementsHidden ? 1 : 0, v?.isHidden == true ? 1 : 0,
++                         o.accessibilityContainerType.rawValue, o.accessibilityTraits.rawValue,
++                         (o as? UIAccessibilityIdentification)?.accessibilityIdentifier ?? "-", o.accessibilityLabel ?? "-",
++                         o.accessibilityValue ?? "-", src, kids.count))
++            if skip { return }
++            for k in kids { walk(k, d + 1) }
++        }
++        walk(window, 0)
++        gapAOut("A11YGA \(tag) total elements=\(n) nodes=\(nodes) voiceOver=\(UIAccessibility.isVoiceOverRunning ? 1 : 0)")
++    }
++
+     static func footprintMB() -> Double {
+         var info = task_vm_info_data_t()
+         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+diff --git a/Demo/ZTronScrollViewDemoUITests/SeamLabUITests.swift b/Demo/ZTronScrollViewDemoUITests/SeamLabUITests.swift
+index 403b702..8e285e0 100644
+--- a/Demo/ZTronScrollViewDemoUITests/SeamLabUITests.swift
++++ b/Demo/ZTronScrollViewDemoUITests/SeamLabUITests.swift
+@@ -87,6 +87,55 @@ final class SeamLabUITests: XCTestCase {
+         print("A11Y toggle before=\(before) after=\(after) hittable=\(hittable)")
+     }
+ 
++    /// gap-A: one test, several launches. `ZS_GAPA_CONFIGS` = "label|args;label|args;..." (args space-separated). For each:
++    /// launch, wait for the lab, settle `ZS_GAPA_SETTLE` s, print the XCUI tree ("GAPAX <label> ..."), then hit-test the
++    /// header's Toggle, Button and TextField (exists, frame, hittable; tap the Toggle and the Button, read them back).
++    func testGapA() {
++        let specs = (env["ZS_GAPA_CONFIGS"] ?? "").split(separator: ";").map(String.init).filter { !$0.isEmpty }
++        let settle = Double(env["ZS_GAPA_SETTLE"] ?? "4") ?? 4
++        let hit = env["ZS_GAPA_HIT"] != "0"
++        for spec in specs {
++            let parts = spec.split(separator: "|", maxSplits: 1).map(String.init)
++            let label = parts[0]
++            let args = parts.count > 1 ? parts[1].split(separator: " ").map(String.init).filter { !$0.isEmpty } : []
++            let app = XCUIApplication()
++            // gap-A retry: a config that names its own `-ZTronScreen` (the banner screen of HeaderUITests) launches that
++            // screen, waits for its Reset button and taps it (as HeaderUITests.launch does).
++            let custom = args.contains("-ZTronScreen")
++            app.launchArguments = (custom ? [] : ["-ZTronScreen", "seamlab"]) + ["-ZTronGapALabel", label] + args
++            app.launch()
++            let ready: Bool
++            if custom {
++                ready = app.buttons["Reset"].waitForExistence(timeout: 30)
++                if ready { app.buttons["Reset"].tap() }
++            } else {
++                ready = app.buttons["seam.width"].waitForExistence(timeout: 30)
++            }
++            Thread.sleep(forTimeInterval: settle)
++            print("GAPAX \(label) READY \(ready) args=\(args.joined(separator: " "))")
++            for line in app.debugDescription.split(separator: "\n") { print("GAPAX \(label) T \(line)") }
++            let ids = ["header.button", "header.box", "spike.button"].map { id in
++                "\(id)=\(app.descendants(matching: .any).matching(identifier: id).count)"
++            }
++            print("GAPAX \(label) IDS \(ids.joined(separator: " ")) any=\(app.descendants(matching: .any).count)")
++            if hit {
++                let sw = app.switches.firstMatch, bt = app.buttons["spike.button"], tf = app.textFields.firstMatch
++                let swE = sw.exists, btE = bt.exists, tfE = tf.exists
++                let swV0 = swE ? String(describing: sw.value ?? "nil") : "missing"
++                let btL0 = btE ? bt.label : "missing"
++                let swH = swE && sw.isHittable, btH = btE && bt.isHittable, tfH = tfE && tf.isHittable
++                let swF = swE ? NSCoder.string(for: sw.frame) : "-", btF = btE ? NSCoder.string(for: bt.frame) : "-", tfF = tfE ? NSCoder.string(for: tf.frame) : "-"
++                if swH { sw.tap() }
++                if btH { bt.tap() }
++                Thread.sleep(forTimeInterval: 0.8)
++                let swV1 = swE ? String(describing: sw.value ?? "nil") : "missing"
++                let btL1 = btE ? bt.label : "missing"
++                print("GAPAX \(label) HIT switch \(swV0)->\(swV1) hittable=\(swH) frame=\(swF); button \(btL0)->\(btL1) hittable=\(btH) frame=\(btF); field exists=\(tfE) hittable=\(tfH) frame=\(tfF)")
++            }
++            app.terminate()
++        }
++    }
++
+     /// Portrait rest, landscape (system rotation), portrait again.
+     func testRotate() {
+         let app = launch()
+diff --git a/Demo/ZTronScrollViewDemoUITests/UIKitObserverUITests.swift b/Demo/ZTronScrollViewDemoUITests/UIKitObserverUITests.swift
+index ce529ac..de617f7 100644
+--- a/Demo/ZTronScrollViewDemoUITests/UIKitObserverUITests.swift
++++ b/Demo/ZTronScrollViewDemoUITests/UIKitObserverUITests.swift
+@@ -14,8 +14,11 @@ final class UIKitObserverUITests: XCTestCase {
+ 
+     private func launch(_ screen: String = "pan", _ extra: [String] = []) -> XCUIApplication {
+         let app = XCUIApplication()
++        // gap-A retry: `TEST_RUNNER_ZS_GAPA_EXTRA` (space-separated) appends launch arguments, e.g. the anchor recipe
++        // `-ZTronGapAAnchorRecipe repE`, so the shipped suite runs against the D31 anchor with the accessibility fix.
++        let gapA = (ProcessInfo.processInfo.environment["ZS_GAPA_EXTRA"] ?? "").split(separator: " ").map(String.init)
+         app.launchArguments = ["-ZTronScreen", screen, "-ZTronForceUIKitObserver"]
+-            + (forced ? ["-ZTronForceAllFallbacks"] : []) + extra
++            + (forced ? ["-ZTronForceAllFallbacks"] : []) + extra + gapA
+         app.launch()
+         reset(app)
+         return app
+diff --git a/Sources/ZTronScrollView/Gesture/PanGestureAdapter.swift b/Sources/ZTronScrollView/Gesture/PanGestureAdapter.swift
+index 80e79ae..048a0c2 100644
+--- a/Sources/ZTronScrollView/Gesture/PanGestureAdapter.swift
++++ b/Sources/ZTronScrollView/Gesture/PanGestureAdapter.swift
+@@ -258,6 +258,7 @@ struct UIKitObserverAttach: ViewModifier {
+             content.background(alignment: .topLeading) {
+                 UIKitTouchObserverAnchor(coordinator: coordinator, catchState: catchState)
+                     .frame(width: 0, height: 0).allowsHitTesting(false)
++                    .modifier(GapAProbeA11y(tokens: GapA.anchor))   // gap-A: the recipe on the D31 anchor (empty = shipped)
+             }
+         } else {
+             content
+diff --git a/Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift b/Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift
+index 5a3dcfe..0a7030e 100644
+--- a/Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift
++++ b/Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift
+@@ -88,7 +88,9 @@ final class UIKitTouchAnchorView: UIView {
+     override func didMoveToWindow() {
+         super.didMoveToWindow()
+         recognizer?.install(on: window)
++        if GapA.log { print("GAPA anchor didMoveToWindow \(GapA.describe(self)) recognizerOnWindow=\(recognizer?.view === window && window != nil ? 1 : 0)") }
+     }
++    override func didMoveToSuperview() { super.didMoveToSuperview(); GapA.host(self, GapA.anchor) }
+ }
+ 
+ struct UIKitTouchObserverAnchor: UIViewRepresentable {
+@@ -98,6 +100,7 @@ struct UIKitTouchObserverAnchor: UIViewRepresentable {
+     func makeUIView(context: Context) -> UIKitTouchAnchorView {
+         let view = UIKitTouchAnchorView()
+         view.isUserInteractionEnabled = false
++        if !GapA.anchor.isEmpty { GapA.configure(view, GapA.anchor) }   // gap-A: the recipe's UIKit side (empty = shipped)
+         view.recognizer = UIKitTouchObserverRecognizer(anchor: view, coordinator: coordinator, catchState: catchState)
+         return view
+     }
+diff --git a/Sources/ZTronScrollView/Render/ContentTransform.swift b/Sources/ZTronScrollView/Render/ContentTransform.swift
+index 38357c8..1728fcb 100644
+--- a/Sources/ZTronScrollView/Render/ContentTransform.swift
++++ b/Sources/ZTronScrollView/Render/ContentTransform.swift
+@@ -264,7 +264,11 @@ struct ContentLayerGroup: ViewModifier {
+         if useGeometryGroup, #available(iOS 17, *) {
+             content.geometryGroup()
+         } else if latch.grouped(hasHeader) {
++            #if canImport(UIKit) && os(iOS)
++            content.gapAGroup("content", on: GapA.groupProbe)   // gap-A: D77′'s probe in the 15-16 content group
++            #else
+             content.compositingGroup()
++            #endif
+         } else {
+             content
+         }
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+index 9efe513..9813290 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+@@ -130,14 +130,28 @@ struct HeaderFrameModifier: ViewModifier {
+                         faded.overlay(HeaderRasterProbe(engine: raster).frame(width: 0, height: 0), alignment: .topLeading)
+                             .modifier(HeaderRasterTick(live: live.geometry, engine: raster))
+                             .modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++                    } else if SpikeRaster.bound != nil, GapA.probe.contains("vc") {
++                        // gap-A `vc`: the inner probe as a UIViewControllerRepresentable.
++                        faded.background(HeaderRasterProbeVC(engine: raster).frame(width: 0, height: 0)
++                                            .modifier(ProbeA11yModifier()).modifier(GapAProbeA11y(tokens: GapA.probe)), alignment: .topLeading)
++                            .modifier(HeaderRasterTick(live: live.geometry, engine: raster))
++                            .modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++                            .background(HeaderRasterBoundaryProbe(engine: raster).frame(width: 0, height: 0)
++                                            .modifier(ProbeA11yModifier()).modifier(GapAProbeA11y(tokens: GapA.probe)), alignment: .topLeading)
++                    } else if SpikeRaster.bound != nil, GapA.probe.contains("one") {
++                        // gap-A `one`: the inner probe only (no outer boundary probe).
++                        faded.background(HeaderRasterProbe(engine: raster).frame(width: 0, height: 0)
++                                            .modifier(ProbeA11yModifier()).modifier(GapAProbeA11y(tokens: GapA.probe)), alignment: .topLeading)
++                            .modifier(HeaderRasterTick(live: live.geometry, engine: raster))
++                            .modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
+                     } else if SpikeRaster.bound != nil {
+                         // d76:design: + the outer boundary probe beside the header's layer group (outside the clip).
+                         faded.background(HeaderRasterProbe(engine: raster).frame(width: 0, height: 0)
+-                                            .modifier(ProbeA11yModifier()), alignment: .topLeading)
++                                            .modifier(ProbeA11yModifier()).modifier(GapAProbeA11y(tokens: GapA.probe)), alignment: .topLeading)
+                             .modifier(HeaderRasterTick(live: live.geometry, engine: raster))
+                             .modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
+                             .background(HeaderRasterBoundaryProbe(engine: raster).frame(width: 0, height: 0)
+-                                            .modifier(ProbeA11yModifier()), alignment: .topLeading)
++                                            .modifier(ProbeA11yModifier()).modifier(GapAProbeA11y(tokens: GapA.probe)), alignment: .topLeading)
+                     } else {
+                         faded.background(HeaderRasterProbe(engine: raster).frame(width: 0, height: 0), alignment: .topLeading)
+                             .modifier(HeaderRasterTick(live: live.geometry, engine: raster))
+@@ -469,7 +483,11 @@ struct HeaderLayerGroup: ViewModifier {
+         if useGeometryGroup, #available(iOS 17, *) {
+             content.geometryGroup()
+         } else {
++            #if canImport(UIKit) && os(iOS)
++            content.gapAGroup("header", on: GapA.headerGroupProbe)   // gap-A: D77′'s probe in the 15-16 header group
++            #else
+             content.compositingGroup()
++            #endif
+         }
+     }
+ }
+@@ -611,8 +629,19 @@ struct HeaderBackgroundView: View {
+         // The whole subtree's accessibility is replaced by nothing (iOS 15): `accessibilityHidden` alone, even on an
+         // ignoring element, left the ambient copy's own elements (a `.contain` container inside the header content)
+         // exposed (measured in HeaderUITests: two header buttons).
+-        .accessibilityRepresentation { Color.clear.accessibilityHidden(true) }
+-        .accessibilityHidden(true)
++        .modifier(GapABackgroundA11y())
++    }
++}
++
++/// gap-A `-ZTronGapABgRep empty`: the background's representation is an `EmptyView` (no node) instead of the shipped
++/// `Color.clear.accessibilityHidden(true)` + `.accessibilityHidden(true)` (pre-existing stray element check).
++struct GapABackgroundA11y: ViewModifier {
++    func body(content: Content) -> some View {
++        if SpikeRaster.arg("-ZTronGapABgRep") == "empty" {
++            content.accessibilityRepresentation { EmptyView() }
++        } else {
++            content.accessibilityRepresentation { Color.clear.accessibilityHidden(true) }.accessibilityHidden(true)
++        }
+     }
+ }
+ 
+diff --git a/Sources/ZTronScrollView/ScalingHeader/UIKit/GapAProbe.swift b/Sources/ZTronScrollView/ScalingHeader/UIKit/GapAProbe.swift
+new file mode 100644
+index 0000000..fd63307
+--- /dev/null
++++ b/Sources/ZTronScrollView/ScalingHeader/UIKit/GapAProbe.swift
+@@ -0,0 +1,199 @@
++#if canImport(UIKit) && os(iOS)
++import SwiftUI
++import UIKit
++
++// gap-A (D76 open gap A, scratch only, never committed): candidate recipes that keep a zero-size probe
++// (`UIViewRepresentable`) out of the accessibility tree, applied to the D76 probes, D77′'s neutral group probe and the
++// shipped D31 anchor.
++//
++// Tokens (comma-separated) of `-ZTronGapA <tokens>` (D76 probes), `-ZTronGapAGroupRecipe <tokens>` (D77′ group probe) and
++// `-ZTronGapAAnchorRecipe <tokens>` (D31 anchor):
++//   SwiftUI side (on the representable, in this order):
++//     ah      .accessibilityHidden(true)
++//     repE    .accessibilityRepresentation { EmptyView() }
++//     repC    .accessibilityRepresentation { Color.clear.accessibilityHidden(true) }  (the library's ambient-copy idiom)
++//     ign     .accessibilityElement(children: .ignore)
++//     igh     .accessibilityElement(children: .ignore).accessibilityHidden(true)
++//     swhid   .hidden()
++//     op0     .opacity(0)
++//     wrap    the representable inside a `ZStack` wrapper (the next tokens apply to the wrapper): wrapIgh = wrapper .ignore +
++//             hidden, wrapRepE = wrapper with an EmptyView representation
++//   UIKit side (on the probe's own view / its host):
++//     uihid   view.isHidden = true
++//     hosthid superview.isHidden = true (didMoveToSuperview)
++//     elems   view.accessibilityElements = []
++//     noflags do NOT set isAccessibilityElement = false / accessibilityElementsHidden = true on the view
++//   Structure (D76 probes only):
++//     one     no boundary probe (the outer one)
++//     vc      the inner probe is a UIViewControllerRepresentable whose root view is the probe view
++@MainActor enum GapA {
++    static func tokens(_ name: String) -> Set<String> {
++        guard let v = SpikeRaster.arg(name) else { return [] }
++        return Set(v.split(separator: ",").map(String.init))
++    }
++    static let probe: Set<String> = tokens("-ZTronGapA")
++    static let group: Set<String> = tokens("-ZTronGapAGroupRecipe")
++    static let anchor: Set<String> = tokens("-ZTronGapAAnchorRecipe")
++    static let groupProbe: Bool = SpikeRaster.arg("-ZTronGapAGroupProbe") == "1"
++    static let headerGroupProbe: Bool = SpikeRaster.arg("-ZTronGapAHeaderGroupProbe") == "1"
++    static var log: Bool { SpikeRaster.arg("-ZTronGapALog") == "1" }
++
++    /// UIKit-side tokens on a probe's own view (call from makeUIView).
++    static func configure(_ view: UIView, _ t: Set<String>) {
++        view.isUserInteractionEnabled = false
++        if !t.contains("noflags") {
++            view.isAccessibilityElement = false
++            view.accessibilityElementsHidden = true
++        }
++        if t.contains("uihid") { view.isHidden = true }
++        if t.contains("elems") { view.accessibilityElements = [] }
++    }
++
++    /// UIKit-side tokens on the probe's host (call from didMoveToSuperview).
++    static func host(_ view: UIView, _ t: Set<String>) {
++        if t.contains("hosthid"), let s = view.superview { s.isHidden = true }
++    }
++
++    /// Probe state for the logs: own hidden, host hidden, window, a11y flags.
++    static func describe(_ v: UIView) -> String {
++        String(format: "axh=%d el=%d hid=%d hostHid=%d win=%d hostClass=%@ alpha=%.2f hostAlpha=%.2f", v.accessibilityElementsHidden ? 1 : 0,
++               v.isAccessibilityElement ? 1 : 0, v.isHidden ? 1 : 0,
++               v.superview?.isHidden == true ? 1 : 0, v.window != nil ? 1 : 0,
++               v.superview.map { String(describing: type(of: $0)) } ?? "-", v.alpha, v.superview?.alpha ?? -1)
++    }
++}
++
++/// gap-A: the demo's read-out of the D76 engines (probe state, layout passes, container lookups).
++@MainActor public enum ZTronGapADebug {
++    public static func summaries(_ tag: String) -> [String] {
++        HeaderRasterEngine.all.allObjects.enumerated().map { $0.element.gapASummary("\(tag) #\($0.offset)") }
++    }
++}
++
++/// SwiftUI-side tokens on a probe representable.
++struct GapAProbeA11y: ViewModifier {
++    let tokens: Set<String>
++
++    func body(content: Content) -> some View {
++        let t = tokens
++        if t.contains("wrapIgh") {
++            ZStack { Self.inner(content, t) }.accessibilityElement(children: .ignore).accessibilityHidden(true)
++        } else if t.contains("wrapRepE") {
++            ZStack { Self.inner(content, t) }.accessibilityRepresentation { EmptyView() }
++        } else if t.contains("wrapRepEH") {
++            ZStack { Self.inner(content, t) }.accessibilityRepresentation { EmptyView() }.accessibilityHidden(true)
++        } else {
++            Self.inner(content, t)
++        }
++    }
++
++    @ViewBuilder
++    static func inner<V: View>(_ c: V, _ t: Set<String>) -> some View {
++        let a = Self.a11y(c, t)
++        if t.contains("swhid") {
++            a.hidden()
++        } else if t.contains("op0") {
++            a.opacity(0)
++        } else {
++            a
++        }
++    }
++
++    @ViewBuilder
++    static func a11y<V: View>(_ c: V, _ t: Set<String>) -> some View {
++        if t.contains("repEH") {
++            c.accessibilityRepresentation { EmptyView() }.accessibilityHidden(true)
++        } else if t.contains("repE") {
++            c.accessibilityRepresentation { EmptyView() }
++        } else if t.contains("repC") {
++            c.accessibilityRepresentation { Color.clear.accessibilityHidden(true) }.accessibilityHidden(true)
++        } else if t.contains("igh") {
++            c.accessibilityElement(children: .ignore).accessibilityHidden(true)
++        } else if t.contains("ign") {
++            c.accessibilityElement(children: .ignore)
++        } else if t.contains("ah") {
++            c.accessibilityHidden(true)
++        } else {
++            c
++        }
++    }
++}
++
++/// D77′ minimal equivalent (i29 §5.2 / §5.6, public flag only): a 0 x 0 platform view INSIDE a 15-16 compositing group; it
++/// walks up its superlayers to the first layer with group opacity that is not its own host and clears it.
++struct GapAGroupProbe: UIViewRepresentable {
++    let kind: String
++    func makeUIView(context: Context) -> GapAGroupProbeView {
++        let v = GapAGroupProbeView(frame: .zero)
++        v.kind = kind
++        GapA.configure(v, GapA.group)
++        return v
++    }
++    func updateUIView(_ v: GapAGroupProbeView, context: Context) { v.neutralize("update") }
++}
++
++final class GapAGroupProbeView: UIView {
++    var kind = ""
++    private weak var group: CALayer?
++    private(set) var layouts = 0
++    override func didMoveToSuperview() { super.didMoveToSuperview(); GapA.host(self, GapA.group) }
++    override func didMoveToWindow() { super.didMoveToWindow(); neutralize("window") }
++    override func layoutSubviews() { super.layoutSubviews(); layouts += 1; neutralize("layout") }
++    func neutralize(_ why: String) {
++        guard window != nil else { return }
++        if let g = group {
++            if g.allowsGroupOpacity { g.allowsGroupOpacity = false; print("GAPA group \(kind) re-cleared \(why)") }
++            return
++        }
++        let host = superview?.layer
++        var l = layer.superlayer
++        var d = 1
++        while let c = l, d < 14 {
++            if c !== host, c.allowsGroupOpacity {
++                c.allowsGroupOpacity = false
++                group = c
++                print(String(format: "GAPA group %@ %@ cleared d%d frame=%@ %@", kind, why, d, NSCoder.string(for: c.frame), GapA.describe(self)))
++                return
++            }
++            if c.delegate is UIWindow { break }
++            l = c.superlayer; d += 1
++        }
++        print("GAPA group \(kind) \(why) none \(GapA.describe(self))")
++    }
++}
++
++extension View {
++    /// D77′: `background(probe).compositingGroup()` when `-ZTronGapAGroupProbe 1` (content) / `-ZTronGapAHeaderGroupProbe 1`.
++    @ViewBuilder
++    func gapAGroup(_ kind: String, on: Bool) -> some View {
++        if on {
++            background(GapAGroupProbe(kind: kind).frame(width: 0, height: 0).modifier(GapAProbeA11y(tokens: GapA.group)))
++                .compositingGroup()
++        } else {
++            compositingGroup()
++        }
++    }
++}
++
++/// gap-A `vc`: the inner D76 probe as a UIViewControllerRepresentable whose root view is the probe view.
++struct HeaderRasterProbeVC: UIViewControllerRepresentable {
++    let engine: HeaderRasterEngine
++    final class Controller: UIViewController {
++        weak var engine: HeaderRasterEngine?
++        override func loadView() {
++            let v = HeaderRasterProbeView(frame: .zero)
++            GapA.configure(v, GapA.probe)
++            v.engine = engine
++            engine?.probe = v
++            view = v
++        }
++    }
++    func makeUIViewController(context: Context) -> Controller {
++        let c = Controller()
++        c.engine = engine
++        _ = c.view
++        return c
++    }
++    func updateUIViewController(_ c: Controller, context: Context) {}
++}
++#endif
+diff --git a/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift b/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift
+index 3fa4812..fb75911 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift
+@@ -128,11 +128,14 @@ final class HeaderRasterProbeView: UIView {
+     override func didMoveToSuperview() {
+         super.didMoveToSuperview()
+         if SpikeRaster.probeA11yMode == "3", let s = superview { s.accessibilityElementsHidden = true; s.isAccessibilityElement = false }
++        GapA.host(self, GapA.probe)
++        if GapA.log { print("GAPA inner didMoveToSuperview \(GapA.describe(self))") }
+     }
+ 
+     /// The CA commit's layout phase: runs after SwiftUI's render of this update (the hosting view lays out first).
+     override func layoutSubviews() {
+         super.layoutSubviews()
++        engine?.layoutCount += 1
+         engine?.layoutPass()
+     }
+ }
+@@ -142,9 +145,7 @@ struct HeaderRasterProbe: UIViewRepresentable {
+ 
+     func makeUIView(context: Context) -> HeaderRasterProbeView {
+         let view = HeaderRasterProbeView(frame: .zero)
+-        view.isUserInteractionEnabled = false
+-        view.isAccessibilityElement = false
+-        view.accessibilityElementsHidden = true
++        GapA.configure(view, GapA.probe)
+         view.engine = engine
+         engine.probe = view
+         return view
+@@ -160,6 +161,8 @@ final class HeaderRasterBoundaryView: UIView {
+     override func didMoveToSuperview() {
+         super.didMoveToSuperview()
+         if SpikeRaster.probeA11yMode == "3", let s = superview { s.accessibilityElementsHidden = true; s.isAccessibilityElement = false }
++        GapA.host(self, GapA.probe)
++        if GapA.log { print("GAPA boundary didMoveToSuperview \(GapA.describe(self))") }
+     }
+ }
+ 
+@@ -167,9 +170,7 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+     let engine: HeaderRasterEngine
+     func makeUIView(context: Context) -> HeaderRasterBoundaryView {
+         let view = HeaderRasterBoundaryView(frame: .zero)
+-        view.isUserInteractionEnabled = false
+-        view.isAccessibilityElement = false
+-        view.accessibilityElementsHidden = true
++        GapA.configure(view, GapA.probe)
+         engine.boundary = view
+         return view
+     }
+@@ -180,6 +181,19 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+ @MainActor final class HeaderRasterEngine: ObservableObject {
+     weak var probe: HeaderRasterProbeView?
+     weak var boundary: HeaderRasterBoundaryView?
++    /// gap-A: the inner probe's layoutSubviews count, and the container lookups' tally (hops, misses, boundary refusals).
++    var layoutCount = 0
++    var lookups = 0, misses = 0, refusals = 0, noWindow = 0
++    var hopsSeen: [Int: Int] = [:]
++    var lastSize: CGSize = .zero
++    static let all = NSHashTable<HeaderRasterEngine>.weakObjects()
++    init() { Self.all.add(self) }
++    func gapASummary(_ tag: String) -> String {
++        let p = probe.map { GapA.describe($0) } ?? "no-probe"
++        let b = boundary.map { GapA.describe($0) } ?? "no-boundary"
++        let hops = hopsSeen.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ",")
++        return "GAPA summary \(tag) layouts=\(layoutCount) lookups=\(lookups) hops={\(hops)} misses=\(misses) refusals=\(refusals) noWindow=\(noWindow) factor=\(factor) probe[\(p)] boundary[\(b)]"
++    }
+     private var logApplies = 0
+     /// Layers this engine changed (restored at rest).
+     private let touched = NSHashTable<CALayer>.weakObjects()
+@@ -254,12 +268,23 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+         // leaves out of the clip container by now).
+         if f == 1 { restore(reason: origin); return }
+         guard let probe, let window = probe.window else {
++            noWindow += 1
+             if SpikeRaster.log { print("RASTER apply s=\(s) no probe/window") }
+             return
+         }
+         let native = window.screen.scale
+         let density = native * f
+         let found = Self.containerChecked(of: probe, boundary: boundary)
++        lookups += 1
++        if found.layer == nil { misses += 1 }
++        if found.holdsBoundary { refusals += 1 }
++        hopsSeen[found.hops, default: 0] += 1
++        if GapA.log, lookups <= 3 || found.layer == nil || found.holdsBoundary {
++            let l = found.layer
++            print(String(format: "GAPA lookup %@ n=%d hops=%d holds=%d bounds=%@ mask=%@ masks=%d tickSize=%@", origin, lookups, found.hops,
++                         found.holdsBoundary ? 1 : 0, l.map { NSCoder.string(for: $0.bounds) } ?? "-",
++                         l?.mask.map { NSCoder.string(for: $0.frame) } ?? "-", l?.masksToBounds == true ? 1 : 0, NSCoder.string(for: lastSize)))
++        }
+         if SpikeRaster.log && logApplies < 40 {
+             print(String(format: "RASTER container %@ t=%.4f s=%.4f hops=%d holdsBoundary=%d rule=%@ bounds=(%.2f,%.2f)", origin, CACurrentMediaTime(), s,
+                          found.hops, found.holdsBoundary ? 1 : 0, SpikeRaster.bound ?? "-", found.layer?.bounds.width ?? -1, found.layer?.bounds.height ?? -1))
+@@ -607,7 +632,7 @@ nonisolated struct HeaderRasterTick: GeometryEffect {
+         let s = HeaderMath.stretchScale(layoutHeight: size.height, stretch: live.stretch)
+         let engine = engine
+         if Thread.isMainThread {
+-            MainActor.assumeIsolated { engine.tick(scale: s) }
++            MainActor.assumeIsolated { engine.lastSize = size; engine.tick(scale: s) }
+         } else if SpikeRaster.log {
+             print("RASTER tick OFF MAIN s=\(s)")
+         }

@@ -1,0 +1,28 @@
+f27-h120-des vs off: DIFFER 2 lines
+    >                 Other, 0x, {{-100.5, 62.0}, {0.0, 0.0}}
+    >                 Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+f27-h120-repE vs off: IDENTICAL (      22 lines)
+f27-h60-des vs off: DIFFER 2 lines
+    >                 Other, 0x, {{-50.2, 62.0}, {0.0, 0.0}}
+    >                 Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+f27-h60-grp vs off: DIFFER 2 lines
+    >                 Other, 0x, {{201.0, 182.0}, {0.0, 0.0}}
+    >               Other, 0x, {{201.0, 799.0}, {0.0, 0.0}}
+f27-h60-grprepE vs off: IDENTICAL (      22 lines)
+f27-h60-obs vs off: DIFFER 1 lines
+    >               Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+f27-h60-obsrepE vs off: IDENTICAL (      22 lines)
+f27-h60-repE vs off: IDENTICAL (      22 lines)
+f27-rest-des vs off: DIFFER 2 lines
+    >                 Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+    >                 Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+f27-rest-grp vs off: DIFFER 4 lines
+    <               Other, 0x, {{0.0, 62.0}, {402.0, 778.0}}
+    >               Other, 0x, {{0.0, 62.0}, {402.0, 240.0}}
+    >                 Other, 0x, {{201.0, 182.0}, {0.0, 0.0}}
+    >               Other, 0x, {{201.0, 739.0}, {0.0, 0.0}}
+f27-rest-grprepE vs off: IDENTICAL (      20 lines)
+f27-rest-obs vs off: DIFFER 1 lines
+    >               Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+f27-rest-obsrepE vs off: IDENTICAL (      20 lines)
+f27-rest-repE vs off: IDENTICAL (      20 lines)

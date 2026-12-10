@@ -1,0 +1,21 @@
+bundle ../dd1: 4/4 files of Sources/ZTronScrollView/Gesture/UIKit/ and Sources/ZTronScrollView/ScalingHeader/UIKit/ listed, binaries: 1
+OK   Sources/ZTronScrollView/Gesture/UIKit/TouchObserverCore.swift: 100.0 % lines (99/99)
+FAIL Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift: 75.8 % lines (47/62)
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:39: override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { super.touchesBegan(touches, with: event); forward(touches, .began) }
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:40: override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) { super.touchesMoved(touches, with: event); forward(touches, .moved) }
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:41: override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { super.touchesEnded(touches, with: event); forward(touches, .ended) }
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:56: switch output {
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:57: case let .pan(event): coordinator?.handle(event)
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:58: case let .pinch(event): coordinator?.handlePinch(event)
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:59: case let .synthesize(point, time): coordinator?.synthesizePan(location: point, time: time)
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:60: }
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:98: func makeUIView(context: Context) -> UIKitTouchAnchorView {
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:99: let view = UIKitTouchAnchorView()
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:100: view.isUserInteractionEnabled = false
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:101: view.recognizer = UIKitTouchObserverRecognizer(anchor: view, coordinator: coordinator, catchState: catchState)
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:102: return view
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:103: }
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:105: func updateUIView(_ view: UIKitTouchAnchorView, context: Context) {}
+OK   Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift: 100.0 % lines (18/18)
+OK   Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift: 100.0 % lines (366/366)
+coverage-uikit: FAIL (15 uncovered line(s)/file(s))

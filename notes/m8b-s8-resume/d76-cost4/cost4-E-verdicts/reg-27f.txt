@@ -1,0 +1,39 @@
+A1 12 sizes (K vs C): 1.04:0px 1.08:0px 1.12:0px 1.16:0px 1.20:0px 1.24:0px 1.28:0px 1.32:0px 1.36:0px 1.40:0px 1.44:0px 1.48:0px
+A1 checker vf-fast-C-1.vf: frames 212 mag 75 off 0 plat-off 0 rb-off 0 (rb frames 0)
+A1 checker vf-fast-C-2.vf: frames 211 mag 74 off 0 plat-off 0 rb-off 0 (rb frames 0)
+A1 checker vf-norm-C-1.vf: frames 271 mag 157 off 0 plat-off 0 rb-off 0 (rb frames 0)
+A1 checker vf-norm-C-2.vf: frames 271 mag 159 off 0 plat-off 0 rb-off 0 (rb frames 0)
+A1 checker vf-norm25-C-1.vf: frames 195 mag 157 off 0 plat-off 0 rb-off 0 (rb frames 0)
+A1 checker vf-norm25-C-2.vf: frames 271 mag 159 off 0 plat-off 0 rb-off 0 (rb frames 0)
+A6 checker pv-field-h120-C.vf: frames 61 mag 61 off 0 plat-off 0 rb-off 0 (rb frames 0)
+A6 checker pv-field-h60-C.vf: frames 61 mag 61 off 0 plat-off 0 rb-off 0 (rb frames 0)
+A6 checker pv-uidraw-h120-C.vf: frames 61 mag 61 off 0 plat-off 0 rb-off 0 (rb frames 0)
+A6 checker pv-uidraw-h60-C.vf: frames 61 mag 61 off 0 plat-off 0 rb-off 0 (rb frames 0)
+A6 checker pv-uilabel-h120-C.vf: frames 61 mag 61 off 0 plat-off 0 rb-off 0 (rb frames 0)
+A6 checker pv-uilabel-h60-C.vf: frames 61 mag 61 off 0 plat-off 0 rb-off 0 (rb frames 0)
+A7 checker appear-C.vf: frames 449 mag 429 off 0 plat-off 0 rb-off 0 (rb frames 0)
+A7 checker ctick-C.vf: frames 443 mag 423 off 0 plat-off 0 rb-off 0 (rb frames 233)
+A7 checker dark-C.vf: frames 449 mag 429 off 0 plat-off 0 rb-off 0 (rb frames 0)
+A7 checker rotate-C.vf: frames 449 mag 431 off 0 plat-off 0 rb-off 0 (rb frames 0)
+A7 checker tick-C.vf: frames 449 mag 430 off 0 plat-off 0 rb-off 0 (rb frames 0)
+A7 checker width-C.vf: frames 448 mag 430 off 0 plat-off 0 rb-off 0 (rb frames 0)
+ST checker C-15,12,0.0083.vf: frames 271 mag 149 off 0 plat-off 0 rb-off 0 (rb frames 0)
+ST checker C-15,12,0.0167.vf: frames 271 mag 165 off 0 plat-off 0 rb-off 0 (rb frames 0)
+ST checker Clog-15,12,0.0083.vf: frames 271 mag 149 off 0 plat-off 0 rb-off 0 (rb frames 0)
+ST checker Clog-15,12,0.0167.vf: frames 269 mag 164 off 0 plat-off 0 rb-off 0 (rb frames 0)
+A2 after (off vs C): A:0px B:0px C:0px D:0px E:0px
+A2 rest (off-after vs C-rest): A:0px B:0px C:0px D:0px E:0px
+A5 B h60: C launches vs C-1: ['0px', '0px', '0px'] | K-2 vs K-1: ['0px'] | C-1 vs K-1: 0px
+A5 B h120: C launches vs C-1: ['0px', '0px', '0px'] | K-2 vs K-1: ['0px'] | C-1 vs K-1: 0px
+A5 C h60: C launches vs C-1: ['0px', '0px', '0px'] | K-2 vs K-1: ['0px'] | C-1 vs K-1: 0px
+A5 C h120: C launches vs C-1: ['0px', '0px', '0px'] | K-2 vs K-1: ['0px'] | C-1 vs K-1: 0px
+A6 field: h60:0px h120:0px
+A6 uilabel: h60:0px h120:0px
+A6 uidraw: h60:0px h120:0px
+A8 h120-C: no summary
+A8 pull-C: no summary
+A8 pull25-C: no summary
+ST C-15,12,0.0083: deferrals/fixes lines 0/0
+ST C-15,12,0.0167: deferrals/fixes lines 0/0
+ST Clog-15,12,0.0083: deferrals/fixes lines 0/0
+ST Clog-15,12,0.0167: deferrals/fixes lines 0/0

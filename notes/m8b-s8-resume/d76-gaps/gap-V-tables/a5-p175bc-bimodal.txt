@@ -1,0 +1,4 @@
+C h60 px vs off-1 in pt box (236, 74, 292, 94) : off1 0 | off2 0 | off3 0 | off-nov4 0 | des1 1944 | des2 0 | des3 0 | des-nov4 1944 | all1 1982 | all2 0 | all3 0 | all-nov4 0
+C h120 px vs off-1 in pt box (245, 78, 311, 100) : off1 0 | off2 0 | off3 0 | off-nov4 0 | des1 2746 | des2 0 | des3 0 | des-nov4 2747 | all1 2745 | all2 2740 | all3 2752 | all-nov4 0
+B h60 px vs off-1 in pt box (290, 76, 328, 99) : off1 0 | off2 0 | off3 0 | off-nov4 0 | des1 0 | des2 0 | des3 1636 | des-nov4 1636 | all1 1639 | all2 0 | all3 0 | all-nov4 0
+B h120 px vs off-1 in pt box (309, 80, 354, 106) : off1 0 | off2 0 | off3 0 | off-nov4 0 | des1 2292 | des2 2260 | des3 2291 | des-nov4 2297 | all1 2292 | all2 0 | all3 2292 | all-nov4 2293

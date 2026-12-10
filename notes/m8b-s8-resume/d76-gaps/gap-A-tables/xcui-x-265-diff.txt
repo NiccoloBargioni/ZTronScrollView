@@ -1,0 +1,42 @@
+p265-amb-bgE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, -11.0}, {402.0, 313.0}}
+p265-ban-bgE vs off: DIFFER 1 lines
+    <                   Other, 0x, {{6.0, -360.3}, {390.0, 1170.0}}
+p265-bann-bgE vs off: DIFFER 1 lines
+    <                   Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p265-bcoll-des vs off: DIFFER 2 lines
+    >                                 Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+    >                                 Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+p265-bcoll-obs vs off: DIFFER 1 lines
+    >                               Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+p265-bcoll-obsrepE vs off: IDENTICAL (      35 lines)
+p265-bcoll-repE vs off: IDENTICAL (      35 lines)
+p265-bh60-des vs off: DIFFER 2 lines
+    >                                 Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+    >                                 Other, 0x, {{-53.4, 116.0}, {0.0, 0.0}}
+p265-bh60-obs vs off: DIFFER 1 lines
+    >                               Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+p265-bh60-obsrepE vs off: IDENTICAL (      37 lines)
+p265-bh60-repE vs off: IDENTICAL (      37 lines)
+p265-h60-allE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p265-h60-bgE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p265-h60-des vs off: DIFFER 2 lines
+    >                 Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+    >                 Other, 0x, {{-50.2, 62.0}, {0.0, 0.0}}
+p265-h60-obs vs off: DIFFER 1 lines
+    >               Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+p265-h60-obsrepE vs off: IDENTICAL (      22 lines)
+p265-h60-repE vs off: IDENTICAL (      22 lines)
+p265-rest-allE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p265-rest-bgE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p265-rest-des vs off: DIFFER 2 lines
+    >                 Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+    >                 Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+p265-rest-obs vs off: DIFFER 1 lines
+    >               Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+p265-rest-obsrepE vs off: IDENTICAL (      20 lines)
+p265-rest-repE vs off: IDENTICAL (      20 lines)

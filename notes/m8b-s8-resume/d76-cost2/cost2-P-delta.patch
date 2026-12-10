@@ -1,0 +1,350 @@
+diff --git a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+index 7ec6e8c..00167e7 100644
+--- a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
++++ b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+@@ -250,6 +250,33 @@ struct SeamLabScreen: View {
+                     print(String(format: "COSTNUDGE t=%.4f", t0))
+                 }
+             }
++            if let spec = Spike28Lab.arg("-ZTronP2Steps") {
++                // cost2-P: unanimated scroll(to:) steps from a main-run-loop Timer (finger-like updates outside SwiftUI's
++                // animation clock): "<pt per step>,<steps>,<interval s>[,<cycles>]" at 1.5 s, held 1 s, released animated.
++                let v = spec.split(separator: ",").compactMap { Double($0) }
++                let step = v.count > 0 ? v[0] : 12, n = v.count > 1 ? Int(v[1]) : 10, dt = v.count > 2 ? v[2] : 1.0 / 60, cycles = v.count > 3 ? Int(v[3]) : 3
++                Task { @MainActor in
++                    try? await Task.sleep(nanoseconds: 1_500_000_000)
++                    let top = -state.adjustedContentInset.top
++                    for _ in 0..<cycles {
++                        var k = 0
++                        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
++                            let t = Timer(timeInterval: dt, repeats: true) { timer in
++                                nonisolated(unsafe) let timer = timer
++                                MainActor.assumeIsolated {
++                                    k += 1
++                                    state.scroll(to: CGPoint(x: 0, y: top - CGFloat(k) * CGFloat(step)))
++                                    if k >= n { timer.invalidate(); cont.resume() }
++                                }
++                            }
++                            RunLoop.main.add(t, forMode: .common)
++                        }
++                        try? await Task.sleep(nanoseconds: 300_000_000)
++                        withAnimation(.easeInOut(duration: 0.4)) { state.scroll(to: CGPoint(x: 0, y: top)) }
++                        try? await Task.sleep(nanoseconds: 700_000_000)
++                    }
++                }
++            }
+             if let pt = Spike28Lab.arg("-ZTronSpikePull").flatMap(Double.init) {
+                 // d76:uikit: -ZTronSpikePullDelay / -ZTronSpikePullDur / -ZTronSpikePullHold (defaults 1 / 1 / 2 s)
+                 let delay = Spike28Lab.arg("-ZTronSpikePullDelay").flatMap(Double.init) ?? 1
+@@ -654,6 +681,7 @@ struct Spike28Extras: View {
+                 case "uiimage": VerifyUIImage().frame(width: 40, height: 20)
+                 // d76:verify r2: UIKit-side and SwiftUI-side changes inside platform views mid-hold
+                 case "fieldtick": VerifyFieldTick()
++                case "canvastick": VerifyCanvasTick()
+                 case "uitick": VerifyUITick().frame(width: 110, height: 22)
+                 case "uiimgtick": VerifyUIImageTick().frame(width: 40, height: 20)
+                 case "uiimgcenter": VerifyUIImageCenter().frame(width: 60, height: 30)
+diff --git a/Demo/ZTronScrollViewDemo/VerifyLab.swift b/Demo/ZTronScrollViewDemo/VerifyLab.swift
+index 826f364..e464433 100644
+--- a/Demo/ZTronScrollViewDemo/VerifyLab.swift
++++ b/Demo/ZTronScrollViewDemo/VerifyLab.swift
+@@ -185,6 +185,7 @@ let costPOI = OSLog(subsystem: "dev.ztron.cost", category: .pointsOfInterest)
+     private var worstLow = 1.0, worstHigh = 1.0
+     // r3: platform layers (delegate a UIView whose class is not from a com.apple.SwiftUI* bundle, any gravity), magnified only.
+     private var platFrames = 0, platBlur = 0, platOver = 0, platLow = 1.0, platHigh = 1.0
++    private var rbFrames = 0, rbBlur = 0, rbOver = 0
+     private var bundleCache: [ObjectIdentifier: Bool] = [:]
+ 
+     func start(after delay: Double, for duration: Double) {
+@@ -247,9 +248,23 @@ let costPOI = OSLog(subsystem: "dev.ztron.cost", category: .pointsOfInterest)
+                     }
+                 }
+             }
++            // cost2-P: RenderBox surfaces (a delegate-less child with non-image contents under a contents-less drawn parent):
++            // q = the surface's contentsScale against the parent's on-screen scale.
++            if p.delegate == nil, let c = p.contents, CFGetTypeID(c as CFTypeRef) != CGImage.typeID, let par = p.superlayer,
++               par.delegate != nil, par.contents == nil, par.bounds.width > 0.5 {
++                let r = par.convert(CGRect(x: 0, y: 0, width: 100, height: 100), to: rootP)
++                let o = par.convert(par.bounds, to: rootP)
++                let sx = Double(r.width / 100)
++                if o.intersects(bounds), sx > 1.001 {
++                    let q = Double(p.contentsScale) / (Double(native) * sx)
++                    nRB += 1; qminRB = min(qminRB, q); qmaxRB = max(qmaxRB, q)
++                }
++            }
+             for s in p.sublayers ?? [] { walk(s) }
+         }
++        var nRB = 0, qminRB = 9.0, qmaxRB = 0.0
+         walk(rootP)
++        if nRB > 0 { rbFrames += 1; if qminRB < 0.98 { rbBlur += 1 }; if qmaxRB > 1.02 { rbOver += 1 } }
+         frames += 1
+         if nMag > 0 { magFrames += 1 }
+         if worstQ < 0.98 { blur += 1 }
+@@ -264,7 +279,7 @@ let costPOI = OSLog(subsystem: "dev.ztron.cost", category: .pointsOfInterest)
+         let line = String(format: "VF t=%.4f maxSx=%.4f qminMag=%.4f qmaxMag=%.4f nMag=%d qminAll=%.4f qmaxAll=%.4f nAll=%d worstQ=%.4f worstY=%.1f\n",
+                           l.timestamp, maxSx, nMag > 0 ? qminMag : 1, nMag > 0 ? qmaxMag : 1, nMag, nAll > 0 ? qminAll : 1,
+                           nAll > 0 ? qmaxAll : 1, nAll, worstQ, worstY)
+-            .replacingOccurrences(of: "\n", with: String(format: " qminPlat=%.4f qmaxPlat=%.4f nPlat=%d platY=%.1f txPx=%.4f tyPx=%.4f txSx=%.5f\n", nPlat > 0 ? qminPlat : 1, nPlat > 0 ? qmaxPlat : 1, nPlat, platY, txPx, tyPx, txSx))
++            .replacingOccurrences(of: "\n", with: String(format: " qminPlat=%.4f qmaxPlat=%.4f nPlat=%d platY=%.1f txPx=%.4f tyPx=%.4f txSx=%.5f qminRB=%.4f qmaxRB=%.4f nRB=%d\n", nPlat > 0 ? qminPlat : 1, nPlat > 0 ? qmaxPlat : 1, nPlat, platY, txPx, tyPx, txSx, nRB > 0 ? qminRB : 1, nRB > 0 ? qmaxRB : 1, nRB))
+         out?.write(line.data(using: .utf8)!)
+         if l.timestamp >= end {
+             l.invalidate(); link = nil
+@@ -274,6 +289,7 @@ let costPOI = OSLog(subsystem: "dev.ztron.cost", category: .pointsOfInterest)
+                             platFrames, platBlur, platOver, platLow, platHigh)
+             out?.write(s.data(using: .utf8)!)
+             out?.write(ps.data(using: .utf8)!)
++            out?.write(String(format: "VF RB SUMMARY rbFrames=%d rbBlur(q<0.98)=%d rbOver(q>1.02)=%d\n", rbFrames, rbBlur, rbOver).data(using: .utf8)!)
+             try? out?.close(); out = nil
+             print(s, terminator: "")
+             print(ps, terminator: "")
+@@ -441,6 +457,21 @@ struct VerifyTwinScreen: View {
+ 
+ // MARK: d76:verify r2 attack extras
+ 
++/// cost2-P: a Canvas and a drawingGroup text that appear / disappear every second (a RenderBox layer inserted mid-hold).
++struct VerifyCanvasTick: View {
++    @State private var on = false
++    var body: some View {
++        HStack(spacing: 4) {
++            if on { VerifyCanvas() } else { Color.clear.frame(width: 60, height: 24) }
++            if on { Text("DG").font(.system(size: 20, weight: .bold)).foregroundColor(.black).drawingGroup() } else { Color.clear.frame(width: 29, height: 24) }
++        }
++        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
++            on.toggle()
++            print(String(format: "VERIFY canvastick t=%.4f on=%d", CACurrentMediaTime(), on ? 1 : 0))
++        }
++    }
++}
++
+ /// A TextField whose text changes every second (SwiftUI state): UIKit lays the field's text out again mid-hold.
+ struct VerifyFieldTick: View {
+     @State private var n = 0
+diff --git a/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift b/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift
+index 5aac209..582d142 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift
+@@ -166,6 +166,30 @@ enum SpikeRaster {
+         o = nil
+         print(String(format: "GAPC warm kvo=%.4f", (CACurrentMediaTime() - t0) * 1000))
+     }
++    /// cost2-P (scratch diagnostics): `-ZTronP2Log 1`: per platform write (origin, s, density, the layer's MODEL on-screen
++    /// scale at the write) and an after-commit run-loop observer logging the committed scale / density of every platform
++    /// layer and of the largest SwiftUI drawn layer. `-ZTronP2Dec 1`: the visit's per-layer decision, printed on change.
++    static let p2Log: Bool = arg("-ZTronP2Log") == "1"
++    static let p2Dec: Bool = arg("-ZTronP2Dec") == "1"
++    /// cost2-P `-ZTronP2Plat layout|model`: platform views' contentScaleFactor is not written in the tick (the update phase,
++    /// before SwiftUI's render moved the transform) but only in later passes (layout, sublayers, KVO); `model`: the density
++    /// is native x the view layer's own on-screen scale in the model tree at the write (the transform this commit carries).
++    static let p2Plat: String = arg("-ZTronP2Plat") ?? "0"
++    /// cost2-P `-ZTronP2Gate 1`: the engine writes (raise, re-raise, restore) only in a pass whose model tree already carries
++    /// this update's stretch transform (the inner probe's drawn scale under the header's clip equals `s`); a pass that runs
++    /// before SwiftUI's render moved the transform (17.5: an update outside the display cycle with platform views in the
++    /// header) changes nothing, so no commit carries a density without its transform.
++    // (see p2GateMode)
++    static let p2GateMode: String = arg("-ZTronP2Gate") ?? "0"
++    static var p2Gate: Bool { p2GateMode != "0" }
++    /// `-ZTronP2Gate 2` (adaptive): the tick still writes `s` before SwiftUI's render (one display, the prototype's timing)
++    /// unless a pass found the model tree without its update's transform in the last 0.5 s (an update outside the display
++    /// cycle); every other pass that finds the model tree without `s` puts back the density of the transform it carries.
++    /// cost2-P `-ZTronP2RB skip|raise|raisef`: a contents-less layer with sublayers (17.5's RenderBox drawing layer of Canvas and
++    /// drawingGroup) is never selected by the needs-display rule (skip; a raised one that gains sublayers is put back), or
++    /// always selected when a delegate-less child holds non-image contents (raise; raisef: + the engine's filter and tie
++    /// bias on that child).
++    static let p2RB: String = arg("-ZTronP2RB") ?? "0"
+     static var probeOn: Bool { mode != "off" }
+     static var active: Bool { mode == "exact" || mode == "fixed" || mode == "quant" }
+ 
+@@ -546,6 +570,29 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+         let f = SpikeRaster.factor(s)
+         // At rest and not raised: nothing to do (zero UIKit work at rest and during collapse).
+         if f == 1 && factor == 1 && touched.count == 0 && foreignViews.isEmpty { return }
++        if SpikeRaster.p2Gate, let probe, let gateRoot = Self.container(of: probe) {
++            let m = max(Self.drawnScale(of: probe.layer, in: gateRoot), 1)   // collapse (< 1) counts as rest
++            let want = max(s, 1)
++            if abs(m - want) > 0.001 * want {
++                let now = CACurrentMediaTime()
++                if SpikeRaster.p2GateMode == "2" && origin == "tick" && now - p2LastOOC > 0.5 {
++                    // adaptive: no update outside the display cycle lately: SwiftUI renders this update in this commit
++                } else {
++                    p2Deferred += 1
++                    if SpikeRaster.p2Log { P2.out(String(format: "P2G t=%.4f %@ deferred s=%.5f model=%.5f", now, origin, s, m)) }
++                    if SpikeRaster.p2GateMode == "2" && origin != "tick" && origin != "fix" {
++                        p2LastOOC = now
++                        // a tick of this update already wrote `s`: back to the committed transform's density (same commit)
++                        if abs(factor - SpikeRaster.factor(m)) > 0.000_1 {
++                            p2Fixes += 1
++                            if SpikeRaster.p2Log { P2.out(String(format: "P2G t=%.4f fix s=%.5f model=%.5f", now, s, m)) }
++                            apply(scale: m, origin: "fix")
++                        }
++                    }
++                    return
++                }
++            }
++        }
+         // Back at rest: put every raised layer back from its own record, without a visit (SwiftUI may have moved the
+         // leaves out of the clip container by now).
+         if f == 1 {
+@@ -594,7 +641,13 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+         var disp2Time = 0.0
+         gcKVOTime = 0
+         if SpikeRaster.watch && f != 1 { watchSublayers(root) }
++        if SpikeRaster.p2Log { P2.installCommitObserver(engine: self) ; P2.lastS = s }
+         Self.visit(root, skip: probe.layer) { layer in
++            if SpikeRaster.p2Dec && f != 1 {
++                let foreign = SpikeRaster.foreign.hasPrefix("allviews") && Self.isForeign(layer) && layer.delegate is UIView
++                P2.decision(layer, foreign ? "plat" : Self.isDrawn(layer) ? (Self.isOneToOne(layer, density: density, native: native, window: window.layer) ? "raise" : "raise-refused") : "skip",
++                            window: window.layer, native: native, density: density)
++            }
+             if SpikeRaster.foreign.hasPrefix("allviews"), Self.isForeign(layer), let v = layer.delegate as? UIView {
+                 if SpikeRaster.ratioLog, f != 1, layer.contents != nil {
+                     let b = layer.bounds, r = layer.convert(b, to: window.layer)
+@@ -622,8 +675,15 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+                     self.touched.add(layer)
+                 }
+                 // d76:design: every platform view's UIView gets contentScaleFactor = density (public), drawn or not.
+-                if f != 1, !(SpikeRaster.platSkipImageCSF && layer.contents.map { CFGetTypeID($0 as CFTypeRef) == CGImage.typeID } == true) {
++                if f != 1, !(SpikeRaster.p2Plat != "0" && origin == "tick"),
++                   !(SpikeRaster.platSkipImageCSF && layer.contents.map { CFGetTypeID($0 as CFTypeRef) == CGImage.typeID } == true) {
++                    var density = density
++                    if SpikeRaster.p2Plat == "model" {
++                        let b = v.layer.bounds
++                        if b.width > 0 { density = native * v.layer.convert(b, to: window.layer).width / b.width }
++                    }
+                     if self.foreignViews[ObjectIdentifier(v)] == nil { self.foreignViews[ObjectIdentifier(v)] = (v, v.contentScaleFactor) }
++                    if SpikeRaster.p2Log { P2.platWrite(v, origin: origin, s: s, density: density, native: native, window: window.layer) }
+                     if abs(v.contentScaleFactor - density) > 0.000_1 {
+                         v.contentScaleFactor = density; v.setNeedsDisplay()
+                         platChanged += 1
+@@ -638,6 +698,22 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+                 return
+             }
+             if SpikeRaster.watch && f != 1 && !Self.isDrawn(layer) && layer !== root { self.watchSublayers(layer) }
++            if SpikeRaster.p2RB == "skip", f != 1, layer.contents == nil, !(layer.sublayers ?? []).isEmpty, self.touched.contains(layer) {
++                self.restoreOne(layer)
++                return
++            }
++            if SpikeRaster.p2RB == "raisef", f != 1, layer.delegate == nil, let c = layer.contents, CFGetTypeID(c as CFTypeRef) != CGImage.typeID,
++               let parent = layer.superlayer, self.touched.contains(parent) {
++                let lid = ObjectIdentifier(layer)
++                if self.p2Kids[lid] == nil { self.p2Kids[lid] = (layer, layer.magnificationFilter, layer.minificationFilter, layer.contentsRect) }
++                if Self.isOneToOne(layer, density: layer.contentsScale, native: native, window: window.layer) {
++                    let rect = Self.snapRect(layer, density: layer.contentsScale, native: native, window: window.layer)
++                    if layer.contentsRect != rect { layer.contentsRect = rect }
++                    if layer.magnificationFilter != .nearest { layer.magnificationFilter = .nearest }
++                    if layer.minificationFilter != .nearest { layer.minificationFilter = .nearest }
++                }
++                return
++            }
+             guard Self.isDrawn(layer) else { return }
+             // At rest only the layers this engine raised are put back, each to the scale it had before (SwiftUI's own).
+             if f == 1 && !self.touched.contains(layer) { return }
+@@ -806,7 +882,13 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+     /// Back to the native density (dismantle, or a forced reset).
+     /// d76:design `-ZTronSpikeRasterForeign allviews`: platform views' original contentScaleFactor.
+     private var foreignViews: [ObjectIdentifier: (view: UIView, scale: CGFloat)] = [:]
++    var p2Deferred = 0
++    var p2Fixes = 0
++    private var p2LastOOC: CFTimeInterval = -1
++    private var p2Kids: [ObjectIdentifier: (layer: CALayer, mag: CALayerContentsFilter, min: CALayerContentsFilter, rect: CGRect)] = [:]
+     func restore(reason: String) {
++        for (_, k) in p2Kids { k.layer.magnificationFilter = k.mag; k.layer.minificationFilter = k.min; k.layer.contentsRect = k.rect }
++        p2Kids.removeAll()
+         for (_, rec) in foreignViews {
+             rec.view.contentScaleFactor = rec.scale; rec.view.setNeedsDisplay()
+             if SpikeRaster.gcCost == "2" { let d0 = CACurrentMediaTime(); rec.view.layer.displayIfNeeded(); gcRestoreDisp += CACurrentMediaTime() - d0 }
+@@ -994,7 +1076,10 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+     static func visit(_ layer: CALayer, skip: CALayer?, _ body: (CALayer) -> Void) {
+         if layer === skip { return }
+         if SpikeRaster.foreign == "skip", isForeign(layer) { return }
+-        if SpikeRaster.design, layer is CAMetalLayer || layer.drawsAsynchronously && !SpikeRaster.gcAsync { return }   // d76:verify §4.3 stop row (gap-C async: our own)
++        if SpikeRaster.design, layer is CAMetalLayer || layer.drawsAsynchronously && !SpikeRaster.gcAsync {   // d76:verify §4.3 stop row (gap-C async: our own)
++            if SpikeRaster.p2Dec { P2.decision(layer, "stop") }
++            return
++        }
+         body(layer)
+         for sub in layer.sublayers ?? [] { visit(sub, skip: skip, body) }
+     }
+@@ -1034,7 +1119,10 @@ struct HeaderRasterBoundaryProbe: UIViewRepresentable {
+         }
+         // Q3: a layer SwiftUI inserted in this transaction has no contents until the commit's display phase: one that needs
+         // display draws at the density set now (same commit).
+-        if SpikeRaster.pending && layer.needsDisplay() { return true }
++        if SpikeRaster.p2RB.hasPrefix("raise"), !(layer.sublayers ?? []).isEmpty {
++            return (layer.sublayers ?? []).contains { $0.delegate == nil && $0.contents.map { CFGetTypeID($0 as CFTypeRef) != CGImage.typeID } == true }
++        }
++        if SpikeRaster.pending && layer.needsDisplay() && (SpikeRaster.p2RB != "skip" || (layer.sublayers ?? []).isEmpty) { return true }
+         if SpikeRaster.rb {
+             // RenderBox: the delegate-owned layer draws into a delegate-less child that holds non-image contents.
+             return (layer.sublayers ?? []).contains { $0.delegate == nil && $0.contents.map { CFGetTypeID($0 as CFTypeRef) != CGImage.typeID } == true }
+@@ -1065,4 +1153,71 @@ nonisolated struct HeaderRasterTick: GeometryEffect {
+         return ProjectionTransform()
+     }
+ }
++/// cost2-P scratch diagnostics (not design code).
++@MainActor enum P2 {
++    static var lastS: CGFloat = 1
++    static let file: FileHandle? = {
++        let url = FileManager.default.temporaryDirectory.appendingPathComponent("p2.log")
++        FileManager.default.createFile(atPath: url.path, contents: nil)
++        return try? FileHandle(forWritingTo: url)
++    }()
++    static func out(_ line: String) { print(line); file?.write((line + "\n").data(using: .utf8)!) }
++    static var seen: [ObjectIdentifier: String] = [:]
++    static var observer: CFRunLoopObserver?
++    static weak var engine: HeaderRasterEngine?
++    static func scale(_ l: CALayer, _ w: CALayer) -> CGFloat {
++        let b = l.bounds; guard b.width > 0 else { return -1 }
++        return l.convert(b, to: w).width / b.width
++    }
++    static func contentsKind(_ l: CALayer) -> String {
++        guard let c = l.contents else { return "nil" }
++        let o = c as AnyObject
++        if CFGetTypeID(o) == CGImage.typeID { return "CGImage" }
++        return String(describing: type(of: o))
++    }
++    static func decision(_ l: CALayer, _ d: String, window: CALayer? = nil, native: CGFloat = 3, density: CGFloat = 0) {
++        let cls = String(describing: type(of: l))
++        let del = l.delegate.map { String(describing: type(of: $0)) } ?? "-"
++        let key = "\(d) \(cls) del=\(del) async=\(l.drawsAsynchronously ? 1 : 0) contents=\(contentsKind(l)) nd=\(l.needsDisplay() ? 1 : 0) grav=\(l.contentsGravity.rawValue) mag=\(l.magnificationFilter.rawValue) min=\(l.minificationFilter.rawValue) cs=\(String(format: "%.3f", l.contentsScale)) subs=\(l.sublayers?.count ?? 0)"
++        let id = ObjectIdentifier(l)
++        guard seen[id] != key else { return }
++        seen[id] = key
++        var fr = "-"
++        if let w = window { let r = l.convert(l.bounds, to: w); fr = String(format: "(%.1f,%.1f %.1fx%.1f) sx=%.4f d/n=%.4f", r.minX, r.minY, r.width, r.height, scale(l, w), density / native) }
++        out(String(format: "P2DEC t=%.4f id=%@ ", CACurrentMediaTime(), String(UInt(bitPattern: id.hashValue), radix: 16)) + key + " frame=" + fr)
++    }
++    static func platWrite(_ v: UIView, origin: String, s: CGFloat, density: CGFloat, native: CGFloat, window: CALayer) {
++        let m = scale(v.layer, window)
++        out(String(format: "P2W t=%.4f %@ s=%.5f d/n=%.5f model=%.5f csf=%.3f v=%@", CACurrentMediaTime(), origin, s, density / native, m, v.contentScaleFactor, String(describing: type(of: v))))
++    }
++    static func installCommitObserver(engine e: HeaderRasterEngine) {
++        engine = e
++        guard observer == nil else { return }
++        // after CA's commit observer (order 2_000_000), before waiting: the model tree as committed in this transaction.
++        let o = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, 2_100_000) { _, _ in
++            MainActor.assumeIsolated { commitLog() }
++        }
++        CFRunLoopAddObserver(CFRunLoopGetMain(), o, .commonModes)
++        observer = o
++    }
++    static var lastLine = ""
++    static func commitLog() {
++        guard let e = engine, let w = e.probe?.window?.layer, let root = HeaderRasterEngine.container(of: e.probe!) else { return }
++        let native = e.probe!.window!.screen.scale
++        var big: (CGFloat, CGFloat, CGFloat) = (0, 0, 0)   // area, scale, cs
++        var plats: [String] = []
++        HeaderRasterEngine.visit(root, skip: e.probe?.layer) { l in
++            let r = l.convert(l.bounds, to: w)
++            if HeaderRasterEngine.isForeign(l), l.delegate is UIView, l.contents != nil || l.needsDisplay(), l.bounds.width > 0.5 {
++                plats.append(String(format: "%.4f/%.4f", scale(l, w), l.contentsScale / native))
++            } else if !HeaderRasterEngine.isForeign(l), HeaderRasterEngine.isDrawn(l), r.width * r.height > big.0 {
++                big = (r.width * r.height, scale(l, w), l.contentsScale / native)
++            }
++        }
++        let line = String(format: "sw=%.4f/%.4f plat=", big.1, big.2) + plats.joined(separator: ",")
++        guard line != lastLine else { return }
++        lastLine = line
++        out(String(format: "P2C t=%.4f lastS=%.5f ", CACurrentMediaTime(), lastS) + line)
++    }
++}
+ #endif

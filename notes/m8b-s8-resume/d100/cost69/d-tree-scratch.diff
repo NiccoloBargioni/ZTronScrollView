@@ -1,0 +1,27 @@
+diff --git a/Demo/ZTronScrollViewDemo/DemoApp.swift b/Demo/ZTronScrollViewDemo/DemoApp.swift
+index 552368c..25ae3b9 100644
+--- a/Demo/ZTronScrollViewDemo/DemoApp.swift
++++ b/Demo/ZTronScrollViewDemo/DemoApp.swift
+@@ -4,6 +4,8 @@ import ZTronScrollView
+ @main
+ struct DemoApp: App {
+     init() {
++        // d100-ui2 SCRATCH: T16 cost meter (-ZTronD100Busy).
++        MainActor.assumeIsolated { D100BusyMeter.installIfAsked() }
+         // Must run before any view is created (design §10).
+         if ProcessInfo.processInfo.arguments.contains("-ZTronForceAllFallbacks") {
+             ZTronAvailability.forceAllFallbacks(true)
+diff --git a/Demo/ZTronScrollViewDemo/ShortContentScreen.swift b/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
+index 98d57b3..96447f1 100644
+--- a/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
++++ b/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
+@@ -210,7 +210,8 @@ struct ShortContentHeader: View {
+             .foregroundColor(.white)
+             .padding(12)
+             HeaderBox()
+-            HeaderProbe(header: header)
++            // d100-ui2 SCRATCH: -ZTronCostNoProbe 1 drops the per-frame test reader (cost runs).
++            if HeaderDemo.argument("-ZTronCostNoProbe", "0") != "1" { HeaderProbe(header: header) }
+         }
+         // `.contain`: an identifier on a plain container would replace its children's (`header.box` would read `short.header`).
+         .accessibilityElement(children: .contain)

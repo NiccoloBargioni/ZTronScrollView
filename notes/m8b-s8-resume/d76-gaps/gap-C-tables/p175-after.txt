@@ -1,0 +1,12 @@
+E after des-1 vs off-1: 2 px max 1/255 pt x 165-171 y 81-82 | vs off-1: 2 px max 1/255 pt x 165-171 y 81-82
+E after des-2 vs off-2: 2 px max 1/255 pt x 165-171 y 81-82 | vs off-1: 2 px max 1/255 pt x 165-171 y 81-82
+E after des-3 vs off-3: 2 px max 1/255 pt x 165-171 y 81-82 | vs off-1: 2 px max 1/255 pt x 165-171 y 81-82
+E after off-2 vs off-1: 0 px
+E after off-3 vs off-1: 0 px
+# shots (label time load0 load1 attempt)
+xE-off-after-1 04:51:43 load0 170.35 load1 167.06 attempt 1
+xE-des-after-1 04:51:53 load0 167.06 load1 169.50 attempt 1
+xE-off-after-2 04:52:02 load0 169.50 load1 156.92 attempt 1
+xE-des-after-2 04:52:12 load0 156.92 load1 154.84 attempt 1
+xE-off-after-3 04:52:22 load0 154.84 load1 147.41 attempt 1
+xE-des-after-3 04:52:31 load0 147.41 load1 130.69 attempt 1

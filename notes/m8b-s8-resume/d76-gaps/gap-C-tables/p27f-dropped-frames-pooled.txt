@@ -1,0 +1,6 @@
+P15 n engine: runs   4 (load >= 30: 0); runs with a first-4-frame drop 1; other drops 0; host stalls >= 100 ms 0
+P15 n off   : runs   2 (load >= 30: 0); runs with a first-4-frame drop 1; other drops 0; host stalls >= 100 ms 0
+P25 n engine: runs   4 (load >= 30: 0); runs with a first-4-frame drop 1; other drops 0; host stalls >= 100 ms 0
+P25 n off   : runs   2 (load >= 30: 1); runs with a first-4-frame drop 1; other drops 1; host stalls >= 100 ms 1
+T   n engine: runs   4 (load >= 30: 0); runs with a first-4-frame drop 0; other drops 0; host stalls >= 100 ms 0
+T   n off   : runs   2 (load >= 30: 0); runs with a first-4-frame drop 0; other drops 0; host stalls >= 100 ms 0

@@ -1,0 +1,26 @@
+p186-rest-off base total elements=8 nodes=13 voiceOver=0
+p186-rest-des DIFFER 9 lines; added/changed: +. . . . C cls=AccessibilityNode frame={0.0,62.0,402.0,778.0} el=0 axHidden=0 viewHidden=0 ctype=4 traits=0 id | +. . . . . C cls=HeaderRasterBoundaryView frame={0.0,62.0,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits | +. . . . . C cls=HeaderRasterProbeView frame={0.0,62.0,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits=0  total elements=8 nodes=15 voiceOver=0
+p186-rest-repE IDENTICAL total elements=8 nodes=13 voiceOver=0
+p186-h60-off base total elements=10 nodes=15 voiceOver=0
+p186-h60-des DIFFER 9 lines; added/changed: +. . . . C cls=AccessibilityNode frame={-50.2,62.0,502.5,300.0} el=0 axHidden=0 viewHidden=0 ctype=4 traits=0  | +. . . . . C cls=HeaderRasterBoundaryView frame={0.0,62.0,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits | +. . . . . C cls=HeaderRasterProbeView frame={-50.2,62.0,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits= total elements=10 nodes=17 voiceOver=0
+p186-h60-repE IDENTICAL total elements=10 nodes=15 voiceOver=0
+p186-rest-obs DIFFER 8 lines; added/changed: +. . . C cls=_UIHostingView<...> frame={0.0,0.0,402.0,874.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits=0 id= | +. . . . C cls=UIKitTouchAnchorView frame={0.0,62.0,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits=0 id= total elements=8 nodes=14 voiceOver=0
+p186-rest-obsrepE IDENTICAL total elements=8 nodes=13 voiceOver=0
+p186-h60-obs DIFFER 8 lines; added/changed: +. . . C cls=_UIHostingView<...> frame={0.0,0.0,402.0,874.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits=0 id= | +. . . . C cls=UIKitTouchAnchorView frame={0.0,62.0,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 traits=0 id= total elements=10 nodes=16 voiceOver=0
+p186-h60-obsrepE IDENTICAL total elements=10 nodes=15 voiceOver=0
+p186-rest-bgE DIFFER 8 lines; added/changed: +. . . . C cls=AccessibilityNode frame={0.0,62.0,402.0,778.0} el=0 axHidden=0 viewHidden=0 ctype=4 traits=0 id total elements=7 nodes=12 voiceOver=0
+p186-rest-allE DIFFER 8 lines; added/changed: +. . . . C cls=AccessibilityNode frame={0.0,62.0,402.0,778.0} el=0 axHidden=0 viewHidden=0 ctype=4 traits=0 id total elements=7 nodes=12 voiceOver=0
+p186-h60-bgE DIFFER 8 lines; added/changed: +. . . . C cls=AccessibilityNode frame={-50.2,62.0,502.5,300.0} el=0 axHidden=0 viewHidden=0 ctype=4 traits=0  total elements=9 nodes=14 voiceOver=0
+p186-h60-allE DIFFER 8 lines; added/changed: +. . . . C cls=AccessibilityNode frame={-50.2,62.0,502.5,300.0} el=0 axHidden=0 viewHidden=0 ctype=4 traits=0  total elements=9 nodes=14 voiceOver=0
+p186-amb-off base total elements=8 nodes=13 voiceOver=0
+p186-amb-bgE DIFFER 8 lines; added/changed: +. . . . C cls=AccessibilityNode frame={0.0,62.0,402.0,778.0} el=0 axHidden=0 viewHidden=0 ctype=4 traits=0 id total elements=7 nodes=12 voiceOver=0
+p186-bcoll-off base total elements=4 nodes=17 voiceOver=0
+p186-bcoll-des IDENTICAL total elements=4 nodes=17 voiceOver=0
+p186-bcoll-repE IDENTICAL total elements=4 nodes=17 voiceOver=0
+p186-bcoll-obs DIFFER 8 lines; added/changed: +. . . . . . . . . C cls=_UIHostingView<...> frame={0.0,0.0,402.0,874.0} el=0 axHidden=0 viewHidden=0 ctype=0  | +. . . . . . . . . . C cls=UIKitTouchAnchorView frame={0.0,100.3,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 total elements=4 nodes=18 voiceOver=0
+p186-bcoll-obsrepE IDENTICAL total elements=4 nodes=17 voiceOver=0
+p186-bh60-off base total elements=12 nodes=25 voiceOver=0
+p186-bh60-des DIFFER 9 lines; added/changed: +. . . . . . . . . . C cls=AccessibilityNode frame={-53.4,100.3,508.7,286.0} el=0 axHidden=0 viewHidden=0 ctyp | +. . . . . . . . . . . C cls=HeaderRasterBoundaryView frame={0.0,100.3,0.0,0.0} el=0 axHidden=0 viewHidden=0 c | +. . . . . . . . . . . C cls=HeaderRasterProbeView frame={-53.4,100.3,0.0,0.0} el=0 axHidden=0 viewHidden=0 ct total elements=12 nodes=27 voiceOver=0
+p186-bh60-repE IDENTICAL total elements=12 nodes=25 voiceOver=0
+p186-bh60-obs DIFFER 8 lines; added/changed: +. . . . . . . . . C cls=_UIHostingView<...> frame={0.0,0.0,402.0,874.0} el=0 axHidden=0 viewHidden=0 ctype=0  | +. . . . . . . . . . C cls=UIKitTouchAnchorView frame={0.0,100.3,0.0,0.0} el=0 axHidden=0 viewHidden=0 ctype=0 total elements=12 nodes=26 voiceOver=0
+p186-bh60-obsrepE IDENTICAL total elements=12 nodes=25 voiceOver=0

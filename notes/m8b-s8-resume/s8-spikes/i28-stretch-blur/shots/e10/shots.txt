@@ -1,0 +1,11 @@
+p17-base-fade-h60 15:46:16 load 76.11 149.60 248.79
+p17-relayout-fade-h60 15:46:25 load 67.39 145.32 246.11
+p17-relayoutfix-fade-h60 15:46:35 load 59.69 141.11 243.44
+p17-base-fade-h120 15:46:44 load 52.10 136.81 240.72
+p17-relayout-fade-h120 15:46:54 load 46.95 132.90 238.11
+p17-relayoutfix-fade-h120 15:47:03 load 43.75 130.81 236.76
+p17-base-fade-rest 15:47:13 load 38.01 126.71 234.07
+f17-base-fade-h60 15:47:32 load 29.38 119.00 228.81
+f17-relayoutfix-fade-h60 15:47:42 load 26.58 115.45 226.26
+f17-base-fade-h120 15:47:51 load 23.88 111.94 223.73
+f17-relayoutfix-fade-h120 15:48:01 load 20.98 108.42 221.17

@@ -1,0 +1,32 @@
+ts-175-pn-A cfg=A sc=pn tsanReports=0 mtcReports=0  ASYNC evalMain=6 evalOff=120 armedMain=1 armedOff=120 frames
+ASYNC evalMain=6 evalOff=120 armedMain=1 armedOff=120 frames
+ts-175-pn-APK cfg=APK sc=pn tsanReports=0 mtcReports=0  ASYNC evalMain=5 evalOff=120 armedMain=1 armedOff=120 frames
+ASYNC evalMain=5 evalOff=120 armedMain=1 armedOff=120 frames
+ts-175-pf-A cfg=A sc=pf tsanReports=0 mtcReports=0 frames=841 magFrames=101 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=0.99 ASYNC evalMain=6 evalOff=36 armedMain=1 armedOff=36 frames=3
+ASYNC evalMain=6 evalOff=36 armedMain=1 armedOff=36 frames=3
+ts-175-pf-APK cfg=APK sc=pf tsanReports=0 mtcReports=0  ASYNC evalMain=5 evalOff=36 armedMain=1 armedOff=36 frames=3
+ASYNC evalMain=5 evalOff=36 armedMain=1 armedOff=36 frames=3
+ts-175-fin-A cfg=A sc=fin tsanReports=0 mtcReports=0 frames=841 magFrames=189 blurFrames(q<0.98)=2 overFrames(q>1.02)=0 worstLow=0.96 ASYNC evalMain=66 evalOff=48 armedMain=58 armedOff=48 frames
+ASYNC evalMain=67 evalOff=72 armedMain=58 armedOff=72 frames
+ts-175-fin-APK cfg=APK sc=fin tsanReports=0 mtcReports=0  ASYNC evalMain=64 evalOff=48 armedMain=60 armedOff=48 frames
+ASYNC evalMain=64 evalOff=72 armedMain=60 armedOff=72 frames
+ts-175-ref-A cfg=A sc=ref tsanReports=0 mtcReports=0 frames=841 magFrames=253 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=0.99 ASYNC evalMain=5 evalOff=48 armedMain=1 armedOff=48 frames=4
+ASYNC evalMain=6 evalOff=60 armedMain=1 armedOff=60 frames=6
+ts-175-ref-APK cfg=APK sc=ref tsanReports=0 mtcReports=0  ASYNC evalMain=5 evalOff=47 armedMain=1 armedOff=47 frames=4
+ASYNC evalMain=5 evalOff=60 armedMain=1 armedOff=60 frames=6
+ts-175-app-A cfg=A sc=app tsanReports=0 mtcReports=0  ASYNC evalMain=70 evalOff=0 armedMain=65 armedOff=0 frames=6
+ASYNC evalMain=135 evalOff=0 armedMain=127 armedOff=0 frames
+ts-175-app-APK cfg=APK sc=app tsanReports=0 mtcReports=0 frames=841 magFrames=377 blurFrames(q<0.98)=193 overFrames(q>1.02)=0 worstLow=0. ASYNC evalMain=70 evalOff=0 armedMain=65 armedOff=0 frames=6
+ASYNC evalMain=134 evalOff=0 armedMain=127 armedOff=0 frames
+ts-175-tick-A cfg=A sc=tick tsanReports=0 mtcReports=0 frames=841 magFrames=377 blurFrames(q<0.98)=248 overFrames(q>1.02)=0 worstLow=0. ASYNC evalMain=74 evalOff=0 armedMain=68 armedOff=0 frames=6
+ASYNC evalMain=144 evalOff=0 armedMain=132 armedOff=0 frames
+ts-175-tick-APK cfg=APK sc=tick tsanReports=0 mtcReports=0 frames=841 magFrames=377 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=1.00 ASYNC evalMain=74 evalOff=0 armedMain=68 armedOff=0 frames=6
+ASYNC evalMain=143 evalOff=0 armedMain=132 armedOff=0 frames
+ts-175-mrp-A cfg=A sc=mrp tsanReports=0 mtcReports=0 frames=841 magFrames=156 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=0.99 ASYNC evalMain=7 evalOff=89 armedMain=2 armedOff=89 frames=9
+ASYNC evalMain=67 evalOff=89 armedMain=2 armedOff=89 frames=
+ts-175-mrp-APK cfg=APK sc=mrp tsanReports=0 mtcReports=0 frames=841 magFrames=156 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=1.00 ASYNC evalMain=6 evalOff=89 armedMain=2 armedOff=89 frames=9
+ASYNC evalMain=7 evalOff=148 armedMain=2 armedOff=89 frames=
+ts-175-mrs-A cfg=A sc=mrs tsanReports=0 mtcReports=0  ASYNC evalMain=66 evalOff=29 armedMain=1 armedOff=29 frames=
+ASYNC evalMain=67 evalOff=89 armedMain=1 armedOff=89 frames=
+ts-175-mrs-APK cfg=APK sc=mrs tsanReports=0 mtcReports=0 frames=841 magFrames=250 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=1.00 ASYNC evalMain=66 evalOff=29 armedMain=1 armedOff=29 frames=
+ASYNC evalMain=66 evalOff=89 armedMain=1 armedOff=89 frames=

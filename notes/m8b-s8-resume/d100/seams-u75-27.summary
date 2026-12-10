@@ -1,0 +1,10 @@
+ 82 |         print("SHORT \(path) \(tag) \(raw) \(counters.sorted { $0.key < $1.key })")
+ 82 |         print("SHORT \(path) \(tag) \(raw) \(counters.sorted { $0.key < $1.key })")
+ 82 |         print("SHORT \(path) \(tag) \(raw) \(counters.sorted { $0.key < $1.key })")
+596 |             print("SHORT G0 \(tag) \(app.staticTexts["g0.state"].value as? String ?? "?")")
+596 |             print("SHORT G0 \(tag) \(app.staticTexts["g0.state"].value as? String ?? "?")")
+596 |             print("SHORT G0 \(tag) \(app.staticTexts["g0.state"].value as? String ?? "?")")
+596 |             print("SHORT G0 \(tag) \(app.staticTexts["g0.state"].value as? String ?? "?")")
+	 Executed 1 test, with 1 test skipped and 0 failures (0 unexpected) in 48.357 (48.393) seconds
+	 Executed 1 test, with 1 test skipped and 0 failures (0 unexpected) in 48.357 (48.394) seconds
+	 Executed 1 test, with 1 test skipped and 0 failures (0 unexpected) in 48.357 (48.396) seconds

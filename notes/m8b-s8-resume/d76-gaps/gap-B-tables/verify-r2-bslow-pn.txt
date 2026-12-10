@@ -1,0 +1,20 @@
+  bslow-des-000-1793706169477.png    s=1.076 h 1.260 v 1.339 pn x0.996 x1.000 x0.976 x0.995 d 0.26 raw/widest-near-native x1.010 raw/widest-near-refo x1.027
+  bslow-des-001-1793706170599.png    s=1.413 h 1.359 v 1.316 pn x1.000 x0.998 x1.010 x0.998 d 0.32 raw/widest-near-native x1.021 raw/widest-near-refo x1.037
+  bslow-des-002-1793706171735.png    s=1.500 h 1.378 v 1.295 pn x1.002 x0.999 x0.991 x0.997 d 0.33 raw/widest-near-native x1.015 raw/widest-near-refo x1.053
+  bslow-des-003-1793706172332.png    s=1.500 h 1.377 v 1.297 pn x1.001 x1.000 x0.988 x1.004 d 0.33 raw/widest-near-native x1.016 raw/widest-near-refo x1.055
+  bslow-des-004-1793706172872.png    s=1.461 h 1.436 v 1.242 pn x0.997 x0.997 x0.998 x0.989 d 0.36 raw/widest-near-native x1.037 raw/widest-near-refo x1.043
+  bslow-des-005-1793706173453.png    s=1.347 h 1.366 v 1.295 pn x1.000 x0.999 x0.992 x1.014 d 0.32 raw/widest-near-native x1.001 raw/widest-near-refo x1.009
+  bslow-des-006-1793706174025.png    s=1.185 h 1.364 v 1.263 pn x1.000 x0.999 x0.998 x0.993 d 0.32 raw/widest-near-native x0.969 raw/widest-near-refo x0.970
+  bslow-des-007-1793706174608.png    s=1.053 h 1.384 v 1.286 pn x1.000 x1.000 x0.984 x1.000 d 0.33 raw/widest-near-native x1.031 raw/widest-near-refo x1.049
+bslow-des  pulled frames   8 (s 1.053..1.500): worst pn x1.014; worst raw vs the widest nearby native x1.037; vs the widest nearby resting-opsz native x1.055
+  bslow-off-001-1793706179461.png    s=1.028 h 1.742 v 1.755 pn x1.324 x1.342 x1.323 x1.335 d 0.29 raw/widest-near-native x1.331 raw/widest-near-refo x1.331
+  bslow-off-002-1793706180044.png    s=1.132 h 1.874 v 1.744 pn x1.477 x1.318 x1.448 x1.392 d 0.26 raw/widest-near-native x1.348 raw/widest-near-refo x1.316
+  bslow-off-003-1793706180607.png    s=1.288 h 2.011 v 2.020 pn x1.526 x1.618 x1.529 x1.595 d 0.29 raw/widest-near-native x1.562 raw/widest-near-refo x1.613
+  bslow-off-004-1793706181193.png    s=1.429 h 2.167 v 2.166 pn x1.693 x1.698 x1.643 x1.700 d 0.27 raw/widest-near-native x1.680 raw/widest-near-refo x1.706
+  bslow-off-005-1793706181775.png    s=1.496 h 2.219 v 2.235 pn x1.828 x1.780 x1.745 x1.781 d 0.24 raw/widest-near-native x1.751 raw/widest-near-refo x1.817
+  bslow-off-006-1793706182355.png    s=1.500 h 2.282 v 2.283 pn x1.850 x1.957 x1.772 x1.856 d 0.25 raw/widest-near-native x1.789 raw/widest-near-refo x1.856
+  bslow-off-007-1793706182926.png    s=1.479 h 2.255 v 2.234 pn x1.769 x1.980 x1.705 x1.787 d 0.27 raw/widest-near-native x1.733 raw/widest-near-refo x1.759
+  bslow-off-008-1793706183508.png    s=1.385 h 2.127 v 2.115 pn x1.695 x1.659 x1.645 x1.672 d 0.25 raw/widest-near-native x1.651 raw/widest-near-refo x1.648
+  bslow-off-009-1793706184076.png    s=1.226 h 1.934 v 1.942 pn x1.461 x1.459 x1.491 x1.497 d 0.29 raw/widest-near-native x1.501 raw/widest-near-refo x1.492
+  bslow-off-010-1793706184650.png    s=1.083 h 1.877 v 1.832 pn x1.539 x1.354 x1.447 x1.392 d 0.24 raw/widest-near-native x1.382 raw/widest-near-refo x1.383
+bslow-off  pulled frames  10 (s 1.028..1.500): worst pn x1.980; worst raw vs the widest nearby native x1.789; vs the widest nearby resting-opsz native x1.856

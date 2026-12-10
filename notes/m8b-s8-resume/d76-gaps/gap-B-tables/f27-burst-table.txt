@@ -1,0 +1,14 @@
+fast-des-1 pulled frames   2 (s 1.297..1.500): worst pn x1.010; worst raw vs the widest nearby native x1.015; vs the widest nearby resting-opsz native x1.053
+fast-des-2 pulled frames   2 (s 1.343..1.500): worst pn x1.002; worst raw vs the widest nearby native x1.015; vs the widest nearby resting-opsz native x1.053
+fast-des-3 pulled frames   2 (s 1.028..1.500): worst pn x1.002; worst raw vs the widest nearby native x1.032; vs the widest nearby resting-opsz native x1.053
+fast-des-4 pulled frames   3 (s 1.012..1.500): worst pn x1.009; worst raw vs the widest nearby native x1.019; vs the widest nearby resting-opsz native x1.053
+fast-des-5 pulled frames   2 (s 1.419..1.500): worst pn x1.003; worst raw vs the widest nearby native x1.015; vs the widest nearby resting-opsz native x1.053
+fast-des-6 pulled frames   2 (s 1.488..1.500): worst pn x1.006; worst raw vs the widest nearby native x1.026; vs the widest nearby resting-opsz native x1.065
+norm-des-1 pulled frames   4 (s 1.115..1.500): worst pn x1.004; worst raw vs the widest nearby native x1.036; vs the widest nearby resting-opsz native x1.075
+norm-des-2 pulled frames   4 (s 1.128..1.500): worst pn x1.010; worst raw vs the widest nearby native x1.028; vs the widest nearby resting-opsz native x1.066
+norm-des-3 pulled frames   4 (s 1.093..1.500): worst pn x1.011; worst raw vs the widest nearby native x1.030; vs the widest nearby resting-opsz native x1.068
+norm-des-4 pulled frames   4 (s 1.047..1.500): worst pn x1.005; worst raw vs the widest nearby native x1.050; vs the widest nearby resting-opsz native x1.055
+slow-des-1 pulled frames  10 (s 1.029..1.500): worst pn x1.013; worst raw vs the widest nearby native x1.031; vs the widest nearby resting-opsz native x1.055
+slow-des-2 pulled frames  10 (s 1.021..1.500): worst pn x1.016; worst raw vs the widest nearby native x1.026; vs the widest nearby resting-opsz native x1.065
+fast-off-1 pulled frames   2 (s 1.157..1.500): worst pn x1.957; worst raw vs the widest nearby native x1.789; vs the widest nearby resting-opsz native x1.856
+norm-off-1 pulled frames   4 (s 1.140..1.500): worst pn x1.957; worst raw vs the widest nearby native x1.789; vs the widest nearby resting-opsz native x1.856

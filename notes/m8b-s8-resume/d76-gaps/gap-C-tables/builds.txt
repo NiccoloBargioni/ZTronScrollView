@@ -1,0 +1,24 @@
+build spike0 start 03:35:14 load 4.34 8.43 22.60
+build spike0 done rc=0 03:35:33 load 7.35 8.83 22.42
+build c1 start 03:40:53 load 4.26 5.90 16.75
+build c1 done rc=0 03:40:59 load 4.56 5.94 16.70
+build c2 start 03:56:21 load 5.90 18.17 33.18
+build c2 done rc=0 03:56:27 load 5.99 17.99 33.03
+build c3 start 04:05:52 load 4.67 8.83 20.94
+build c3 done rc=0 04:05:56 load 4.86 8.80 20.85
+build c4 start 04:21:01 load 6.53 6.90 11.62
+build c4 done rc=0 04:21:05 load 6.89 6.97 11.62
+build c5 start 04:46:30 load 4.99 5.63 7.70
+build c5 done rc=0 04:46:37 load 5.07 5.63 7.69
+build c6 start 04:58:09 load 6.43 33.60 32.47
+build c6 done rc=0 04:58:17 load 6.94 32.82 32.20
+build c7 start 05:01:53 load 7.40 19.75 26.66
+build c7 done rc=0 05:02:00 load 7.85 19.64 26.58
+build c8 start 05:22:11 load 5.01 5.78 11.03
+build c8 done rc=0 05:22:16 load 5.09 5.78 11.00
+build c9 start 05:46:55 load 29.21 290.01 249.65
+build c9 done rc=0 05:47:01 load 27.27 285.28 248.21
+build c10 start 05:49:01 load 14.51 195.80 217.56
+build c10 done rc=0 05:49:07 load 13.99 192.68 216.33
+build c11 start 05:52:49 load 162.40 151.84 190.77
+build c11 done rc=0 05:52:56 load 175.01 154.92 191.41

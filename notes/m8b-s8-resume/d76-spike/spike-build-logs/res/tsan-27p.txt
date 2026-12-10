@@ -1,0 +1,32 @@
+ts-27p-pn-A cfg=A sc=pn tsanReports=0 mtcReports=0  ASYNC evalMain=4 evalOff=118 armedMain=0 armedOff=118 frames
+ASYNC evalMain=4 evalOff=118 armedMain=0 armedOff=118 frames
+ts-27p-pn-APK cfg=APK sc=pn tsanReports=0 mtcReports=0  ASYNC evalMain=2 evalOff=118 armedMain=0 armedOff=118 frames
+ASYNC evalMain=2 evalOff=118 armedMain=0 armedOff=118 frames
+ts-27p-pf-A cfg=A sc=pf tsanReports=0 mtcReports=0  ASYNC evalMain=3 evalOff=34 armedMain=0 armedOff=34 frames=3
+ASYNC evalMain=3 evalOff=34 armedMain=0 armedOff=34 frames=3
+ts-27p-pf-APK cfg=APK sc=pf tsanReports=0 mtcReports=0  ASYNC evalMain=2 evalOff=34 armedMain=0 armedOff=34 frames=3
+ASYNC evalMain=2 evalOff=34 armedMain=0 armedOff=34 frames=3
+ts-27p-fin-A cfg=A sc=fin tsanReports=0 mtcReports=0  ASYNC evalMain=63 evalOff=46 armedMain=57 armedOff=46 frames
+ASYNC evalMain=64 evalOff=69 armedMain=57 armedOff=69 frames
+ts-27p-fin-APK cfg=APK sc=fin tsanReports=0 mtcReports=0  ASYNC evalMain=61 evalOff=46 armedMain=59 armedOff=46 frames
+ASYNC evalMain=61 evalOff=69 armedMain=59 armedOff=69 frames
+ts-27p-ref-A cfg=A sc=ref tsanReports=0 mtcReports=0  ASYNC evalMain=2 evalOff=44 armedMain=0 armedOff=44 frames=4
+ASYNC evalMain=3 evalOff=49 armedMain=0 armedOff=49 frames=4
+ts-27p-ref-APK cfg=APK sc=ref tsanReports=0 mtcReports=0  ASYNC evalMain=2 evalOff=44 armedMain=0 armedOff=44 frames=4
+ASYNC evalMain=2 evalOff=58 armedMain=0 armedOff=58 frames=5
+ts-27p-app-A cfg=A sc=app tsanReports=0 mtcReports=0 frames=841 magFrames=372 blurFrames(q<0.98)=192 overFrames(q>1.02)=0 worstLow=0. ASYNC evalMain=67 evalOff=0 armedMain=64 armedOff=0 frames=6
+ASYNC evalMain=131 evalOff=0 armedMain=125 armedOff=0 frames
+ts-27p-app-APK cfg=APK sc=app tsanReports=0 mtcReports=0  ASYNC evalMain=68 evalOff=0 armedMain=64 armedOff=0 frames=6
+ASYNC evalMain=132 evalOff=0 armedMain=126 armedOff=0 frames
+ts-27p-tick-A cfg=A sc=tick tsanReports=0 mtcReports=0  ASYNC evalMain=71 evalOff=0 armedMain=67 armedOff=0 frames=6
+ASYNC evalMain=140 evalOff=0 armedMain=130 armedOff=0 frames
+ts-27p-tick-APK cfg=APK sc=tick tsanReports=0 mtcReports=0  ASYNC evalMain=71 evalOff=0 armedMain=67 armedOff=0 frames=6
+ASYNC evalMain=139 evalOff=0 armedMain=130 armedOff=0 frames
+ts-27p-mrp-A cfg=A sc=mrp tsanReports=0 mtcReports=0  ASYNC evalMain=3 evalOff=87 armedMain=0 armedOff=87 frames=8
+ASYNC evalMain=63 evalOff=87 armedMain=0 armedOff=87 frames=
+ts-27p-mrp-APK cfg=APK sc=mrp tsanReports=0 mtcReports=0  ASYNC evalMain=2 evalOff=87 armedMain=0 armedOff=87 frames=8
+ASYNC evalMain=2 evalOff=145 armedMain=0 armedOff=87 frames=
+ts-27p-mrs-A cfg=A sc=mrs tsanReports=0 mtcReports=0  ASYNC evalMain=62 evalOff=28 armedMain=0 armedOff=28 frames=
+ASYNC evalMain=63 evalOff=87 armedMain=0 armedOff=87 frames=
+ts-27p-mrs-APK cfg=APK sc=mrs tsanReports=0 mtcReports=0  ASYNC evalMain=62 evalOff=28 armedMain=0 armedOff=28 frames=
+ASYNC evalMain=62 evalOff=87 armedMain=0 armedOff=87 frames=

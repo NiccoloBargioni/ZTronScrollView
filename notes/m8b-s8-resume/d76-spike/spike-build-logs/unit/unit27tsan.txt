@@ -1,0 +1,24 @@
+/private/tmp/claude-501/s/811058051006/scratchpad/s10/spike-build/w/Sources/ZTronScrollView/Render/ViewportSpaces.swift:74:41: warning: call to main actor-isolated instance method 'metrics(size:safe:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+    |                                         `- warning: call to main actor-isolated instance method 'metrics(size:safe:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+/private/tmp/claude-501/s/811058051006/scratchpad/s10/spike-build/w/Sources/ZTronScrollView/Observation/ScrollObservers.swift:264:34: warning: capture of non-Sendable type 'T.Type' in an isolated closure [#SendableMetatypes]
+    |                                  `- warning: capture of non-Sendable type 'T.Type' in an isolated closure [#SendableMetatypes]
+/tmp/claude-501/s/811058051006/scratchpad/s10/spike-build/w/Tests/ZTronScrollViewTests/DrawnCatchTests.swift:303:21: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+    |                     `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+macro expansion #expect:1:22: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+    |  |                      `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+/tmp/claude-501/s/811058051006/scratchpad/s10/spike-build/w/Tests/ZTronScrollViewTests/DrawnCatchTests.swift:316:21: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+/tmp/claude-501/s/811058051006/scratchpad/s10/spike-build/w/Tests/ZTronScrollViewTests/DrawnCatchTests.swift:322:21: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+macro expansion #expect:2:6: warning: result of call to 'isOneToOne(onScreenX:onScreenY:density:)' is unused [#NoUsage]
+   |  |      `- warning: result of call to 'isOneToOne(onScreenX:onScreenY:density:)' is unused [#NoUsage]
+/tmp/claude-501/s/811058051006/scratchpad/s10/spike-build/w/Tests/ZTronScrollViewTests/ScalingHeaderAPITests.swift:28:18: warning: 'withScalingHeader(size:scalingBehavior:snap:fade:background:overflow:header:)' is deprecated: scalingBehavior: is now pull: [#DeprecatedDeclaration]
+    |                  |- warning: 'withScalingHeader(size:scalingBehavior:snap:fade:background:overflow:header:)' is deprecated: scalingBehavior: is now pull: [#DeprecatedDeclaration]
+/tmp/claude-501/s/811058051006/scratchpad/s10/spike-build/w/Tests/ZTronScrollViewTests/ScalingHeaderAPITests.swift:42:14: warning: 'withScalingHeader(size:scalingBehavior:snap:fade:background:overflow:header:)' is deprecated: scalingBehavior: is now pull: [#DeprecatedDeclaration]
+    |              |- warning: 'withScalingHeader(size:scalingBehavior:snap:fade:background:overflow:header:)' is deprecated: scalingBehavior: is now pull: [#DeprecatedDeclaration]
+macro expansion #expect:2:6: warning: result of call to 'tracksPull' is unused [#NoUsage]
+    |  |      `- warning: result of call to 'tracksPull' is unused [#NoUsage]
+2026-12-08 23:39:47.636 appintentsmetadataprocessor[55442:4643076] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+✔ Test run with 38 tests in 2 suites passed after 8.443 seconds.
+** TEST SUCCEEDED **
+exit=0 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.3PE0qh86Ae

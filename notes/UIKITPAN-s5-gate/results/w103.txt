@@ -1,0 +1,19 @@
+build exit 0
+install exit 0
+== q-claimOverlay1:       15 lines
+== q-pickerOverlay1:       15 lines
+== q-bothOverlay1:       15 lines
+== q-plainOverlay1:       15 lines
+== q-claimOverlay2:       15 lines
+== q-pickerOverlay2:       15 lines
+== q-bothOverlay2:       16 lines
+== q-plainOverlay2:       15 lines
+w1-q-bothOverlay1: sheetState top=399 detents=medium,large rs=1 ra=0 rw=0 pwin=1 pa=0 pw=0
+w1-q-bothOverlay2: sheetState top=399 detents=large,medium rs=1 ra=0 rw=0 pwin=1 pa=0 pw=0
+w1-q-claimOverlay1: sheetState top=399 detents=medium,large rs=1 ra=0 rw=0 pwin=0 pa=0 pw=0
+w1-q-claimOverlay2: sheetState top=399 detents=medium,large rs=1 ra=0 rw=0 pwin=0 pa=0 pw=0
+w1-q-pickerOverlay1: sheetState top=399 detents=large,medium rs=0 ra=0 rw=0 pwin=1 pa=0 pw=0
+w1-q-pickerOverlay2: sheetState top=399 detents=large,medium rs=0 ra=0 rw=0 pwin=1 pa=0 pw=0
+w1-q-plainOverlay1: sheetState top=399 detents=medium,large rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+w1-q-plainOverlay2: sheetState top=399 detents=medium,large rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+done

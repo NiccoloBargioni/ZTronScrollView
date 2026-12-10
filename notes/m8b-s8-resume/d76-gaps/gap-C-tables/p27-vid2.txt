@@ -1,0 +1,18 @@
+cand1 frames 125 rest (3553, 3104) min 3553 2567 | last 12: 4.375:3780/3173 4.390:3733/3232 4.408:3673/3077 4.425:3618/3152 4.442:3604/3150 4.458:3628/3111 4.475:3595/3078 4.492:3598/3073 4.508:3567/3080 4.523:3562/3044 4.543:3562/3110 4.557:3562/3111
+cand2 frames 125 rest (3553, 3104) min 3553 2567 | last 12: 4.343:3784/3173 4.360:3736/3246 4.377:3673/3079 4.393:3618/3152 4.412:3604/3150 4.428:3628/3111 4.445:3595/3078 4.462:3598/3073 4.478:3569/3080 4.497:3562/3044 4.517:3562/3110 4.530:3561/3111
+des1 frames 125 rest (3553, 3104) min 3553 2567 | last 12: 4.575:3780/3173 4.592:3733/3232 4.608:3673/3077 4.625:3618/3152 4.642:3604/3150 4.658:3628/3111 4.675:3595/3078 4.692:3598/3073 4.708:3567/3080 4.725:3562/3044 4.743:3562/3110 4.758:3562/3111
+GAPC nilcheck2 restore t=88945.9849 pre contents=1 nd=0 now contents=0 nd=1
+GAPC nilcheck2 restore t=88945.9866 pre contents=1 nd=0 now contents=0 nd=1
+GAPC nilcheck2 commit t=88945.9849 +3.6 ms contents=0 nd=0
+GAPC nilcheck2 commit t=88945.9866 +1.9 ms contents=0 nd=0
+GAPC nilcheck2 restore t=88967.5855 pre contents=1 nd=0 now contents=0 nd=1
+GAPC nilcheck2 restore t=88967.5884 pre contents=1 nd=0 now contents=0 nd=1
+GAPC nilcheck2 commit t=88967.5855 +6.2 ms contents=0 nd=0
+GAPC nilcheck2 commit t=88967.5884 +3.5 ms contents=0 nd=0
+GAPC nilcheck2 restore t=88956.9014 pre contents=1 nd=0 now contents=1 nd=1
+GAPC nilcheck2 restore t=88956.9025 pre contents=1 nd=0 now contents=1 nd=1
+GAPC nilcheck2 commit t=88956.9014 +2.8 ms contents=0 nd=0
+GAPC nilcheck2 commit t=88956.9025 +1.7 ms contents=0 nd=0
+cand1 05:49:26 load0 13.23 load1 11.81 frames      125
+des1 05:49:37 load0 11.81 load1 11.08 frames      125
+cand2 05:49:48 load0 11.08 load1 10.46 frames      125

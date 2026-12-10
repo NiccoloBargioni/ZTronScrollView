@@ -1,0 +1,100 @@
+diff --git a/Demo/ZTronScrollViewDemo/DemoApp.swift b/Demo/ZTronScrollViewDemo/DemoApp.swift
+index 552368c..25ae3b9 100644
+--- a/Demo/ZTronScrollViewDemo/DemoApp.swift
++++ b/Demo/ZTronScrollViewDemo/DemoApp.swift
+@@ -4,6 +4,8 @@ import ZTronScrollView
+ @main
+ struct DemoApp: App {
+     init() {
++        // d100-ui2 SCRATCH: T16 cost meter (-ZTronD100Busy).
++        MainActor.assumeIsolated { D100BusyMeter.installIfAsked() }
+         // Must run before any view is created (design §10).
+         if ProcessInfo.processInfo.arguments.contains("-ZTronForceAllFallbacks") {
+             ZTronAvailability.forceAllFallbacks(true)
+diff --git a/Demo/ZTronScrollViewDemo/ShortContentScreen.swift b/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
+index 98d57b3..96447f1 100644
+--- a/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
++++ b/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
+@@ -210,7 +210,8 @@ struct ShortContentHeader: View {
+             .foregroundColor(.white)
+             .padding(12)
+             HeaderBox()
+-            HeaderProbe(header: header)
++            // d100-ui2 SCRATCH: -ZTronCostNoProbe 1 drops the per-frame test reader (cost runs).
++            if HeaderDemo.argument("-ZTronCostNoProbe", "0") != "1" { HeaderProbe(header: header) }
+         }
+         // `.contain`: an identifier on a plain container would replace its children's (`header.box` would read `short.header`).
+         .accessibilityElement(children: .contain)
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderLift.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderLift.swift
+index a8ed694..f0c3dea 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderLift.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderLift.swift
+@@ -254,8 +254,12 @@ enum HeaderStretchLift {
+     /// through `[0, L]` before it compresses, so collapsed is the same picture as over long content). Keyed by the
+     /// configuration, not by the content's size.
+     static func consumesLift(_ h: HeaderMetrics) -> Bool {
+-        h.vertical && (h.behavior == .stretch
++        #if COSTCUT_E
++        return h.vertical && h.behavior == .stretch
++        #else
++        return h.vertical && (h.behavior == .stretch
+             || (h.behavior == .preserve && (h.fittingScroll.collapses || h.keepsLiftConsumed)))
++        #endif
+     }
+ }
+ 
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderMath.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderMath.swift
+index 59539ca..af01a41 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderMath.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderMath.swift
+@@ -765,9 +765,13 @@ enum HeaderMath {
+     /// call from the committed metrics, never stored. `nil` (the content's bounds, bit for bit) unless the header is
+     /// resolved, drives the vertical offset, has `fittingScroll: .collapse` and a band, and the viewport is known (D90).
+     static func reach(_ m: ScrollMetrics) -> AxisReach? {
++        #if COSTCUT_C
++        return nil
++        #else
+         guard let header = m.header, header.vertical, header.fittingScroll.collapses, header.band > 0,
+               m.viewportSize.height > 0 else { return nil }
+         return AxisReach(origin: m.refreshHold.bottom - base(m), length: header.band, freeShare: m.alignment.liftY)
++        #endif
+     }
+ 
+     /// The reach a viewport resize maps and clamps with (`resizeGeometry`, the settle clamp): `reach(m)`, and while a
+diff --git a/Sources/ZTronScrollView/State/ZTronScrollState.swift b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+index 025f313..ac269fd 100644
+--- a/Sources/ZTronScrollView/State/ZTronScrollState.swift
++++ b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+@@ -400,7 +400,11 @@ public final class ZTronScrollState {
+ 
+     /// The user or code is about to move the view: any resize in flight commits and the sticky intent is dropped.
+     private func beginIntervention() {
++        #if COSTCUT_B
++        if storage.metrics.header?.keepsLiftConsumed == true { releaseLiftLatch() }
++        #else
+         if storage.snapshot().metrics.header?.keepsLiftConsumed == true { releaseLiftLatch() }   // D100, before the window closes
++        #endif
+         drawnMotionOpen = false                // D79: the user or code moves the view: no SwiftUI-drawn motion to catch
+         pendingDidScrollToTop = false          // a newer command or a finger supersedes a scroll to top in flight
+         positionDriver.interventionBegan()
+diff --git a/Sources/ZTronScrollView/ZTronScrollView.swift b/Sources/ZTronScrollView/ZTronScrollView.swift
+index f9e3352..a055e40 100644
+--- a/Sources/ZTronScrollView/ZTronScrollView.swift
++++ b/Sources/ZTronScrollView/ZTronScrollView.swift
+@@ -159,12 +159,16 @@ struct ScrollContainer<Content: View>: View {
+             // the content's frame covers the collapsed header's part below short content (nothing at rest). Its leaf is in
+             // the tree for every `fittingScroll:` (an option change neither inserts nor removes it, and an animated
+             // `.collapse → .bounce` keeps the tail on the header's curve, review R6), cold while it cannot draw.
++            #if COSTCUT_A
++            .background { header?.collapse.backdrop ?? Color.clear }
++            #else
+             .background {
+                 ContentBackdrop(state: state, color: header?.collapse.backdrop,
+                                 tails: header.map { h in
+                                     h.collapse.backdrop != nil && axes.contains(.vertical) && (h.collapse.kind.parallax ?? 1) < 1
+                                 } ?? false)
+             }
++            #endif
+             // Content-integral overlays (M6b): laid out from the content's own size, inside both content spaces and under
+             // the transform; twins below members. Always applied (an empty list draws nothing).
+             .overlay(alignment: .topLeading) {

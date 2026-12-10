@@ -1,0 +1,92 @@
+SwiftUI:11599	[iOS 13.0]	@inlinable nonisolated public func projectionEffect(_ transform: SwiftUICore.ProjectionTransform) -> some SwiftUICore.View {
+SwiftUI:12166	[iOS, introduced: 13.0]	public struct ContextMenu<MenuItems> : ~Swift.Sendable where MenuItems : SwiftUICore.View {
+SwiftUI:12175	[iOS, introduced: 13.0]	public struct ContextMenu<MenuItems> where MenuItems : SwiftUICore.View {
+SwiftUI:19100	[iOS 18.0]	public func shadow(color: SwiftUICore.Color = Color(.sRGBLinear, white: 0, opacity: 0.33), radius: CoreFoundation.CGFloat, x: CoreFoundation.CGFloat = 0, y: CoreFoundatio
+SwiftUI:19102	[iOS 18.0]	public func clipShape(_ shape: SwiftUICore.RoundedRectangle) -> some SwiftUI.MatchedTransitionSourceConfiguration
+SwiftUI:19105	[iOS 18.0]	public func clipShape<S>(_ shape: S) -> some SwiftUI.MatchedTransitionSourceConfiguration where S : SwiftUICore.Shape
+SwiftUI:27798	[iOS 14.0]	@_Concurrency.MainActor @preconcurrency final public var _rendererConfiguration: SwiftUICore._RendererConfiguration {
+SwiftUI:28213	[iOS 16.0]	@dynamicMemberLookup public struct Context : ~Swift.Sendable {
+SwiftUI:28222	[iOS 16.0]	@dynamicMemberLookup public struct Context {
+SwiftUI:29050	[iOS 15.0]	public struct Context : ~Swift.Sendable {
+SwiftUI:29069	[iOS 15.0]	public struct Context {
+SwiftUI:30638	[iOS 14.0]	var _rendererConfiguration: SwiftUICore._RendererConfiguration { get set }
+SwiftUICore:2471	[iOS 13.0]	public var scale: CoreFoundation::CGFloat
+SwiftUICore:2516	[iOS 17.0]	public func colorEffect(_ shader: SwiftUICore::Shader, isEnabled: Swift::Bool = true) -> some SwiftUICore::VisualEffect
+SwiftUICore:2518	[iOS 17.0]	public func distortionEffect(_ shader: SwiftUICore::Shader, maxSampleOffset: CoreFoundation::CGSize, isEnabled: Swift::Bool = true) -> some SwiftUICore::VisualEffect
+SwiftUICore:2520	[iOS 17.0]	public func layerEffect(_ shader: SwiftUICore::Shader, maxSampleOffset: CoreFoundation::CGSize, isEnabled: Swift::Bool = true) -> some SwiftUICore::VisualEffect
+SwiftUICore:3640	[iOS 14.0]	@inlinable nonisolated public func matchedGeometryEffect<ID>(id: ID, in namespace: SwiftUICore::Namespace.SwiftUICore::ID, properties: SwiftUICore::MatchedGeometryPropert
+SwiftUICore:4101	[iOS 15.0]	public struct Context : Swift::Hashable, Swift::Sendable {
+SwiftUICore:4121	[iOS 15.0]	public var fontResolutionContext: SwiftUICore::Font.SwiftUICore::Context {
+SwiftUICore:4546	[iOS 13.0]	@inlinable nonisolated public func blur(radius: CoreFoundation::CGFloat, opaque: Swift::Bool = false) -> some SwiftUICore::View {
+SwiftUICore:4557	[iOS 17.0]	public func blur(radius: CoreFoundation::CGFloat, opaque: Swift::Bool = false) -> some SwiftUICore::VisualEffect
+SwiftUICore:4580	[iOS 13.0]	nonisolated public protocol GeometryEffect : SwiftUICore::Animatable, SwiftUICore::ViewModifier where Self.Body == Swift::Never {
+SwiftUICore:4975	[iOS 13.0]	@inlinable nonisolated public func rotation3DEffect(_ angle: SwiftUICore::Angle, axis: (x: CoreFoundation::CGFloat, y: CoreFoundation::CGFloat, z: CoreFoundation::CGFloat
+SwiftUICore:4989	[iOS 17.0]	public func rotation3DEffect(_ angle: SwiftUICore::Angle, axis: (x: CoreFoundation::CGFloat, y: CoreFoundation::CGFloat, z: CoreFoundation::CGFloat), anchor: SwiftUICore:
+SwiftUICore:5317	[iOS 13.0]	@inlinable nonisolated public func shadow(color: SwiftUICore::Color = Color(.sRGBLinear, white: 0, opacity: 0.33), radius: CoreFoundation::CGFloat, x: CoreFoundation::CGF
+SwiftUICore:5391	[iOS 13.0]	nonisolated public func drawingGroup(opaque: Swift::Bool = false, colorMode: SwiftUICore::ColorRenderingMode = .nonLinear) -> some SwiftUICore::View
+SwiftUICore:5464	[iOS 17.0]	@export(implementation) nonisolated public func geometryGroup() -> some SwiftUICore::View {
+SwiftUICore:5729	[iOS 15.0]	@inlinable nonisolated public func mask<Mask>(alignment: SwiftUICore::Alignment = .center, @SwiftUICore::ContentBuilder _ mask: () -> Mask) -> some SwiftUICore::View wher
+SwiftUICore:5789	[iOS, deprecated: 100000.0]	@inlinable nonisolated public func mask<Mask>(_ mask: Mask) -> some SwiftUICore::View where Mask : SwiftUICore::View {
+SwiftUICore:6881	[iOS 13.0]	@inlinable nonisolated public func compositingGroup() -> some SwiftUICore::View {
+SwiftUICore:8165	[iOS 13.0]	public func interpolation(_ interpolation: SwiftUICore::Image.SwiftUICore::Interpolation) -> SwiftUICore::Image
+SwiftUICore:8166	[iOS 13.0]	public func antialiased(_ isAntialiased: Swift::Bool) -> SwiftUICore::Image
+SwiftUICore:8189	[iOS 13.0]	@inlinable nonisolated public func transformEffect(_ transform: CoreFoundation::CGAffineTransform) -> some SwiftUICore::View {
+SwiftUICore:8199	[iOS 17.0]	public func transformEffect(_ transform: SwiftUICore::ProjectionTransform) -> some SwiftUICore::VisualEffect
+SwiftUICore:8201	[iOS 17.0]	public func transformEffect(_ transform: CoreFoundation::CGAffineTransform) -> some SwiftUICore::VisualEffect
+SwiftUICore:8211	[iOS, unavailable]	public func transformEffect(_ transform: CoreFoundation::CGAffineTransform) -> some SwiftUICore::HoverEffectContent
+SwiftUICore:8693	[iOS 17.0]	@dynamicMemberLookup public struct ShaderLibrary : Swift::Equatable, @unchecked Swift::Sendable {
+SwiftUICore:8723	[iOS 17.0]	public struct Shader : Swift::Equatable, Swift::Sendable {
+SwiftUICore:8804	[iOS 17.0]	nonisolated public func colorEffect(_ shader: SwiftUICore::Shader, isEnabled: Swift::Bool = true) -> some SwiftUICore::View
+SwiftUICore:8806	[iOS 17.0]	nonisolated public func distortionEffect(_ shader: SwiftUICore::Shader, maxSampleOffset: CoreFoundation::CGSize, isEnabled: Swift::Bool = true) -> some SwiftUICore::View
+SwiftUICore:8808	[iOS 17.0]	nonisolated public func layerEffect(_ shader: SwiftUICore::Shader, maxSampleOffset: CoreFoundation::CGSize, isEnabled: Swift::Bool = true) -> some SwiftUICore::View
+SwiftUICore:8828	[iOS 15.0]	@frozen public struct GraphicsContext : ~Swift::Sendable {
+SwiftUICore:9021	[iOS 15.0]	public static func shadow(color: SwiftUICore::Color = Color(.sRGBLinear, white: 0, opacity: 0.33), radius: CoreFoundation::CGFloat, x: CoreFoundation::CGFloat = 0, y: Cor
+SwiftUICore:9037	[iOS 18.2]	public static func blur(radius: CoreFoundation::CGFloat, options: SwiftUICore::GraphicsContext.SwiftUICore::BlurOptions = BlurOptions()) -> SwiftUICore::GraphicsContext.S
+SwiftUICore:9155	[iOS 15.0]	public func drawLayer(content: (inout SwiftUICore::GraphicsContext) throws -> Swift::Void) rethrows
+SwiftUICore:9177	[iOS 15.0]	public func resolve(_ text: SwiftUICore::Text) -> SwiftUICore::GraphicsContext.SwiftUICore::ResolvedText
+SwiftUICore:9187	[iOS 15.0]	public func resolveSymbol<ID>(id: ID) -> SwiftUICore::GraphicsContext.SwiftUICore::ResolvedSymbol? where ID : Swift::Hashable
+SwiftUICore:9197	[iOS 15.0]	@frozen public struct GraphicsContext {
+SwiftUICore:9621	[iOS 13.0]	@inlinable nonisolated public func scaledToFit() -> some SwiftUICore::View {
+SwiftUICore:10916	[iOS 14.0]	@inlinable nonisolated public func minimumScaleFactor(_ factor: CoreFoundation::CGFloat) -> some SwiftUICore::View {
+SwiftUICore:12636	[iOS 13.0]	@inlinable nonisolated public func luminanceToAlpha() -> some SwiftUICore::View {
+SwiftUICore:13589	[iOS 17.0]	nonisolated public func containerRelativeFrame(_ axes: SwiftUICore::Axis.SwiftUICore::Set, alignment: SwiftUICore::Alignment = .center) -> some SwiftUICore::View
+SwiftUICore:13592	[iOS 17.0]	nonisolated public func containerRelativeFrame(_ axes: SwiftUICore::Axis.SwiftUICore::Set, count: Swift::Int, span: Swift::Int = 1, spacing: CoreFoundation::CGFloat, alig
+SwiftUICore:13595	[iOS 17.0]	nonisolated public func containerRelativeFrame(_ axes: SwiftUICore::Axis.SwiftUICore::Set, alignment: SwiftUICore::Alignment = .center, _ length: @escaping (CoreFoundatio
+SwiftUICore:14778	[iOS 15.0]	nonisolated public func dynamicTypeSize(_ size: SwiftUICore::DynamicTypeSize) -> some SwiftUICore::View
+SwiftUICore:15786	[iOS 17.0]	public protocol TextRenderer : SwiftUICore::Animatable {
+SwiftUICore:15791	[iOS 18.0]	var displayPadding: SwiftUICore::EdgeInsets { get }
+SwiftUICore:15801	[iOS 18.0]	@export(implementation) public var displayPadding: SwiftUICore::EdgeInsets {
+SwiftUICore:15833	[iOS 18.0]	@export(implementation) nonisolated public func textRenderer<T>(_ renderer: T) -> some SwiftUICore::View where T : SwiftUICore::TextRenderer {
+SwiftUICore:16358	[iOS 17.0]	public func textScale(_ scale: SwiftUICore::Text.SwiftUICore::Scale, isEnabled: Swift::Bool = true) -> SwiftUICore::Text
+SwiftUICore:16367	[iOS 17.0]	nonisolated public func textScale(_ scale: SwiftUICore::Text.SwiftUICore::Scale, isEnabled: Swift::Bool = true) -> some SwiftUICore::View
+SwiftUICore:18180	[iOS 14.0]	public struct _RendererConfiguration : ~Swift::Sendable {
+SwiftUICore:18194	[iOS 14.0]	public var drawsPlatformViews: Swift::Bool
+SwiftUICore:18206	[iOS 14.0]	public struct _RendererConfiguration {
+SwiftUICore:19490	[iOS 17.0]	public func allowedDynamicRange(_ range: SwiftUICore::Image.SwiftUICore::DynamicRange?) -> SwiftUICore::Image
+SwiftUICore:19509	[iOS 17.0]	@export(implementation) nonisolated public func allowedDynamicRange(_ range: SwiftUICore::Image.SwiftUICore::DynamicRange?) -> some SwiftUICore::View {
+SwiftUICore:20425	[iOS 16.0]	@export(implementation) nonisolated public func contentTransition(_ transition: SwiftUICore::ContentTransition) -> some SwiftUICore::View {
+SwiftUICore:20620	[iOS 17.0]	public protocol VisualEffect : Swift::Sendable, SwiftUICore::Animatable {
+SwiftUICore:20644	[iOS 17.0]	nonisolated public func visualEffect(_ effect: @escaping @Sendable (SwiftUICore::EmptyVisualEffect, SwiftUICore::GeometryProxy) -> some VisualEffect) -> some SwiftUICore:
+SwiftUICore:21051	[iOS 16.0]	final public class ImageRenderer<Content> : Combine::ObservableObject, ~Swift::Sendable where Content : SwiftUICore::View {
+SwiftUICore:21061	[iOS 16.0]	@_Concurrency::MainActor final public var scale: CoreFoundation::CGFloat {
+SwiftUICore:21083	[iOS 26.0]	@_Concurrency::MainActor final public func render(rasterizationScale: CoreFoundation::CGFloat = 1, renderer: (CoreFoundation::CGSize, (CoreGraphics::CGContext) -> Swift::
+SwiftUICore:21102	[iOS 16.0]	final public class ImageRenderer<Content> : Combine::ObservableObject where Content : SwiftUICore::View {
+SwiftUICore:21606	[iOS 13.0]	@inlinable nonisolated public func imageScale(_ scale: SwiftUICore::Image.SwiftUICore::Scale) -> some SwiftUICore::View {
+SwiftUICore:21667	[iOS 13.0]	public var displayScale: CoreFoundation::CGFloat {
+SwiftUICore:21671	[iOS 13.0]	public var pixelLength: CoreFoundation::CGFloat {
+SwiftUICore:21964	[iOS 13.0]	public var scale: CoreFoundation::CGSize
+SwiftUICore:22183	[iOS 15.0]	nonisolated public struct Canvas<Symbols> : ~Swift::Sendable where Symbols : SwiftUICore::View {
+SwiftUICore:22209	[iOS 15.0]	nonisolated public struct Canvas<Symbols> where Symbols : SwiftUICore::View {
+SwiftUICore:22318	[iOS 13.0]	@inlinable nonisolated public func clipShape<S>(_ shape: S, style: SwiftUICore::FillStyle = FillStyle()) -> some SwiftUICore::View where S : SwiftUICore::Shape {
+SwiftUICore:22344	[iOS, unavailable]	public func clipShape<S>(_ shape: S, style: SwiftUICore::FillStyle = FillStyle()) -> some SwiftUICore::HoverEffectContent where S : SwiftUICore::Shape
+SwiftUICore:24199	[iOS 13.0]	@inlinable nonisolated public func scaleEffect(_ scale: CoreFoundation::CGSize, anchor: SwiftUICore::UnitPoint = .center) -> some SwiftUICore::View {
+SwiftUICore:24203	[iOS 13.0]	@inlinable nonisolated public func scaleEffect(_ s: CoreFoundation::CGFloat, anchor: SwiftUICore::UnitPoint = .center) -> some SwiftUICore::View {
+SwiftUICore:24207	[iOS 13.0]	@inlinable nonisolated public func scaleEffect(x: CoreFoundation::CGFloat = 1.0, y: CoreFoundation::CGFloat = 1.0, anchor: SwiftUICore::UnitPoint = .center) -> some Swift
+SwiftUICore:24218	[iOS 13.0]	public static var scale: SwiftUICore::AnyTransition {
+SwiftUICore:24229	[iOS 17.0]	@export(implementation) @_Concurrency::MainActor @preconcurrency public static var scale: SwiftUICore::ScaleTransition {
+SwiftUICore:24243	[iOS 17.0]	public var scale: Swift::Double
+SwiftUICore:24275	[iOS 17.0]	public func scaleEffect(_ scale: CoreFoundation::CGSize, anchor: SwiftUICore::UnitPoint = .center) -> some SwiftUICore::VisualEffect
+SwiftUICore:24277	[iOS 17.0]	public func scaleEffect(_ scale: CoreFoundation::CGFloat, anchor: SwiftUICore::UnitPoint = .center) -> some SwiftUICore::VisualEffect
+SwiftUICore:24279	[iOS 17.0]	public func scaleEffect(x: CoreFoundation::CGFloat = 1.0, y: CoreFoundation::CGFloat = 1.0, anchor: SwiftUICore::UnitPoint = .center) -> some SwiftUICore::VisualEffect
+SwiftUICore:24289	[iOS, unavailable]	public func scaleEffect(_ scale: CoreFoundation::CGSize, anchor: SwiftUICore::UnitPoint = .center) -> some SwiftUICore::HoverEffectContent
+SwiftUICore:24291	[iOS, unavailable]	public func scaleEffect(_ scale: CoreFoundation::CGFloat, anchor: SwiftUICore::UnitPoint = .center) -> some SwiftUICore::HoverEffectContent

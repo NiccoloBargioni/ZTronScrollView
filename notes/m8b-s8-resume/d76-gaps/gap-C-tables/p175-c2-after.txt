@@ -1,0 +1,18 @@
+E after cand-1 vs off-1: 0 px | vs off-1: 0 px
+E after cand-2 vs off-2: 0 px | vs off-1: 0 px
+E after cand-3 vs off-3: 0 px | vs off-1: 0 px
+E after cand2-1 vs off-1: 0 px | vs off-1: 0 px
+E after cand2-2 vs off-2: 0 px | vs off-1: 0 px
+E after cand2-3 vs off-3: 0 px | vs off-1: 0 px
+E after off-2 vs off-1: 0 px
+E after off-3 vs off-1: 0 px
+# shots (label time load0 load1 attempt)
+xE-off-after-1 04:58:35 load0 7.77 load1 8.27 attempt 1
+xE-cand-after-1 04:58:44 load0 8.01 load1 7.69 attempt 1
+xE-cand2-after-1 04:58:54 load0 7.69 load1 7.43 attempt 1
+xE-off-after-2 04:59:03 load0 7.43 load1 7.55 attempt 1
+xE-cand-after-2 04:59:13 load0 7.55 load1 7.29 attempt 1
+xE-cand2-after-2 04:59:22 load0 7.29 load1 6.92 attempt 1
+xE-off-after-3 04:59:32 load0 6.92 load1 7.56 attempt 1
+xE-cand-after-3 04:59:41 load0 7.56 load1 8.42 attempt 1
+xE-cand2-after-3 04:59:51 load0 8.42 load1 7.91 attempt 1

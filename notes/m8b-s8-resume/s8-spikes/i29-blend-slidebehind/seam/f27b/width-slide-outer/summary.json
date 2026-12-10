@@ -1,0 +1,473 @@
+{
+ "analyzer": 2,
+ "video": "/private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-keen-lichterman-cfa1e6/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s8/i29-blend-slidebehind/seam/f27b/width-slide-outer/rec.mov",
+ "meta": {
+  "udid": "4E63F009-E464-4A4F-8DD3-997C37276FAA",
+  "name": "i29-27",
+  "deviceType": "iPhone-18-Pro",
+  "runtime": "iOS-27-0",
+  "scale": 3,
+  "test": "width",
+  "launchArgs": [
+   "-ZTronHeaderSize",
+   "aspect",
+   "-ZTronSeamStart",
+   "half",
+   "-ZTronHeaderBehavior",
+   "preserve",
+   "-ZTronSeamCollapse",
+   "slideBehind",
+   "-ZTronSpikeOuter",
+   "1"
+  ],
+  "forced": true
+ },
+ "scale": 3,
+ "size": [
+  1206,
+  2622
+ ],
+ "frames": 351,
+ "appFrames": 170,
+ "measuredFrames": 170,
+ "timestampsMonotonic": true,
+ "transitionFrames": 126,
+ "seamFrames": 170,
+ "unattributedFrames": 0,
+ "greenShortFrames": 0,
+ "headerOnlyFrames": {
+  "content": 0,
+  "edge": 0
+ },
+ "ambiguousFrames": 0,
+ "splitFrames": 0,
+ "rejectedFrames": 0,
+ "rejected": [],
+ "maxGapMinContentOffscreen": null,
+ "maxGap": 0.192,
+ "maxGapFrame": 236,
+ "maxOverlap": 0.0,
+ "maxOverlapFrame": null,
+ "maxOverlapAmbiguous": null,
+ "maxLatMis": 0.167,
+ "maxLatMisFrame": 183,
+ "maxLatMisMin": 0.167,
+ "maxLatMisMinFrame": 183,
+ "transition": {
+  "maxGap": 0.192,
+  "maxGapFrame": 236,
+  "maxOverlap": 0.0,
+  "maxOverlapFrame": null,
+  "maxOverlapAmbiguous": null,
+  "maxLatMis": 0.167,
+  "maxLatMisFrame": 200,
+  "maxLatMisMin": 0.167,
+  "maxLatMisMinFrame": 200,
+  "seamFrames": 126,
+  "headerOnly": {
+   "content": 0,
+   "edge": 0
+  },
+  "ambiguousFrames": 0,
+  "splitFrames": 0,
+  "rejectedFrames": 0,
+  "maxGapMinContentOffscreen": null
+ },
+ "rest": {
+  "maxGap": 0.167,
+  "maxGapFrame": 163,
+  "maxOverlap": 0.0,
+  "maxOverlapFrame": null,
+  "maxOverlapAmbiguous": null,
+  "maxLatMis": 0.112,
+  "maxLatMisFrame": 248,
+  "maxLatMisMin": 0.112,
+  "maxLatMisMinFrame": 248,
+  "seamFrames": 26,
+  "headerOnly": {
+   "content": 0,
+   "edge": 0
+  },
+  "ambiguousFrames": 0,
+  "splitFrames": 0,
+  "rejectedFrames": 0,
+  "maxGapMinContentOffscreen": null
+ },
+ "restSeam": {
+  "median": 0.167,
+  "min": -0.0,
+  "max": 0.167,
+  "count": 26
+ },
+ "firstRestSeam": {
+  "median": 0.0,
+  "min": -0.0,
+  "max": -0.0,
+  "count": 3
+ },
+ "hdrJumpFraction": 0.03,
+ "hdrBotJumpFraction": 0.03,
+ "greenTopJumpFraction": 0.029,
+ "contentTopJumpFraction": 0.029,
+ "perVsync": {
+  "hdrJump": 0.03,
+  "hdrBotJump": 0.03,
+  "contentTopJump": 0.029
+ },
+ "segments": [
+  {
+   "frames": [
+    162,
+    162
+   ],
+   "t": [
+    14.79,
+    14.79
+   ],
+   "count": 1,
+   "maxGap": 0.167,
+   "maxGapFrame": 162,
+   "maxOverlap": 0.0,
+   "maxOverlapFrame": null,
+   "maxOverlapAmbiguous": null,
+   "maxLatMis": null,
+   "maxLatMisFrame": null,
+   "maxLatMisMin": null,
+   "maxLatMisMinFrame": null,
+   "seamFrames": 1,
+   "headerOnly": {
+    "content": 0,
+    "edge": 0
+   },
+   "ambiguousFrames": 0,
+   "splitFrames": 0,
+   "rejectedFrames": 0,
+   "maxGapMinContentOffscreen": null,
+   "hdrJump": {
+    "from": 113.167,
+    "to": 113.167,
+    "totalChange": 0.0,
+    "maxStep": 0.0,
+    "atFrame": 163,
+    "unmeasured": 0,
+    "partial": false,
+    "fraction": null,
+    "fractionPerVsync": null
+   },
+   "hdrBotJump": {
+    "from": -261.833,
+    "to": -261.833,
+    "totalChange": 0.0,
+    "maxStep": 0.0,
+    "atFrame": 163,
+    "unmeasured": 0,
+    "partial": false,
+    "fraction": null,
+    "fractionPerVsync": null
+   },
+   "greenTopJump": {
+    "from": -261.833,
+    "to": -261.667,
+    "totalChange": 0.166,
+    "maxStep": 0.166,
+    "atFrame": 162,
+    "unmeasured": 0,
+    "partial": false,
+    "fraction": null,
+    "fractionPerVsync": null
+   },
+   "contentTopJump": {
+    "from": -261.833,
+    "to": -261.667,
+    "totalChange": 0.166,
+    "maxStep": 0.166,
+    "atFrame": 162,
+    "unmeasured": 0,
+    "partial": false,
+    "fraction": null,
+    "fractionPerVsync": null
+   }
+  },
+  {
+   "frames": [
+    177,
+    247
+   ],
+   "t": [
+    18.8383,
+    20.0233
+   ],
+   "count": 71,
+   "maxGap": 0.192,
+   "maxGapFrame": 236,
+   "maxOverlap": 0.0,
+   "maxOverlapFrame": null,
+   "maxOverlapAmbiguous": null,
+   "maxLatMis": 0.167,
+   "maxLatMisFrame": 183,
+   "maxLatMisMin": 0.167,
+   "maxLatMisMinFrame": 183,
+   "seamFrames": 71,
+   "headerOnly": {
+    "content": 0,
+    "edge": 0
+   },
+   "ambiguousFrames": 0,
+   "splitFrames": 0,
+   "rejectedFrames": 0,
+   "maxGapMinContentOffscreen": null,
+   "hdrJump": {
+    "from": 113.167,
+    "to": 68.0,
+    "totalChange": -45.167,
+    "maxStep": 1.334,
+    "atFrame": 214,
+    "unmeasured": 0,
+    "partial": false,
+    "fraction": 0.03,
+    "fractionPerVsync": 0.03
+   },
+   "hdrBotJump": {
+    "from": -261.833,
+    "to": -307.0,
+    "totalChange": -45.167,
+    "maxStep": 1.334,
+    "atFrame": 214,
+    "unmeasured": 0,
+    "partial": false,
+    "fraction": 0.03,
+    "fractionPerVsync": 0.03
+   },
+   "greenTopJump": {
+    "from": -261.667,
+    "to": -307.0,
+    "totalChange": -45.333,
+    "maxStep": 1.334,
+    "atFrame": 216,
+    "unmeasured": 0,
+    "partial": false,
+    "fraction": 0.029,
+    "fractionPerVsync": 0.029
+   },
+   "contentTopJump": {
+    "from": -261.667,
+    "to": -307.0,
+    "totalChange": -45.333,
+    "maxStep": 1.334,
+    "atFrame": 216,
+    "unmeasured": 0,
+    "partial": false,
+    "fraction": 0.029,
+    "fractionPerVsync": 0.029
+   }
+  },
+  {
+   "frames": [
+    256,
+    327
+   ],
+   "t": [
+    21.755,
+    22.9567
+   ],
+   "count": 72,
+   "maxGap": 0.167,
+   "maxGapFrame": 258,
+   "maxOverlap": 0.0,
+   "maxOverlapFrame": null,
+   "maxOverlapAmbiguous": null,
+   "maxLatMis": 0.167,
+   "maxLatMisFrame": 281,
+   "maxLatMisMin": 0.167,
+   "maxLatMisMinFrame": 281,
+   "seamFrames": 72,
+   "headerOnly": {
+    "content": 0,
+    "edge": 0
+   },
+   "ambiguousFrames": 0,
+   "splitFrames": 0,
+   "rejectedFrames": 0,
+   "maxGapMinContentOffscreen": null,
+   "hdrJump": {
+    "from": 68.0,
+    "to": 113.167,
+    "totalChange": 45.167,
+    "maxStep": 1.334,
+    "atFrame": 289,
+    "unmeasured": 0,
+    "partial": false,
+    "fraction": 0.03,
+    "fractionPerVsync": 0.03
+   },
+   "hdrBotJump": {
+    "from": -307.0,
+    "to": -261.833,
+    "totalChange": 45.167,
+    "maxStep": 1.334,
+    "atFrame": 289,
+    "unmeasured": 0,
+    "partial": false,
+    "fraction": 0.03,
+    "fractionPerVsync": 0.03
+   },
+   "greenTopJump": {
+    "from": -307.0,
+    "to": -261.667,
+    "totalChange": 45.333,
+    "maxStep": 1.334,
+    "atFrame": 289,
+    "unmeasured": 0,
+    "partial": false,
+    "fraction": 0.029,
+    "fractionPerVsync": 0.029
+   },
+   "contentTopJump": {
+    "from": -307.0,
+    "to": -261.667,
+    "totalChange": 45.333,
+    "maxStep": 1.334,
+    "atFrame": 289,
+    "unmeasured": 0,
+    "partial": false,
+    "fraction": 0.029,
+    "fractionPerVsync": 0.029
+   }
+  }
+ ],
+ "restSpans": [
+  {
+   "frames": [
+    159,
+    161
+   ],
+   "count": 3,
+   "seamMedian": 0.0,
+   "seamMin": -0.0,
+   "seamMax": -0.0,
+   "hdrMedian": 113.167,
+   "maxGap": 0.0,
+   "maxGapFrame": null,
+   "maxOverlap": 0.0,
+   "maxOverlapFrame": null,
+   "maxOverlapAmbiguous": null,
+   "maxLatMis": null,
+   "maxLatMisFrame": null,
+   "maxLatMisMin": null,
+   "maxLatMisMinFrame": null,
+   "seamFrames": 3,
+   "headerOnly": {
+    "content": 0,
+    "edge": 0
+   },
+   "ambiguousFrames": 0,
+   "splitFrames": 0,
+   "rejectedFrames": 0,
+   "maxGapMinContentOffscreen": null
+  },
+  {
+   "frames": [
+    163,
+    176
+   ],
+   "count": 14,
+   "seamMedian": 0.167,
+   "seamMin": 0.167,
+   "seamMax": 0.167,
+   "hdrMedian": 113.167,
+   "maxGap": 0.167,
+   "maxGapFrame": 163,
+   "maxOverlap": 0.0,
+   "maxOverlapFrame": null,
+   "maxOverlapAmbiguous": null,
+   "maxLatMis": null,
+   "maxLatMisFrame": null,
+   "maxLatMisMin": null,
+   "maxLatMisMinFrame": null,
+   "seamFrames": 14,
+   "headerOnly": {
+    "content": 0,
+    "edge": 0
+   },
+   "ambiguousFrames": 0,
+   "splitFrames": 0,
+   "rejectedFrames": 0,
+   "maxGapMinContentOffscreen": null
+  },
+  {
+   "frames": [
+    248,
+    255
+   ],
+   "count": 8,
+   "seamMedian": 0.0,
+   "seamMin": -0.0,
+   "seamMax": -0.0,
+   "hdrMedian": 68.0,
+   "maxGap": 0.0,
+   "maxGapFrame": null,
+   "maxOverlap": 0.0,
+   "maxOverlapFrame": null,
+   "maxOverlapAmbiguous": null,
+   "maxLatMis": 0.112,
+   "maxLatMisFrame": 248,
+   "maxLatMisMin": 0.112,
+   "maxLatMisMinFrame": 248,
+   "seamFrames": 8,
+   "headerOnly": {
+    "content": 0,
+    "edge": 0
+   },
+   "ambiguousFrames": 0,
+   "splitFrames": 0,
+   "rejectedFrames": 0,
+   "maxGapMinContentOffscreen": null
+  },
+  {
+   "frames": [
+    328,
+    328
+   ],
+   "count": 1,
+   "seamMedian": 0.167,
+   "seamMin": 0.167,
+   "seamMax": 0.167,
+   "hdrMedian": 113.167,
+   "maxGap": 0.167,
+   "maxGapFrame": 328,
+   "maxOverlap": 0.0,
+   "maxOverlapFrame": null,
+   "maxOverlapAmbiguous": null,
+   "maxLatMis": null,
+   "maxLatMisFrame": null,
+   "maxLatMisMin": null,
+   "maxLatMisMinFrame": null,
+   "seamFrames": 1,
+   "headerOnly": {
+    "content": 0,
+    "edge": 0
+   },
+   "ambiguousFrames": 0,
+   "splitFrames": 0,
+   "rejectedFrames": 0,
+   "maxGapMinContentOffscreen": null
+  }
+ ],
+ "worst": {
+  "gap": {
+   "value": 0.192,
+   "frame": 236,
+   "t": 19.8383,
+   "png": "/private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-keen-lichterman-cfa1e6/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s8/i29-blend-slidebehind/seam/f27b/width-slide-outer/worst-gap-f00236.png"
+  },
+  "hdrStep": {
+   "value": 1.334,
+   "frame": 214,
+   "t": 19.4717,
+   "png": [
+    "/private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-keen-lichterman-cfa1e6/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s8/i29-blend-slidebehind/seam/f27b/width-slide-outer/worst-hdrstep-f00213-before.png",
+    "/private/tmp/claude-501/-Users-admin-Documents-ZTronScrollView--claude-worktrees-keen-lichterman-cfa1e6/d65ceda0-af75-476a-a14f-6da695c85c10/scratchpad/s8/i29-blend-slidebehind/seam/f27b/width-slide-outer/worst-hdrstep-f00214.png"
+   ]
+  }
+ }
+}

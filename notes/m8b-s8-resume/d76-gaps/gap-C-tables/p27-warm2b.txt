@@ -1,0 +1,20 @@
+# gcsum
+P15-n-on       frame total med 0.27 p95 0.46 max 1.96 (rep p95/max 0.46/1.34 0.40/1.17 0.53/1.52 0.25/1.96 0.53/1.07) | busy pulled med 3.75 p95 5.07 max 20.32 hitches [0, 0, 0, 0, 1] | mem rest 18.94 hold +1.36 after +0.48 | load 7-185
+P15-n-w2       frame total med 0.27 p95 0.44 max 56.61 (rep p95/max 0.44/1.39 0.42/0.98 0.27/0.71 0.50/1.25 0.55/56.61) | busy pulled med 3.76 p95 5.15 max 195.13 hitches [0, 0, 0, 0, 3] | mem rest 18.89 hold +1.34 after +0.45 | load 7-174
+# gcfirst
+P15-n-on       first4 busy max [13.7, 20.1, 20.3, 15.8, 15.3] dt max [16.7, 16.7, 16.7, 16.7, 33.3] hitch [0, 0, 0, 0, 1] | end busy [11.3, 12.3, 11.6, 21.7, 14.5] hitch [0, 0, 0, 2, 1] | mid hitch [0, 0, 0, 0, 0] | frames [128, 127, 127, 125, 126]
+P15-n-w2       first4 busy max [11.9, 15.5, 13.1, 11.5, 195.1] dt max [16.7, 16.7, 16.7, 16.7, 212.3] hitch [0, 0, 0, 0, 3] | end busy [11.0, 11.4, 8.7, 11.9, 10.1] hitch [0, 0, 0, 0, 0] | mid hitch [0, 0, 0, 0, 0] | frames [127, 127, 127, 128, 106]
+# gckvo
+P15-n-on     first-raise kvo ms [0.61, 0.53, 0.94, 1.04, 0.67] median 0.67 max 1.04 | warm-up ms [-1, -1, -1, -1, -1]
+P15-n-w2     first-raise kvo ms [0.06, 0.03, 0.03, 0.06, 0.04] median 0.04 max 0.06 | warm-up ms [-1, -1, -1, -1, -1]
+# runs (label time load0 load1)
+P15-n-on-1 06:03:34 load0 8.07 load1 7.36
+P15-n-w2-1 06:03:43 load0 7.36 load1 6.92
+P15-n-on-2 06:03:53 load0 6.92 load1 6.75
+P15-n-w2-2 06:04:02 load0 6.75 load1 6.69
+P15-n-on-3 06:04:53 load0 155.29 load1 151.25
+P15-n-w2-3 06:05:03 load0 151.25 load1 139.95
+P15-n-on-4 06:05:28 load0 175.33 load1 184.94
+P15-n-w2-4 06:05:48 load0 173.68 load1 160.25
+P15-n-on-5 06:05:58 load0 160.25 load1 150.04
+P15-n-w2-5 06:06:07 load0 150.04 load1 144.11

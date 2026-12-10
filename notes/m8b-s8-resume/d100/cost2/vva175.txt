@@ -1,0 +1,34 @@
+lane a175: 170 runs kept
+AX states seen: [('start=47', 'end=47', 'vo=0')]
+slide-c vs slide-b n: 17 pairs [FULL] maxload 16.0 void - drops 10 vs 13
+   med   5/17 p=0.975 2.72 vs 3.17 (-14 %) PASS
+   p95   9/17 p=0.500 6.28 vs 5.68 (+11 %) FAIL
+   stL   9/17 p=0.500 med 3.86 vs 3.75 p95 4.76 vs 6.83 FAIL
+slide-c vs slide-cnt n: 17 pairs [FULL] maxload 17.6 void - drops 10 vs 9
+   med   8/17 p=0.685 2.72 vs 2.72 (-0 %) PASS
+   p95  10/17 p=0.315 6.28 vs 5.95 (+6 %) FAIL
+   stL   9/17 p=0.500 med 3.86 vs 3.92 p95 4.76 vs 6.36 PASS
+slide-cnt vs slide-b n: 17 pairs [FULL] maxload 17.6 void - drops 9 vs 13
+   med   4/17 p=0.994 2.72 vs 3.17 (-14 %) PASS
+   p95  11/17 p=0.166 5.95 vs 5.68 (+5 %) FAIL
+   stL  12/17 p=0.072 med 3.92 vs 3.75 p95 6.36 vs 6.83 FAIL
+ctop-c vs ctop-b n: 17 pairs [FULL] maxload 14.7 void - drops 6 vs 12
+   med   5/17 p=0.975 3.14 vs 3.42 (-8 %) PASS
+   p95   7/17 p=0.834 5.69 vs 6.16 (-8 %) PASS
+   stL  12/17 p=0.072 med 4.25 vs 3.80 p95 5.36 vs 6.60 FAIL
+slide-c vs slide-b f: 17 pairs [FULL] maxload 24.6 void - drops 7 vs 9
+   med   4/17 p=0.994 2.67 vs 2.87 (-7 %) PASS
+   p95  11/17 p=0.166 6.14 vs 5.15 (+19 %) FAIL
+   stL  14/17 p=0.006 med 3.54 vs 2.96 p95 7.67 vs 3.64 FAIL
+slide-c vs slide-cnt f: 17 pairs [FULL] maxload 28.0 void - drops 7 vs 7
+   med  12/17 p=0.072 2.67 vs 2.44 (+9 %) FAIL
+   p95  11/17 p=0.166 6.14 vs 5.89 (+4 %) FAIL
+   stL   6/17 p=0.928 med 3.54 vs 3.58 p95 7.67 vs 5.18 FAIL
+slide-cnt vs slide-b f: 17 pairs [FULL] maxload 28.0 void - drops 7 vs 9
+   med   5/17 p=0.975 2.44 vs 2.87 (-15 %) PASS
+   p95   9/17 p=0.500 5.89 vs 5.15 (+14 %) FAIL
+   stL  15/17 p=0.001 med 3.58 vs 2.96 p95 5.18 vs 3.64 FAIL
+ctop-c vs ctop-b f: 17 pairs [FULL] maxload 21.7 void - drops 9 vs 12
+   med   6/17 p=0.928 2.42 vs 2.74 (-12 %) PASS
+   p95   7/17 p=0.834 5.28 vs 5.47 (-3 %) PASS
+   stL  11/17 p=0.166 med 3.56 vs 3.33 p95 5.21 vs 6.04 FAIL

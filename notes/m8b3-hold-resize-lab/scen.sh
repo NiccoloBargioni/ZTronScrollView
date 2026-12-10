@@ -1,0 +1,7 @@
+# fix-i21b scenario lists (no -forced suffix; add with sed for the forced lane)
+ROT="fixed-rest-preserve-rotate-noheader-hold fixed-rest-preserve-rotate-noheader-hold-hbottom fixed-rest-preserve-rotatel-noheader-hold-horizontal fixed-rest-preserve-rotatel-noheader-hold-horizontal-htrailing fixed-rest-preserve-rotate-noheader-hold-hoverlay"
+RES="fixed-rest-preserve-width-noheader-hold-height04 fixed-rest-preserve-width-noheader-hold fixed-rest-preserve-width-noheader-hold-height04-hbottom fixed-rest-preserve-width-noheader-hold-horizontal fixed-rest-preserve-width-hold-height04-opengap fixed-rest-preserve-width-hold-height04-follow fixed-rest-stretch-width-hold-height04 aspect-rest-stretch-width-hold"
+NEW="fixed-rest-preserve-width-noheader-hold-height04-hbottom-hoverlay fixed-rest-preserve-width-noheader-hold-height04-hoverlay fixed-rest-preserve-width-noheader-hold-horizontal-htrailing-hoverlay fixed-rest-preserve-width-noheader-hold-height04-vbottom fixed-rest-preserve-width-noheader-hold-hbottom-hoverlay"
+HDR="aspect-rest-preserve-rotate-uncapped-hold-opengap aspect-rest-preserve-rotate-uncapped-hold-follow aspect-rest-stretch-rotate-uncapped-hold"
+RERUN175="fixed-rest-preserve-width-noheader-hold-height04-hbottom-hoverlay"
+ROTF4="fixed-rest-preserve-rotate-noheader-hold fixed-rest-preserve-rotate-noheader-hold-hbottom fixed-rest-preserve-rotatel-noheader-hold-horizontal fixed-rest-preserve-rotatel-noheader-hold-horizontal-htrailing"

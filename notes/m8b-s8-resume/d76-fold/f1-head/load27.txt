@@ -1,0 +1,2 @@
+14:46  up 8 days, 19 mins, 1 user, load averages: 1.91 17.94 46.75
+14:58  up 8 days, 31 mins, 1 user, load averages: 13.20 22.33 34.70

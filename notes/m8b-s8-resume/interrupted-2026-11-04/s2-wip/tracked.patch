@@ -1,0 +1,361 @@
+diff --git a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+index 1b2eee8..434b473 100644
+--- a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
++++ b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+@@ -61,6 +61,11 @@ import ZTronScrollView
+ // user's chain on a pure red image: `Image(...).resizable().aspectRatio(16/9, contentMode: .fit).frame(maxWidth: .infinity)`.
+ // With `-ZTronHeaderBehavior stretch -ZTronHeaderOverflow refit` it is the user's call (the fade is `-ZTronSeamFade`'s,
+ // none by default: the seam analyzer reads an unfaded red header).
++// M8b-s8 s2 (open item 34): `-ZTronSeamRows <n>` gives the content n rows instead of 40; with `-ZTronSeamRowsTo <m>`
++// `seam.width` toggles the count between n and m in `withAnimation(.easeInOut(duration: 0.5))` instead of the width (the
++// user's own animated change of the content: inserted rows fade in, removed ones fade out; scripts/seam/rows.py reads the
++// first changed row's opacity per frame), `-ZTronSeamRowsInternal 1` from a model only the content observes (an internal
++// change: the lab's body does not run), `-ZTronSeamRowsPlain 1` without an animation.
+ 
+ enum SeamLab {
+     static let red = Color(red: 1, green: 0, blue: 0)
+@@ -130,6 +135,11 @@ struct SeamLabScreen: View {
+         return s
+     }()
+     @State private var narrow = false
++    /// `-ZTronSeamRows` / `-ZTronSeamRowsTo` (M8b-s8 s2): the content's row count, an external change (this view's state) ...
++    @State private var rowCount = SeamLab.rows ?? 40
++    /// ... or, with `-ZTronSeamRowsInternal 1`, an internal one (a model only the content observes: held in `@State`, so
++    /// this view is not subscribed to it).
++    @State private var rowsModel = SeamLabRowsModel(count: SeamLab.rows ?? 40)
+     /// `-ZTronSeamBeginAfterRelease`: armed until the first release (a reference: the phase observer never re-renders the lab).
+     @State private var beginArmed = SeamLabFlag(true)
+     /// `-ZTronSeamFitGrow 1`: `seam.width` toggles the header's content between 16:9 and 4:3 instead (review d16).
+@@ -184,7 +194,9 @@ struct SeamLabScreen: View {
+                     }
+                     .accessibilityIdentifier("seam.scroll")
+                     Button {
+-                        if SeamLab.fakeKeyboard != nil {
++                        if let to = SeamLab.rowsTo {
++                            toggleRows(to: to)
++                        } else if SeamLab.fakeKeyboard != nil {
+                             withAnimation(.easeInOut(duration: 1.2)) { kbFake.toggle() }
+                         } else if SeamLab.realKeyboard {
+                             kbFocus.toggle()
+@@ -254,6 +266,20 @@ struct SeamLabScreen: View {
+ }
+ 
+ extension SeamLabScreen {
++    /// `seam.width` with `-ZTronSeamRowsTo <m>` (M8b-s8 s2): the content's row count between `-ZTronSeamRows` and m, in
++    /// `withAnimation(.easeInOut(duration: 0.5))` unless `-ZTronSeamRowsPlain 1`.
++    private func toggleRows(to m: Int) {
++        let n = SeamLab.rows ?? 40
++        let change = {
++            if SeamLab.rowsInternal {
++                rowsModel.count = rowsModel.count == m ? n : m
++            } else {
++                rowCount = rowCount == m ? n : m
++            }
++        }
++        if SeamLab.rowsPlain { change() } else { withAnimation(.easeInOut(duration: 0.5)) { change() } }
++    }
++
+     /// `seam.scroll`: a transaction-driven scroll between rest and y = 400, or (`-ZTronSeamScrollBand <f>`) the point `f`
+     /// of the way into the collapse band (the header's bottom stays on the content's top all the way).
+     private func toggleScroll(animated: Bool = true) {
+@@ -274,7 +300,9 @@ extension SeamLabScreen {
+     /// The lab's scroll view; with `-ZTronSeamRefresh <s>` a `.system` refresher whose action takes `s` seconds (the
+     /// refresh hold: the content rests below the indicator, the header follows it).
+     private var scroller: ZTronScrollView<SeamLabContent> {
+-        let base = ZTronScrollView(SeamLab.horizontal ? .horizontal : .vertical, state: state) { SeamLabContent() }
++        let base = ZTronScrollView(SeamLab.horizontal ? .horizontal : .vertical, state: state) {
++            SeamLabContent(rows: rowCount, model: SeamLab.rowsInternal ? rowsModel : nil)
++        }
+             .scrollIndicators(.hidden)
+         var view = SeamLab.noHeader ? base : base
+             .withScalingHeader(size: SeamLab.size, collapse: SeamLab.collapse, pull: SeamLab.behavior, fade: SeamLab.fade,
+@@ -477,10 +505,33 @@ struct SeamLabRuler: View {
+ }
+ 
+ struct SeamLabContent: View {
++    /// The row count (`-ZTronSeamRows`, default 40), unless `model` holds it (`-ZTronSeamRowsInternal 1`).
++    var rows = 40
++    var model: SeamLabRowsModel? = nil
++
++    var body: some View {
++        if let model { SeamLabObservedRows(model: model) } else { SeamLabRows(count: rows) }
++    }
++}
++
++/// `-ZTronSeamRowsInternal 1`: the content's own view observing the row count (an internal change).
++struct SeamLabObservedRows: View {
++    @ObservedObject var model: SeamLabRowsModel
++    var body: some View { SeamLabRows(count: model.count) }
++}
++
++final class SeamLabRowsModel: ObservableObject {
++    @Published var count: Int
++    init(count: Int) { self.count = count }
++}
++
++struct SeamLabRows: View {
++    let count: Int
++
+     var body: some View {
+         VStack(spacing: 0) {
+             SeamLab.green.frame(height: 80)
+-            ForEach(0..<40, id: \.self) { i in
++            ForEach(0..<count, id: \.self) { i in
+                 (i == 4 && SeamLab.marker ? SeamLab.cyan : i % 2 == 0 ? SeamLab.yellow : SeamLab.magenta)
+                     .frame(height: 60)
+             }
+@@ -497,6 +548,18 @@ extension SeamLab {
+ }
+ 
+ 
++// MARK: Open item 34 (M8b-s8 s2): the user's own animated change of the content
++extension SeamLab {
++    /// `-ZTronSeamRows <n>`: the content's row count (default 40).
++    static var rows: Int? { Int(HeaderDemo.argument("-ZTronSeamRows", "")) }
++    /// `-ZTronSeamRowsTo <m>`: `seam.width` toggles the row count between n and m.
++    static var rowsTo: Int? { Int(HeaderDemo.argument("-ZTronSeamRowsTo", "")) }
++    /// `-ZTronSeamRowsInternal 1`: the count lives in a model only the content observes.
++    static var rowsInternal: Bool { HeaderDemo.argument("-ZTronSeamRowsInternal", "0") == "1" }
++    /// `-ZTronSeamRowsPlain 1`: the count changes without an animation.
++    static var rowsPlain: Bool { HeaderDemo.argument("-ZTronSeamRowsPlain", "0") == "1" }
++}
++
+ // MARK: Core check probes (M8b-s6 close): retarget near the drawn size, no header, start offset
+ extension SeamLab {
+     static var retargetNear: CGFloat? { Double(HeaderDemo.argument("-ZTronSeamRetargetNear", "")).map { CGFloat($0) } }
+diff --git a/Demo/ZTronScrollViewDemoUITests/SeamLabUITests.swift b/Demo/ZTronScrollViewDemoUITests/SeamLabUITests.swift
+index bfdbd2b..d08d3a4 100644
+--- a/Demo/ZTronScrollViewDemoUITests/SeamLabUITests.swift
++++ b/Demo/ZTronScrollViewDemoUITests/SeamLabUITests.swift
+@@ -186,6 +186,23 @@ final class SeamLabUITests: XCTestCase {
+         info(app, "wide")
+     }
+ 
++    /// M8b-s8 s2 (open item 34): with `-ZTronSeamRows <n> -ZTronSeamRowsTo <m>`, `seam.width` changes the content's row count
++    /// n -> m (animated 0.5 s unless `-ZTronSeamRowsPlain 1`), then back; scripts/seam/rows.py reads the changed rows.
++    func testRows() {
++        let app = launch()
++        let button = app.buttons["seam.width"]
++        XCTAssertTrue(button.waitForExistence(timeout: 10))
++        Thread.sleep(forTimeInterval: 1.5)
++        print("SEAMLAB mark rows \(Date().timeIntervalSince1970)")
++        button.tap()
++        Thread.sleep(forTimeInterval: 2.0)
++        info(app, "changed")
++        print("SEAMLAB mark back \(Date().timeIntervalSince1970)")
++        button.tap()
++        Thread.sleep(forTimeInterval: 2.0)
++        info(app, "back")
++    }
++
+     private func arg(_ name: String, _ d: Double) -> Double {
+         if let i = seamArgs.firstIndex(of: name), i + 1 < seamArgs.count, let v = Double(seamArgs[i + 1]) { return v }
+         return d
+diff --git a/Sources/ZTronScrollView/Render/ContentTransform.swift b/Sources/ZTronScrollView/Render/ContentTransform.swift
+index 38357c8..381ce3b 100644
+--- a/Sources/ZTronScrollView/Render/ContentTransform.swift
++++ b/Sources/ZTronScrollView/Render/ContentTransform.swift
+@@ -200,13 +200,14 @@ struct TransformHost: ViewModifier {
+         // Content is not hit-testable while it moves without a finger (a catching touch must not fire a Button) or
+         // while a drag is recognized (a Button under the finger is cancelled instead of firing on lift).
+         let blocked = (storage.phase == .decelerating || storage.phase == .animating) && !storage.isTracking || storage.isDragging
++        let transform = ContentTransform(offset: offset, scale: scale, insets: metrics.adjustedContentInset,
++                                         commit: metrics.resize, limits: state.zoomLimits, alignment: state.contentAlignment,
++                                         paging: state.isPagingEnabled ? axes : [], probe: StallLab.on("probe") ? state.probe : nil)
+         return content
+-            .modifier(ContentLayerGroup(useGeometryGroup: state.usesGeometryGroup, hasHeader: hasHeader))
+-            .modifier(ContentInteractionGate(blocked: blocked))
+-            .modifier(ContentTransform(offset: offset, scale: scale, insets: metrics.adjustedContentInset,
+-                                       commit: metrics.resize, limits: state.zoomLimits, alignment: state.contentAlignment,
+-                                       paging: state.isPagingEnabled ? axes : [], probe: state.probe))
+-            .modifier(CompletionObserver(state: state))
++            .modifier(LabSkip(key: "group", m: ContentLayerGroup(useGeometryGroup: state.usesGeometryGroup, hasHeader: hasHeader)))
++            .modifier(LabSkip(key: "gate", m: ContentInteractionGate(blocked: blocked)))
++            .modifier(LabSkip(key: "ctransform", m: transform))
++            .modifier(LabSkip(key: "completion", m: CompletionObserver(state: state)))
+     }
+ }
+ 
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+index deb94a3..abbfdee 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+@@ -91,7 +91,7 @@ struct HeaderFrameModifier: ViewModifier {
+             // The header's own clip in its own layer group: Core Animation then interpolates it as the header's frame, not
+             // pre-intersected with the container's clip (an uncapped header taller than the landscape viewport drew its
+             // bottom edge at the container's clip, 40 pt above the content's top, all through a rotation).
+-            .modifier(HeaderLayerGroup(useGeometryGroup: group))
++            .modifier(LabSkip(key: "hgroup", m: HeaderLayerGroup(useGeometryGroup: group)))
+             .allowsHitTesting(visible)
+             .accessibilityHidden(!visible)
+     }
+diff --git a/Sources/ZTronScrollView/ZTronScrollView.swift b/Sources/ZTronScrollView/ZTronScrollView.swift
+index fa5fec0..71c9bbf 100644
+--- a/Sources/ZTronScrollView/ZTronScrollView.swift
++++ b/Sources/ZTronScrollView/ZTronScrollView.swift
+@@ -130,69 +130,48 @@ struct ScrollContainer<Content: View>: View {
+         // already depends on `envConfig`); it rides on the cold spec, so a change goes through `headerSpecChanged()`.
+         let sizing = header?.sizing(pull: config.headerPull ?? envConfig.headerPull ?? .openGap)
+         state.headerSpec = sizing
+-        return content
+-            // `.slideBehind(backdrop:)` (D68): the color behind the content, in content space (under the transform and the
+-            // content-integral overlays: it moves with the content and covers exactly its rect, so a `.slideBehind` header
+-            // never shows through a content without its own background). Always applied (`Color.clear`, drawing and
+-            // hit-testing nothing, without one): a backdrop or collapse mode change never changes the content's structure.
+-            .background { header?.collapse.backdrop ?? Color.clear }
+-            // Content-integral overlays (M6b): laid out from the content's own size, inside both content spaces and under
+-            // the transform; twins below members. Always applied (an empty list draws nothing).
+-            .overlay(alignment: .topLeading) {
+-                ContentOverlayHost(state: state, decls: envConfig.contentOverlays + config.contentOverlays)
+-            }
+-            .environment(\.ztronTargetRegistry, state.targets)
+-            .environment(\.scrollArbiter, nested)
+-            .modifier(ContentSizeMeasure(state: state))
+-            .modifier(NamedSpaceModifier(name: "ztronScroll.content", useNew: state.usesNamedCoordinateSpace))
+-            .modifier(NamedSpaceModifier(name: nested.coordinateSpaceName, useNew: state.usesNamedCoordinateSpace))
+-            .modifier(HeaderContentReserve(state: state))   // a horizontal view's content lays out below the banner (M8b-3)
+-            .modifier(ContentLayoutHost(axes: axes, useLayout: state.usesLayoutProtocol))
+-            .modifier(TransformHost(state: state, axes: axes, hasHeader: header != nil))
+-            .modifier(NamedSpaceModifier(name: "ztronScroll.viewport", useNew: state.usesNamedCoordinateSpace))
++        let behindSlot = HeaderOverlay(spec: header, state: state, behind: true)
++            .ignoresSafeArea(.all, edges: edges.subtracting([.top, .bottom]))
++            .ignoresSafeArea(.keyboard, edges: .bottom)
++        let frontSlot = HeaderOverlay(spec: header, state: state)
++            .ignoresSafeArea(.all, edges: edges.subtracting([.top, .bottom]))
++            .ignoresSafeArea(.keyboard, edges: .bottom)
++        let refresh = RefreshOverlay(state: state, pan: coordinator, axes: axes, member: config.refreshers)
+             .ignoresSafeArea(.all, edges: edges)
+-            // A `.slideBehind` header (D68): the same slot as the overlay below (same frame, same layout pass, same safe-area
+-            // handling), BEHIND the content, which slides over it. Touches in the band the content leaves uncovered reach
+-            // it (the content's hit area is its own drawn frame). Both slots are always attached; `HeaderOverlay` shows
+-            // the header in the one of its mode.
+-            .background(alignment: .top) {
+-                HeaderOverlay(spec: header, state: state, behind: true)
+-                    .ignoresSafeArea(.all, edges: edges.subtracting([.top, .bottom]))
+-                    .ignoresSafeArea(.keyboard, edges: .bottom)
+-            }
+-            // Scaling header (M8b-3), attached AFTER `.ignoresSafeArea`: SwiftUI places its slot's top edge at the safe-area
+-            // top in the same layout pass as the container size (no state, so a rotation or an animated resize moves it with
+-            // the content); the side edges are ignored again (full width). The bottom safe area is NOT ignored: the slot
+-            // is the region between the safe areas, so its height IS the overflow container (D59) of that same layout pass.
+-            // A committed bottom inset subtracted from a slot that reached the bottom was stale in the animated pass of a
+-            // resize that moves the scroll view's bottom off the home indicator (top-pinned height change: the inset goes
+-            // 34 -> 0 at the commit), so an engaged `.capped` / `.refit` limit was re-set by the commit (M8b-s6: 70 pt).
+-            // The keyboard is not part of the container (D64): the slot also ignores the `.keyboard` region on the bottom
+-            // edge, so showing or hiding the keyboard never changes `R` (the state resolves the same region:
+-            // `ScrollMetrics.keyboardExtension` from `ViewportObserver`'s probe); the content's inset still includes it.
+-            .overlay(alignment: .top) {
+-                HeaderOverlay(spec: header, state: state)
+-                    .ignoresSafeArea(.all, edges: edges.subtracting([.top, .bottom]))
+-                    .ignoresSafeArea(.keyboard, edges: .bottom)
+-            }
+-            // Above the header (z-order contract), in the viewport's own frame again, so their metric coordinates hold.
+-            .overlay(RefreshOverlay(state: state, pan: coordinator, axes: axes, member: config.refreshers)
+-                .ignoresSafeArea(.all, edges: edges))   // refresh indicators (M8b)
+-            .overlay(ScrollIndicatorsOverlay(state: state, member: chrome)
+-                .ignoresSafeArea(.all, edges: edges))   // chrome leaves: the viewport's own frame (M8)
+-            .modifier(ViewportObserver(state: state, edges: edges))
+-            .modifier(MeasurementIsolation())
+-            .background(FrameClockDriver(state: state))
+-            .background(TargetEnvironmentCapture(state: state))
+-            .background(Group { if let proxyScope { ProxyFrameReporter(scope: proxyScope, state: state) } })
+-            .clipped()
+-            .contentShape(Rectangle())
+-            .modifier(PanGestureAdapter(coordinator: coordinator, axes: axes, doubleTap: doubleTap ?? envDoubleTap,
+-                                        nestedPolicy: nestedPolicy))
+-            .modifier(ObserverRegistration(state: state, boxes: observerBoxes))
++        let indicators = ScrollIndicatorsOverlay(state: state, member: chrome).ignoresSafeArea(.all, edges: edges)
++        let backdrop = header?.collapse.backdrop ?? Color.clear
++        let overlays = ContentOverlayHost(state: state, decls: envConfig.contentOverlays + config.contentOverlays)
++        let proxy = Group { if let proxyScope { ProxyFrameReporter(scope: proxyScope, state: state) } }
++        let pan = PanGestureAdapter(coordinator: coordinator, axes: axes, doubleTap: doubleTap ?? envDoubleTap,
++                                    nestedPolicy: nestedPolicy)
++        return content
++            .modifier(LabSkip(key: "backdrop", m: LabBackground(v: backdrop)))
++            .modifier(LabSkip(key: "coverlay", m: LabOverlay(v: overlays, alignment: .topLeading)))
++            .modifier(LabSkip(key: "env", m: LabEnv(registry: state.targets, arbiter: nested)))
++            .modifier(LabSkip(key: "measure", m: ContentSizeMeasure(state: state)))
++            .modifier(LabSkip(key: "named", m: NamedSpaceModifier(name: "ztronScroll.content", useNew: state.usesNamedCoordinateSpace)))
++            .modifier(LabSkip(key: "named", m: NamedSpaceModifier(name: nested.coordinateSpaceName, useNew: state.usesNamedCoordinateSpace)))
++            .modifier(LabSkip(key: "reserve", m: HeaderContentReserve(state: state)))
++            .modifier(LabSkip(key: "layout", m: ContentLayoutHost(axes: axes, useLayout: state.usesLayoutProtocol)))
++            .modifier(LabSkip(key: "transform", m: TransformHost(state: state, axes: axes, hasHeader: header != nil)))
++            .modifier(LabSkip(key: "named", m: NamedSpaceModifier(name: "ztronScroll.viewport", useNew: state.usesNamedCoordinateSpace)))
++            .modifier(LabSkip(key: "ignores", m: LabIgnores(edges: edges)))
++            .modifier(LabSkip(key: "headerOverlays", m: LabBackground(v: behindSlot, alignment: .top)))
++            .modifier(LabSkip(key: "headerOverlays", m: LabOverlay(v: frontSlot, alignment: .top)))
++            .modifier(LabSkip(key: "refresh", m: LabOverlay(v: refresh)))
++            .modifier(LabSkip(key: "indicators", m: LabOverlay(v: indicators)))
++            .modifier(LabSkip(key: "viewport", m: ViewportObserver(state: state, edges: edges)))
++            .modifier(LabSkip(key: "isolation", m: MeasurementIsolation()))
++            .modifier(LabSkip(key: "clock", m: LabBackground(v: FrameClockDriver(state: state))))
++            .modifier(LabSkip(key: "targetEnv", m: LabBackground(v: TargetEnvironmentCapture(state: state))))
++            .modifier(LabSkip(key: "proxy", m: LabBackground(v: proxy)))
++            .modifier(LabSkip(key: "clip", m: LabClip()))
++            .modifier(LabSkip(key: "shape", m: LabShape()))
++            .modifier(LabSkip(key: "pan", m: pan))
++            .modifier(LabSkip(key: "observers", m: ObserverRegistration(state: state, boxes: observerBoxes)))
+             .onAppear { state.zoomLimits = effectiveLimits }
+-            .modifier(PositionTicket(ticket: ticket))
+-            .transaction { state.positionDriver.noteTransaction($0) }
++            .modifier(LabSkip(key: "ticket", m: PositionTicket(ticket: ticket)))
++            .modifier(LabSkip(key: "txhook", m: LabTx(state: state)))
+             .onAppear { state.positionDriver.receive(position) }
+             .onChangeCompat(of: position) { state.positionDriver.receive($0) }
+             .onAppear { proxyScope?.attach(state) }
+diff --git a/scripts/seam/baseline.sh b/scripts/seam/baseline.sh
+index 22eda82..3c18ff3 100755
+--- a/scripts/seam/baseline.sh
++++ b/scripts/seam/baseline.sh
+@@ -2,7 +2,7 @@
+ # M8b-3 R5 seam lab: runs a list of scenarios through scripts/seam/measure.sh, one after the other, on one simulator.
+ #
+ # usage: scripts/seam/baseline.sh <udid> <out-root> <scenario>...
+-#   scenario = <size>-<start>-<behavior>-<test>[-<extra>...], test = rotate | rotatel (from landscape) | width | pull | scroll | snap | kbrotate | fling | regrab, extras (any order):
++#   scenario = <size>-<start>-<behavior>-<test>[-<extra>...], test = rotate | rotatel (from landscape) | width | pull | scroll | snap | kbrotate | fling | regrab | rows, extras (any order):
+ #              forced (the forced-fallback lane), capped | refit (-ZTronHeaderOverflow), ambient | glass | color | view
+ #              (-ZTronHeaderBackground), marker (-ZTronSeamMarker 1: a cyan row at content y 320), refresh (-ZTronSeamRefresh 2.5:
+ #              a refresher whose action holds 2.5 s, with pull: the refresh hold and its end), band (-ZTronSeamScrollBand 0.5:
+@@ -43,6 +43,10 @@ for sc in "$@"; do
+       rdur*) v="${x#rdur}"; extra+=(-ZTronSeamRefresh "${v//p/.}") ;;   # instead of refresh: the refresher's action takes <s> s (rdur0p2 = 0.2: it returns under the finger; with regrab)
+       rbegin[0-9]*) extra+=(-ZTronSeamBeginAfterRelease "${x#rbegin}") ;;   # with refresh: beginRefreshing() <ms> after the first release (the look switch during a retraction, M8b-s8 s1)
+       pd[0-9]*) extra+=(-ZTronSeamPullDrag "${x#pd}") ;;   # with pull / regrab: the drag length (pt, default 220)
++      rows[0-9]*) extra+=(-ZTronSeamRows "${x#rows}") ;;   # M8b-s8 s2: the content's row count (default 40)
++      rowsto[0-9]*) extra+=(-ZTronSeamRowsTo "${x#rowsto}") ;;   # with rows: seam.width toggles the count to <m> (testRows; rows.py)
++      internal) extra+=(-ZTronSeamRowsInternal 1) ;;   # with rowsto: the count lives in a model only the content observes
++      plain) extra+=(-ZTronSeamRowsPlain 1) ;;   # with rowsto: the count changes without an animation
+       sticky) extra+=(-ZTronSeamSticky 1) ;;   # a white 120 x 16 pt bar in an .overlay(alignment: .bottom) of the header (probe.py) (M8b-s6)
+       vbottom) extra+=(-ZTronSeamBottomPinned 1) ;;   # with height<digits>: bottom-pinned, the TOP inset goes 62 -> 0 (M8b-s6 close)
+       vboth) extra+=(-ZTronSeamBoth 1) ;;             # with height<digits>: the width animates to 60 % too
+diff --git a/scripts/seam/measure.sh b/scripts/seam/measure.sh
+index 8807e50..f07a65a 100755
+--- a/scripts/seam/measure.sh
++++ b/scripts/seam/measure.sh
+@@ -2,7 +2,7 @@
+ # M8b-3 R5 seam lab: records the simulator screen while one SeamLabUITests method drives the seam lab, then measures
+ # the header/content seam per frame (scripts/seam/analyze.py).
+ #
+-# usage: scripts/seam/measure.sh <udid> <rotate|rotatel|width|pull|scroll|snap|kbrotate|fling|regrab> <out-dir> -- <launch args...> [--forced]
++# usage: scripts/seam/measure.sh <udid> <rotate|rotatel|width|pull|scroll|snap|kbrotate|fling|regrab|rows> <out-dir> -- <launch args...> [--forced]
+ #   e.g. scripts/seam/measure.sh 7190…60FA rotate out/aspect-rest -- -ZTronHeaderSize aspect -ZTronSeamStart rest
+ # env: ZS_SEAM_DD     derived-data path (default: <repo>/.dd/<udid>; one xcodebuild per path)
+ #      ZS_SEAM_TIMEOUT seconds before the test run is killed as hung (default 1500)
+@@ -10,7 +10,7 @@
+ # Output in <out-dir>: rec.mov (the recording), meta.json, test.log, frames.csv, summary.json, worst-*.png.
+ set -u
+ root="$(cd "$(dirname "$0")/../.." && pwd)"
+-udid="${1:?udid}"; test="${2:?rotate|rotatel|width|pull|scroll|snap|kbrotate|fling|regrab}"; out="${3:?out-dir}"; shift 3
++udid="${1:?udid}"; test="${2:?rotate|rotatel|width|pull|scroll|snap|kbrotate|fling|regrab|rows}"; out="${3:?out-dir}"; shift 3
+ [ "${1:-}" = "--" ] && shift
+ forced=""; args=()
+ for a in "$@"; do
+@@ -26,7 +26,8 @@ case "$test" in
+   kbrotate) method="testKeyboardRotate" ;;   # D64: keyboard up, rotation there and back, keyboard down (with kbreal)
+   fling) method="testFling" ;;   # a finger fling up, then one back (fdown / fv / fb / fd extras in baseline.sh)
+   regrab) method="testPullRegrab" ;;   # M8b-s8 s1 (open item 32): testPull's pull, released, then grabbed again during the retraction
+-  *) echo "test must be rotate, rotatel, width, pull, scroll, snap, kbrotate, fling or regrab" >&2; exit 2 ;;
++  rows) method="testRows" ;;   # M8b-s8 s2 (open item 34): seam.width changes the content's row count and back (rows.py)
++  *) echo "test must be rotate, rotatel, width, pull, scroll, snap, kbrotate, fling, regrab or rows" >&2; exit 2 ;;
+ esac
+ mkdir -p "$out"; out="$(cd "$out" && pwd)"
+ dd="${ZS_SEAM_DD:-$root/.dd/$udid}"

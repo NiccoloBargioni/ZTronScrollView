@@ -1,0 +1,278 @@
+--- final27p final27p-pn-off (22:59:34 load 3.13)
+final27p-pn-off.vf: magFrames=180 stale>0.2%=178 stale>2%=166 first=[(1.0024, 0.9976, 0.9976), (1.0043, 0.9957, 0.9957), (1.0068, 0.9932, 0.9932), (1.0099, 0.9902, 0.9902)]
+VF SUMMARY frames=421 magFrames=180 blurFrames(q<0.98)=166 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=10
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=10
+GAPA summary t7.0 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe=0 boundary=0
+--- final27p final27p-pn-E (22:59:44 load 3.12)
+final27p-pn-E.vf: magFrames=185 stale>0.2%=0 stale>2%=0 first=[]
+VF SUMMARY frames=421 magFrames=185 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=1.0000 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=5
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=7
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=9
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=9
+GAPA summary t7.0 #0 layouts=119 lookups=237 hops={2:237} misses=0 refusals=0 noWindow=0 factor=1.0 probe=1 boundary=1
+--- final27p final27p-pn-A (22:59:53 load 2.94)
+final27p-pn-A.vf: magFrames=185 stale>0.2%=183 stale>2%=171 first=[(1.0024, 0.9976, 0.9976), (1.0043, 0.9957, 0.9957), (1.0068, 0.9932, 0.9932), (1.0099, 0.9902, 0.9902)]
+VF SUMMARY frames=421 magFrames=185 blurFrames(q<0.98)=171 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=10
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=10
+ASYNC evalMain=3 evalOff=118 armedMain=1 armedOff=118 frames=117 resetsSeen=0 resetsFixed=0 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x4.1ms giveUps=0 armed=0 maxDensity=0.0 live=0/0 inTree=0 cs= factor=1.0 probe=1 boundary=1
+--- final27p final27p-pn-APK (23:00:03 load 3.18)
+final27p-pn-APK.vf: magFrames=177 stale>0.2%=175 stale>2%=163 first=[(1.0024, 0.9976, 0.9976), (1.0043, 0.9957, 0.9957), (1.0068, 0.9932, 0.9932), (1.0099, 0.9902, 0.9902)]
+VF SUMMARY frames=421 magFrames=177 blurFrames(q<0.98)=163 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=2 transformHost.body=5
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=2 transformHost.body=7
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=2 transformHost.body=9
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=2 transformHost.body=9
+ASYNC evalMain=2 evalOff=118 armedMain=1 armedOff=118 frames=117 resetsSeen=0 resetsFixed=0 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x2.1ms giveUps=0 armed=0 maxDensity=0.0 live=0/0 inTree=0 cs= factor=1.0 probe=0 boundary=0
+--- final27p final27p-pf-off (23:00:12 load 3.01)
+final27p-pf-off.vf: magFrames=97 stale>0.2%=97 stale>2%=94 first=[(1.0122, 0.9879, 0.9879), (1.0281, 0.9727, 0.9727), (1.0507, 0.9517, 0.9517), (1.0801, 0.9258, 0.9258)]
+VF SUMMARY frames=391 magFrames=97 blurFrames(q<0.98)=94 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=9
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=10
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=10
+GAPA summary t6.0 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe=0 boundary=0
+--- final27p final27p-pf-E (23:00:21 load 2.99)
+final27p-pf-E.vf: magFrames=96 stale>0.2%=0 stale>2%=0 first=[]
+VF SUMMARY frames=391 magFrames=96 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=1.0000 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=9
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=10
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=10
+GAPA summary t6.0 #0 layouts=35 lookups=69 hops={2:69} misses=0 refusals=0 noWindow=0 factor=1.0 probe=1 boundary=1
+--- final27p final27p-pf-A (23:00:31 load 2.68)
+final27p-pf-A.vf: magFrames=99 stale>0.2%=99 stale>2%=96 first=[(1.0122, 0.9879, 0.9879), (1.0281, 0.9727, 0.9727), (1.0507, 0.9517, 0.9517), (1.0801, 0.9258, 0.9258)]
+VF SUMMARY frames=391 magFrames=99 blurFrames(q<0.98)=96 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=9
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=10
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=10
+ASYNC evalMain=3 evalOff=34 armedMain=1 armedOff=34 frames=33 resetsSeen=0 resetsFixed=0 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x3.6ms giveUps=0 armed=0 maxDensity=0.0 live=0/0 inTree=0 cs= factor=1.0 probe=1 boundary=1
+--- final27p final27p-pf-APK (23:00:40 load 2.42)
+final27p-pf-APK.vf: magFrames=95 stale>0.2%=95 stale>2%=92 first=[(1.0122, 0.9879, 0.9879), (1.0281, 0.9727, 0.9727), (1.0507, 0.9517, 0.9517), (1.0801, 0.9258, 0.9258)]
+VF SUMMARY frames=392 magFrames=95 blurFrames(q<0.98)=92 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=2 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=2 transformHost.body=9
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=2 transformHost.body=10
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=2 transformHost.body=10
+ASYNC evalMain=2 evalOff=34 armedMain=1 armedOff=34 frames=33 resetsSeen=0 resetsFixed=0 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x1.0ms giveUps=0 armed=0 maxDensity=0.0 live=0/0 inTree=0 cs= factor=1.0 probe=0 boundary=0
+--- final27p final27p-pL-off (23:00:53 load 2.27)
+final27p-pL-off.vf: magFrames=184 stale>0.2%=182 stale>2%=170 first=[(1.0024, 0.9976, 0.9976), (1.0043, 0.9957, 0.9957), (1.0068, 0.9932, 0.9932), (1.0099, 0.9902, 0.9902)]
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=5
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=5
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=6
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=9
+GAPA summary t9.0 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe=0 boundary=0
+--- final27p final27p-pL-E (23:01:05 load 2.07)
+final27p-pL-E.vf: magFrames=182 stale>0.2%=0 stale>2%=0 first=[]
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=7
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=9
+GAPA summary t9.0 #0 layouts=119 lookups=237 hops={2:237} misses=0 refusals=0 noWindow=0 factor=1.0 probe=1 boundary=1
+--- final27p final27p-pL-A (23:01:18 load 2.13)
+final27p-pL-A.vf: magFrames=180 stale>0.2%=178 stale>2%=166 first=[(1.0024, 0.9976, 0.9976), (1.0043, 0.9957, 0.9957), (1.0068, 0.9932, 0.9932), (1.0099, 0.9902, 0.9902)]
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=7
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=10
+ASYNC evalMain=3 evalOff=118 armedMain=1 armedOff=118 frames=117 resetsSeen=0 resetsFixed=0 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x2.1ms giveUps=0 armed=0 maxDensity=0.0 live=0/0 inTree=0 cs= factor=1.0 probe=1 boundary=1
+--- final27p final27p-pL-APK (23:01:30 load 2.20)
+final27p-pL-APK.vf: magFrames=184 stale>0.2%=182 stale>2%=170 first=[(1.0024, 0.9976, 0.9976), (1.0043, 0.9957, 0.9957), (1.0068, 0.9932, 0.9932), (1.0099, 0.9902, 0.9902)]
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=7
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=9
+ASYNC evalMain=2 evalOff=118 armedMain=1 armedOff=118 frames=117 resetsSeen=0 resetsFixed=0 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x2.9ms giveUps=0 armed=0 maxDensity=0.0 live=0/0 inTree=0 cs= factor=1.0 probe=0 boundary=0
+--- final27p final27p-fin-off (23:01:39 load 2.33)
+final27p-fin-off.vf: magFrames=186 stale>0.2%=186 stale>2%=180 first=[(1.0333, 0.9677, 0.9677), (1.0667, 0.9375, 0.9375), (1.1, 0.9091, 0.9091), (1.1333, 0.8824, 0.8824)]
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=5
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=25 indicators.host.body=3 transformHost.body=47
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=66 indicators.host.body=3 transformHost.body=129
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=67 indicators.host.body=3 transformHost.body=131
+GAPA summary t6.5 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe=0 boundary=0
+--- final27p final27p-fin-E (23:01:48 load 2.35)
+final27p-fin-E.vf: magFrames=185 stale>0.2%=0 stale>2%=0 first=[]
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=5
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=25 indicators.host.body=3 transformHost.body=46
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=66 indicators.host.body=3 transformHost.body=129
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=67 indicators.host.body=3 transformHost.body=131
+GAPA summary t6.5 #0 layouts=129 lookups=255 hops={2:255} misses=0 refusals=0 noWindow=0 factor=1.0 probe=1 boundary=1
+--- final27p final27p-fin-A (23:01:58 load 2.37)
+final27p-fin-A.vf: magFrames=188 stale>0.2%=65 stale>2%=63 first=[(1.0333, 0.9677, 0.9677), (1.0333, 0.9677, 0.9677), (1.0667, 0.9375, 0.9375), (1.1, 0.9091, 0.9091)]
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=25 indicators.host.body=3 transformHost.body=47
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=66 indicators.host.body=3 transformHost.body=129
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=67 indicators.host.body=3 transformHost.body=132
+ASYNC evalMain=64 evalOff=69 armedMain=58 armedOff=69 frames=124 resetsSeen=0 resetsFixed=0 restores=3 arms=3 attempts=3 failures=0 foreign=0 lastFail=- keep=0/0 hops=3 locate=3x1.9ms giveUps=0 armed=0 maxDensity=5.0 live=0/0 inTree=0 cs= factor=1.0 probe=1 boundary=1
+--- final27p final27p-fin-APK (23:02:07 load 2.18)
+final27p-fin-APK.vf: magFrames=187 stale>0.2%=63 stale>2%=61 first=[(1.0333, 0.9677, 0.9677), (1.0667, 0.9375, 0.9375), (1.1, 0.9091, 0.9091), (1.1333, 0.8824, 0.8824)]
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=25 indicators.host.body=3 transformHost.body=47
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=66 indicators.host.body=3 transformHost.body=129
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=67 indicators.host.body=3 transformHost.body=132
+ASYNC evalMain=61 evalOff=69 armedMain=60 armedOff=69 frames=126 resetsSeen=2 resetsFixed=2 restores=3 arms=3 attempts=1 failures=0 foreign=0 lastFail=- keep=2/0 hops=3 locate=1x3.7ms giveUps=0 armed=0 maxDensity=5.0 live=0/0 inTree=0 cs= factor=1.0 probe=0 boundary=0
+--- final27p final27p-ref-off (23:02:18 load 2.38)
+final27p-ref-off.vf: magFrames=246 stale>0.2%=245 stale>2%=239 first=[(1.0043, 0.9957, 0.9957), (1.0099, 0.9902, 0.9902), (1.0178, 0.9826, 0.9826), (1.0281, 0.9727, 0.9727)]
+VF SUMMARY frames=482 magFrames=246 blurFrames(q<0.98)=239 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 refresh.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 refresh.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 refresh.host.body=3 transformHost.body=8
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 refresh.host.body=3 transformHost.body=10
+GAPA summary t7.0 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe=0 boundary=0
+--- final27p final27p-ref-E (23:02:28 load 2.25)
+final27p-ref-E.vf: magFrames=244 stale>0.2%=0 stale>2%=0 first=[]
+VF SUMMARY frames=481 magFrames=244 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=1.0000 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 refresh.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 refresh.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 refresh.host.body=3 transformHost.body=8
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 refresh.host.body=3 transformHost.body=10
+GAPA summary t7.0 #0 layouts=59 lookups=117 hops={2:117} misses=0 refusals=0 noWindow=0 factor=1.0 probe=1 boundary=1
+--- final27p final27p-ref-A (23:02:39 load 2.36)
+final27p-ref-A.vf: magFrames=247 stale>0.2%=246 stale>2%=240 first=[(1.0043, 0.9957, 0.9957), (1.0099, 0.9902, 0.9902), (1.0178, 0.9826, 0.9826), (1.0281, 0.9727, 0.9727)]
+VF SUMMARY frames=481 magFrames=247 blurFrames(q<0.98)=240 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 refresh.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 refresh.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 refresh.host.body=3 transformHost.body=8
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 refresh.host.body=3 transformHost.body=10
+ASYNC evalMain=3 evalOff=58 armedMain=1 armedOff=58 frames=57 resetsSeen=0 resetsFixed=0 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x3.8ms giveUps=0 armed=0 maxDensity=0.0 live=0/0 inTree=0 cs= factor=1.0 probe=1 boundary=1
+--- final27p final27p-ref-APK (23:02:49 load 2.79)
+final27p-ref-APK.vf: magFrames=241 stale>0.2%=240 stale>2%=234 first=[(1.0043, 0.9957, 0.9957), (1.0099, 0.9902, 0.9902), (1.0178, 0.9826, 0.9826), (1.0281, 0.9727, 0.9727)]
+VF SUMMARY frames=481 magFrames=241 blurFrames(q<0.98)=234 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 refresh.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 refresh.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 refresh.host.body=3 transformHost.body=8
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 refresh.host.body=3 transformHost.body=10
+ASYNC evalMain=2 evalOff=58 armedMain=1 armedOff=58 frames=57 resetsSeen=0 resetsFixed=0 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x1.2ms giveUps=0 armed=0 maxDensity=0.0 live=0/0 inTree=0 cs= factor=1.0 probe=0 boundary=0
+--- final27p final27p-app-off (23:03:00 load 3.38)
+final27p-app-off.vf: magFrames=366 stale>0.2%=364 stale>2%=352 first=[(1.0024, 0.9976, 0.9976), (1.0043, 0.9957, 0.9957), (1.0068, 0.9932, 0.9932), (1.0099, 0.9902, 0.9902)]
+VF SUMMARY frames=481 magFrames=366 blurFrames(q<0.98)=352 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=5
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=7
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=7
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=9
+GAPA summary t7.0 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe=0 boundary=0
+--- final27p final27p-app-E (23:03:10 load 3.40)
+final27p-app-E.vf: magFrames=367 stale>0.2%=0 stale>2%=0 first=[]
+VF SUMMARY frames=481 magFrames=367 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=1.0000 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=5
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=7
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=7
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=9
+GAPA summary t7.0 #0 layouts=124 lookups=247 hops={2:247} misses=0 refusals=0 noWindow=0 factor=1.0 probe=1 boundary=1
+--- final27p final27p-app-A (23:03:21 load 3.10)
+final27p-app-A.vf: magFrames=376 stale>0.2%=374 stale>2%=362 first=[(1.0024, 0.9976, 0.9976), (1.0043, 0.9957, 0.9957), (1.0068, 0.9932, 0.9932), (1.0099, 0.9902, 0.9902)]
+VF SUMMARY frames=481 magFrames=376 blurFrames(q<0.98)=362 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=8
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=9
+ASYNC evalMain=126 evalOff=0 armedMain=124 armedOff=0 frames=123 resetsSeen=0 resetsFixed=0 restores=0 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=0 locate=1x1.5ms giveUps=0 armed=1 maxDensity=0.0 live=0/1 inTree=0 cs= factor=1.0 probe=0 boundary=0
+--- final27p final27p-app-APK (23:03:31 load 3.23)
+final27p-app-APK.vf: magFrames=363 stale>0.2%=361 stale>2%=349 first=[(1.0024, 0.9976, 0.9976), (1.0043, 0.9957, 0.9957), (1.0068, 0.9932, 0.9932), (1.0099, 0.9902, 0.9902)]
+VF SUMMARY frames=479 magFrames=363 blurFrames(q<0.98)=349 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=5
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=7
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=7
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=9
+ASYNC evalMain=126 evalOff=0 armedMain=124 armedOff=0 frames=122 resetsSeen=0 resetsFixed=0 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x2.8ms giveUps=0 armed=0 maxDensity=0.0 live=0/0 inTree=0 cs= factor=1.0 probe=0 boundary=0
+--- final27p final27p-tick-off (23:03:42 load 3.28)
+final27p-tick-off.vf: magFrames=375 stale>0.2%=373 stale>2%=361 first=[(1.0024, 0.9976, 0.9976), (1.0043, 0.9957, 0.9957), (1.0068, 0.9932, 0.9932), (1.0099, 0.9902, 0.9902)]
+VF SUMMARY frames=481 magFrames=375 blurFrames(q<0.98)=361 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=8
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=9
+GAPA summary t7.0 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe=0 boundary=0
+--- final27p final27p-tick-E (23:03:52 load 3.00)
+final27p-tick-E.vf: magFrames=372 stale>0.2%=0 stale>2%=0 first=[]
+VF SUMMARY frames=481 magFrames=372 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=1.0000 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=8
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=10
+GAPA summary t7.0 #0 layouts=129 lookups=257 hops={2:257} misses=0 refusals=0 noWindow=0 factor=1.0 probe=1 boundary=1
+--- final27p final27p-tick-A (23:04:03 load 3.55)
+final27p-tick-A.vf: magFrames=374 stale>0.2%=243 stale>2%=242 first=[(1.0135, 0.9867, 0.9867), (1.2644, 0.7909, 0.7909), (1.4932, 0.6697, 0.6697), (1.5, 0.6667, 0.6667)]
+VF SUMMARY frames=480 magFrames=374 blurFrames(q<0.98)=242 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=5 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=6 indicators.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=6 indicators.host.body=3 transformHost.body=8
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=7 indicators.host.body=3 transformHost.body=9
+ASYNC evalMain=132 evalOff=0 armedMain=128 armedOff=0 frames=128 resetsSeen=0 resetsFixed=0 restores=0 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=0 locate=1x4.1ms giveUps=0 armed=1 maxDensity=4.5 live=1/1 inTree=1 cs=3.01 factor=1.0 probe=0 boundary=0
+--- final27p final27p-tick-APK (23:04:14 load 3.62)
+final27p-tick-APK.vf: magFrames=372 stale>0.2%=370 stale>2%=358 first=[(1.0024, 0.9976, 0.9976), (1.0043, 0.9957, 0.9957), (1.0068, 0.9932, 0.9932), (1.0099, 0.9902, 0.9902)]
+VF SUMMARY frames=481 magFrames=372 blurFrames(q<0.98)=358 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=8
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=10
+ASYNC evalMain=134 evalOff=0 armedMain=131 armedOff=0 frames=129 resetsSeen=0 resetsFixed=0 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x2.9ms giveUps=0 armed=0 maxDensity=0.0 live=0/0 inTree=0 cs= factor=1.0 probe=0 boundary=0
+--- final27p final27p-mrp-off (23:04:24 load 3.91)
+final27p-mrp-off.vf: magFrames=146 stale>0.2%=145 stale>2%=138 first=[(1.0024, 0.9976, 0.9976), (1.0043, 0.9957, 0.9957), (1.0068, 0.9932, 0.9932), (1.0099, 0.9902, 0.9902)]
+VF SUMMARY frames=481 magFrames=146 blurFrames(q<0.98)=138 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=5
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=7
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=6 indicators.host.body=3 transformHost.body=7
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=7 indicators.host.body=3 transformHost.body=9
+GAPA summary t7.0 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe=0 boundary=0
+--- final27p final27p-mrp-E (23:04:35 load 3.77)
+final27p-mrp-E.vf: magFrames=151 stale>0.2%=0 stale>2%=0 first=[]
+VF SUMMARY frames=481 magFrames=151 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=1.0000 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=2 transformHost.body=5
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=2 transformHost.body=7
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=6 indicators.host.body=2 transformHost.body=7
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=7 indicators.host.body=2 transformHost.body=9
+GAPA summary t7.0 #0 layouts=89 lookups=177 hops={2:177} misses=0 refusals=0 noWindow=0 factor=1.0 probe=1 boundary=1
+--- final27p final27p-mrp-A (23:04:45 load 3.42)
+final27p-mrp-A.vf: magFrames=153 stale>0.2%=152 stale>2%=145 first=[(1.0024, 0.9976, 0.9976), (1.0043, 0.9957, 0.9957), (1.0068, 0.9932, 0.9932), (1.0099, 0.9902, 0.9902)]
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=6 indicators.host.body=3 transformHost.body=8
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=7 indicators.host.body=3 transformHost.body=10
+ASYNC evalMain=63 evalOff=87 armedMain=1 armedOff=87 frames=86 resetsSeen=0 resetsFixed=0 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x2.4ms giveUps=0 armed=0 maxDensity=0.0 live=0/0 inTree=0 cs= factor=1.0 probe=1 boundary=1
+--- final27p final27p-mrp-APK (23:04:56 load 3.35)
+final27p-mrp-APK.vf: magFrames=155 stale>0.2%=154 stale>2%=147 first=[(1.0024, 0.9976, 0.9976), (1.0043, 0.9957, 0.9957), (1.0068, 0.9932, 0.9932), (1.0099, 0.9902, 0.9902)]
+VF SUMMARY frames=481 magFrames=155 blurFrames(q<0.98)=147 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=6 indicators.host.body=3 transformHost.body=8
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=7 indicators.host.body=3 transformHost.body=10
+ASYNC evalMain=2 evalOff=145 armedMain=1 armedOff=87 frames=86 resetsSeen=0 resetsFixed=0 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x2.1ms giveUps=0 armed=0 maxDensity=0.0 live=0/0 inTree=0 cs= factor=1.0 probe=0 boundary=0
+--- final27p final27p-mrs-off (23:05:06 load 3.45)
+final27p-mrs-off.vf: magFrames=243 stale>0.2%=242 stale>2%=236 first=[(1.0227, 0.9778, 0.9778), (1.0227, 0.9778, 0.9778), (1.0465, 0.9556, 0.9556), (1.0588, 0.9444, 0.9444)]
+VF SUMMARY frames=481 magFrames=243 blurFrames(q<0.98)=236 overFrames(q>1.02)=0 worstLow=0.6667 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=6 indicators.host.body=3 transformHost.body=8
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=7 indicators.host.body=3 transformHost.body=10
+GAPA summary t7.0 #0 layouts=0 lookups=0 hops={} misses=0 refusals=0 noWindow=0 factor=1.0 probe=0 boundary=0
+--- final27p final27p-mrs-E (23:05:17 load 4.50)
+final27p-mrs-E.vf: magFrames=249 stale>0.2%=0 stale>2%=0 first=[]
+VF SUMMARY frames=480 magFrames=249 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=1.0000 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=6 indicators.host.body=3 transformHost.body=8
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=7 indicators.host.body=3 transformHost.body=9
+GAPA summary t7.0 #0 layouts=88 lookups=175 hops={2:175} misses=0 refusals=0 noWindow=0 factor=1.001065731048584 probe=1 boundary=1
+--- final27p final27p-mrs-A (23:05:27 load 4.34)
+final27p-mrs-A.vf: magFrames=239 stale>0.2%=1 stale>2%=0 first=[(1.0112, 0.9889, 0.9889)]
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=6 indicators.host.body=3 transformHost.body=8
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=7 indicators.host.body=3 transformHost.body=10
+ASYNC evalMain=64 evalOff=87 armedMain=1 armedOff=87 frames=87 resetsSeen=0 resetsFixed=0 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x8.6ms giveUps=0 armed=0 maxDensity=4.5 live=0/0 inTree=0 cs= factor=1.0 probe=1 boundary=1
+--- final27p final27p-mrs-APK (23:05:38 load 4.95)
+final27p-mrs-APK.vf: magFrames=246 stale>0.2%=0 stale>2%=0 first=[]
+VF SUMMARY frames=481 magFrames=246 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=1.0000 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=2 transformHost.body=5
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=5 indicators.host.body=2 transformHost.body=7
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=6 indicators.host.body=2 transformHost.body=7
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=2 header.frame=7 indicators.host.body=2 transformHost.body=9
+ASYNC evalMain=62 evalOff=87 armedMain=0 armedOff=87 frames=86 resetsSeen=1 resetsFixed=1 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x4.5ms giveUps=0 armed=0 maxDensity=4.5 live=0/0 inTree=0 cs= factor=1.0 probe=0 boundary=0

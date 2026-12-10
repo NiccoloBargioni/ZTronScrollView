@@ -1,0 +1,56 @@
+f175-h60-des vs off: DIFFER 2 lines
+    >                 Other, 0x, {{0.0, 59.0}, {0.0, 0.0}}
+    >                 Other, 0x, {{-49.1, 59.0}, {0.0, 0.0}}
+f175-h60-grp vs off: DIFFER 2 lines
+    >               Other, 0x, {{196.7, 785.0}, {0.0, 0.0}}
+    >                 Other, 0x, {{196.7, 179.0}, {0.0, 0.0}}
+f175-h60-grprepE vs off: IDENTICAL (      22 lines)
+f175-h60-obs vs off: DIFFER 1 lines
+    >               Other, 0x, {{0.0, 59.0}, {0.0, 0.0}}
+f175-h60-obsrepE vs off: IDENTICAL (      22 lines)
+f175-h60-repE vs off: IDENTICAL (      22 lines)
+f175-rest-des vs off: DIFFER 2 lines
+    >                 Other, 0x, {{0.0, 59.0}, {0.0, 0.0}}
+    >                 Other, 0x, {{0.0, 59.0}, {0.0, 0.0}}
+f175-rest-grp vs off: DIFFER 4 lines
+    <               Other, 0x, {{0.0, 59.0}, {393.0, 759.0}}
+    >               Other, 0x, {{196.7, 725.0}, {0.0, 0.0}}
+    >               Other, 0x, {{0.0, 59.0}, {393.0, 240.0}}
+    >                 Other, 0x, {{196.7, 179.0}, {0.0, 0.0}}
+f175-rest-grprepE vs off: IDENTICAL (      20 lines)
+f175-rest-obs vs off: DIFFER 1 lines
+    >               Other, 0x, {{0.0, 59.0}, {0.0, 0.0}}
+f175-rest-obsrepE vs off: IDENTICAL (      20 lines)
+f175-rest-repE vs off: IDENTICAL (      20 lines)
+p175-amb-bgE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, -9.3}, {393.0, 308.3}}
+p175-ban-bgE vs off: DIFFER 1 lines
+    <                   Other, 0x, {{6.0, -349.7}, {381.0, 1143.0}}
+p175-bann-bgE vs off: DIFFER 1 lines
+    <                   Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p175-h120-des vs off: DIFFER 2 lines
+    >                 Other, 0x, {{0.0, 59.0}, {0.0, 0.0}}
+    >                 Other, 0x, {{-98.2, 59.0}, {0.0, 0.0}}
+p175-h120-repE vs off: IDENTICAL (      22 lines)
+p175-h60-allE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p175-h60-bgE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p175-h60-des vs off: DIFFER 2 lines
+    >                 Other, 0x, {{0.0, 59.0}, {0.0, 0.0}}
+    >                 Other, 0x, {{-49.1, 59.0}, {0.0, 0.0}}
+p175-h60-obs vs off: DIFFER 1 lines
+    >               Other, 0x, {{0.0, 59.0}, {0.0, 0.0}}
+p175-h60-obsrepE vs off: IDENTICAL (      22 lines)
+p175-h60-repE vs off: IDENTICAL (      22 lines)
+p175-rest-allE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p175-rest-bgE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p175-rest-des vs off: DIFFER 2 lines
+    >                 Other, 0x, {{0.0, 59.0}, {0.0, 0.0}}
+    >                 Other, 0x, {{0.0, 59.0}, {0.0, 0.0}}
+p175-rest-obs vs off: DIFFER 1 lines
+    >               Other, 0x, {{0.0, 59.0}, {0.0, 0.0}}
+p175-rest-obsrepE vs off: IDENTICAL (      20 lines)
+p175-rest-repE vs off: IDENTICAL (      20 lines)

@@ -1,0 +1,21 @@
+{
+ "udid": "872EC849-6920-4986-844B-DA03C55B9426",
+ "name": "i28-blur-27",
+ "deviceType": "iPhone-18-Pro",
+ "runtime": "iOS-27-0",
+ "scale": 3,
+ "test": "pull",
+ "launchArgs": [
+  "-ZTronHeaderSize",
+  "fixed",
+  "-ZTronSeamStart",
+  "rest",
+  "-ZTronHeaderBehavior",
+  "stretch",
+  "-ZTronSeamHeaderText",
+  "1",
+  "-ZTronSpike28",
+  "dg2"
+ ],
+ "forced": true
+}

@@ -1,0 +1,6 @@
+#!/bin/bash
+"/Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d100/rex-bin/seamlane2.sh" s27 iOS-27-0 iPhone-18-Pro "/private/tmp/claude-501/s/811058051006/scratchpad/s11/d100-rest-expanded/out/seam27" "/Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d100/rex-bin/seam-expanded.txt"
+sleep 60
+"/Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d100/rex-bin/seamlane2.sh" s175 iOS-17-5 iPhone-15-Pro "/private/tmp/claude-501/s/811058051006/scratchpad/s11/d100-rest-expanded/out/seam175" "/Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d100/rex-bin/seam-expanded.txt"
+sleep 60
+"/Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume/d100/rex-bin/uilane3.sh" e27b iOS-27-0 iPhone-18-Pro 0 "/private/tmp/claude-501/s/811058051006/scratchpad/s11/d100-rest-expanded/out" ZTronScrollViewDemoUITests/ShortCollapseUITests/testExpandedMatchesTheLargeTitleOverContentThatFits ZTronScrollViewDemoUITests/ShortCollapseUITests/testG0bUIKitLargeTitleByLength

@@ -1,0 +1,16 @@
+p27-end60-des-1              vs off: 0 px (home rows: 6452 px)
+p27-end60-des-2              vs off: 0 px
+p27-end60-repE-1             vs off: 0 px (home rows: 6452 px) | vs des: 0 px
+p27-end60-repE-2             vs off: 0 px | vs des: 0 px
+p27-h120-des-1               vs off: 19532 px max 240/255 box x 66-335 y 85-255 pt
+p27-h120-des-2               vs off: 19532 px max 240/255 box x 66-335 y 85-255 pt
+p27-h120-repE-1              vs off: 19532 px max 240/255 box x 66-335 y 85-255 pt | vs des: 0 px
+p27-h120-repE-2              vs off: 19532 px max 240/255 box x 66-335 y 85-255 pt | vs des: 0 px
+p27-h60-des-1                vs off: 13250 px max 214/255 box x 88-312 y 81-223 pt
+p27-h60-des-2                vs off: 13250 px max 214/255 box x 88-312 y 81-223 pt
+p27-h60-repE-1               vs off: 13250 px max 214/255 box x 88-312 y 81-223 pt | vs des: 0 px
+p27-h60-repE-2               vs off: 13250 px max 214/255 box x 88-312 y 81-223 pt | vs des: 0 px
+p27-rest-des-1               vs off: 0 px
+p27-rest-des-2               vs off: 0 px
+p27-rest-repE-1              vs off: 0 px | vs des: 0 px
+p27-rest-repE-2              vs off: 0 px | vs des: 0 px

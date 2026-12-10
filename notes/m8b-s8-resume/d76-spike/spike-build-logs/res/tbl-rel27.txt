@@ -1,0 +1,5 @@
+lane scenario cfg | magFrames stale>0.2% stale>2% | armed evals main/off
+rel27 pn    E    |  183    0    0 | -/-
+rel27 pn    A    |  178    0    0 | 0/118
+rel27 pf    E    |  100    0    0 | -/-
+rel27 pf    A    |   98    1    0 | 0/34

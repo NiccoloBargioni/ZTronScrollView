@@ -1,0 +1,23 @@
+{
+ "edge": "top",
+ "frames": 323,
+ "restCentre": 29.59,
+ "restFrom": 159,
+ "onScreen": 75,
+ "inPlace": 75,
+ "off": 0,
+ "missing": 0,
+ "over": 0,
+ "tintOver": 0,
+ "ghost": 0,
+ "partial": 5,
+ "offscreen": 48,
+ "unknown": 14,
+ "maxDev": 0.59,
+ "maxOverPt": 0.0,
+ "offFrames": [],
+ "missingFrames": [],
+ "overFrames": [],
+ "tintFrames": [],
+ "ghostFrames": []
+}

@@ -1,0 +1,25 @@
+UIKITPAN-s5: D103 (user "Option 1", design §10.6): on 17.x route A finds the view's own window by SwiftUI's undoManager (W1), a cover presented from a sheet keeps route A (§10.1), D88's picker probe needs no anchor, app extensions get E1 + ztronScrollWindowRoot() (E3); SPEC S2 amendment and S11; unit suites green on 17.5 / 18.5 / 27.0; P2 native on 17.5 (399, medium + large) with the claim, the picker opt-in, both, and a key overlay window
+
+- ControlClaimCore: Identity, identityWait (0.5 s), Placement, SceneWindows, place(scenes:identity:answers:),
+  probePlacement, sheetCheck(resolvable:outcome:sheetBelow:).
+- SheetDetector: SheetAttribution.sheetBelow (an .outside node with a sheet below it in its chain).
+- SheetSceneWalk: candidateScenes (every foreground scene, key window first; the registry in app extensions),
+  answers(_:identity:), ZTronWindowRegistry (weak; fed by the library's anchors).
+- ControlClaim: ViewWindowIdentity, ViewWindowFinder (identity, one timer, scene source); the route places by window, then
+  D89's attribution; the leaf reads \.undoManager; the anchor notes its window.
+- New PickerProbeRoute.swift (D88's probe on 17.x: a pure SwiftUI leaf, then the probe-only recognizer on the one window,
+  else the anchor once) and ZTronWindowRoot.swift (E3, built only in an app extension on 17.x).
+- UIKitTouchObserver: the recognizer takes an optional anchor; the anchor notes its window. PanGestureAdapter: the probe
+  host on 17.x.
+- Tests: ControlClaimCoreTests, SheetDetectorTests, ControlClaimRouteTests (two scenes, a key overlay window, a cover from
+  the sheet, the extension registry, the finder's one wait), new PickerProbeRouteTests, PickerAbsorbModifierTests; suites
+  that host claim or probe views inject the scene source. New `.claimHooks` suite trait (ClaimHooksTrait.swift): the four
+  suites that set the route override and the scene source in init() run one at a time and restore the hooks after them
+  (18.5: Swift Testing ran ControlClaimRouteTests' init between ControlClaimShellTests' init and body, flipping .anchor to
+  .sheetCheck; a D102-era hazard the new suites made likelier).
+- Demo: WindowIdentityProbe (-ZTronW1Probe, -ZTronOverlayWindow, -ZTronSheetAutoPresent), the sheet screen's
+  -ZTronPickersAbsorb, the controls screen's -ZTronControlsCoverOnSheet and probe counters; SheetScene.presentedSheet()
+  also searches the scene's other windows (the overlay is key); ControlClaimUITests rows for a key overlay window and a
+  cover on the sheet.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

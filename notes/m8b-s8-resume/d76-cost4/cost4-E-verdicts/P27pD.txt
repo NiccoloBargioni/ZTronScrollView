@@ -1,0 +1,12 @@
+P3 vs offK n: 8 pairs, void -, maxload 7, drops 0 vs 0
+   med   3/8  p=0.855 1.48 vs 1.42 FAIL (measured to 8 reps)
+   p95   5/8  p=0.363 2.29 vs 2.19 FAIL (measured to 8 reps)
+   p95x  4/8  p=0.637 2.27 vs 2.16 FAIL (measured to 8 reps)
+   stL   4/8  p=0.637 med 5.09 vs 4.70 p95 7.33 vs 7.92 FAIL (measured to 8 reps)
+   stLc  4/8  p=0.637 med 5.08 vs 4.68 p95 6.70 vs 7.68 FAIL (measured to 8 reps)
+P3 vs offK f: 8 pairs, void -, maxload 7, drops 0 vs 0
+   med   2/8  p=0.965 1.31 vs 1.57 PASS (measured to 8 reps)
+   p95   2/8  p=0.965 2.53 vs 2.88 PASS (measured to 8 reps)
+   p95x  5/8  p=0.363 2.19 vs 2.12 FAIL (measured to 8 reps)
+   stL   4/8  p=0.637 med 5.37 vs 4.81 p95 8.15 vs 6.43 FAIL (measured to 8 reps)
+   stLc  4/8  p=0.637 med 5.30 vs 4.78 p95 8.12 vs 6.36 FAIL (measured to 8 reps)

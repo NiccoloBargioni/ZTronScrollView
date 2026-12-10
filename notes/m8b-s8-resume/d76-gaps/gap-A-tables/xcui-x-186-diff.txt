@@ -1,0 +1,42 @@
+p186-amb-bgE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, -11.0}, {402.0, 313.0}}
+p186-ban-bgE vs off: DIFFER 1 lines
+    <                   Other, 0x, {{6.0, -360.3}, {390.0, 1170.0}}
+p186-bann-bgE vs off: DIFFER 1 lines
+    <                   Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p186-bcoll-des vs off: DIFFER 2 lines
+    >                               Other, 0x, {{0.0, 100.3}, {0.0, 0.0}}
+    >                               Other, 0x, {{0.0, 100.3}, {0.0, 0.0}}
+p186-bcoll-obs vs off: DIFFER 1 lines
+    >                             Other, 0x, {{0.0, 100.3}, {0.0, 0.0}}
+p186-bcoll-obsrepE vs off: IDENTICAL (      33 lines)
+p186-bcoll-repE vs off: IDENTICAL (      33 lines)
+p186-bh60-des vs off: DIFFER 2 lines
+    >                               Other, 0x, {{0.0, 100.3}, {0.0, 0.0}}
+    >                               Other, 0x, {{-53.4, 100.3}, {0.0, 0.0}}
+p186-bh60-obs vs off: DIFFER 1 lines
+    >                             Other, 0x, {{0.0, 100.3}, {0.0, 0.0}}
+p186-bh60-obsrepE vs off: IDENTICAL (      32 lines)
+p186-bh60-repE vs off: IDENTICAL (      32 lines)
+p186-h60-allE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p186-h60-bgE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p186-h60-des vs off: DIFFER 2 lines
+    >                 Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+    >                 Other, 0x, {{-50.2, 62.0}, {0.0, 0.0}}
+p186-h60-obs vs off: DIFFER 1 lines
+    >               Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+p186-h60-obsrepE vs off: IDENTICAL (      22 lines)
+p186-h60-repE vs off: IDENTICAL (      22 lines)
+p186-rest-allE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p186-rest-bgE vs off: DIFFER 1 lines
+    <                 Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p186-rest-des vs off: DIFFER 2 lines
+    >                 Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+    >                 Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+p186-rest-obs vs off: DIFFER 1 lines
+    >               Other, 0x, {{0.0, 62.0}, {0.0, 0.0}}
+p186-rest-obsrepE vs off: IDENTICAL (      20 lines)
+p186-rest-repE vs off: IDENTICAL (      20 lines)

@@ -1,0 +1,25 @@
+f27-rest-off-1 01:05:10 attempt 1 load 42.33 -> 39.26
+f27-rest-des-1 01:05:18 attempt 1 load 39.26 -> 36.43
+f27-rest-repE-1 01:05:38 attempt 1 load 58.50 -> 125.86
+f27-end60-off-1 01:05:48 attempt 1 load 145.81 -> 162.96
+f27-end60-des-1 01:05:57 attempt 1 load 159.92 -> 152.64
+f27-end60-repE-1 01:06:05 attempt 1 load 152.64 -> 135.50
+f27-h60-off-1 01:06:12 attempt 1 load 135.50 -> 128.57
+f27-h60-des-1 01:06:19 attempt 1 load 128.57 -> 115.34
+f27-h60-repE-1 01:06:25 attempt 1 load 115.34 -> 109.86
+f27-h120-off-1 01:06:32 attempt 1 load 109.86 -> 104.75
+f27-h120-des-1 01:06:39 attempt 1 load 104.75 -> 97.71
+f27-h120-repE-1 01:06:46 attempt 1 load 97.71 -> 93.73
+f27-rest-off-2 01:06:52 attempt 1 load 93.73 -> 90.87
+f27-rest-des-2 01:06:59 attempt 1 load 90.87 -> 84.81
+f27-rest-repE-2 01:07:06 attempt 1 load 84.81 -> 81.38
+f27-end60-off-2 01:07:14 attempt 1 load 81.38 -> 75.91
+f27-end60-des-2 01:07:22 attempt 1 load 75.91 -> 72.95
+f27-end60-repE-2 01:07:29 attempt 1 load 72.95 -> 66.97
+f27-h60-off-2 01:07:36 attempt 1 load 66.97 -> 65.13
+f27-h60-des-2 01:07:43 attempt 1 load 65.13 -> 63.92
+f27-h60-repE-2 01:07:49 attempt 1 load 62.08 -> 59.75
+f27-h120-off-2 01:07:56 attempt 1 load 59.75 -> 58.09
+f27-h120-des-2 01:08:03 attempt 1 load 58.09 -> 53.84
+f27-h120-repE-2 01:08:09 attempt 1 load 49.77 -> 46.18
+SHOTS DONE 01:08:10

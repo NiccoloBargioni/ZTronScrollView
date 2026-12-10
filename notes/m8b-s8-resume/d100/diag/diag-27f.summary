@@ -1,0 +1,95 @@
+ 82 |         print("SHORT \(path) \(tag) \(raw) \(counters.sorted { $0.key < $1.key })")
+ 82 |         print("SHORT \(path) \(tag) \(raw) \(counters.sorted { $0.key < $1.key })")
+ 82 |         print("SHORT \(path) \(tag) \(raw) \(counters.sorted { $0.key < $1.key })")
+313 |             print(String(format: "SHORT DIAG rotate-landscape %.3f", Date().timeIntervalSince1970))
+313 |             print(String(format: "SHORT DIAG rotate-landscape %.3f", Date().timeIntervalSince1970))
+315 |             print(String(format: "SHORT DIAG rotated-landscape %.3f", Date().timeIntervalSince1970))
+313 |             print(String(format: "SHORT DIAG rotate-landscape %.3f", Date().timeIntervalSince1970))
+315 |             print(String(format: "SHORT DIAG rotated-landscape %.3f", Date().timeIntervalSince1970))
+319 |             print(String(format: "SHORT DIAG rotate-portrait %.3f", Date().timeIntervalSince1970))
+319 |             print(String(format: "SHORT DIAG rotate-portrait %.3f", Date().timeIntervalSince1970))
+595 |             print("SHORT G0 \(tag) \(app.staticTexts["g0.state"].value as? String ?? "?")")
+595 |             print("SHORT G0 \(tag) \(app.staticTexts["g0.state"].value as? String ?? "?")")
+595 |             print("SHORT G0 \(tag) \(app.staticTexts["g0.state"].value as? String ?? "?")")
+595 |             print("SHORT G0 \(tag) \(app.staticTexts["g0.state"].value as? String ?? "?")")
+SHORT forced T10 compress/top/preserve collapsed y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 79), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-landscape 1794829550.566
+SHORT DIAG rotated-landscape 1794829551.138
+SHORT forced T10 compress/top/preserve landscape y=-37.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-37.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 83), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-portrait 1794829554.010
+SHORT forced T10 compress/top/preserve portrait y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 87), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT forced T10 slide1/follows/preserve collapsed y=90.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=90.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 80), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-landscape 1794829571.560
+SHORT DIAG rotated-landscape 1794829572.204
+SHORT forced T10 slide1/follows/preserve landscape y=0.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=0.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 85), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-portrait 1794829575.033
+SHORT forced T10 slide1/follows/preserve portrait y=90.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=90.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 90), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+Test Case '-[ZTronScrollViewDemoUITests.ShortCollapseUITests testT10RotationWhileCollapsed]' passed (42.618 seconds).
+SHORT forced T10 compress/top/preserve collapsed y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 79), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-landscape 1794829590.898
+SHORT DIAG rotated-landscape 1794829591.471
+SHORT forced T10 compress/top/preserve landscape y=-37.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-37.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 83), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-portrait 1794829594.362
+SHORT forced T10 compress/top/preserve portrait y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 87), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT forced T10 slide1/follows/preserve collapsed y=90.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=90.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 81), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-landscape 1794829609.161
+SHORT DIAG rotated-landscape 1794829609.217
+SHORT forced T10 slide1/follows/preserve landscape y=0.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=0.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 86), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-portrait 1794829612.072
+SHORT forced T10 slide1/follows/preserve portrait y=90.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=90.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 91), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+Test Case '-[ZTronScrollViewDemoUITests.ShortCollapseUITests testT10RotationWhileCollapsed]' passed (36.861 seconds).
+SHORT forced T10 compress/top/preserve collapsed y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=228.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 78), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-landscape 1794829627.139
+SHORT DIAG rotated-landscape 1794829627.198
+SHORT forced T10 compress/top/preserve landscape y=-37.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=228.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-37.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 82), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-portrait 1794829630.090
+SHORT forced T10 compress/top/preserve portrait y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=228.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 86), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT forced T10 slide1/follows/preserve collapsed y=90.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=90.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 73), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-landscape 1794829644.932
+SHORT DIAG rotated-landscape 1794829644.984
+SHORT forced T10 slide1/follows/preserve landscape y=0.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=0.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 78), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-portrait 1794829647.869
+SHORT forced T10 slide1/follows/preserve portrait y=90.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=90.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 83), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+Test Case '-[ZTronScrollViewDemoUITests.ShortCollapseUITests testT10RotationWhileCollapsed]' passed (35.830 seconds).
+SHORT forced T10 compress/top/preserve collapsed y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 79), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-landscape 1794829663.000
+SHORT DIAG rotated-landscape 1794829663.050
+SHORT forced T10 compress/top/preserve landscape y=-37.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-37.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 83), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-portrait 1794829665.906
+SHORT forced T10 compress/top/preserve portrait y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 87), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT forced T10 slide1/follows/preserve collapsed y=90.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=90.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 83), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-landscape 1794829680.854
+SHORT DIAG rotated-landscape 1794829681.471
+SHORT forced T10 slide1/follows/preserve landscape y=0.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=0.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 88), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-portrait 1794829684.298
+SHORT forced T10 slide1/follows/preserve portrait y=90.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=90.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 93), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+Test Case '-[ZTronScrollViewDemoUITests.ShortCollapseUITests testT10RotationWhileCollapsed]' passed (36.377 seconds).
+SHORT forced T10 compress/top/preserve collapsed y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 75), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-landscape 1794829699.317
+SHORT DIAG rotated-landscape 1794829699.366
+SHORT forced T10 compress/top/preserve landscape y=-37.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-37.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 79), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-portrait 1794829702.242
+SHORT forced T10 compress/top/preserve portrait y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 83), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT forced T10 slide1/follows/preserve collapsed y=90.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=90.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 74), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-landscape 1794829717.184
+SHORT DIAG rotated-landscape 1794829717.242
+SHORT forced T10 slide1/follows/preserve landscape y=0.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=0.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 79), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-portrait 1794829720.115
+SHORT forced T10 slide1/follows/preserve portrait y=90.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=90.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 84), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+Test Case '-[ZTronScrollViewDemoUITests.ShortCollapseUITests testT10RotationWhileCollapsed]' passed (35.855 seconds).
+SHORT forced T10 compress/top/preserve collapsed y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 79), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-landscape 1794829735.269
+SHORT DIAG rotated-landscape 1794829735.319
+SHORT forced T10 compress/top/preserve landscape y=-37.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-37.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 83), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-portrait 1794829738.176
+SHORT forced T10 compress/top/preserve portrait y=-64.0 p=1.0000 h=64.0 R=240.000 smax=0.0 hmax=234.3 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=-64.00 z=1.000 hmin=64.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 87), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT forced T10 slide1/follows/preserve collapsed y=90.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=90.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 82), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-landscape 1794829753.018
+SHORT DIAG rotated-landscape 1794829753.072
+SHORT forced T10 slide1/follows/preserve landscape y=0.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=0.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 87), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+SHORT DIAG rotate-portrait 1794829755.964
+SHORT forced T10 slide1/follows/preserve portrait y=90.0 p=1.0000 h=240.0 R=240.000 smax=0.0 hmax=240.0 taps=0 phase=0 bmax=0.00 wmax=0.00 hook=0 lift=0.00 st=0.00 omin=-240.00 omax=90.00 z=1.000 hmin=240.0 [(key: "content.body", value: 0), (key: "header.builder", value: 0), (key: "header.frame", value: 92), (key: "header.measure", value: 0), (key: "refresh.actions", value: 0)]
+Test Case '-[ZTronScrollViewDemoUITests.ShortCollapseUITests testT10RotationWhileCollapsed]' passed (35.846 seconds).
+	 Executed 6 tests, with 0 failures (0 unexpected) in 223.388 (223.398) seconds
+	 Executed 6 tests, with 0 failures (0 unexpected) in 223.388 (223.400) seconds
+	 Executed 6 tests, with 0 failures (0 unexpected) in 223.388 (223.402) seconds

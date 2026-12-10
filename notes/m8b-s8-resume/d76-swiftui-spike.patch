@@ -1,0 +1,762 @@
+diff --git a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+index bd12ff4..6b302fb 100644
+--- a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
++++ b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+@@ -73,7 +73,7 @@ enum SeamLab {
+         switch HeaderDemo.argument("-ZTronHeaderSize", "fixed") {
+         case "aspect": return .aspectRatio(16.0 / 9.0, min: 64)
+         case "fit": return .fit(min: 64)
+-        default: return .fixed(min: 64, max: 240)
++        default: return .fixed(min: 64, max: SeamLab.fixedMax ?? 240)
+         }
+     }
+ 
+@@ -156,7 +156,10 @@ struct SeamLabScreen: View {
+                 // Laid out in the safe area like a native ScrollView: the library extends the viewport to the screen
+                 // edges it touches and reserves the safe area in adjustedContentInset (top0 = the safe-area top).
+                 scroller
+-                    .background(SeamLab.blue)
++                    .font(SeamLab.appFont ? .system(size: 24, weight: .bold) : nil)
++                    .background(Spike28Lab.arg("-ZTronSpikeBackdrop") == "1"
++                                ? AnyView(HStack(spacing: 0) { ForEach(0..<20, id: \.self) { i in (i % 2 == 0 ? Color.black : Color.white).frame(width: 20) } })
++                                : AnyView(SeamLab.blue))
+                     .frame(width: narrow && (SeamLab.heightFactor == nil || SeamLab.both) ? g.size.width * 0.6 : g.size.width,
+                            height: retargetHeight ?? g.size.height * (narrow ? SeamLab.heightFactor ?? 1 : 1))
+                     .modifier(SeamLabDrawnHeight(value: retargetHeight ?? g.size.height * (narrow ? SeamLab.heightFactor ?? 1 : 1)))
+@@ -226,6 +229,16 @@ struct SeamLabScreen: View {
+         .background(SeamLab.blue.ignoresSafeArea())
+         .overlay(alignment: .topLeading) { if SeamLab.info { SeamLabInfo(state: state) } }
+         .task {
++            Spike28Lab.start()
++            if let pt = Spike28Lab.arg("-ZTronSpikePull").flatMap(Double.init) {
++                Task { @MainActor in
++                    try? await Task.sleep(nanoseconds: 1_000_000_000)
++                    let top = -state.adjustedContentInset.top
++                    withAnimation(.easeInOut(duration: SeamLab.pullDur)) { state.scroll(to: CGPoint(x: 0, y: top - CGFloat(pt))) }
++                    try? await Task.sleep(nanoseconds: UInt64((SeamLab.pullDur + 1) * 1_000_000_000))
++                    withAnimation(.easeInOut(duration: SeamLab.pullDur)) { state.scroll(to: CGPoint(x: 0, y: top)) }
++                }
++            }
+             if let y = SeamLab.startY {
+                 try? await Task.sleep(nanoseconds: 600_000_000)
+                 state.scroll(to: CGPoint(x: 0, y: y))
+@@ -287,9 +300,10 @@ extension SeamLabScreen {
+             }
+             // A held refresh with a white probe as its indicator (centred in the indicator's frame), on the edge
+             // `-ZTronSeamHoldEdge` names (open item 19), in the gap or floating (`-ZTronSeamHoldOverlay 1`).
+-            return view.refresher(refreshView: { _ in Color.white.frame(width: 20, height: 20) },
++            return view.refresher(refreshView: { _ in Color.white.frame(width: 20, height: 20).opacity(SeamLab.holdProbe ? 1 : 0) },
+                                   overlay: SeamLab.holdOverlay,
+-                                  configuration: ZTronRefreshConfiguration(allowedEdges: Edge.Set(SeamLab.holdEdge))) {
++                                  configuration: ZTronRefreshConfiguration(holdOffset: SeamLab.holdHeight,
++                                                                           allowedEdges: Edge.Set(SeamLab.holdEdge))) {
+                 try? await Task.sleep(nanoseconds: 1_000_000_000_000)
+             }
+         }
+@@ -410,12 +424,22 @@ struct SeamLabHeader: View {
+     var tall = false
+ 
+     var body: some View {
++        #if DEBUG
++        let _ = ZTronRenderCounters.increment("header.content")
++        #endif
+         if SeamLab.sticky {
+             content.overlay(alignment: .bottom) { Color.white.frame(width: 120, height: 16) }
+         } else if SeamLab.ruler {
+             content.overlay(alignment: .topLeading) { SeamLabRuler() }
++        } else if let k = SeamLab.realHeader {
++            D76RealHeader(k: k)
++                .overlay(alignment: .bottom) { if !SeamLab.extras.isEmpty { Spike28Extras().padding(.bottom, 6) } }
++                .overlay(alignment: .bottomTrailing) { if SeamLab.fontProbe { D76FontProbe() } }
+         } else if SeamLab.headerText {
+-            content.overlay { Text("Stretch Aa 0123").font(.system(size: 24, weight: .bold)).foregroundColor(.black) }
++            content.overlay { D76SeamText() }
++                .overlay(alignment: .bottomTrailing) { if SeamLab.fontProbe { D76FontProbe() } }
++                .overlay(alignment: .top) { if !SeamLab.extras.isEmpty { Spike28Extras().padding(.top, 8) } }
++                .overlay { if SeamLab.extras.contains("matover") { Color.clear.frame(width: 120, height: 60).background(.ultraThinMaterial).offset(x: -60) } }
+         } else {
+             content
+         }
+@@ -454,6 +478,9 @@ struct SeamLabRuler: View {
+ 
+ struct SeamLabContent: View {
+     var body: some View {
++        #if DEBUG
++        let _ = ZTronRenderCounters.increment("content.body")
++        #endif
+         VStack(spacing: 0) {
+             SeamLab.green.frame(height: 80)
+             ForEach(0..<40, id: \.self) { i in
+@@ -534,3 +561,117 @@ extension SeamLab {
+         return Image(decorative: cg, scale: 1)
+     }()
+ }
++
++
++// MARK: SPIKE 28 (scratch only)
++extension SeamLab {
++    /// `-ZTronSeamHoldHeight <pt>`: the white-probe hold's holdOffset (s = (R + H) / R under .stretch).
++    static var holdHeight: CGFloat? { Double(HeaderDemo.argument("-ZTronSeamHoldHeight", "")).map { CGFloat($0) } }
++    /// `-ZTronSeamHoldProbe 0`: the probe drawn transparent (no white square in the screenshot).
++    static var holdProbe: Bool { HeaderDemo.argument("-ZTronSeamHoldProbe", "1") == "1" }
++    /// `-ZTronSeamTextSize <pt>`: the header text's size (default 24).
++    static var textSize: CGFloat { CGFloat(Double(HeaderDemo.argument("-ZTronSeamTextSize", "24")) ?? 24) }
++}
++
++extension SeamLab {
++    /// `-ZTronSeamHeaderExtra field,toggle,spinner,material,symbol,button,blend`: platform-backed and special views in the header.
++    static var extras: [String] { HeaderDemo.argument("-ZTronSeamHeaderExtra", "").split(separator: ",").map(String.init) }
++}
++
++struct Spike28Extras: View {
++    @State private var text = "Field"
++    @State private var on = true
++    @State private var taps = 0
++    var body: some View {
++        HStack(spacing: 6) {
++            ForEach(SeamLab.extras, id: \.self) { e in
++                switch e {
++                case "field": TextField("f", text: $text).frame(width: 60).background(Color.white)
++                case "toggle": Toggle("", isOn: $on).labelsHidden()
++                case "spinner": ProgressView().progressViewStyle(.circular)
++                case "material": Text("Mat").padding(6).background(.ultraThinMaterial)
++                case "matover": Color.clear.frame(width: 1, height: 1)
++                case "symbol": Image(systemName: "star.fill").font(.system(size: 28)).foregroundColor(.black)
++                case "button": Button("Tap \(taps)") { taps += 1 }.foregroundColor(.black).accessibilityIdentifier("spike.button")
++                case "blend": Color.white.frame(width: 30, height: 30).blendMode(.difference)
++                default: EmptyView()
++                }
++            }
++        }
++    }
++}
++
++
++// MARK: SPIKE d76:swiftui (scratch only)
++extension SeamLab {
++    /// `-ZTronSeamTextNoFont 1`: the header text has no font of its own (it inherits the environment's).
++    static var textNoFont: Bool { HeaderDemo.argument("-ZTronSeamTextNoFont", "0") == "1" }
++    /// `-ZTronSeamAppFont 1`: the app's environment font above the scroll view, 24 pt bold (what a font-less text inherits).
++    static var appFont: Bool { HeaderDemo.argument("-ZTronSeamAppFont", "0") == "1" }
++    /// `-ZTronSeamRealHeader <k>`: a mixed header (symbol, fixed / style / custom / font-less text, shapes), every metric
++    /// times k (k = s: the native rendering at the magnified size, with `-ZTronSeamFixedMax 240k`).
++    static var realHeader: CGFloat? { Double(HeaderDemo.argument("-ZTronSeamRealHeader", "")).map { CGFloat($0) } }
++    /// `-ZTronSeamFixedMax <pt>`: the fixed header's resting height (default 240).
++    static var fixedMax: CGFloat? { Double(HeaderDemo.argument("-ZTronSeamFixedMax", "")).map { CGFloat($0) } }
++    /// `-ZTronSpikePullDur <s>`: the animated pull's duration (default 1).
++    static var pullDur: Double { Double(HeaderDemo.argument("-ZTronSpikePullDur", "1")) ?? 1 }
++    /// `-ZTronSpikeFontProbe 1`: a header view that reads `@Environment(\.font)` (counts its body runs, `probe.font`).
++    static var fontProbe: Bool { HeaderDemo.argument("-ZTronSpikeFontProbe", "0") == "1" }
++}
++
++/// The seam lab's header text (`-ZTronSeamHeaderText 1`), with or without its own font.
++struct D76SeamText: View {
++    var body: some View {
++        let t = Text(Spike28Lab.arg("-ZTronSeamTextLong") == "1" ? "The quick brown fox jumps over the lazy dog, twice over" : "Stretch Aa 0123")
++            .foregroundColor(.black)
++        if HeaderDemo.argument("-ZTronSeamTextPlain", "0") == "1" {
++            // The unpatched build's exact text (72ca7fc), for the rest identity against the unpatched build.
++            Text("Stretch Aa 0123").font(.system(size: 24, weight: .bold)).foregroundColor(.black)
++        } else if SeamLab.textNoFont {
++            t.multilineTextAlignment(.center).padding(.horizontal, 16)
++        } else {
++            t.font(.system(size: SeamLab.textSize, weight: .bold)).multilineTextAlignment(.center).padding(.horizontal, 16)
++        }
++    }
++}
++
++/// A user view that reads the environment font (S4 probe for environment-driven magnification).
++struct D76FontProbe: View {
++    @Environment(\.font) private var font
++    var body: some View {
++        #if DEBUG
++        let _ = ZTronRenderCounters.increment("probe.font")
++        #endif
++        Color.black.frame(width: 2, height: 2).opacity(font == nil ? 0.01 : 0.02)
++    }
++}
++
++/// `-ZTronSeamRealHeader <k>`: a mixed header, black on the lab's red, centred, stacked from the top with fixed metrics.
++struct D76RealHeader: View {
++    let k: CGFloat
++    var body: some View {
++        VStack(spacing: 6 * k) {
++            Image(systemName: "star.fill").font(.system(size: 26 * k)).foregroundColor(.black)
++            Text("Fixed 22 Aa").font(.system(size: 22 * k, weight: .bold)).foregroundColor(.black)
++            Text("Style title3").font(k == 1 ? .title3 : .system(size: 20 * k)).foregroundColor(.black)
++            Text("Georgia 18 Hm").font(.custom("Georgia", size: 18 * k)).foregroundColor(.black)
++            if k == 1 {
++                Text("No font Hm").foregroundColor(.black)
++            } else {
++                Text("No font Hm").font(.system(size: 24 * k, weight: .bold)).foregroundColor(.black)
++            }
++            HStack(spacing: 10 * k) {
++                RoundedRectangle(cornerRadius: 3 * k).fill(Color.black).frame(width: 50 * k, height: 12 * k)
++                Circle().stroke(Color.black, lineWidth: 2 * k).frame(width: 24 * k, height: 24 * k)
++                Path { p in
++                    p.move(to: CGPoint(x: 0, y: 20 * k)); p.addLine(to: CGPoint(x: 12 * k, y: 0))
++                    p.addLine(to: CGPoint(x: 24 * k, y: 20 * k)); p.closeSubpath()
++                }
++                .fill(Color.black).frame(width: 24 * k, height: 20 * k)
++            }
++        }
++        .padding(.top, 12 * k)
++        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
++        .background(SeamLab.red)
++    }
++}
+diff --git a/Demo/ZTronScrollViewDemo/Spike28Lab.swift b/Demo/ZTronScrollViewDemo/Spike28Lab.swift
+new file mode 100644
+index 0000000..04d8339
+--- /dev/null
++++ b/Demo/ZTronScrollViewDemo/Spike28Lab.swift
+@@ -0,0 +1,78 @@
++import SwiftUI
++import UIKit
++import ZTronScrollView
++
++// SPIKE (open item 28, scratch only): diagnostics for the seam lab.
++// `-ZTronSpikeDump <s>`: s seconds after launch, print the key window's layer tree (header region) to stdout.
++// `-ZTronSpikeCounters <s>[,<s>...]`: print the render counters at those times.
++@MainActor enum Spike28Lab {
++    static func arg(_ name: String) -> String? {
++        let a = ProcessInfo.processInfo.arguments
++        guard let i = a.firstIndex(of: name), i + 1 < a.count else { return nil }
++        return a[i + 1]
++    }
++
++    static func start() {
++        if let d = arg("-ZTronSpikeDump").flatMap(Double.init) {
++            for (n, t) in [d, d + 2].enumerated() {
++                DispatchQueue.main.asyncAfter(deadline: .now() + t) { dump(tag: "dump\(n)") }
++            }
++        }
++        if let list = arg("-ZTronSpikeCounters") {
++            for t in list.split(separator: ",").compactMap({ Double($0) }) {
++                DispatchQueue.main.asyncAfter(deadline: .now() + t) {
++                    #if DEBUG
++                    let s = ZTronRenderCounters.snapshot.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }
++                    print("SPIKE28 counters t=\(t) " + s.joined(separator: " "))
++                    #endif
++                }
++            }
++        }
++    }
++
++    static func dump(tag: String) {
++        guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
++            .flatMap { $0.windows }.first(where: { $0.isKeyWindow }) else { print("SPIKE28 \(tag) no window"); return }
++        print("SPIKE28 \(tag) BEGIN screen.scale=\(window.screen.scale) traits.displayScale=\(window.traitCollection.displayScale)")
++        let root = window.layer
++        func f(_ v: CGFloat) -> String { String(format: "%.2f", v) }
++        func walk(_ layer: CALayer, _ depth: Int) {
++            let r = layer.convert(layer.bounds, to: root)
++            let t = layer.transform
++            let interesting = r.minY < 520 && r.maxY > 40
++            if interesting {
++                var line = String(repeating: " ", count: depth) + "\(type(of: layer))"
++                if let d = layer.delegate { line += " d=\(type(of: d))" }
++                line += " fr=(\(f(r.minX)),\(f(r.minY)),\(f(r.width)),\(f(r.height))) b=(\(f(layer.bounds.width)),\(f(layer.bounds.height)))"
++                if !CATransform3DIsIdentity(t) { line += " T=(a \(f(t.m11)) d \(f(t.m22)) tx \(f(t.m41)) ty \(f(t.m42)))" }
++                line += " cs=\(f(layer.contentsScale))"
++                if layer.shouldRasterize { line += " RASTER rs=\(f(layer.rasterizationScale))" }
++                if layer.masksToBounds { line += " clip" }
++                if layer.mask != nil { line += " MASK" }
++                if let fl = layer.filters, !fl.isEmpty { line += " filters=\(fl)" }
++                if let c = layer.compositingFilter { line += " comp=\(c)" }
++                if layer.minificationFilter != .linear || layer.magnificationFilter != .linear {
++                    line += " min=\(layer.minificationFilter.rawValue) mag=\(layer.magnificationFilter.rawValue)"
++                }
++                if let c = layer.contents {
++                    let cf = c as CFTypeRef
++                    if CFGetTypeID(cf) == CGImage.typeID {
++                        let img = c as! CGImage
++                        line += " contents=CGImage \(img.width)x\(img.height)"
++                    } else {
++                        line += " contents=\(type(of: c))"
++                    }
++                }
++                if layer.allowsGroupOpacity == false { line += " noGroupOpacity" }
++                if layer.opacity != 1 { line += " op=\(f(CGFloat(layer.opacity)))" }
++                if layer.isOpaque { line += " opaque" }
++                if layer.drawsAsynchronously { line += " async" }
++                if let bg = layer.backgroundColor, let comps = bg.components { line += " bg=\(comps.map { f($0) })" }
++                print("SPIKE28 \(tag) " + line)
++            }
++            for sub in layer.sublayers ?? [] { walk(sub, depth + 1) }
++        }
++        walk(root, 0)
++        print("SPIKE28 \(tag) END")
++    }
++}
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+index deb94a3..841a988 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+@@ -28,6 +28,7 @@ struct HeaderFrameModifier: ViewModifier {
+     let fade: ZTronHeaderFade?
+     @StateObject private var relay = ChannelRelay()
+     @StateObject private var reporter = HeaderNaturalReporter()
++    @Environment(\.displayScale) private var displayScale
+ 
+     @ViewBuilder
+     func body(content: Content) -> some View {
+@@ -41,11 +42,11 @@ struct HeaderFrameModifier: ViewModifier {
+         // `HeaderFallbackFrame`. The branch is a `let` flag fixed at state creation (R6): the identity never changes.
+         if state.usesLayoutProtocol, #available(iOS 16, *) {
+             HeaderSlotLayout(live: shape, reporter: reporter) {
+-                Self.chrome(content, live: live, fade: fade, visible: visible, group: group)
++                Self.chrome(content, live: live, fade: fade, visible: visible, group: group, base: displayScale)
+             }
+         } else {
+             Self.chrome(content.modifier(HeaderFallbackFrame(live: shape, state: state)), live: live, fade: fade,
+-                        visible: visible, group: group)
++                        visible: visible, group: group, base: displayScale)
+                 .modifier(HeaderTranslation(live: shape))
+                 // The slot: the header at the top of the whole overlay. Without it a header exactly as tall as the
+                 // region between the safe areas was placed against the bottom safe area (34 pt low; measured).
+@@ -81,19 +82,39 @@ struct HeaderFrameModifier: ViewModifier {
+     /// header. The fade, the scale and the clip read the same `live` the leaf hands the slot in the same body (no frame
+     /// lag) and interpolate `o′` in a transaction-driven scroll exactly as the slot does.
+     static func chrome<V: View>(_ framed: V, live: HeaderLiveInput, fade: ZTronHeaderFade?, visible: Bool,
+-                                group: Bool) -> some View {
+-        framed
+-            .modifier(HeaderFadeOverlay(live: live, fade: fade))
+-            .modifier(HeaderStretchEffect(live: live.geometry))
+-            // The scaled stack (wider than W, taller by g) clipped to `W × h_L · s` in the unscaled frame: sides cut, the
+-            // bottom edge on the content's top; the frame itself when nothing stretches (`.clipped()` before D69).
+-            .clipShape(HeaderStretchClip(live: live.geometry))
+-            // The header's own clip in its own layer group: Core Animation then interpolates it as the header's frame, not
+-            // pre-intersected with the container's clip (an uncapped header taller than the landscape viewport drew its
+-            // bottom edge at the container's clip, 40 pt above the content's top, all through a rotation).
+-            .modifier(HeaderLayerGroup(useGeometryGroup: group))
+-            .allowsHitTesting(visible)
+-            .accessibilityHidden(!visible)
++                                group: Bool, base: CGFloat = 3) -> some View {
++        let faded = framed.modifier(HeaderFadeOverlay(live: live, fade: fade))
++        let effect = HeaderStretchEffect(live: live.geometry), clip = HeaderStretchClip(live: live.geometry)
++        return Group {
++            switch Spike28.variant {
++            case "nogroup":
++                faded.modifier(effect).clipShape(clip)
++            case "cg":
++                faded.modifier(effect).clipShape(clip).compositingGroup()
++            case "dgin":
++                faded.modifier(effect).drawingGroup().clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++            case "dg2":
++                faded.modifier(effect).modifier(Spike28DrawnBounds(live: live.geometry)).clipShape(clip)
++                    .modifier(HeaderLayerGroup(useGeometryGroup: group))
++            case "dgout":
++                faded.drawingGroup().modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++            case "ss":
++                faded.environment(\.displayScale, base * Spike28.k).modifier(effect).clipShape(clip)
++                    .modifier(HeaderLayerGroup(useGeometryGroup: group))
++            case "ssdg":
++                faded.drawingGroup().environment(\.displayScale, base * Spike28.k).modifier(effect).clipShape(clip)
++                    .modifier(HeaderLayerGroup(useGeometryGroup: group))
++            case "dyn":
++                faded.modifier(Spike28RasterScale(live: live.geometry, base: base, step: Spike28.step))
++                    .modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++            case _ where HeaderFrameModifier.d76Variants.contains(Spike28.variant):
++                d76Chrome(faded, live: live, group: group)
++            default:
++                faded.modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++            }
++        }
++        .allowsHitTesting(visible)
++        .accessibilityHidden(!visible)
+     }
+ 
+     /// The state's half of the live frame. Bit-stability is the point: the animated layout pass of an app-driven resize lays
+@@ -164,6 +185,7 @@ nonisolated struct HeaderStretchEffect: GeometryEffect {
+ 
+     /// `translate(W/2, 0) · scale(s) · translate(−W/2, 0)`: x ↦ W/2 + s · (x − W/2), y ↦ s · y.
+     static func transform(size: CGSize, stretch: CGFloat) -> CGAffineTransform {
++        if Spike28.relayout { return .identity }
+         let s = HeaderMath.stretchScale(layoutHeight: size.height, stretch: stretch)
+         guard s != 1 else { return .identity }
+         let w = size.width.isFinite ? size.width : 0
+@@ -187,6 +209,7 @@ nonisolated struct HeaderStretchClip: Shape {
+     }
+ 
+     static func rect(in rect: CGRect, stretch: CGFloat) -> CGRect {
++        if Spike28.relayout { return rect }
+         let s = HeaderMath.stretchScale(layoutHeight: rect.height, stretch: stretch)
+         return CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height * s)
+     }
+@@ -246,8 +269,9 @@ struct HeaderSlotLayout: Layout {
+         let h = height(at: bounds.width, slot: bounds.height, subviews)
+         // `.slideBehind` (D68): up by `k · p · h` of this pass's own `h` (`R(W, H)`), as the 15 path's `HeaderTranslation`.
+         let y = bounds.minY + HeaderTranslation.translation(live, layoutHeight: h)
++        let sr = Spike28.relayout ? HeaderMath.stretchScale(layoutHeight: h, stretch: live.stretch) : 1
+         subviews.first?.place(at: CGPoint(x: bounds.midX, y: y), anchor: .top,
+-                              proposal: ProposedViewSize(width: bounds.width, height: h))
++                              proposal: ProposedViewSize(width: bounds.width * sr, height: h * sr))
+     }
+ 
+     private func width(_ p: ProposedViewSize) -> CGFloat {
+@@ -310,6 +334,7 @@ nonisolated struct HeaderFallbackFrame: ViewModifier, Animatable {
+             .aspectRatio(plan.ratio, contentMode: .fit)
+             .padding(.bottom, plan.outerPad)
+             .frame(minHeight: plan.floor, alignment: .top)
++            .padding(.horizontal, Spike28.relayout ? -Spike28.relayoutPad(live) : 0)
+             .fixedSize(horizontal: false, vertical: true)
+             .onPreferenceChange(HeaderRestNaturalKey.self) { r in
+                 guard let r, r.size.width > 0 else { return }
+@@ -342,7 +367,7 @@ struct HeaderFallbackPlan: Equatable {
+     var floor: CGFloat = 0
+ 
+     init(_ live: HeaderLiveInput) {
+-        let h = max(live.stateHeight, Self.minimumHeight)
++        let h = max(live.stateHeight + (Spike28.relayout ? live.stretch : 0), Self.minimumHeight)
+         // A banner (no vertical axis) too: its `p` and stretch are the state's, 0 unless zoomed content pans (D15).
+         guard let m = live.metrics, let size = live.size else {
+             minHeight = h; maxHeight = h
+@@ -367,7 +392,7 @@ struct HeaderFallbackPlan: Equatable {
+             innerPad = -extra; outerPad = extra
+             ratio = r / (1 - p)
+             floor = (1 - p) * m.min + extra
+-        case .fit where unlimited && m.band > 0 && c < 0.5:
++        case .fit where unlimited && m.band > 0 && c < 0.5 && !(Spike28.relayout && live.stretch > 0):
+             // At rest (within the sub-point snap of the offset) or under a `.stretch` pull: the ideal height, trimmed by
+             // that sub-point remainder; only when the overflow limit is not what sets `R` (the ideal height is the
+             // committed one).
+@@ -459,7 +484,10 @@ nonisolated struct HeaderFadeOverlay: ViewModifier, Animatable {
+         return content.overlay(Group {
+             if HeaderFadeMath.draws(fade) {
+                 GeometryReader { g in
+-                    HeaderFadeGradient(live: live, fade: fade, layoutHeight: g.size.height)
++                    HeaderFadeGradient(live: live, fade: fade,
++                                       layoutHeight: Spike28.relayout && Spike28.fadeFix
++                                           ? max(0, g.size.height - max(0, live.stretch.isFinite ? live.stretch : 0))
++                                           : g.size.height)
+                 }
+                 .allowsHitTesting(false)
+                 .accessibilityHidden(true)
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderMeasure.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderMeasure.swift
+index a7cb8ed..af910e7 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderMeasure.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderMeasure.swift
+@@ -106,6 +106,8 @@ struct HeaderMeasuringPass: ViewModifier {
+         let pass = active && (measuring || stale)
+         let state = state
+         return content
++            // SPIKE 28 (relayout): a pass during a pull measures at the committed width W, not the grown W s.
++            .frame(width: Spike28.relayout && pass && width > 0 ? width : nil)
+             .fixedSize(horizontal: false, vertical: pass)
+             .background(Group {
+                 if pass {
+diff --git a/Sources/ZTronScrollView/ScalingHeader/Spike28.swift b/Sources/ZTronScrollView/ScalingHeader/Spike28.swift
+new file mode 100644
+index 0000000..b401c24
+--- /dev/null
++++ b/Sources/ZTronScrollView/ScalingHeader/Spike28.swift
+@@ -0,0 +1,75 @@
++import SwiftUI
++
++// SPIKE (open item 28, scratch only, never committed): the `.stretch` blur. `-ZTronSpike28 <variant>`:
++//   base      D69 as built
++//   nogroup   no HeaderLayerGroup around the scaled stack
++//   cg        compositingGroup on 17+ too (instead of geometryGroup)
++//   dgin      drawingGroup around the scaled stack (the transform inside the RenderBox drawing)
++//   dgout     drawingGroup inside the scale (its bitmap scaled)
++//   ss        environment displayScale = base * K on the framed stack (static supersampling), K = -ZTronSpike28K
++//   ssdg      ss on a drawingGroup inside the scale
++//   dyn       environment displayScale = base * s(o') per frame (Animatable on o'), quantised up by -ZTronSpike28Step
++//   relayout  no scale: the stack is laid out at (W s, h s) (16+ HeaderSlotLayout; 15 / forced HeaderFallbackFrame)
++enum Spike28 {
++    static let variant: String = arg("-ZTronSpike28") ?? "base"
++    static let k: CGFloat = arg("-ZTronSpike28K").flatMap { Double($0) }.map { CGFloat($0) } ?? 2
++    static let step: CGFloat = arg("-ZTronSpike28Step").flatMap { Double($0) }.map { CGFloat($0) } ?? 0
++    static var relayout: Bool { ["relayout", "trmag", "trmagsz", "envfont"].contains(variant) }
++    /// relayout: the fade's pull weight R = layout height − g (the grown frame is R + g).
++    static let fadeFix: Bool = arg("-ZTronSpike28FadeFix") == "1"
++
++    /// 15 / forced relayout: half the extra width `(s - 1) W`. An unlimited aspect header: `g r` (W / h = r, no W needed:
++    /// follows the layout's own width in an animated resize); otherwise the committed width (spike shortcut).
++    static func relayoutPad(_ live: HeaderLiveInput) -> CGFloat {
++        let g = live.stretch.isFinite ? max(0, live.stretch) : 0
++        guard g > 0, let m = live.metrics else { return 0 }
++        if case let .aspectRatio(r, _)? = live.size, r > 0, r.isFinite, abs(m.resting - m.width / r) < 0.01 {
++            return g * r / 2
++        }
++        let s = HeaderMath.stretchScale(layoutHeight: live.stateHeight, stretch: g)
++        return (s - 1) * m.width / 2
++    }
++
++    private static func arg(_ name: String) -> String? {
++        let a = ProcessInfo.processInfo.arguments
++        guard let i = a.firstIndex(of: name), i + 1 < a.count else { return nil }
++        return a[i + 1]
++    }
++}
++
++/// `dyn`: the framed stack's raster density follows the stretch scale (per frame, also inside a transaction).
++nonisolated struct Spike28RasterScale: ViewModifier, Animatable {
++    var live: HeaderLiveInput
++    let base: CGFloat
++    let step: CGFloat
++
++    var animatableData: CGFloat {
++        get { live.offset }
++        set { live = live.at(offset: newValue) }
++    }
++
++    @MainActor func body(content: Content) -> some View {
++        let s = HeaderMath.stretchScale(layoutHeight: live.stateHeight, stretch: live.stretch)
++        let q = step > 0 ? (s / step).rounded(.up) * step : s
++        #if DEBUG
++        ZTronRenderCounters.increment("spike.raster")
++        #endif
++        return content.environment(\.displayScale, base * max(1, q))
++    }
++}
++
++/// `dg2`: the scaled stack drawn by a drawing group whose frame is extended by the stretch (+ 2 pt) below the layout frame,
++/// so the RenderBox texture covers the scaled drawing (`W x (h + g)`; the sides are cut by the clip anyway).
++nonisolated struct Spike28DrawnBounds: ViewModifier, Animatable {
++    var live: HeaderLiveInput
++
++    var animatableData: CGFloat {
++        get { live.offset }
++        set { live = live.at(offset: newValue) }
++    }
++
++    @MainActor func body(content: Content) -> some View {
++        let g = live.stretch.isFinite ? max(0, live.stretch) : 0
++        return content.padding(.bottom, g + 2).drawingGroup().padding(.bottom, -(g + 2))
++    }
++}
+diff --git a/Sources/ZTronScrollView/ScalingHeader/SpikeD76.swift b/Sources/ZTronScrollView/ScalingHeader/SpikeD76.swift
+new file mode 100644
+index 0000000..235afe6
+--- /dev/null
++++ b/Sources/ZTronScrollView/ScalingHeader/SpikeD76.swift
+@@ -0,0 +1,213 @@
++import SwiftUI
++
++// SPIKE d76:swiftui (scratch only, never committed): pure-SwiftUI leads for a CRISP magnified `.stretch` header.
++// `-ZTronSpike28 <variant>` (on top of the i28 harness, Spike28.swift):
++//   scale     D69's GeometryEffect replaced by `.scaleEffect(s, anchor: .top)` (Animatable on o')
++//   xform     ... by `.transformEffect(D69's affine)`
++//   proj      ... by `.projectionEffect(D69's affine + a 1e-7 perspective term)` (a 3D layer transform)
++//   visual    ... by `.visualEffect { $0.scaleEffect(s, anchor: .top) }` (17+)
++//   rot3d     D69 + `.rotation3DEffect(0.01 deg)` inside it
++//   geomin    D69 with `.geometryGroup()` INSIDE the scale (17+)
++//   cgin      D69 with `.compositingGroup()` INSIDE the scale
++//   ctinterp  D69 with `.contentTransition(.interpolate)` on the header
++//   trid      D69 with an identity `TextRenderer` on the header (18+): the leaf / density control
++//   trmag     grow (relayout, D) + a `TextRenderer` that draws every Text magnified by s about its own centre (18+)
++//   trmagsz   trmag + the renderer's `sizeThatFits` magnified too (the Text's layout frame is s times its natural size)
++//   envfont   grow (relayout, D) + `.font(.system(size: 24 s, weight: .bold))` in the environment (font-less Text only)
++enum SpikeD76 {
++    static var variant: String { Spike28.variant }
++    static let fontBase: CGFloat = 24
++    /// The forced lane emulates iOS 15-16: no TextRenderer there (an iOS 18 API).
++    static let forced = ProcessInfo.processInfo.arguments.contains("-ZTronForceAllFallbacks")
++
++    /// D69's affine: x -> W/2 + s (x - W/2), y -> s y.
++    static func affine(s: CGFloat, width w: CGFloat) -> CGAffineTransform {
++        CGAffineTransform(a: s, b: 0, c: 0, d: s, tx: w / 2 * (1 - s), ty: 0)
++    }
++
++    static func scale(_ live: HeaderLiveInput) -> CGFloat {
++        HeaderMath.stretchScale(layoutHeight: live.stateHeight, stretch: live.stretch)
++    }
++}
++
++/// `scale` / `xform` / `proj` / `visual`: D69's magnification through another public transform modifier.
++nonisolated struct D76Transform: ViewModifier, Animatable {
++    var live: HeaderLiveInput
++    let mode: String
++
++    var animatableData: CGFloat {
++        get { live.offset }
++        set { live = live.at(offset: newValue) }
++    }
++
++    @MainActor @ViewBuilder func body(content: Content) -> some View {
++        let s = SpikeD76.scale(live)
++        let t = SpikeD76.affine(s: s, width: live.metrics?.width ?? 0)
++        switch mode {
++        case "scale":
++            content.scaleEffect(s, anchor: .top)
++        case "xform":
++            content.transformEffect(t)
++        case "proj":
++            content.projectionEffect(Self.perspective(t))
++        case "visual":
++            if #available(iOS 17, *) {
++                content.visualEffect { c, _ in c.scaleEffect(s, anchor: .top) }
++            } else {
++                content.scaleEffect(s, anchor: .top)
++            }
++        default:
++            content
++        }
++    }
++
++    static func perspective(_ t: CGAffineTransform) -> ProjectionTransform {
++        var p = ProjectionTransform(t)
++        p.m13 = 1e-7
++        return p
++    }
++}
++
++/// `trid`: draws the text exactly as the default renderer would (one `draw(line)` per line).
++@available(iOS 18, *)
++struct D76IdentityRenderer: TextRenderer {
++    func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
++        for line in layout { ctx.draw(line) }
++    }
++}
++
++/// `trmag` / `trmagsz`: every line drawn magnified by `s` (vector glyphs at the magnified size) about the text's centre
++/// (`trmag`: the layout frame keeps the natural size, `displayPadding` lets the drawing overflow it) or into a layout frame
++/// `s` times the natural size (`trmagsz`).
++@available(iOS 18, *)
++struct D76MagnifyRenderer: TextRenderer {
++    var s: CGFloat
++    var sized: Bool
++
++    var animatableData: CGFloat {
++        get { s }
++        set { s = newValue }
++    }
++
++    var displayPadding: EdgeInsets {
++        let p: CGFloat = sized ? 0 : 300
++        return EdgeInsets(top: p, leading: p, bottom: p, trailing: p)
++    }
++
++    func sizeThatFits(proposal: ProposedViewSize, text: TextProxy) -> CGSize {
++        guard sized, s != 1 else { return text.sizeThatFits(proposal) }
++        // The natural size at the proposal shrunk by s (the text wraps as it would at rest), magnified.
++        let p = ProposedViewSize(width: proposal.width.map { $0 / s }, height: proposal.height.map { $0 / s })
++        let n = text.sizeThatFits(p)
++        return CGSize(width: n.width * s, height: n.height * s)
++    }
++
++    func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
++        guard s != 1 else {
++            for line in layout { ctx.draw(line) }
++            return
++        }
++        var r = CGRect.null
++        for line in layout { r = r.union(line.typographicBounds.rect) }
++        if r.isNull { return }
++        if sized {
++            // The lines were laid out in the magnified frame: map their natural box onto (0, 0, s w, s h).
++            ctx.scaleBy(x: s, y: s)
++            ctx.translateBy(x: -r.minX, y: -r.minY)
++        } else {
++            ctx.translateBy(x: r.midX, y: r.midY)
++            ctx.scaleBy(x: s, y: s)
++            ctx.translateBy(x: -r.midX, y: -r.midY)
++        }
++        for line in layout { ctx.draw(line) }
++    }
++}
++
++/// `trmag` / `trmagsz`: the renderer for this frame's `s` (per frame: Animatable on o', like the slot).
++@available(iOS 18, *)
++nonisolated struct D76TextMag: ViewModifier, Animatable {
++    var live: HeaderLiveInput
++    let sized: Bool
++
++    var animatableData: CGFloat {
++        get { live.offset }
++        set { live = live.at(offset: newValue) }
++    }
++
++    @MainActor func body(content: Content) -> some View {
++        #if DEBUG
++        ZTronRenderCounters.increment("d76.textmag")
++        #endif
++        return content.textRenderer(D76MagnifyRenderer(s: SpikeD76.scale(live), sized: sized))
++    }
++}
++
++/// `envfont`: the environment font of a font-less Text, magnified per frame.
++nonisolated struct D76EnvFont: ViewModifier, Animatable {
++    var live: HeaderLiveInput
++
++    var animatableData: CGFloat {
++        get { live.offset }
++        set { live = live.at(offset: newValue) }
++    }
++
++    @MainActor func body(content: Content) -> some View {
++        #if DEBUG
++        ZTronRenderCounters.increment("d76.envfont")
++        #endif
++        return content.font(.system(size: SpikeD76.fontBase * SpikeD76.scale(live), weight: .bold))
++    }
++}
++
++extension HeaderFrameModifier {
++    /// The d76 variants of the framed stack (`faded` = the framed header with its fade), clip and group as in `chrome`.
++    @ViewBuilder
++    static func d76Chrome<V: View>(_ faded: V, live: HeaderLiveInput, group: Bool) -> some View {
++        let effect = HeaderStretchEffect(live: live.geometry), clip = HeaderStretchClip(live: live.geometry)
++        switch SpikeD76.variant {
++        case "scale", "xform", "proj", "visual":
++            faded.modifier(D76Transform(live: live.geometry, mode: SpikeD76.variant)).clipShape(clip)
++                .modifier(HeaderLayerGroup(useGeometryGroup: group))
++        case "rot3d":
++            faded.rotation3DEffect(.degrees(0.01), axis: (x: 1, y: 0, z: 0), anchor: .top).modifier(effect).clipShape(clip)
++                .modifier(HeaderLayerGroup(useGeometryGroup: group))
++        case "geomin":
++            if #available(iOS 17, *) {
++                faded.geometryGroup().modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++            } else {
++                faded.modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++            }
++        case "cgin":
++            faded.compositingGroup().modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++        case "ctinterp":
++            if #available(iOS 16, *) {
++                faded.contentTransition(.interpolate).modifier(effect).clipShape(clip)
++                    .modifier(HeaderLayerGroup(useGeometryGroup: group))
++            } else {
++                faded.modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++            }
++        case "trid":
++            if #available(iOS 18, *), !SpikeD76.forced {
++                faded.textRenderer(D76IdentityRenderer()).modifier(effect).clipShape(clip)
++                    .modifier(HeaderLayerGroup(useGeometryGroup: group))
++            } else {
++                faded.modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++            }
++        case "trmag", "trmagsz":
++            if #available(iOS 18, *), !SpikeD76.forced {
++                faded.modifier(D76TextMag(live: live.geometry, sized: SpikeD76.variant == "trmagsz")).modifier(effect)
++                    .clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++            } else {
++                faded.modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++            }
++        case "envfont":
++            faded.modifier(D76EnvFont(live: live.geometry)).modifier(effect).clipShape(clip)
++                .modifier(HeaderLayerGroup(useGeometryGroup: group))
++        default:
++            faded.modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++        }
++    }
++
++    static let d76Variants: Set<String> = ["scale", "xform", "proj", "visual", "rot3d", "geomin", "cgin", "ctinterp", "trid",
++                                           "trmag", "trmagsz", "envfont"]
++}
+diff --git a/scripts/seam/baseline.sh b/scripts/seam/baseline.sh
+index 21f288e..46a3b3a 100755
+--- a/scripts/seam/baseline.sh
++++ b/scripts/seam/baseline.sh
+@@ -62,6 +62,9 @@ for sc in "$@"; do
+       appbanner) extra+=(-ZTronSeamAppBanner 1) ;;   # D69: the user's setup (NavigationView + GeometryReader, .aspectRatio(16/9, min: 0), a red aspect-fit Image)
+       info) extra+=(-ZTronSeamInfo 2) ;;              # diagnostics only (draws the state line over the lab): DEBUG event log
+       band) extra+=(-ZTronSeamScrollBand 0.5) ;;
++      text) extra+=(-ZTronSeamHeaderText 1) ;;                 # i28: black 24 pt text in the header
++      sp[a-z]*) extra+=(-ZTronSpike28 "${x#sp}") ;;            # i28 spike variant (spdg2, sprelayout, spss, spbase)
++      hh[0-9]*) extra+=(-ZTronSeamHoldHeight "${x#hh}") ;;     # i28: the white-probe hold's holdOffset
+       combo) extra+=(-ZTronSeamScrollBand 0.5 -ZTronSeamWidthThenScroll 0.5) ;;
+       together) extra+=(-ZTronSeamScrollBand 0.5 -ZTronSeamWidthWithScroll 1) ;;
+       *) echo "unknown scenario extra '$x' in $sc" >&2 ;;

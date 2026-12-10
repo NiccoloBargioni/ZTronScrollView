@@ -1,0 +1,18 @@
+◇ Test run started.
+↳ Testing Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+✔ Test anUnarmedLedgerWritesNothingAndSaysSo() passed after 0.004 seconds.
+✔ Test aMagnifiedFrameWritesTheDensityFiltersAndTieBiasOnlyToRecordedLayers() passed after 0.001 seconds.
+✔ Test aLayerThatIsNotOneToOneKeepsItsFiltersButGetsTheDensity() passed after 0.001 seconds.
+✔ Test theTieBiasFollowsTheAnalyticWindowOriginOfTheFrame() passed after 0.001 seconds.
+✔ Test backAtRestTheFrameWritesTheOriginalsPostsOneRestoreAndTheMainThreadFinishesIt() passed after 0.001 seconds.
+✔ Test aMagnifiedFrameAfterThePostKeepsTheLedgerArmed() passed after 0.001 seconds.
+✔ Test aDeadLayerIsSkippedNotCrashed() passed after 0.001 seconds.
+✔ Test theFrameWriteWorksFromAnotherThreadAndCountsItOffMain() passed after 0.001 seconds.
+✔ Test theResetObserverPutsALedgerValueBackOnlyWhenSomeoneElseWroteIt() passed after 0.001 seconds.
+✔ Test aHeaderBuiltWithTheSwitchOnIsAnAsyncEngineWithItsProbesInTheTreeAtRest() passed after 0.346 seconds.
+✔ Test aPullArmsTheEngineTheProbesLeaveAndRestBringsThemBack() passed after 2.409 seconds.
+✔ Test aHeaderWithAUIKitBackedControlKeepsTodaysMainThreadPath() passed after 0.728 seconds.
+✔ Test theEffectWritesThroughAnArmedLedgerAndNotThroughTheMainTick() passed after 0.001 seconds.
+✔ Suite HeaderRasterAsyncTests passed after 3.493 seconds.
+✔ Test run with 13 tests in 1 suite passed after 3.493 seconds.

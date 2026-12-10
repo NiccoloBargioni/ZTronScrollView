@@ -1,0 +1,360 @@
+diff --git a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+index bd12ff4..2bc3d71 100644
+--- a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
++++ b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+@@ -1,4 +1,5 @@
+ import SwiftUI
++import UIKit // SPIKE i29 route P only (scratch worktree wt2, never committed)
+ import ZTronScrollView
+ 
+ // M8b-3 R5: the seam lab (`-ZTronScreen seamlab`). A full-screen scaling-header scroll view drawn in pure colors so a
+@@ -156,7 +157,9 @@ struct SeamLabScreen: View {
+                 // Laid out in the safe area like a native ScrollView: the library extends the viewport to the screen
+                 // edges it touches and reserves the safe area in adjustedContentInset (top0 = the safe-area top).
+                 scroller
++                    .opacity(SpikeRouteP.ancestorOpacity)
+                     .background(SeamLab.blue)
++                    .onAppear { SpikeRouteP.run(); spikeAutoMotion() }
+                     .frame(width: narrow && (SeamLab.heightFactor == nil || SeamLab.both) ? g.size.width * 0.6 : g.size.width,
+                            height: retargetHeight ?? g.size.height * (narrow ? SeamLab.heightFactor ?? 1 : 1))
+                     .modifier(SeamLabDrawnHeight(value: retargetHeight ?? g.size.height * (narrow ? SeamLab.heightFactor ?? 1 : 1)))
+@@ -259,7 +262,11 @@ extension SeamLabScreen {
+         if let f = SeamLab.scrollBand, let g = state.headerGeometry {
+             y = top + f * max(0, g.restingHeight - g.minHeight)
+         }
+-        let target = CGPoint(x: 0, y: far ? y : top)
++        var from = top
++        if let f = SeamLab.scrollFrom, let g = state.headerGeometry {
++            from = top + f * max(0, g.restingHeight - g.minHeight)
++        }
++        let target = CGPoint(x: 0, y: far ? y : from)
+         if animated {
+             withAnimation(.easeInOut(duration: 1.2)) { state.scroll(to: target) }
+         } else {
+@@ -454,15 +461,66 @@ struct SeamLabRuler: View {
+ 
+ struct SeamLabContent: View {
+     var body: some View {
+-        VStack(spacing: 0) {
+-            SeamLab.green.frame(height: 80)
+-            ForEach(0..<40, id: \.self) { i in
+-                (i == 4 && SeamLab.marker ? SeamLab.cyan : i % 2 == 0 ? SeamLab.yellow : SeamLab.magenta)
+-                    .frame(height: 60)
++        if let mode = SeamLab.blendProbe {
++            // SPIKE i29: `-ZTronSeamBlend difference|multiply|text`: the first 80 pt are a blend probe with nothing behind
++            // it in the content (no blue), over the header / the scroll view's background.
++            VStack(spacing: 0) {
++                SeamLabBlendProbe(mode: mode).frame(height: SeamLab.blendHeight)
++                VStack(spacing: 0) {
++                    ForEach(0..<40, id: \.self) { i in
++                        (i == 4 && SeamLab.marker ? SeamLab.cyan : i % 2 == 0 ? SeamLab.yellow : SeamLab.magenta)
++                            .frame(height: 60)
++                    }
++                }
++                .background(SeamLab.blue)
++            }
++            .frame(minWidth: SeamLab.horizontal ? 2000 : 0, maxWidth: .infinity)
++        } else {
++            VStack(spacing: 0) {
++                SeamLab.green.frame(height: 80)
++                ForEach(0..<40, id: \.self) { i in
++                    (i == 4 && SeamLab.marker ? SeamLab.cyan : i % 2 == 0 ? SeamLab.yellow : SeamLab.magenta)
++                        .frame(height: 60)
++                }
++            }
++            .frame(minWidth: SeamLab.horizontal ? 2000 : 0, maxWidth: .infinity)
++            .background(UserDefaults.standard.bool(forKey: "ZTronSpikeNoContentBG") ? Color.clear : SeamLab.blue)
++        }
++    }
++}
++
++/// SPIKE i29: the blend probe row. difference: pure white `.difference` (over red: cyan, over blue: yellow; composited
++/// alone: white); multiply: pure yellow `.multiply` (over red: red, over blue: black; alone: yellow); text: a white
++/// `.difference` title on the left half, a white `.difference` bar on the right half.
++struct SeamLabBlendProbe: View {
++    let mode: String
++    var body: some View {
++        switch mode {
++        case "multiply":
++            SeamLab.yellow.blendMode(.multiply)
++        case "material":
++            Rectangle().fill(.regularMaterial)
++        case "text":
++            HStack(spacing: 0) {
++                Text("Title Aa").font(.system(size: 40, weight: .heavy)).foregroundColor(.white).blendMode(.difference)
++                    .frame(maxWidth: .infinity)
++                Color.white.blendMode(.difference)
+             }
++        default:
++            Color.white.blendMode(.difference)
+         }
+-        .frame(minWidth: SeamLab.horizontal ? 2000 : 0, maxWidth: .infinity)
+-        .background(SeamLab.blue)
++    }
++}
++
++extension SeamLab {
++    /// SPIKE i29: `-ZTronSeamBlend difference|multiply|text` (see `SeamLabBlendProbe`).
++    /// SPIKE i29: `-ZTronSeamBlendHeight <pt>` (default 40): the probe's height.
++    static var blendHeight: CGFloat { CGFloat(Double(HeaderDemo.argument("-ZTronSeamBlendHeight", "40")) ?? 40) }
++    /// SPIKE i29: `-ZTronSeamScrollFrom <f>`: `seam.scroll`'s other end is the band point `f` instead of the rest.
++    static var scrollFrom: CGFloat? { Double(HeaderDemo.argument("-ZTronSeamScrollFrom", "")).map { CGFloat($0) } }
++    static var blendProbe: String? {
++        let v = HeaderDemo.argument("-ZTronSeamBlend", "")
++        return v.isEmpty ? nil : v
+     }
+ }
+ 
+@@ -534,3 +592,67 @@ extension SeamLab {
+         return Image(decorative: cg, scale: 1)
+     }()
+ }
++
++
++/// SPIKE i29 route P (scratch): `-ZTronSpikeNoGroupBlend 1` clears the PRIVATE `CALayer.allowsGroupBlending` on every
++/// non-UIView layer that has group opacity and group blending on (SwiftUI's compositing groups) in the app's windows,
++/// a few times after the probe appears; `-ZTronSpikeNoGroupOpacity 1` also clears `allowsGroupOpacity`. Logs each layer.
++enum SpikeRouteP {
++    static var on: Bool { UserDefaults.standard.bool(forKey: "ZTronSpikeNoGroupBlend") }
++    static var opacityToo: Bool { UserDefaults.standard.bool(forKey: "ZTronSpikeNoGroupOpacity") }
++    /// `-ZTronSpikeAncestorOpacity <x>`: an ancestor `.opacity(x)` on the scroll view (inside the lab's blue background).
++    static var ancestorOpacity: Double { let v = UserDefaults.standard.double(forKey: "ZTronSpikeAncestorOpacity"); return v > 0 ? v : 1 }
++    static func run() {
++        guard on else { return }
++        for d in [0.3, 0.8, 1.5, 2.5, 3.4, 3.8, 4.2, 5.0, 5.4, 6.0, 6.8, 7.2, 8.5] {
++            DispatchQueue.main.asyncAfter(deadline: .now() + d) { clear(d) }
++        }
++    }
++    static func clear(_ d: Double) {
++        var n = 0
++        for scene in UIApplication.shared.connectedScenes {
++            guard let ws = scene as? UIWindowScene else { continue }
++            for w in ws.windows { walk(w.layer, &n) }
++        }
++        NSLog("i29routeP pass %.1f cleared %d", d, n)
++    }
++    nonisolated(unsafe) static var dumped = false
++    static func dump(_ l: CALayer, _ depth: Int) {
++        let gb = (l.value(forKey: "allowsGroupBlending") as? Bool) ?? false
++        if gb || l.allowsGroupOpacity {
++            NSLog("i29routeP dump d%d %@ delegate %@ go %d gb %d frame %@ subs %d", depth, String(describing: type(of: l)),
++                  l.delegate.map { String(describing: type(of: $0)) } ?? "nil", l.allowsGroupOpacity ? 1 : 0, gb ? 1 : 0,
++                  NSCoder.string(for: l.frame), l.sublayers?.count ?? 0)
++        }
++        for s in l.sublayers ?? [] { dump(s, depth + 1) }
++    }
++    static func walk(_ l: CALayer, _ n: inout Int) {
++        if !dumped { dumped = true; dump(l, 0) }
++        if !(l.delegate is UIWindow), l.allowsGroupOpacity, (l.value(forKey: "allowsGroupBlending") as? Bool) == true,
++           l.sublayers?.isEmpty == false, String(describing: type(of: l.delegate as Any)).contains("UIWindow") == false,
++           (l.delegate == nil || !String(describing: type(of: l.delegate!)).hasPrefix("UI")) {
++            if !UserDefaults.standard.bool(forKey: "ZTronSpikeKeepGroupBlend") { l.setValue(false, forKey: "allowsGroupBlending") }
++            if opacityToo { l.allowsGroupOpacity = false }
++            n += 1
++            NSLog("i29routeP layer %@ frame %@ sublayers %d", String(describing: type(of: l)),
++                  NSCoder.string(for: l.frame), l.sublayers?.count ?? 0)
++        }
++        for s in l.sublayers ?? [] { walk(s, &n) }
++    }
++}
++
++
++extension SeamLabScreen {
++    /// SPIKE i29 route P: `-ZTronSpikeAutoMotion 1`: a transaction scroll at 3.0 s, a width animation at 4.6 s, an animated
++    /// header collapse at 6.4 s (the route-P passes in between count group flags SwiftUI set again).
++    func spikeAutoMotion() {
++        guard UserDefaults.standard.bool(forKey: "ZTronSpikeAutoMotion") else { return }
++        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { NSLog("i29routeP motion scroll"); toggleScroll() }
++        DispatchQueue.main.asyncAfter(deadline: .now() + 4.6) {
++            NSLog("i29routeP motion width"); withAnimation(SeamLab.resizeAnimation) { narrow.toggle() }
++        }
++        DispatchQueue.main.asyncAfter(deadline: .now() + 6.4) {
++            NSLog("i29routeP motion snap"); state.snapHeader(to: .collapsed, animated: true)
++        }
++    }
++}
+diff --git a/Sources/ZTronScrollView/Render/ContentTransform.swift b/Sources/ZTronScrollView/Render/ContentTransform.swift
+index 38357c8..0580454 100644
+--- a/Sources/ZTronScrollView/Render/ContentTransform.swift
++++ b/Sources/ZTronScrollView/Render/ContentTransform.swift
+@@ -1,4 +1,5 @@
+ import SwiftUI
++import UIKit // SPIKE i29 route P probe only (scratch worktree wt2, never committed)
+ import ZTronScrollPhysics
+ 
+ /// Pixel snapping (the alignment padding and visible center live in `ResizeMath`).
+@@ -263,14 +264,66 @@ struct ContentLayerGroup: ViewModifier {
+     func body(content: Content) -> some View {
+         if useGeometryGroup, #available(iOS 17, *) {
+             content.geometryGroup()
+-        } else if latch.grouped(hasHeader) {
+-            content.compositingGroup()
++        } else if latch.grouped(hasHeader || SpikeGroup.always) {
++            SpikeGroup.apply(SpikeGroup.outer ? "none" : SpikeGroup.content, content)
+         } else {
+             content
+         }
+     }
+ }
+ 
++/// SPIKE i29 (not shipped): the 15-16 layer-group variant under test, from the launch arguments
++/// `-ZTronSpikeGroup <v>` (content) / `-ZTronSpikeHeaderGroup <v>` (header), default `compositing` (shipped).
++enum SpikeGroup {
++    nonisolated(unsafe) static var content: String = UserDefaults.standard.string(forKey: "ZTronSpikeGroup") ?? "compositing"
++    nonisolated(unsafe) static var header: String = UserDefaults.standard.string(forKey: "ZTronSpikeHeaderGroup") ?? "compositing"
++    /// `-ZTronSpikeOuter 1`: no group under the content transform; ONE `compositingGroup()` above it that also holds the
++    /// `.slideBehind` header slot (the container's background), 15-16 under a header only.
++    nonisolated(unsafe) static var outer: Bool = UserDefaults.standard.object(forKey: "ZTronSpikeOuter") == nil ? true : UserDefaults.standard.bool(forKey: "ZTronSpikeOuter")
++    /// `-ZTronSpikeOuterVariant <v>`: the outer group's variant (default compositing).
++    nonisolated(unsafe) static var outerVariant: String = UserDefaults.standard.string(forKey: "ZTronSpikeOuterVariant") ?? "compositing"
++    /// `-ZTronSpikeGroupAlways 1`: group the 15-16 content in every view (not only under a header).
++    nonisolated(unsafe) static var always: Bool = UserDefaults.standard.bool(forKey: "ZTronSpikeGroupAlways")
++
++    @ViewBuilder
++    static func apply<V: View>(_ variant: String, _ content: V) -> some View {
++        switch variant {
++        case "none": content
++        case "clip": content.clipped()
++        case "clipbig": content.clipShape(SpikeBigRect())
++        case "clipbig2": content.clipShape(SpikeBigRect(pad: 2_000))
++        case "maskbig": content.mask(alignment: .center) { SpikeBigRect() }
++        case "drawing": content.drawingGroup()
++        case "blendnormal": content.blendMode(.normal)
++        case "proj": content.projectionEffect(ProjectionTransform(SpikeGroup.perspective))
++        case "hover": content.hoverEffect(.automatic)
++        case "opacity": content.opacity(0.99999)
++        case "clipcomp": content.compositingGroup().clipShape(SpikeBigRect())
++        case "transformid": content.transformEffect(.identity)
++        case "maskgrad": content.mask(alignment: .center) {
++            LinearGradient(colors: [.black, Color.black.opacity(0.999)], startPoint: .top, endPoint: .bottom).padding(-2_000)
++        }
++        case "colormul": content.colorMultiply(Color(white: 0.99999))
++        case "saturation": content.saturation(0.99999)
++        case "shadow": content.shadow(color: Color.black.opacity(0.001), radius: 0.01)
++        case "probe": content.background(SpikeGroupProbe().frame(width: 0, height: 0)).compositingGroup()
++        default: content.compositingGroup()
++        }
++    }
++
++    static var perspective: CATransform3D {
++        var t = CATransform3DIdentity
++        t.m34 = -1e-9
++        return t
++    }
++}
++
++/// SPIKE i29: a rectangle `pad` points larger than the frame on every side.
++struct SpikeBigRect: Shape {
++    var pad: CGFloat = 100_000
++    func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: -pad, dy: -pad)) }
++}
++
+ /// A 15–16 group's first-render decision (never published: it never changes after the first body): the content's
+ /// (`ContentLayerGroup`) and the refresh indicator box's (`RefreshIndicatorGroup`). DEBUG: the decision in the render
+ /// counters' notes under `note`.
+@@ -310,3 +363,80 @@ struct CompletionObserver: ViewModifier {
+         }
+     }
+ }
++
++/// SPIKE i29: the outer 15-16 group (`SpikeGroup.outer`): applied to the container after its `.slideBehind` slot.
++struct SpikeOuterGroup: ViewModifier {
++    let active: Bool
++    @StateObject private var latch = GroupLatch(note: "spike.outer")
++
++    @ViewBuilder
++    func body(content: Content) -> some View {
++        if latch.grouped(active) {
++            SpikeGroup.apply(SpikeGroup.outerVariant, content)
++        } else {
++            content
++        }
++    }
++}
++
++
++/// SPIKE i29 route P, the scoped handle: a 0 x 0 platform view placed INSIDE a 15-16 compositing group; it walks up its
++/// superlayers to the first layer with group opacity and (private) group blending that is not its own host and clears both
++/// (the 17+ `geometryGroup()` configuration). Logs the chain once.
++struct SpikeGroupProbe: UIViewRepresentable {
++    func makeUIView(context: Context) -> SpikeGroupProbeView { SpikeGroupProbeView() }
++    func updateUIView(_ v: SpikeGroupProbeView, context: Context) { v.neutralize("update") }
++}
++
++final class SpikeGroupProbeView: UIView {
++    private var logged = false
++    private weak var group: CALayer?
++    override init(frame: CGRect) {
++        super.init(frame: frame)
++        isUserInteractionEnabled = false
++        isAccessibilityElement = false
++        accessibilityElementsHidden = true
++    }
++    required init?(coder: NSCoder) { fatalError() }
++    override func didMoveToWindow() { super.didMoveToWindow(); neutralize("window") }
++    override func layoutSubviews() { super.layoutSubviews(); neutralize("layout") }
++    func neutralize(_ why: String) {
++        guard window != nil else { return }
++        if !logged {
++            logged = true
++            var l: CALayer? = layer
++            var d = 0
++            while let c = l, d < 14 {
++                let gb = (c.value(forKey: "allowsGroupBlending") as? Bool) ?? false
++                NSLog("i29probe chain d%d %@ go %d gb %d %@ subs %d", d, String(describing: type(of: c.delegate as Any)),
++                      c.allowsGroupOpacity ? 1 : 0, gb ? 1 : 0, NSCoder.string(for: c.frame), c.sublayers?.count ?? 0)
++                l = c.superlayer; d += 1
++            }
++        }
++        if let g = group {
++            // Found before: only keep it neutral (never walk further up: the next group belongs to someone else).
++            if g.allowsGroupOpacity || ((g.value(forKey: "allowsGroupBlending") as? Bool) ?? false) {
++                g.allowsGroupOpacity = false
++                g.setValue(false, forKey: "allowsGroupBlending")
++                NSLog("i29probe %@ re-cleared (SwiftUI set it again)", why)
++            }
++            return
++        }
++        let host = superview?.layer
++        var l = layer.superlayer
++        var d = 1
++        while let c = l, d < 14 {
++            let gb = (c.value(forKey: "allowsGroupBlending") as? Bool) ?? false
++            if c !== host, c.allowsGroupOpacity, gb {
++                c.allowsGroupOpacity = false
++                c.setValue(false, forKey: "allowsGroupBlending")
++                group = c
++                NSLog("i29probe %@ cleared d%d %@ %@ subs %d", why, d, String(describing: type(of: c.delegate as Any)),
++                      NSCoder.string(for: c.frame), c.sublayers?.count ?? 0)
++                return
++            }
++            if c.delegate is UIWindow { break }
++            l = c.superlayer; d += 1
++        }
++    }
++}
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+index deb94a3..588717a 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+@@ -409,7 +409,7 @@ struct HeaderLayerGroup: ViewModifier {
+         if useGeometryGroup, #available(iOS 17, *) {
+             content.geometryGroup()
+         } else {
+-            content.compositingGroup()
++            SpikeGroup.apply(SpikeGroup.header, content)
+         }
+     }
+ }
+diff --git a/Sources/ZTronScrollView/ZTronScrollView.swift b/Sources/ZTronScrollView/ZTronScrollView.swift
+index fa5fec0..7326921 100644
+--- a/Sources/ZTronScrollView/ZTronScrollView.swift
++++ b/Sources/ZTronScrollView/ZTronScrollView.swift
+@@ -160,6 +160,7 @@ struct ScrollContainer<Content: View>: View {
+                     .ignoresSafeArea(.all, edges: edges.subtracting([.top, .bottom]))
+                     .ignoresSafeArea(.keyboard, edges: .bottom)
+             }
++            .modifier(SpikeOuterGroup(active: !state.usesGeometryGroup && SpikeGroup.outer && header != nil))
+             // Scaling header (M8b-3), attached AFTER `.ignoresSafeArea`: SwiftUI places its slot's top edge at the safe-area
+             // top in the same layout pass as the container size (no state, so a rotation or an animated resize moves it with
+             // the content); the side edges are ignored again (full width). The bottom safe area is NOT ignored: the slot

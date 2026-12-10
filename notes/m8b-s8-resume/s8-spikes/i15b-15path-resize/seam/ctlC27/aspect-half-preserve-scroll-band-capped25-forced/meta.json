@@ -1,0 +1,21 @@
+{
+ "udid": "CBC65F75-7385-4299-9F6D-287FD7164A16",
+ "name": "i15b-27",
+ "deviceType": "iPhone-18-Pro",
+ "runtime": "iOS-27-0",
+ "scale": 3,
+ "test": "scroll",
+ "launchArgs": [
+  "-ZTronHeaderSize",
+  "aspect",
+  "-ZTronSeamStart",
+  "half",
+  "-ZTronHeaderBehavior",
+  "preserve",
+  "-ZTronSeamScrollBand",
+  "0.5",
+  "-ZTronHeaderOverflow",
+  "capped25"
+ ],
+ "forced": true
+}

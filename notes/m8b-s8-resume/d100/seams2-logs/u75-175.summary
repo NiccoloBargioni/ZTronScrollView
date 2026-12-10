@@ -1,0 +1,20 @@
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' passed (32.384 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' passed (30.851 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' passed (31.007 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' passed (30.705 seconds).
+/tmp/claude-501/s/811058051006/scratchpad/s11/d100-seams2/Demo/ZTronScrollViewDemoUITests/HeaderUITests.swift:21: error: -[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire] : Failed to terminate dev.ztron.ZTronScrollViewDemo:54932: Failed to terminate dev.ztron.ZTronScrollViewDemo:0
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' failed (60.221 seconds).
+	 Executed 5 tests, with 1 failure (0 unexpected) in 185.167 (185.170) seconds
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testCatchDuringDecelerationDoesNotFireButton]' passed (85.951 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testCatchDuringDecelerationDoesNotFireButton]' passed (8.775 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testCatchDuringDecelerationDoesNotFireButton]' passed (8.423 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testCatchDuringDecelerationDoesNotFireButton]' passed (8.488 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testCatchDuringDecelerationDoesNotFireButton]' passed (12.439 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativeCatchDuringDecelerationDoesNotFireButton]' passed (10.496 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativeCatchDuringDecelerationDoesNotFireButton]' passed (11.018 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativeCatchDuringDecelerationDoesNotFireButton]' passed (10.688 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativeCatchDuringDecelerationDoesNotFireButton]' passed (10.480 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativeCatchDuringDecelerationDoesNotFireButton]' passed (10.615 seconds).
+	 Executed 10 tests, with 0 failures (0 unexpected) in 177.374 (177.379) seconds
+	 Executed 15 tests, with 1 failure (0 unexpected) in 362.542 (362.549) seconds
+	 Executed 15 tests, with 1 failure (0 unexpected) in 362.542 (362.550) seconds

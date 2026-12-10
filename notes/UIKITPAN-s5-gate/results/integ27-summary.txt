@@ -1,0 +1,1 @@
+integ-27 (f0e7da5, iPhone 17 Pro 27.0, preferred): Executed 366 tests, with 49 tests skipped and 3 failures (0 unexpected) in 5696.216 (5696.598) seconds | UIKitControlsUITests testWheelsNestedPicker,testWheelsPagerPicker,testWheelsPlainPicker

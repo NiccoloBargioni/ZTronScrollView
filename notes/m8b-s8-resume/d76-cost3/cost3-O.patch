@@ -1,0 +1,505 @@
+diff --git a/Demo/ZTronScrollViewDemo/CostLab.swift b/Demo/ZTronScrollViewDemo/CostLab.swift
+new file mode 100644
+index 0000000..8de8ad1
+--- /dev/null
++++ b/Demo/ZTronScrollViewDemo/CostLab.swift
+@@ -0,0 +1,226 @@
++import SwiftUI
++import UIKit
++import QuartzCore
++import os
++import ZTronScrollView
++
++// cost3-O (D76 cost round 3, scratch only, never committed): the cost meters of d76-cost / d76-cost2 ported onto the head
++// without the D76 engine. `-ZTronGapCBusy <start>,<dur>`: busy per display-link frame to <tmp>/busy.log.
++// `-ZTronSpikePull <pt>` (+ `-ZTronSpikePullDelay / Dur / Hold`): an animated pull in the seam lab.
++// `-ZTronScreen costnative -CKNS <s> [-CKNWhat all|para] [-CKNScroll 0|1]`: NT (and the matched native scroll screen).
++// `-ZTronScreenDelay <s>` + `-ZTronS2MeterEarly <dur>`: appear frame (`S2APPEAR` marks the screen's first appearance).
++let costPOI = OSLog(subsystem: "dev.ztron.cost", category: .pointsOfInterest)
++
++enum CostLab {
++    static func arg(_ n: String) -> String? {
++        let a = ProcessInfo.processInfo.arguments
++        guard let i = a.firstIndex(of: n), i + 1 < a.count else { return nil }
++        return a[i + 1]
++    }
++    static var para: Bool { arg("-ZTronVerifyPara") == "1" }
++
++    @MainActor static func startMeter() {
++        if let spec = arg("-ZTronGapCBusy"), arg("-ZTronS2MeterEarly") == nil {
++            let v = spec.split(separator: ",").compactMap { Double($0) }
++            if v.count == 2 { GapCBusyMeter.shared.start(after: v[0], for: v[1]) }
++        }
++    }
++
++    /// The seam lab's pull: animated scroll past the top by `pt`, held, released.
++    @MainActor static func startPull(_ state: ZTronScrollState) {
++        startMeter()
++        guard let pt = arg("-ZTronSpikePull").flatMap(Double.init) else { return }
++        let delay = arg("-ZTronSpikePullDelay").flatMap(Double.init) ?? 1
++        let dur = arg("-ZTronSpikePullDur").flatMap(Double.init) ?? 1
++        let hold = arg("-ZTronSpikePullHold").flatMap(Double.init) ?? 2
++        Task { @MainActor in
++            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
++            let top = -state.adjustedContentInset.top
++            print(String(format: "SPIKE28 pull start t=%.4f", CACurrentMediaTime()))
++            os_signpost(.event, log: costPOI, name: "pull")
++            withAnimation(.easeInOut(duration: dur)) { state.scroll(to: CGPoint(x: 0, y: top - CGFloat(pt))) }
++            try? await Task.sleep(nanoseconds: UInt64((dur + hold) * 1_000_000_000))
++            print(String(format: "SPIKE28 release start t=%.4f", CACurrentMediaTime()))
++            os_signpost(.event, log: costPOI, name: "release")
++            withAnimation(.easeInOut(duration: dur)) { state.scroll(to: CGPoint(x: 0, y: top)) }
++        }
++    }
++}
++
++struct VerifyPara: View {
++    var body: some View {
++        Text(String(repeating: "The quick brown fox jumps over the lazy dog. ", count: 12))
++            .font(.system(size: 15)).foregroundColor(.black).multilineTextAlignment(.leading)
++            .frame(width: 360)
++    }
++}
++
++/// `-ZTronScreenDelay <s>`: a plain white screen for s seconds, then the screen.
++struct CostScreenDelay<Content: View>: View {
++    @ViewBuilder let content: () -> Content
++    @State private var shown = CostScreenDelay.delay == nil
++    static var delay: Double? { CostLab.arg("-ZTronScreenDelay").flatMap(Double.init) }
++    var body: some View {
++        if shown { content() } else {
++            Color.white.ignoresSafeArea().task {
++                if let d = CostLab.arg("-ZTronS2MeterEarly").flatMap(Double.init) { GapCBusyMeter.shared.start(after: 0, for: d) }
++                try? await Task.sleep(nanoseconds: UInt64((CostScreenDelay.delay ?? 0) * 1_000_000_000))
++                print(String(format: "S2APPEAR t=%.4f", CACurrentMediaTime()))
++                shown = true
++            }
++        }
++    }
++}
++
++/// NT: the seam lab's header (red, 240 pt, the 24 pt bold text centred, the paragraph at the bottom) whose texts grow
++/// natively 1 → s. `-CKNScroll 1`: the matched screen for the appear frame: a native ScrollView with the header on top
++/// (height grown 240·s) and the seam lab's rows below (green 80, 40 rows of 60 pt yellow / magenta).
++struct CostNativeScreen: View {
++    let target = CGFloat(Double(CostLab.arg("-CKNS") ?? "2.5") ?? 2.5)
++    let all = (CostLab.arg("-CKNWhat") ?? "all") == "all"
++    let scroll = CostLab.arg("-CKNScroll") == "1"
++    @State private var s: CGFloat = 1
++
++    var body: some View {
++        Group {
++            if scroll {
++                ScrollView {
++                    VStack(spacing: 0) {
++                        CostNativeHeader(s: s, all: all, grow: true)
++                        SeamLabRows(count: 40)
++                    }
++                }
++                .background(SeamLab.blue.ignoresSafeArea())
++            } else {
++                VStack(spacing: 0) {
++                    CostNativeHeader(s: s, all: all, grow: false)
++                    ForEach(0..<12, id: \.self) { i in
++                        Text("Row \(i)").frame(maxWidth: .infinity, minHeight: 60).background(i % 2 == 0 ? Color.yellow : Color.green)
++                    }
++                    Spacer(minLength: 0)
++                }
++                .background(Color.blue.ignoresSafeArea())
++            }
++        }
++        .task {
++            CostLab.startMeter()
++            let delay = CostLab.arg("-ZTronSpikePullDelay").flatMap(Double.init) ?? 1
++            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
++            print(String(format: "SPIKE28 pull start t=%.4f", CACurrentMediaTime()))
++            os_signpost(.event, log: costPOI, name: "pull")
++            let dur = CostLab.arg("-ZTronSpikePullDur").flatMap(Double.init) ?? 1
++            let hold = CostLab.arg("-ZTronSpikePullHold").flatMap(Double.init) ?? 1
++            withAnimation(.easeInOut(duration: dur)) { s = target }
++            try? await Task.sleep(nanoseconds: UInt64((dur + hold) * 1_000_000_000))
++            print(String(format: "SPIKE28 release start t=%.4f", CACurrentMediaTime()))
++            os_signpost(.event, log: costPOI, name: "release")
++            withAnimation(.easeInOut(duration: dur)) { s = 1 }
++        }
++    }
++}
++
++nonisolated struct CostNativeHeader: View, Animatable {
++    var s: CGFloat
++    let all: Bool
++    let grow: Bool
++    var animatableData: CGFloat { get { s } set { s = newValue } }
++    var body: some View {
++        ZStack {
++            Color.red
++            Text("Stretch Aa 0123").font(.system(size: 24 * (all ? s : 1), weight: .bold)).foregroundColor(.black)
++                .multilineTextAlignment(.center).padding(.horizontal, 16)
++            Text(String(repeating: "The quick brown fox jumps over the lazy dog. ", count: 12))
++                .font(.system(size: 15 * s)).foregroundColor(.black).multilineTextAlignment(.leading)
++                .frame(width: 360 * s)
++                .padding(.bottom, 8)
++                .frame(maxHeight: .infinity, alignment: .bottom)
++        }
++        .frame(height: 240 * (grow ? s : 1))
++    }
++}
++
++@inline(never) func costMarkerSpin(_ d: Double) {
++    let end = CACurrentMediaTime() + d
++    var x = 0.0
++    while CACurrentMediaTime() < end { x += 1 }
++    if x < 0 { print(x) }
++}
++
++/// Busy per frame: run-loop observers on the main run loop (wake = after-waiting at the lowest order, sleep =
++/// before-waiting at the highest order) sum the main thread's busy time; a CADisplayLink (demo only) closes each frame.
++/// cost3-O: a tick whose timestamp equals the previous one (a repeated vsync) is folded into the next row, so rows are
++/// unique by stamp.
++@MainActor final class GapCBusyMeter: NSObject {
++    static let shared = GapCBusyMeter()
++    private var link: CADisplayLink?
++    private var end: CFTimeInterval = 0
++    private var wake: CFTimeInterval = 0
++    private var busy: CFTimeInterval = 0
++    private var commitStart: CFTimeInterval = 0
++    private var commit: CFTimeInterval = 0
++    private var iters = 0
++    private var last: CFTimeInterval = 0
++    private var lines: [String] = []
++    private var observers: [CFRunLoopObserver] = []
++    private var dts: [Double] = []
++    private var busys: [Double] = []
++    private var dups = 0
++
++    func start(after delay: Double, for duration: Double) {
++        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { self.begin(duration) }
++    }
++
++    private func observer(_ activity: CFRunLoopActivity, _ order: CFIndex, _ body: @escaping @MainActor (CFTimeInterval) -> Void) -> CFRunLoopObserver {
++        let o = CFRunLoopObserverCreateWithHandler(nil, activity.rawValue, true, order) { _, _ in
++            let t = CACurrentMediaTime()
++            MainActor.assumeIsolated { body(t) }
++        }!
++        CFRunLoopAddObserver(CFRunLoopGetMain(), o, .commonModes)
++        return o
++    }
++
++    private func begin(_ duration: Double) {
++        let tm = CACurrentMediaTime()
++        costMarkerSpin(0.003)
++        print(String(format: "COSTMARK t=%.6f", tm))
++        wake = CACurrentMediaTime()
++        observers = [
++            observer(.afterWaiting, CFIndex.min) { t in self.wake = t; self.iters += 1 },
++            observer(.beforeWaiting, CFIndex.max) { t in self.busy += t - self.wake; self.wake = t },
++            observer(.beforeWaiting, 1_999_999) { t in self.commitStart = t },
++            observer(.beforeWaiting, 2_000_001) { t in if self.commitStart > 0 { self.commit += t - self.commitStart; self.commitStart = 0 } },
++        ]
++        end = CACurrentMediaTime() + duration
++        let l = CADisplayLink(target: self, selector: #selector(tick(_:)))
++        l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
++        l.add(to: .main, forMode: .common)
++        link = l
++    }
++
++    @objc func tick(_ l: CADisplayLink) {
++        let now = CACurrentMediaTime()
++        busy += now - wake
++        wake = now
++        if l.timestamp == last { dups += 1; return }
++        if last > 0 {
++            let dt = (l.timestamp - last) * 1000
++            lines.append(String(format: "BUSY t=%.4f dt=%.2f busy=%.3f commit=%.3f iters=%d\n", l.timestamp, dt, busy * 1000, commit * 1000, iters))
++            dts.append(dt); busys.append(busy * 1000)
++        }
++        last = l.timestamp
++        busy = 0; commit = 0; iters = 0
++        guard l.timestamp >= end else { return }
++        l.invalidate(); link = nil
++        for o in observers { CFRunLoopRemoveObserver(CFRunLoopGetMain(), o, .commonModes) }
++        observers.removeAll()
++        let sd = dts.sorted(), sb = busys.sorted()
++        let med = sd.isEmpty ? 0 : sd[sd.count / 2]
++        func q(_ v: [Double], _ k: Double) -> Double { v.isEmpty ? 0 : v[min(v.count - 1, Int(k * Double(v.count)))] }
++        let summary = String(format: "BUSY SUMMARY n=%d dups=%d dtMedian=%.2f dtMax=%.2f busyMedian=%.3f busyP95=%.3f busyMax=%.3f\n",
++                             dts.count, dups, med, sd.last ?? 0, q(sb, 0.5), q(sb, 0.95), sb.last ?? 0)
++        let url = FileManager.default.temporaryDirectory.appendingPathComponent("busy.log")
++        try? (lines.joined() + summary).write(to: url, atomically: true, encoding: .utf8)
++        print(summary, terminator: "")
++        lines.removeAll(); dts.removeAll(); busys.removeAll()
++    }
++}
+diff --git a/Demo/ZTronScrollViewDemo/DemoApp.swift b/Demo/ZTronScrollViewDemo/DemoApp.swift
+index 5bbe83b..a27d537 100644
+--- a/Demo/ZTronScrollViewDemo/DemoApp.swift
++++ b/Demo/ZTronScrollViewDemo/DemoApp.swift
+@@ -24,6 +24,11 @@ struct DemoApp: App {
+ 
+     var body: some Scene {
+         WindowGroup {
++            CostScreenDelay { screen }
++        }
++    }
++
++    @ViewBuilder var screen: some View {
+             switch DemoApp.screenName {
+             case "pan": PanScreen()
+             case "controls": ControlsScreen()
+@@ -42,8 +47,8 @@ struct DemoApp: App {
+             case "sheet": SheetScreen()
+             case "scrollDisabled": ScrollDisabledScreen()
+             case "seamlab": SeamLabScreen()
++            case "costnative": CostNativeScreen()   // cost3-O scratch
+             default: ProofScreen()
+             }
+-        }
+     }
+ }
+diff --git a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+index 9bda703..e6df2dd 100644
+--- a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
++++ b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+@@ -278,6 +278,7 @@ struct SeamLabScreen: View {
+         .background(SeamLab.blue.ignoresSafeArea())
+         .overlay(alignment: .topLeading) { if SeamLab.info { SeamLabInfo(state: state) } }
+         .task {
++            CostLab.startPull(state)   // cost3-O scratch
+             SeamLab.scheduleCounters()
+             if let (delay, duration) = SeamLab.stretchSwitch {
+                 Task { @MainActor in
+@@ -597,6 +598,7 @@ struct SeamLabHeader: View {
+                         .multilineTextAlignment(.center).padding(.horizontal, 16)
+                 }
+                 .overlay(alignment: .top) { if !SeamLab.extras.isEmpty { SeamLabHeaderExtras().padding(.top, 8) } }
++                .overlay(alignment: .bottom) { if CostLab.para { VerifyPara().padding(.bottom, 8) } }
+         } else {
+             content
+         }
+diff --git a/Sources/ZTronScrollView/Render/ContentTransform.swift b/Sources/ZTronScrollView/Render/ContentTransform.swift
+index 6c72c44..5a011d1 100644
+--- a/Sources/ZTronScrollView/Render/ContentTransform.swift
++++ b/Sources/ZTronScrollView/Render/ContentTransform.swift
+@@ -12,22 +12,24 @@ enum ContentGeometry {
+ struct TransformVector: VectorArithmetic {
+     var ox: CGFloat = 0, oy: CGFloat = 0, s: CGFloat = 0
+     var top: CGFloat = 0, leading: CGFloat = 0, bottom: CGFloat = 0, trailing: CGFloat = 0
++    /// A spare scalar that feeds nothing drawn (`FirstUseWarm`).
++    var w: CGFloat = 0
+ 
+     static var zero: TransformVector { TransformVector() }
+     static func + (l: Self, r: Self) -> Self {
+         Self(ox: l.ox + r.ox, oy: l.oy + r.oy, s: l.s + r.s, top: l.top + r.top, leading: l.leading + r.leading,
+-             bottom: l.bottom + r.bottom, trailing: l.trailing + r.trailing)
++             bottom: l.bottom + r.bottom, trailing: l.trailing + r.trailing, w: l.w + r.w)
+     }
+     static func - (l: Self, r: Self) -> Self {
+         Self(ox: l.ox - r.ox, oy: l.oy - r.oy, s: l.s - r.s, top: l.top - r.top, leading: l.leading - r.leading,
+-             bottom: l.bottom - r.bottom, trailing: l.trailing - r.trailing)
++             bottom: l.bottom - r.bottom, trailing: l.trailing - r.trailing, w: l.w - r.w)
+     }
+     mutating func scale(by rhs: Double) {
+         let k = CGFloat(rhs)
+-        ox *= k; oy *= k; s *= k; top *= k; leading *= k; bottom *= k; trailing *= k
++        ox *= k; oy *= k; s *= k; top *= k; leading *= k; bottom *= k; trailing *= k; w *= k
+     }
+     var magnitudeSquared: Double {
+-        Double(ox * ox + oy * oy + s * s + top * top + leading * leading + bottom * bottom + trailing * trailing)
++        Double(ox * ox + oy * oy + s * s + top * top + leading * leading + bottom * bottom + trailing * trailing + w * w)
+     }
+ }
+ 
+@@ -47,11 +49,14 @@ struct ContentTransform: GeometryEffect {
+     /// D79: the catch pin and the model values this effect was built with (`pinned(_:)`, `CatchPin`).
+     var pin: CatchPin.Ref?
+     var pinModel = TransformVector()
++    /// `FirstUseWarm`'s spare scalar (drawn nowhere).
++    var warm: CGFloat = 0
+ 
+     var animatableData: TransformVector {
+         get { TransformVector(ox: offset.x, oy: offset.y, s: scale, top: insets.top, leading: insets.leading,
+-                              bottom: insets.bottom, trailing: insets.trailing) }
++                              bottom: insets.bottom, trailing: insets.trailing, w: warm) }
+         set {
++            warm = newValue.w
+             offset = CGPoint(x: newValue.ox, y: newValue.oy)
+             scale = newValue.s
+             insets = EdgeInsets(top: newValue.top, leading: newValue.leading, bottom: newValue.bottom, trailing: newValue.trailing)
+@@ -196,6 +201,7 @@ struct TransformHost: ViewModifier {
+     var hasHeader = false
+     @Environment(\.displayScale) private var displayScale
+     @StateObject private var relay = ChannelRelay()
++    @State private var warm: CGFloat = 1     // `FirstUseWarm`: 1 -> 0 at appear
+ 
+     func body(content: Content) -> some View {
+         if let storage = state.storage as? ChannelStorage {
+@@ -222,11 +228,12 @@ struct TransformHost: ViewModifier {
+             .modifier(ContentInteractionGate(blocked: blocked))
+             .modifier(ContentTransform(offset: offset, scale: scale, insets: metrics.adjustedContentInset,
+                                        commit: metrics.resize, limits: state.zoomLimits, alignment: metrics.alignment.content,
+-                                       paging: state.isPagingEnabled ? axes : [], probe: state.probe)
++                                       paging: state.isPagingEnabled ? axes : [], probe: state.probe, warm: warm)
+                 .pinned(state.catchPinRef))
+             .modifier(ContentShapeShift(shape: shape, committed: shape, scale: scale, insets: metrics.adjustedContentInset,
+                                         commit: metrics.resize))   // D75: the drawn shape's padding (ContentShape.swift)
+             .modifier(CompletionObserver(state: state))
++            .onAppear { if warm != 0 { FirstUseWarm.run { warm = 0 } } }
+     }
+ }
+ 
+diff --git a/Sources/ZTronScrollView/Render/FirstUseWarm.swift b/Sources/ZTronScrollView/Render/FirstUseWarm.swift
+new file mode 100644
+index 0000000..523e074
+--- /dev/null
++++ b/Sources/ZTronScrollView/Render/FirstUseWarm.swift
+@@ -0,0 +1,18 @@
++import SwiftUI
++
++/// The container's first-use warm-up (cost3-O, C2). SwiftUI pays one-time work on the first animated change of each
++/// animatable leaf type (27.0: a Swift-runtime conformance lookup per type, `AnimatableAttributeHelper` ->
++/// `swift_dynamicCast`, about 1 ms each in Debug) and on the frame clock's first schedule change and first tick; with no
++/// warm-up all of it lands on the first frame of the first pull (27.0: 11-19 ms against native's 4-5). The warm-up makes
++/// those first changes at appear, inside the appear transaction, in values whose drawn result is identical by
++/// construction:
++/// - the header frame leaf: its share is written outside [0, 1] (`-1` / `2`) and returns to `0` / `1`; every reader
++///   clamps it (`HeaderLiveInput.layoutStretch`), so every drawn value is bit-identical;
++/// - the content transform: a spare animatable scalar (`TransformVector.w`) that feeds nothing drawn;
++/// - the frame clock: one tick, a no-op `step` (the clock flag is off).
++enum FirstUseWarm {
++    /// The warm change: an animated transaction (zero duration) is what makes SwiftUI resolve the animatable types.
++    @MainActor static func run(_ body: () -> Void) {
++        withAnimation(.linear(duration: 0)) { body() }
++    }
++}
+diff --git a/Sources/ZTronScrollView/Render/FrameClockDriver.swift b/Sources/ZTronScrollView/Render/FrameClockDriver.swift
+index 9c646a0..151269e 100644
+--- a/Sources/ZTronScrollView/Render/FrameClockDriver.swift
++++ b/Sources/ZTronScrollView/Render/FrameClockDriver.swift
+@@ -5,15 +5,23 @@ import SwiftUI
+ struct FrameClockDriver: View {
+     let state: ZTronScrollState
+     @StateObject private var relay = ChannelRelay()
++    /// `FirstUseWarm`: one tick at appear (a no-op `step`: the clock flag is off), so the first motion does not
++    /// pay the timeline's first schedule change and first tick.
++    @State private var warmTick = true
+     #if DEBUG
+     @State private var lastTick = LastTick()
+     #endif
+ 
+     var body: some View {
+         if let storage = state.storage as? ChannelStorage { relay.subscribe(to: [.phase], of: storage) }
+-        return TimelineView(.animation(minimumInterval: nil, paused: !state.isClockRunning)) { ctx in
++        let warmTick = warmTick
++        return TimelineView(.animation(minimumInterval: nil, paused: !state.isClockRunning && !warmTick)) { ctx in
+             Color.clear.frame(width: 0, height: 0)
+                 .onChangeCompat(of: ctx.date) { date in
++                    if warmTick {                        // the warm tick itself is not a clock tick (counters)
++                        self.warmTick = false
++                        if !state.isClockRunning { return }
++                    }
+                     #if DEBUG
+                     ZTronRenderCounters.increment("clock.tick")
+                     if date.timeIntervalSince(lastTick.date) <= 0.001 { ZTronRenderCounters.increment("clock.dupTick") }
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+index 89aa63c..9d9cc45 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+@@ -85,6 +85,8 @@ struct HeaderFrameModifier: ViewModifier {
+     var slot: CGSize? = nil
+     @StateObject private var relay = ChannelRelay()
+     @StateObject private var reporter = HeaderNaturalReporter()
++    /// `FirstUseWarm`: 1 -> 0 at appear, added to the share outside [0, 1] (clamped away: drawn identically).
++    @State private var warm: CGFloat = 1
+     /// D76: the clip snaps a grown frame's side inset to the pixel grid (`HeaderMath.stretchClip`).
+     @Environment(\.displayScale) private var displayScale
+ 
+@@ -104,10 +106,12 @@ struct HeaderFrameModifier: ViewModifier {
+                 Self.chrome(content, live: live, fade: fade, visible: visible, group: group, grownFrame: true,
+                             displayScale: scale)
+             }
++            .onAppear { if warm != 0 { FirstUseWarm.run { warm = 0 } } }
+         } else {
+             Self.chrome(content.modifier(HeaderFallbackFrame(live: shape, state: state, slot: slot, reporter: reporter)),
+                         live: live, fade: fade, visible: visible, group: group, grownFrame: false, displayScale: scale)
+                 .modifier(HeaderTranslation(live: shape))
++                .onAppear { if warm != 0 { FirstUseWarm.run { warm = 0 } } }
+                 // The slot: the header at the top of the whole overlay. Without it a header exactly as tall as the
+                 // region between the safe areas was placed against the bottom safe area (34 pt low; measured).
+                 .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
+@@ -134,6 +138,7 @@ struct HeaderFrameModifier: ViewModifier {
+         if live.followsOffset { reporter.heldOffset = live.offset }
+         live.natural = state.headerNatural
+         live.layoutShare = Self.layoutShare(stretchContent, metrics: metrics.header)
++        if warm != 0 { live.layoutShare = live.layoutShare >= 1 ? 1 + warm : (live.layoutShare <= 0 ? -warm : live.layoutShare) }
+         // D79: after a drawn catch every effect that interpolates `o′` draws the model's until its interpolation reaches it.
+         if live.followsOffset, let ref = state.catchPinRef { live.catchPin = HeaderCatchPin(ref: ref, model: live.offset) }
+         return live
+@@ -289,9 +294,9 @@ nonisolated struct HeaderStretchClip: Shape {
+ nonisolated struct HeaderTranslation: GeometryEffect {
+     var live: HeaderLiveInput
+ 
+-    var animatableData: CGFloat {
+-        get { live.offset }
+-        set { live = live.at(offset: newValue) }
++    var animatableData: AnimatablePair<CGFloat, CGFloat> {
++        get { AnimatablePair(live.offset, live.layoutShare) }
++        set { live = live.at(offset: newValue.first); live.layoutShare = newValue.second }
+     }
+ 
+     func effectValue(size: CGSize) -> ProjectionTransform {
+@@ -798,20 +803,36 @@ struct HeaderLayerGroup: ViewModifier {
+     }
+ }
+ 
+-/// The content's hit-testing gate (D11) for the header, in its own leaf on `.phase` (so the frame leaf never wakes on a
++/// The content's interaction gate (D11) for the header, in its own leaf on `.phase` (so the frame leaf never wakes on a
+ /// phase edge): no press while the content moves without a finger or while a drag is recognized; a drag that starts on
+-/// a header button scrolls.
++/// a header button scrolls. This leaf holds the `.disabled` half (on the header content only); the hit-testing half is
++/// `HeaderHitGate`, outside the header's layer group.
+ struct HeaderInteractionGate: ViewModifier {
+     let state: ZTronScrollState
+     @StateObject private var relay = ChannelRelay()
+ 
+     func body(content: Content) -> some View {
+         if let storage = state.storage as? ChannelStorage { relay.subscribe(to: [.phase], of: storage) }
+-        let storage = state.storage
+-        let blocked = (storage.phase == .decelerating || storage.phase == .animating) && !storage.isTracking || storage.isDragging
+-        return content
+-            .allowsHitTesting(!blocked)
+-            .disabled(blocked)
++        return content.disabled(HeaderHitGate.blocked(state.storage))
++    }
++}
++
++/// The hit-testing half of the header's gate (D11), in its own leaf on `.phase`, applied OUTSIDE the header's layer
++/// group (`HeaderSlotReader`). Inside it, the flip at every motion's start and end made SwiftUI re-configure the header's
++/// drawn layers (27.0: every header text's drawing layer re-displayed, twice per motion: on the first frame of a pull
++/// and of its release, cost3-O; cost2-F with the engine). Above the group only the group changes. Same hit area:
++/// everything it adds (background, fade) is never hit-testable.
++struct HeaderHitGate: ViewModifier {
++    let state: ZTronScrollState
++    @StateObject private var relay = ChannelRelay()
++
++    @MainActor static func blocked(_ storage: any StateStorage) -> Bool {
++        (storage.phase == .decelerating || storage.phase == .animating) && !storage.isTracking || storage.isDragging
++    }
++
++    func body(content: Content) -> some View {
++        if let storage = state.storage as? ChannelStorage { relay.subscribe(to: [.phase], of: storage) }
++        return content.allowsHitTesting(!Self.blocked(state.storage))
+     }
+ }
+ 
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift
+index 406f077..c8815ea 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift
+@@ -37,6 +37,7 @@ struct HeaderHost: View {
+             .background(HeaderBackgroundView(background: spec.background, copy: built))
+             .modifier(HeaderSlotReader(state: state, size: spec.size, overflow: spec.overflow, fade: spec.fade,
+                                        stretchContent: spec.stretchContent))
++            .modifier(HeaderHitGate(state: state))       // above the layer group: no header redraw on a phase edge
+             .accessibilityElement(children: .contain)
+             .accessibilitySortPriority(1)                // "precedes the content": announced before it
+     }

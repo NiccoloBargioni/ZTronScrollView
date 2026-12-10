@@ -1,0 +1,397 @@
+bundle ../dd2: 4/4 files of Sources/ZTronScrollView/Gesture/UIKit/ and Sources/ZTronScrollView/ScalingHeader/UIKit/ listed, binaries: 2
+FAIL Sources/ZTronScrollView/Gesture/UIKit/TouchObserverCore.swift: 98.0 % lines (97/99)
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/TouchObserverCore.swift:88: moved = true
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/TouchObserverCore.swift:89: }
+FAIL Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift: 91.9 % lines (57/62)
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:65: func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:69: override func canPrevent(_ other: UIGestureRecognizer) -> Bool {
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:71: ZTronRenderCounters.increment("uikit.canPrevent")
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:73: return false
+  uncovered Sources/ZTronScrollView/Gesture/UIKit/UIKitTouchObserver.swift:74: }
+FAIL Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift: 0.0 % lines (0/18)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:18: static func factor(_ s: CGFloat) -> CGFloat {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:19: guard s.isFinite, s > magnifiedThreshold else { return 1 }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:20: return s
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:21: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:25: static func isOneToOne(onScreenX: CGFloat, onScreenY: CGFloat, density: CGFloat) -> Bool {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:26: abs(onScreenX / density - 1) < oneToOneTolerance && abs(onScreenY / density - 1) < oneToOneTolerance
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:27: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:31: static func tieBias(originPx: CGFloat) -> CGFloat {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:32: let phase = originPx - originPx.rounded(.down)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:33: return abs(phase - 0.5) < tieWindow ? tieShift : 0
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:34: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:38: static func contentsRect(originPx: CGPoint, sizePx: CGSize, flipped: Bool) -> CGRect {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:39: CGRect(x: tieBias(originPx: originPx.x) / sizePx.width,
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:40: y: (flipped ? -1 : 1) * tieBias(originPx: originPx.y) / sizePx.height, width: 1, height: 1)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:41: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:44: static func storePixels(size: CGSize, density: CGFloat) -> CGSize {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:45: CGSize(width: max(1, (size.width * density).rounded(.up)), height: max(1, (size.height * density).rounded(.up)))
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterCore.swift:46: }
+FAIL Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift: 0.0 % lines (0/366)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:30: convenience init(engine e: HeaderRasterEngine) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:31: self.init(frame: .zero)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:32: engine = e
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:33: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:38: override func didMoveToWindow() {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:39: super.didMoveToWindow()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:40: guard window != nil else { return }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:41: engine?.attach(probe: self)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:42: HeaderRasterEngine.warmOnce(from: self)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:43: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:46: override func layoutSubviews() {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:47: super.layoutSubviews()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:48: engine?.layoutPass()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:49: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:56: convenience init(engine e: HeaderRasterEngine) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:57: self.init(frame: .zero)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:58: engine = e
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:59: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:61: override func didMoveToWindow() {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:62: super.didMoveToWindow()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:63: if window != nil { engine?.attach(boundary: self) }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:64: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:73: func makeUIView(context: Context) -> UIView {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:74: let view: UIView
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:75: if inner {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:76: view = HeaderRasterProbeView(engine: engine)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:77: } else {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:78: view = HeaderRasterBoundaryView(engine: engine)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:79: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:80: view.isUserInteractionEnabled = false
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:81: view.isAccessibilityElement = false
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:82: view.accessibilityElementsHidden = true
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:83: return view
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:84: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:86: func updateUIView(_ view: UIView, context: Context) {}
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:88: static func dismantleUIView(_ view: UIView, coordinator: ()) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:89: // Only the engine's own probe puts the header back (a discarded second view never held anything).
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:90: if let probe = view as? HeaderRasterProbeView, let engine = probe.engine, engine.probe === probe { engine.restore() }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:91: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:98: var body: some View {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:99: HeaderRasterProbe(engine: engine, inner: inner).frame(width: 0, height: 0).accessibilityRepresentation { EmptyView() }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:100: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:109: nonisolated(unsafe) let observed = NSHashTable<CALayer>.weakObjects()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:111: init(engine e: HeaderRasterEngine?) { engine = e; super.init() }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:113: func add(_ layer: CALayer) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:114: guard !observed.contains(layer) else { return }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:115: layer.addObserver(self, forKeyPath: "contentsScale", options: [], context: Unmanaged.passUnretained(layer).toOpaque())
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:116: observed.add(layer)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:117: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:119: func removeAll() {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:120: for l in observed.allObjects { l.removeObserver(self, forKeyPath: "contentsScale", context: Unmanaged.passUnretained(l).toOpaque()) }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:121: observed.removeAllObjects()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:122: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:124: deinit { removeAll() }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:126: override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:127: guard let context else { return }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:128: nonisolated(unsafe) let layer = Unmanaged<CALayer>.fromOpaque(context).takeUnretainedValue()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:129: let engine = engine
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:130: MainActor.assumeIsolated { engine?.kvoChanged(layer) }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:131: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:141: var layoutCount = 0
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:142: var lookups = 0, misses = 0, refusals = 0, noWindow = 0
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:143: var hopsSeen: [Int: Int] = [:]
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:147: private let touched = NSHashTable<CALayer>.weakObjects()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:148: private var originalState: [ObjectIdentifier: (scale: CGFloat, mag: CALayerContentsFilter, min: CALayerContentsFilter, rect: CGRect)] = [:]
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:150: private var layerTarget: [ObjectIdentifier: CGFloat] = [:]
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:152: private var refusedIDs = Set<ObjectIdentifier>()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:154: private var foreignViews: [ObjectIdentifier: (view: UIView, scale: CGFloat)] = [:]
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:155: private var sublayerWatch: [ObjectIdentifier: NSKeyValueObservation] = [:]
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:156: private lazy var kvoObserver = HeaderRasterKVOObserver(engine: self)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:158: private(set) var factor: CGFloat = 1
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:159: private(set) var lastDensity: CGFloat = 0
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:160: private var pending: CGFloat = 1
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:161: private var applying = false
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:163: private var lastOutOfCycle: CFTimeInterval = -1
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:165: var raisedLayers: [CALayer] { touched.allObjects }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:166: var raisedCount: Int { touched.count }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:167: var raisedViewCount: Int { foreignViews.count }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:169: init() { Self.all.add(self) }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:170: func attach(probe p: HeaderRasterProbeView) { probe = p }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:171: func attach(boundary b: UIView) { boundary = b }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:176: func tick(scale s: CGFloat) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:177: pending = s
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:178: apply(scale: s, origin: .tick)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:179: if HeaderRasterMath.factor(s) != 1 || factor != 1 { probe?.setNeedsLayout() }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:180: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:183: func layoutPass() {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:184: layoutCount += 1
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:185: apply(scale: pending, origin: .layout)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:186: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:193: private func apply(scale s: CGFloat, origin: Origin) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:194: applying = true
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:195: defer { applying = false }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:196: let f = HeaderRasterMath.factor(s)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:197: // At rest and not raised: nothing to do (zero UIKit work at rest and during collapse). A tick of an engine that is
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:198: // not raised does not raise either: the layout pass of the same commit does, on the rendered geometry.
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:199: if factor == 1 && touched.count == 0 && foreignViews.isEmpty && (f == 1 || origin == .tick) { return }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:200: if let probe, gate(scale: s, origin: origin, probe: probe) { return }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:201: // Back at rest: put every raised layer back from its own record, without a visit (SwiftUI may have moved the leaves
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:202: // out of the clip container by now).
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:203: if f == 1 {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:204: restore()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:205: return
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:206: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:207: guard let probe, let window = probe.window, probe.traitCollection.displayScale > 0 else {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:208: noWindow += 1
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:209: return
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:210: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:211: let native = probe.traitCollection.displayScale
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:212: let density = native * f
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:213: let found = Self.container(of: probe, boundary: boundary)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:214: lookups += 1
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:215: if found.layer == nil { misses += 1 }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:216: if found.holdsBoundary { refusals += 1 }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:217: hopsSeen[found.hops, default: 0] += 1
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:218: guard let root = found.layer, !found.holdsBoundary else { return }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:219: // A raised engine's tick writes the density on what it raised, without a walk; the layout pass of the same commit walks.
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:220: if origin == .tick && factor != 1 && raiseFromCache(root: root, density: density) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:221: factor = f
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:222: lastDensity = density
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:223: return
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:224: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:225: raise(root: root, skip: probe.layer, density: density, native: native, window: window.layer)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:226: factor = f
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:227: lastDensity = density
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:228: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:235: private func gate(scale s: CGFloat, origin: Origin, probe: HeaderRasterProbeView) -> Bool {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:236: let now = CACurrentMediaTime()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:237: if origin == .tick && now - lastOutOfCycle > 0.5 { return false }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:238: guard let root = Self.nearestClip(of: probe) else { return false }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:239: let m = max(Self.drawnScale(of: probe.layer, in: root), 1)   // collapse (< 1) counts as rest
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:240: let want = max(s, 1)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:241: guard abs(m - want) > 0.001 * want else { return false }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:242: if origin == .layout {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:243: lastOutOfCycle = now
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:244: // A tick of this update already wrote `s`: back to the committed transform's density, in the same commit.
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:245: if abs(factor - HeaderRasterMath.factor(m)) > 0.000_1 { apply(scale: m, origin: .fix) }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:246: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:247: return true
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:248: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:254: private func raiseFromCache(root: CALayer, density: CGFloat) -> Bool {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:255: let layers = touched.allObjects
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:256: var any = false
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:257: for l in layers where layerTarget[ObjectIdentifier(l)] != nil {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:258: any = true
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:259: var a: CALayer? = l.superlayer, hops = 0
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:260: while let x = a, x !== root, hops < 64 { a = x.superlayer; hops += 1 }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:261: if a !== root { return false }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:262: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:263: guard any else { return false }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:264: for l in layers {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:265: let lid = ObjectIdentifier(l)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:266: guard layerTarget[lid] != nil else { continue }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:267: layerTarget[lid] = density
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:268: if abs(l.contentsScale - density) > 0.000_1 {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:269: l.contentsScale = density
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:270: l.setNeedsDisplay()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:271: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:272: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:273: for (_, rec) in foreignViews where !Self.holdsImage(rec.view.layer) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:274: if abs(rec.view.contentScaleFactor - density) > 0.000_1 { rec.view.contentScaleFactor = density; rec.view.setNeedsDisplay() }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:275: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:276: return true
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:277: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:285: private func raise(root: CALayer, skip: CALayer, density: CGFloat, native: CGFloat, window: CALayer) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:286: var stack: [CALayer] = [root]
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:287: stack.reserveCapacity(48)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:288: while let layer = stack.popLast() {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:289: if layer === skip { continue }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:290: if layer is CAMetalLayer || layer.drawsAsynchronously { continue }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:291: let subs = layer.sublayers
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:292: if let subs { var i = subs.count; while i > 0 { i -= 1; stack.append(subs[i]) } }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:293: guard let delegate = layer.delegate else { continue }   // neither a platform view's layer nor a drawn layer
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:294: let contents = layer.contents
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:295: let isImage = contents.map(Self.isImage) ?? false
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:296: if let v = delegate as? UIView, Self.isForeignClass(type(of: v)) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:297: if (contents != nil || layer.needsDisplay()) && !isImage && Self.isOneToOne(layer, density: density, native: native, window: window) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:298: recordOriginal(layer)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:299: applyTie(layer, density: density, native: native, window: window)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:300: touched.add(layer)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:301: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:302: if !isImage {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:303: if foreignViews[ObjectIdentifier(v)] == nil { foreignViews[ObjectIdentifier(v)] = (v, v.contentScaleFactor) }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:304: if abs(v.contentScaleFactor - density) > 0.000_1 { v.contentScaleFactor = density; v.setNeedsDisplay() }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:305: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:306: watchSublayers(layer)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:307: continue
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:308: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:309: guard Self.isDrawn(layer, contents: contents, subs: subs) else { continue }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:310: let lid = ObjectIdentifier(layer)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:311: let oneToOne = Self.isOneToOne(layer, density: density, native: native, window: window)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:312: if originalState[lid] == nil {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:313: originalState[lid] = (layer.contentsScale, layer.magnificationFilter, layer.minificationFilter, layer.contentsRect)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:314: if !oneToOne { refusedIDs.insert(lid) }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:315: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:316: layerTarget[lid] = density
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:317: if abs(layer.contentsScale - density) > 0.000_1 {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:318: layer.contentsScale = density
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:319: layer.setNeedsDisplay()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:320: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:321: if oneToOne {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:322: applyTie(layer, density: density, native: native, window: window)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:323: } else if let o = originalState[lid] {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:324: // Not 1:1 on screen (an extra user transform): the layer's own filters and rect.
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:325: if layer.contentsRect != o.rect { layer.contentsRect = o.rect }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:326: if layer.magnificationFilter != o.mag { layer.magnificationFilter = o.mag }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:327: if layer.minificationFilter != o.min { layer.minificationFilter = o.min }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:328: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:329: touched.add(layer)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:330: kvoObserver.add(layer)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:331: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:332: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:334: private func recordOriginal(_ layer: CALayer) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:335: let lid = ObjectIdentifier(layer)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:336: if originalState[lid] == nil {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:337: originalState[lid] = (layer.contentsScale, layer.magnificationFilter, layer.minificationFilter, layer.contentsRect)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:338: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:339: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:342: private func applyTie(_ layer: CALayer, density: CGFloat, native: CGFloat, window: CALayer) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:343: let rect = Self.tieRect(layer, density: density, native: native, window: window)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:344: if layer.contentsRect != rect { layer.contentsRect = rect }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:345: if layer.magnificationFilter != .nearest { layer.magnificationFilter = .nearest }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:346: if layer.minificationFilter != .nearest { layer.minificationFilter = .nearest }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:347: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:353: func kvoChanged(_ layer: CALayer) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:354: let want = layerTarget[ObjectIdentifier(layer)] ?? lastDensity
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:355: guard !applying, factor != 1, abs(layer.contentsScale - want) > 0.000_1 else { return }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:356: applying = true
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:357: layer.contentsScale = want
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:358: layer.setNeedsDisplay()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:359: applying = false
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:360: probe?.setNeedsLayout()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:361: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:365: private func watchSublayers(_ layer: CALayer) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:366: guard sublayerWatch[ObjectIdentifier(layer)] == nil else { return }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:367: sublayerWatch[ObjectIdentifier(layer)] = layer.observe(\.sublayers, options: []) { [weak self] _, _ in
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:368: MainActor.assumeIsolated {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:369: guard let self, !self.applying, self.factor != 1 else { return }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:370: self.probe?.setNeedsLayout()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:371: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:372: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:373: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:379: func restore() {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:380: for (_, rec) in foreignViews {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:381: rec.view.contentScaleFactor = rec.scale
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:382: rec.view.setNeedsDisplay()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:383: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:384: foreignViews.removeAll()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:385: let wasApplying = applying
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:386: applying = true   // our own writes are not SwiftUI resets (the observer)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:387: defer { applying = wasApplying }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:388: for layer in touched.allObjects {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:389: let lid = ObjectIdentifier(layer)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:390: let before = originalState.removeValue(forKey: lid)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:391: layer.contentsScale = before?.scale ?? layer.contentsScale / max(factor, 1)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:392: layer.magnificationFilter = before?.mag ?? .linear
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:393: layer.minificationFilter = before?.min ?? .linear
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:394: layer.contentsRect = before?.rect ?? CGRect(x: 0, y: 0, width: 1, height: 1)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:395: if refusedIDs.contains(lid) { layer.contents = nil }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:396: layer.setNeedsDisplay()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:397: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:398: refusedIDs.removeAll()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:399: originalState.removeAll()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:400: touched.removeAllObjects()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:401: sublayerWatch.removeAll()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:402: kvoObserver.removeAll()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:403: layerTarget.removeAll()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:404: factor = 1
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:405: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:410: static func tieRect(_ layer: CALayer, density: CGFloat, native: CGFloat, window: CALayer) -> CGRect {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:411: let o = layer.convert(layer.bounds.origin, to: window)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:412: return HeaderRasterMath.contentsRect(originPx: CGPoint(x: o.x * native, y: o.y * native),
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:413: sizePx: HeaderRasterMath.storePixels(size: layer.bounds.size, density: density),
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:414: flipped: layer.contentsAreFlipped())
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:415: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:418: static func isOneToOne(_ layer: CALayer, density: CGFloat, native: CGFloat, window: CALayer) -> Bool {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:419: let b = layer.bounds
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:420: guard b.width > 0, b.height > 0 else { return false }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:421: let r = layer.convert(b, to: window)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:422: return HeaderRasterMath.isOneToOne(onScreenX: r.width / b.width * native, onScreenY: r.height / b.height * native, density: density)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:423: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:425: static func isImage(_ contents: Any) -> Bool { CFGetTypeID(contents as CFTypeRef) == CGImage.typeID }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:427: static func holdsImage(_ layer: CALayer) -> Bool { layer.contents.map(isImage) ?? false }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:434: static func isDrawn(_ layer: CALayer, contents: Any?, subs: [CALayer]?) -> Bool {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:435: if layer.contentsGravity == .resize { return false }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:436: if let contents { return !isImage(contents) }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:437: if let subs, !subs.isEmpty { return subs.contains { $0.delegate == nil && $0.contents.map { !isImage($0) } == true } }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:438: return layer.needsDisplay()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:439: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:442: static func drawnScale(of layer: CALayer, in root: CALayer) -> CGFloat {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:443: var s: CGFloat = 1
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:444: var l: CALayer? = layer
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:445: while let c = l, c !== root {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:446: s *= abs(c.transform.m11)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:447: l = c.superlayer
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:448: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:449: return s
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:450: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:453: static func nearestClip(of probe: UIView) -> CALayer? {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:454: var layer = probe.layer.superlayer
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:455: while let l = layer {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:456: if l.masksToBounds || l.mask != nil { return l }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:457: layer = l.superlayer
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:458: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:459: return nil
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:460: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:464: static func container(of probe: UIView, boundary: UIView?) -> (layer: CALayer?, hops: Int, holdsBoundary: Bool) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:465: var layer = probe.layer.superlayer
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:466: var hops = 1
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:467: while let l = layer {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:468: if l.masksToBounds || l.mask != nil {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:469: var b = boundary?.layer.superlayer
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:470: while let a = b { if a === l { return (l, hops, true) }; b = a.superlayer }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:471: return (l, hops, false)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:472: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:473: layer = l.superlayer
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:474: hops += 1
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:475: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:476: return (nil, hops, false)
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:477: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:484: static func isForeignClass(_ cls: AnyClass) -> Bool {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:485: if let known = foreignByClass[ObjectIdentifier(cls)] { return known }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:486: let foreign = !(Bundle(for: cls).bundleIdentifier ?? "").hasPrefix("com.apple.SwiftUI")
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:487: foreignByClass[ObjectIdentifier(cls)] = foreign
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:488: return foreign
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:489: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:500: static func warmOnce(from probe: HeaderRasterProbeView) {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:501: guard !warmed else { return }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:502: warmed = true
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:503: DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak probe] in
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:504: MainActor.assumeIsolated { _ = warm(from: probe) }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:505: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:506: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:509: static func warm(from probe: HeaderRasterProbeView?) -> Bool {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:510: guard var root = probe?.layer.superlayer else { return false }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:511: var found: CALayer?
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:512: var n = 0, up = 0
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:513: while true {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:514: var stack: [CALayer] = [root]
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:515: while let layer = stack.popLast() {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:516: if layer === probe?.layer { continue }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:517: n += 1
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:518: stack.append(contentsOf: (layer.sublayers ?? []).reversed())
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:519: if found == nil, n < 400, layer.delegate != nil, !((layer.delegate as? UIView).map { isForeignClass(type(of: $0)) } ?? false),
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:520: isDrawn(layer, contents: layer.contents, subs: layer.sublayers) { found = layer }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:521: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:522: guard found == nil, up < 4, n < 400, let next = root.superlayer else { break }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:523: root = next
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:524: up += 1
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:525: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:526: if let l = found {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:527: let o = l.observe(\.contentsScale, options: []) { _, _ in }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:528: o.invalidate()
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:529: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:530: let key: AnyObject = NSString(string: "kind")
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:531: let change = NSDictionary(object: NSNumber(value: 1), forKey: NSString(string: "kind")) as? [NSKeyValueChangeKey: Any]
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:532: bridged = (key as? NSKeyValueChangeKey) != nil && change != nil
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:533: return found != nil
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:534: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:542: public static func summaries(_ tag: String) -> [String] {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:543: HeaderRasterEngine.all.allObjects.enumerated().map { $0.element.summary("\(tag) #\($0.offset)") }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:544: }
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:548: func summary(_ tag: String) -> String {
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:549: let hops = hopsSeen.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ",")
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:550: return "GAPA summary \(tag) layouts=\(layoutCount) lookups=\(lookups) hops={\(hops)} misses=\(misses) refusals=\(refusals) noWindow=\(noWindow) factor=\(factor) probe=\(probe != nil ? 1 : 0) boundary=\(boundary != nil ? 1 : 0)"
+  uncovered Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterEngine.swift:551: }
+coverage-uikit: FAIL (391 uncovered line(s)/file(s))

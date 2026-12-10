@@ -1,0 +1,18 @@
+== order
+ORDER appear inner
+ORDER appear middle
+ORDER appear outer
+ORDER change inner (v)
+ORDER change outer (w)
+== horder
+ZTHOOK appear container
+ZTHOOK appear refresh hooks
+ZTHOOK --- step 1
+ZTHOOK change position
+ZTHOOK change limits
+ZTHOOK change sizing
+ZTHOOK change anchor
+ZTHOOK --- step 2
+ZTHOOK change refresh signature
+ZTHOOK change reach
+ZTHOOK --- done

@@ -1,0 +1,224 @@
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+index deb94a3..771c80f 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+@@ -21,11 +21,42 @@ import SwiftUI
+ /// content. An animated resize then interpolates the header with the content; the unanimated resize commit changes
+ /// nothing in the header while the progress is kept (D51). The fade's crossfade (D70) reads the same live input (plus the
+ /// pull, which only it reads), so it never lags the geometry.
++/// SPIKE i15b: 15 / forced, the cold slot reader. Its closure runs when the slot's size changes (a resize) or the host
++/// body runs, never per frame: the leaf below wakes on its own channels.
++struct HeaderSlotReader: ViewModifier {
++    let state: ZTronScrollState
++    let size: ZTronHeaderSize
++    let overflow: ZTronHeaderOverflow
++    let fade: ZTronHeaderFade?
++
++    @ViewBuilder
++    func body(content: Content) -> some View {
++        if state.usesLayoutProtocol, #available(iOS 16, *) {
++            content.modifier(HeaderFrameModifier(state: state, size: size, overflow: overflow, fade: fade))
++        } else {
++            let state = state, size = size, overflow = overflow, fade = fade
++            GeometryReader { proxy in
++                content.modifier(HeaderFrameModifier(state: state, size: size, overflow: overflow, fade: fade,
++                                                     slot: Self.noted(proxy.size)))
++            }
++        }
++    }
++
++    static func noted(_ s: CGSize) -> CGSize {
++        #if DEBUG
++        ZTronRenderCounters.increment("header.slot")
++        ZTronRenderCounters.event(String(format: "slot %.1fx%.1f", s.width, s.height))
++        #endif
++        return s
++    }
++}
++
+ struct HeaderFrameModifier: ViewModifier {
+     let state: ZTronScrollState
+     let size: ZTronHeaderSize
+     let overflow: ZTronHeaderOverflow
+     let fade: ZTronHeaderFade?
++    var slot: CGSize? = nil
+     @StateObject private var relay = ChannelRelay()
+     @StateObject private var reporter = HeaderNaturalReporter()
+ 
+@@ -44,7 +75,7 @@ struct HeaderFrameModifier: ViewModifier {
+                 Self.chrome(content, live: live, fade: fade, visible: visible, group: group)
+             }
+         } else {
+-            Self.chrome(content.modifier(HeaderFallbackFrame(live: shape, state: state)), live: live, fade: fade,
++            Self.chrome(content.modifier(HeaderFallbackFrame(live: shape, state: state, slot: slot, reporter: reporter)), live: live, fade: fade,
+                         visible: visible, group: group)
+                 .modifier(HeaderTranslation(live: shape))
+                 // The slot: the header at the top of the whole overlay. Without it a header exactly as tall as the
+@@ -285,6 +316,9 @@ struct HeaderSlotLayout: Layout {
+ nonisolated struct HeaderFallbackFrame: ViewModifier, Animatable {
+     var live: HeaderLiveInput
+     let state: ZTronScrollState
++    var slot: CGSize? = nil
++    /// SPIKE i15b (C): the leaf's reporter (16+ `HeaderSlotLayout` reports through it too).
++    var reporter: HeaderNaturalReporter? = nil
+ 
+     /// The header offset `o′` (see `HeaderLiveInput.offset`): a transaction-driven scroll re-runs this body per frame.
+     var animatableData: CGFloat {
+@@ -293,7 +327,7 @@ nonisolated struct HeaderFallbackFrame: ViewModifier, Animatable {
+     }
+ 
+     @MainActor func body(content: Content) -> some View {
+-        let plan = HeaderFallbackPlan(live)
++        let plan = HeaderFallbackPlan(live, slot: slot)
+         let state = state
+         return content
+             .fixedSize(horizontal: false, vertical: plan.fitRest)
+@@ -306,8 +340,20 @@ nonisolated struct HeaderFallbackFrame: ViewModifier, Animatable {
+                 }
+             })
+             .frame(minWidth: 0, maxWidth: .infinity, minHeight: plan.minHeight, maxHeight: plan.maxHeight, alignment: .top)
++            // SPIKE i15b (C): the `.fit` ideal-ratio box (neutral for the other plans: nil width, nil ideal, nil limits).
++            .frame(width: plan.boxWidth)
+             .padding(.bottom, plan.innerPad)
++            .frame(minWidth: 0, idealWidth: plan.boxIdealWidth, maxWidth: .infinity, minHeight: plan.boxFloor,
++                   maxHeight: plan.boxLimit)
+             .aspectRatio(plan.ratio, contentMode: .fit)
++            .background(Group {
++                if plan.fitBox {
++                    GeometryReader { g in
++                        let _ = Self.noteBox(g.size, plan: plan, reporter: reporter)
++                        Color.clear
++                    }
++                }
++            })
+             .padding(.bottom, plan.outerPad)
+             .frame(minHeight: plan.floor, alignment: .top)
+             .fixedSize(horizontal: false, vertical: true)
+@@ -324,6 +370,21 @@ nonisolated struct HeaderFallbackFrame: ViewModifier, Animatable {
+     }
+ }
+ 
++extension HeaderFallbackFrame {
++    /// SPIKE i15b (C): the box's laid-out height is `(R − m′)(1 − q)`: `R` back out, reported like 16+ (`reporter.measured`).
++    static func noteBox(_ size: CGSize, plan: HeaderFallbackPlan, reporter: HeaderNaturalReporter?) -> Bool {
++        guard plan.fitBox, size.width > 0, Thread.isMainThread, let reporter else { return false }
++        let r = size.height / (1 - plan.boxProgress) + plan.boxMin
++        MainActor.assumeIsolated {
++            #if DEBUG
++            ZTronRenderCounters.event(String(format: "box %.6fx%.6f q %.6f R %.6f", size.width, size.height, plan.boxProgress, r))
++            #endif
++            reporter.measured(r, width: size.width)
++        }
++        return true
++    }
++}
++
+ /// The values `HeaderFallbackFrame` applies (pure, testable).
+ struct HeaderFallbackPlan: Equatable {
+     var fitRest = false
+@@ -338,10 +399,23 @@ struct HeaderFallbackPlan: Equatable {
+     /// box is at least `W / ratio` tall, hence also the floor on the fixed height.
+     static let neutralRatio: CGFloat = 1_000_000
+     static let minimumHeight: CGFloat = 0.01
+-    var ratio: CGFloat = neutralRatio
++    var ratio: CGFloat? = neutralRatio
+     var floor: CGFloat = 0
+-
+-    init(_ live: HeaderLiveInput) {
++    /// SPIKE i15b (C): `.fit`'s ideal-ratio box (`fitBox`): the stack framed at the slot width `boxWidth` (its ideal height
++    /// is `N(W)`), less `m′` (`innerPad`), clamped to `[ε, L − m′]`, given the ideal width `W / (1 − q)` and fitted by
++    /// `aspectRatio(nil)` at `W`: the box is `(R − m′)(1 − q)` tall, the stack is proposed `(1 − q) R + q m′`, from
++    /// its own ideal height in the same layout pass (16+ `HeaderSlotLayout`'s `sizeThatFits(width: W, height: nil)`).
++    var fitBox = false
++    var boxWidth: CGFloat?
++    var boxIdealWidth: CGFloat?
++    var boxFloor: CGFloat?
++    var boxLimit: CGFloat?
++    var boxProgress: CGFloat = 0
++    var boxMin: CGFloat = 0
++    static let boxEpsilon: CGFloat = 1e-6
++    static let boxFloorHeight: CGFloat = 1e-4
++
++    init(_ live: HeaderLiveInput, slot: CGSize? = nil) {
+         let h = max(live.stateHeight, Self.minimumHeight)
+         // A banner (no vertical axis) too: its `p` and stretch are the state's, 0 unless zoomed content pans (D15).
+         guard let m = live.metrics, let size = live.size else {
+@@ -352,6 +426,50 @@ struct HeaderFallbackPlan: Equatable {
+         // the plan of rest.
+         let p = m.collapse.isSlideBehind ? 0 : min(max(live.progress, 0), 1)
+         let c = p * m.band
++        // SPIKE i15b: the slot's own W x H (the cold reader's, from the same layout pass): R(W, H) as on 16+.
++        if let slot, slot.width > 0, slot.width.isFinite {
++            let H: CGFloat? = slot.height.isFinite && slot.height > 0 ? slot.height : nil
++            if case .fit = size {
++                // SPIKE i15b (C): the ideal-ratio box (the overflow limit as `HeaderMath.metrics`, at the slot's `H`).
++                let container = live.layoutDriven ? (H ?? live.committedContainer) : live.committedContainer
++                var limit = CGFloat.infinity
++                if container > 0, container.isFinite {
++                    switch live.overflow {
++                    case .uncapped: break
++                    case let .capped(f): limit = container * (f.isFinite ? Swift.min(Swift.max(f, 0), 1) : 1)
++                    case .refit: limit = container
++                    }
++                }
++                let spec = size.minimum
++                let mm = Swift.min(m.collapse.isSlideBehind ? 0 : Swift.max(0, spec.isFinite ? spec : 0), limit)
++                let q = m.collapse.isSlideBehind ? 0 : Swift.min(Swift.max(live.progress, 0), 1 - Self.boxEpsilon)
++                fitBox = true
++                boxWidth = slot.width
++                minHeight = 0; maxHeight = .infinity
++                innerPad = -mm
++                boxFloor = Self.boxFloorHeight
++                boxLimit = limit.isFinite ? Swift.max(limit - mm, Self.boxFloorHeight) : nil
++                boxIdealWidth = slot.width / (1 - q)
++                ratio = nil
++                outerPad = mm
++                floor = 0
++                boxProgress = q
++                boxMin = mm
++                return
++            }
++            if case .fit = size, m.band > 0, c < 0.5, let n = live.natural,
++               HeaderMath.layoutResting(width: slot.width, containerHeight: live.layoutDriven ? H : nil, natural: n,
++                                        live).resting >= n - 0.01 {
++                fitRest = true
++                outerPad = -c
++                floor = m.min
++                return
++            }
++            let lh = max(HeaderMath.liveHeight(width: slot.width, containerHeight: H, natural: live.natural, live),
++                         Self.minimumHeight)
++            minHeight = lh; maxHeight = lh
++            return
++        }
+         // The committed `R` is the size's own (no overflow limit, no `min ≥ R`): only then does `R` follow the width alone.
+         let unlimited: Bool
+         switch size {
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift
+index 569da50..27d0c0c 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift
+@@ -35,7 +35,7 @@ struct HeaderHost: View {
+             .modifier(HeaderInteractionGate(state: state))
+             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
+             .background(HeaderBackgroundView(background: spec.background, copy: built))
+-            .modifier(HeaderFrameModifier(state: state, size: spec.size, overflow: spec.overflow, fade: spec.fade))
++            .modifier(HeaderSlotReader(state: state, size: spec.size, overflow: spec.overflow, fade: spec.fade))
+             .accessibilityElement(children: .contain)
+             .accessibilitySortPriority(1)                // "precedes the content": announced before it
+     }
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderMeasure.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderMeasure.swift
+index a7cb8ed..1351349 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderMeasure.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderMeasure.swift
+@@ -102,7 +102,9 @@ struct HeaderMeasuringPass: ViewModifier {
+         // update) the measurement landed after the never-animated resize had closed, outside the block, so the new
+         // resting height (the header and the content's inset) jumped at the rotation's start (seam lab, forced lane,
+         // `.fit` half collapsed: 98 pt in one frame).
+-        let stale = width > 0 && (measuredWidth.map { abs($0 - width) > 0.5 } ?? false)
++        // SPIKE i15b (C): once the header has committed metrics the 15 frame's ideal-ratio box measures in layout; the
++        // flip only measures the first natural height (and its launch-time width changes).
++        let stale = state.storage.metrics.header == nil && width > 0 && (measuredWidth.map { abs($0 - width) > 0.5 } ?? false)
+         let pass = active && (measuring || stale)
+         let state = state
+         return content

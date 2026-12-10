@@ -1,0 +1,19 @@
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' passed (30.109 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' passed (29.752 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' passed (29.870 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' passed (36.231 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.HeaderUITests testHeaderButtonCatchDuringBounceDoesNotFire]' passed (31.326 seconds).
+	 Executed 5 tests, with 0 failures (0 unexpected) in 157.288 (157.290) seconds
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testCatchDuringDecelerationDoesNotFireButton]' passed (8.576 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testCatchDuringDecelerationDoesNotFireButton]' passed (23.494 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testCatchDuringDecelerationDoesNotFireButton]' passed (8.417 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testCatchDuringDecelerationDoesNotFireButton]' passed (25.470 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testCatchDuringDecelerationDoesNotFireButton]' passed (8.522 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativeCatchDuringDecelerationDoesNotFireButton]' passed (32.493 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativeCatchDuringDecelerationDoesNotFireButton]' passed (24.425 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativeCatchDuringDecelerationDoesNotFireButton]' passed (10.297 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativeCatchDuringDecelerationDoesNotFireButton]' passed (10.456 seconds).
+Test Case '-[ZTronScrollViewDemoUITests.InteractionGateUITests testNativeCatchDuringDecelerationDoesNotFireButton]' passed (21.434 seconds).
+	 Executed 10 tests, with 0 failures (0 unexpected) in 173.584 (173.588) seconds
+	 Executed 15 tests, with 0 failures (0 unexpected) in 330.872 (330.880) seconds
+	 Executed 15 tests, with 0 failures (0 unexpected) in 330.872 (330.881) seconds

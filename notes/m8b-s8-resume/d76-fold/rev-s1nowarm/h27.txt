@@ -1,0 +1,7 @@
+2026-11-10 14:15:34.242 appintentsmetadataprocessor[93093:44324907] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+✔ Test run with 2 tests in 1 suite passed after 8.943 seconds.
+** TEST SUCCEEDED **
+exit=0 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.gbjuKiurz5
+rc=0

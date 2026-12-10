@@ -1,0 +1,11 @@
+	 Executed 4 tests, with 0 failures (0 unexpected) in 93.242 (93.246) seconds
+	 Executed 20 tests, with 0 failures (0 unexpected) in 290.212 (290.227) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 59.729 (59.734) seconds
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Demo/ZTronScrollViewDemoUITests/PanUITests.swift:139: error: -[ZTronScrollViewDemoUITests.PanUITests testControlsUsable] : XCTAssertEqual failed: ("Optional("Text")") is not equal to ("Optional("a")") - text field takes input
+Test Case '-[ZTronScrollViewDemoUITests.PanUITests testControlsUsable]' failed (65.858 seconds).
+	 Executed 7 tests, with 1 failure (0 unexpected) in 114.101 (114.106) seconds
+	 Executed 38 tests, with 1 failure (0 unexpected) in 557.284 (557.317) seconds
+	 Executed 38 tests, with 1 failure (0 unexpected) in 557.284 (557.319) seconds
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.L8cpQBcPLz
+rc=65

@@ -1,0 +1,19 @@
+build exit 0
+install exit 0
+== p2plain1:       12 lines
+== p2claim1:       12 lines
+== p2picker1:       12 lines
+== p2both1:       12 lines
+== p2plain2:       12 lines
+== p2claim2:       12 lines
+== p2picker2:       12 lines
+== p2both2:       12 lines
+w1-p2both1.txt: sheetState top=69 detents=large
+w1-p2both2.txt: sheetState top=69 detents=large
+w1-p2claim1.txt: sheetState top=399 detents=medium,large
+w1-p2claim2.txt: sheetState top=399 detents=medium,large
+w1-p2picker1.txt: sheetState top=69 detents=large
+w1-p2picker2.txt: sheetState top=69 detents=large
+w1-p2plain1.txt: sheetState top=399 detents=medium,large
+w1-p2plain2.txt: sheetState top=399 detents=medium,large
+done

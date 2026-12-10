@@ -1,0 +1,14 @@
+snap-compress-top snap --forced -ZTronSeamRows 3 -ZTronSeamFittingScroll collapse -ZTronSeamAlign center -ZTronSeamFitting top
+snap-compress-follows snap --forced -ZTronSeamRows 3 -ZTronSeamFittingScroll collapse -ZTronSeamAlign center -ZTronSeamFitting follows
+snap-compress-pinned snap --forced -ZTronSeamRows 3 -ZTronSeamFittingScroll collapse -ZTronSeamAlign center -ZTronSeamFitting pinned
+snap-compress-follows-stretch snap --forced -ZTronSeamRows 3 -ZTronSeamFittingScroll collapse -ZTronSeamAlign center -ZTronSeamFitting follows -ZTronHeaderBehavior stretch
+snap-slide1-top snap --forced -ZTronSeamRows 3 -ZTronSeamFittingScroll collapse -ZTronSeamAlign center -ZTronSeamFitting top -ZTronSeamCollapse slideBehind:1 -ZTronSeamMarker 1
+snap-slide05-follows snap --forced -ZTronSeamRows 3 -ZTronSeamFittingScroll collapse -ZTronSeamAlign center -ZTronSeamFitting follows -ZTronSeamCollapse slideBehind -ZTronSeamMarker 1
+scroll-follows-band scroll --forced -ZTronSeamRows 3 -ZTronSeamFittingScroll collapse -ZTronSeamAlign center -ZTronSeamFitting follows -ZTronSeamScrollBand 0.5
+drag-compress-follows drag --forced -ZTronSeamRows 3 -ZTronSeamFittingScroll collapse -ZTronSeamAlign center -ZTronSeamFitting follows
+drag-compress-follows-stretch drag --forced -ZTronSeamRows 3 -ZTronSeamFittingScroll collapse -ZTronSeamAlign center -ZTronSeamFitting follows -ZTronHeaderBehavior stretch
+drag-compress-top drag --forced -ZTronSeamRows 3 -ZTronSeamFittingScroll collapse -ZTronSeamAlign center -ZTronSeamFitting top
+fling-compress-top fling --forced -ZTronSeamRows 3 -ZTronSeamFittingScroll collapse -ZTronSeamAlign center -ZTronSeamFitting top
+rows-follows-collapsed rows --forced -ZTronSeamRows 3 -ZTronSeamFittingScroll collapse -ZTronSeamAlign center -ZTronSeamFitting follows -ZTronSeamStart collapsed -ZTronSeamRowsTo 6
+hold-follows-collapsed hold --forced -ZTronSeamRows 3 -ZTronSeamFittingScroll collapse -ZTronSeamAlign center -ZTronSeamFitting follows -ZTronSeamStart collapsed -ZTronSeamHold 1 -ZTronSeamHoldEnd 3
+scroll-follows-kink scroll --forced -ZTronSeamRows 3 -ZTronSeamFittingScroll collapse -ZTronSeamAlign center -ZTronSeamFitting follows -ZTronSeamScrollBand 1.5

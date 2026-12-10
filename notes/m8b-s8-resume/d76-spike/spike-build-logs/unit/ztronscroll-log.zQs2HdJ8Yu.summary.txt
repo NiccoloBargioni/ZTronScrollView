@@ -1,0 +1,120 @@
+◇ Test run started.
+↳ Testing Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+✔ Test theTieBiasIsAQuarterPixelOnlyWithinTheWindowOfAHalfPixelTie() passed after 0.001 seconds.
+✔ Test oneToOneIsWithinOnePercentOnBothAxes() passed after 0.001 seconds.
+✔ Test theFactorIsTheDrawnScaleWhileMagnifiedAndExactlyOneOtherwise() passed after 0.001 seconds.
+✔ Test theStoreHasAtLeastOnePixelPerAxisAndRoundsUp() passed after 0.001 seconds.
+✔ Test theContentsRectShiftsByTheBiasOverTheStoreSizeAndFollowsTheFlip() passed after 0.001 seconds.
+✔ Suite HeaderRasterCoreTests passed after 0.001 seconds.
+✔ Test aPulledHeaderIsRaisedToItsOnScreenDensityAndRestoredAtRest() passed after 1.285 seconds.
+✔ Test anUnarmedLedgerWritesNothingAndSaysSo() passed after 1.285 seconds.
+​✔ Test minimumOSMatchesDesignMatrix() passed after 4.315 seconds.
+✔ Test aPlatformSubtreeGetsItsContentScaleFactorAndTheLabelIsPutBack() passed after 4.265 seconds.
+✔ Test aMagnifiedFrameWritesTheDensityFiltersAndTieBiasOnlyToRecordedLayers() passed after 4.265 seconds.
+✔ Test aLayerThatIsNotOneToOneKeepsItsFiltersButGetsTheDensity() passed after 4.113 seconds.
+✔ Test aLayerUnderAnExtraUserTransformKeepsItsFiltersAndIsRedrawnFromNothingAtRest() passed after 4.114 seconds.
+​​✔ Test osSupportsAgreesWithMinimumOS(path:) with 2 test cases passed after 8.448 seconds.
+✔ Test theTieBiasFollowsTheAnalyticWindowOriginOfTheFrame() passed after 3.725 seconds.
+✔ Test theDebugSwitchLeavesNoEngineInTheHeader() passed after 3.725 seconds.
+​✔ Test forcedFallbackPathDisablesEveryGatedCapability() passed after 3.698 seconds.
+✔ Test aCappedHeightChangeIsFinalInTheAnimatedPass(path:size:) with 4 test cases passed after 16.464 seconds.
+✔ Test aHeaderThatDoesNotStretchInstallsNoEngine() passed after 3.597 seconds.
+✔ Test backAtRestTheFrameWritesTheOriginalsPostsOneRestoreAndTheMainThreadFinishesIt() passed after 3.599 seconds.
+✔ Test aMagnifiedFrameAfterThePostKeepsTheLedgerArmed() passed after 3.363 seconds.
+✔ Test aDrawnLayerIsRaisedWithItsFiltersAndTheOriginalsComeBack() passed after 3.363 seconds.
+​​✔ Test aWidthChangeThatTurnsTheLimitOffIsFinalInTheAnimatedPass(path:) with 2 test cases passed after 7.246 seconds.
+✔ Test aDeadLayerIsSkippedNotCrashed() passed after 3.363 seconds.
+✔ Test aTickOfAnEngineAtRestWritesNothingAndTheLayoutPassRaises() passed after 3.363 seconds.
+✔ Test theFrameWriteWorksFromAnotherThreadAndCountsItOffMain() passed after 3.278 seconds.
+✔ Test aPulledEnginesTickWritesTheDensityOnWhatItRaisedWithoutAWalk() passed after 3.278 seconds.
+​✔ Test theResetObserverPutsALedgerValueBackOnlyWhenSomeoneElseWroteIt() passed after 3.235 seconds.
+​✔ Test theCacheFallsBackToAWalkWhenARaisedLayerLeftTheContainerOrNothingIsRecorded() passed after 3.255 seconds.
+​✔ Test aHeaderBuiltWithTheSwitchOnIsAnAsyncEngineWithItsProbesInTheTreeAtRest() passed after 3.523 seconds.
+​✔ Test aResetBySomeoneElseIsPutBackInTheSameTransaction() passed after 3.510 seconds.
+✘ Test aPullArmsTheEngineTheProbesLeaveAndRestBringsThemBack() recorded an issue at HeaderRasterAsyncTests.swift:194:62: Issue recorded
+↳ armed=true present=false ASYNC evalMain=3 evalOff=0 armedMain=0 armedOff=0 frames=0 resetsSeen=0 resetsFixed=0 restores=0 arms=0 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=0 locate=0x0.0ms giveUps=0 armed=1 maxDensity=0.0 live=0/0 inTree=0 cs=  pending=live=0/0 inTree=0 cs=
+✘ Test aPullArmsTheEngineTheProbesLeaveAndRestBringsThemBack() failed after 4.566 seconds with 1 issue.
+​✔ Test theSlotReaderRunsOnResizesOnlyNeverPerFrame(path:size:) with 4 test cases passed after 14.615 seconds.
+​✔ Test theObserverOwnsItsRegistrations() passed after 4.565 seconds.
+✔ Test aHeaderWithAUIKitBackedControlKeepsTodaysMainThreadPath() passed after 0.720 seconds.
+​​✔ Test aLayerThatIsNotOneToOneKeepsItsFiltersAndIsRedrawnFromNothing() passed after 2.250 seconds.
+✔ Test theEffectWritesThroughAnArmedLedgerAndNotThroughTheMainTick() passed after 1.535 seconds.
+✘ Suite HeaderRasterAsyncTests failed after 40.581 seconds with 1 issue.
+✔ Test theWalkSkipsImagesStretchedLayersAndLayersWithoutADelegate() passed after 0.007 seconds.
+✔ Test aDelegateLessChildHoldingTheStoreMakesItsParentDrawn() passed after 1.544 seconds.
+✔ Test aPlatformViewGetsItsContentScaleFactorAndATieBiasedStoreAndComesBack() passed after 1.604 seconds.
+​​✔ Test aWindowResizeRunsTheSlotReaderNotTheBuilder(path:size:) with 4 test cases passed after 6.945 seconds.
+✔ Test aPlatformViewHoldingAnImageKeepsItsScaleFactor() passed after 1.542 seconds.
+✔ Test aMetalLayerAndAnAsynchronousLayerStopTheWalk() passed after 1.479 seconds.
+✔ Test aLayerWithoutContentsWhoseChildrenAreNotStoresIsLeftAlone() passed after 1.450 seconds.
+✔ Test theGateRefusesAPassThatRunsBeforeTheTransformAndCorrectsTheTicksWrite() passed after 1.443 seconds.
+​​✔ Test theSlotIsTheCommittedContainerAtRest(path:windowSize:) with 4 test cases passed after 5.828 seconds.
+✔ Test aProbeWithoutAClippingAncestorOrWithoutAWindowWritesNothing() passed after 1.455 seconds.
+✔ Test aContainerThatAlsoHoldsTheBoundaryProbeIsRefused() passed after 3.371 seconds.
+✔ Test theProbeReachingAWindowAttachesAndTheWarmUpReadsWithoutWriting() passed after 4.159 seconds.
+✔ Test theStretchEffectHandsTheEngineItsScaleOnTheMainThreadAndStaysTheSameEffect() passed after 3.353 seconds.
+✔ Test dismantlingTheProbePutsTheHeaderBackButOnlyForTheEnginesOwnProbe() passed after 3.383 seconds.
+✔ Test theProbesAreZeroSizeNonInteractiveAndOutOfTheAccessibilityTree() passed after 3.693 seconds.
+✔ Suite HeaderRasterEngineTests passed after 69.075 seconds.
+​​✔ Test aFitWidthChangeInTheBandIsFinalInTheAnimatedPass(path:c:) with 8 test cases passed after 28.122 seconds.
+​​✔ Test aWidthChangeIsDrawnWithTheContent(path:c:) with 8 test cases passed after 26.523 seconds.
+​​✔ Test aFitContentChangeInTheBandMovesWithTheCommit(path:progress:) with 4 test cases passed after 13.599 seconds.
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → preferred, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+↳ preferred q 0.5 relaxed true: laid out at the new R's live height 145.0625 at once: [160.66666666666666, 160.33333333333331, 160.0, 159.66666666666666, 159.33333333333331, 158.66666666666666, 158.33333333333331, 157.66666666666666, 157.0, 156.33333333333331, 155.33333333333331, 154.66666666666666, 153.66666666666666, 152.66666666666666, 152.0, 151.0, 150.33333333333331, 149.33333333333331, 148
+↳ !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+↳   !atNew.isEmpty → true
+↳   atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → preferred, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+↳ preferred q 0.5 relaxed false: laid out at the new R's live height 129.625 at once: [114.33333333333333, 114.66666666666666, 115.0, 115.33333333333333, 116.0, 116.33333333333333, 117.0, 117.66666666666666, 118.66666666666666, 119.33333333333333, 120.0, 121.0, 122.0, 122.66666666666666, 123.66666666666666, 124.66666666666666, 125.33333333333333, 126.0, 126.66666666666666, 127.33333333333333, 12
+↳ !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+↳   !atNew.isEmpty → true
+↳   atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+✔ Test forcedFallbackDisablesCapability(path:capability:) with 40 test cases passed after 113.079 seconds.
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → forcedFallback, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+↳ forcedFallback q 0.5 relaxed true: laid out at the new R's live height 145.0625 at once: [160.5, 160.46709555387497, 160.36651247739792, 160.1955418586731, 159.95181339979172, 159.63348680734634, 159.23936957120895, 158.76931446790695, 158.22433733940125, 157.6070734858513, 156.92196905612946, 156.17556077241898, 155.37654954195023, 154.5357710123062, 153.66596001386642, 152.78125, 151.8965399
+↳ !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+↳   !atNew.isEmpty → true
+↳   atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → forcedFallback, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+↳ forcedFallback q 0.5 relaxed false: laid out at the new R's live height 129.625 at once: [114.1875, 114.22040444612503, 114.32098752260208, 114.4919581413269, 114.73568660020828, 115.05401319265366, 115.44813042879105, 115.91818553209305, 116.46316266059874, 117.08042651414871, 117.76553094387054, 118.51193922758102, 119.31095045804977, 120.15172898769379, 121.02153998613358, 121.90625, 122.79
+↳ !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+↳   !atNew.isEmpty → true
+↳   atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+​✔ Test uikitTouchObserverIsAnOldOSCapability() passed after 3.347 seconds.
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) with 4 test cases failed after 13.544 seconds with 4 issues.
+↳ /// A runtime overflow change on a limited `.fit` header (`.capped(0.25)` ↔ `.uncapped` in an app animation, at rest and
+↳ /// half collapsed): the state resolves the new `R` from its stored natural height in the spec change, and the header
+↳ /// is laid out at the new `R`'s live height at once, on both paths (the 15 box reports the natural height unlimited,
+↳ /// as 16+'s ideal-size query; with a limited report the relaxed `R` waited for the box's next report and was adopted
+↳ /// as a content change, the drawn collapse kept, then animated back: 160.9 → 145.1 pt on 15, 145.0 at once on 16+).
+​✔ Test forcingEverythingKeepsTheObserverOff() passed after 0.513 seconds.
+​✔ Test forceUIKitTouchObserverMakesItAvailableOnEveryOS() passed after 0.518 seconds.
+✔ Test headerRasterDensityIsOnEveryOSAndHasItsOwnSwitch() passed after 0.517 seconds.
+✔ Test forceAllThenClearRestoresPreferred() passed after 0.521 seconds.
+✔ Test frameClockIsNeverFallbacked(path:) with 2 test cases passed after 0.521 seconds.
+✔ Test onlySDK27CapabilitiesCanBeCompiledOut() passed after 0.001 seconds.
+​✔ Test everyCommittedFrameFromTheFirstHasTheHeader(path:size:) with 6 test cases passed after 3.113 seconds.
+✔ Test replaceForcedFallbacksSwapsTheWholeSet() passed after 0.519 seconds.
+​✔ Test capabilitiesWithoutFallbackReportIt() passed after 1.508 seconds.
+✔ Test forcingIsDebugOnly() passed after 1.497 seconds.
+​✔ Test osPathHelperIsBalanced() passed after 1.504 seconds.
+✔ Test asyncOSPathHelperIsBalanced() passed after 1.513 seconds.
+​✔ Test aFitHeaderPulledMeasuresAtTheSlotWidth(path:c:) with 8 test cases passed after 12.023 seconds.
+✔ Test asyncOSPathScopesDoNotInterleave() passed after 10.638 seconds.
+​✔ Test aFitContentChangeDuringAHoldIsMeasuredInLayout(path:) with 2 test cases passed after 9.266 seconds.
+​✔ Test aDynamicTypeChangeIsMeasuredInLayout(path:) with 2 test cases passed after 7.199 seconds.
+✔ Test outlivingTaskDoesNotBypassTheGate() passed after 11.827 seconds.
+​✔ Test smokePackageLinks() passed after 4.249 seconds.
+✔ Suite AvailabilityTests passed after 168.747 seconds.
+​✔ Test aWidthChangeInAHoldIsDrawnWithTheContent(path:content:) with 4 test cases passed after 16.972 seconds.
+✘ Suite HeaderFallbackSlotTests failed after 181.469 seconds with 4 issues.
+↳ /// D78 (open item 15 (b), M8b-s8 s5; design `docs/design/M8b-s8-i15b-15path-resize.md`): the 15–16 header resolves its
+↳ /// frame from its own slot. `HeaderSlotReader`'s cold `GeometryReader` gives `HeaderFallbackFrame` the slot's `W × H` in
+↳ /// the layout pass of an app-animated resize (U0), so the header is laid out at its final `R(W, H)` there and the
+↳ /// unanimated viewport commit (U1) re-sets nothing, as 16+'s `HeaderSlotLayout` (before D78 the 15 path read `R` from the
+↳ /// committed metrics: a limited `R`, `.fixed` under a limit and `.fit` inside the band landed at U1, up to 115 pt in one
+↳ /// frame on the forced lane). Both OS paths: 16+ is the reference. A hosted layout log (`HeaderReviewD16Tests.LogProbe`)
+↳ /// records every size the header content is laid out at: a layout at the new width (or after a height change) with a
+↳ /// stale height is the landing.
+✘ Test run with 77 tests in 5 suites failed after 181.470 seconds with 5 issues.

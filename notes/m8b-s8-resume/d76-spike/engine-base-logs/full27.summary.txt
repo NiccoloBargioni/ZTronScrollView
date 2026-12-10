@@ -1,0 +1,24 @@
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+✘ Test anAnimatedWidthChangeAtHalfCoverKeepsTheParallax(path:) recorded an issue with 1 argument path → preferred at HeaderSlideBehindTests.swift:184:9: Expectation failed: counts.bodies == bodies
+✘ Test anAnimatedWidthChangeAtHalfCoverKeepsTheParallax(path:) with 2 test cases failed after 72.975 seconds with 1 issue.
+━ Test aHeaderlessHoldScrolledAwayKeepsItsIndicatorOnTheContentsEdge(path:look:) recorded a known issue with 2 arguments path → forcedFallback, look → .markerSystem at RefreshIndicatorLayerTests.swift:365:21: Expectation failed: m.count == 1
+━ Test aHeaderlessHoldScrolledAwayKeepsItsIndicatorOnTheContentsEdge(path:look:) recorded a known issue with 2 arguments path → forcedFallback, look → .markerSystem at RefreshIndicatorLayerTests.swift:365:21: Expectation failed: m.count == 1
+━ Test aHeaderlessHoldScrolledAwayKeepsItsIndicatorOnTheContentsEdge(path:look:) recorded a known issue with 2 arguments path → forcedFallback, look → .markerSystem at RefreshIndicatorLayerTests.swift:365:21: Expectation failed: m.count == 1
+━ Test aHeaderlessHoldScrolledAwayKeepsItsIndicatorOnTheContentsEdge(path:look:) recorded a known issue with 2 arguments path → forcedFallback, look → .markerSystem at RefreshIndicatorLayerTests.swift:365:21: Expectation failed: m.count == 1
+━ Test aHeaderlessHoldScrolledAwayKeepsItsIndicatorOnTheContentsEdge(path:look:) recorded a known issue with 2 arguments path → forcedFallback, look → .markerDefault at RefreshIndicatorLayerTests.swift:365:21: Expectation failed: m.count == 1
+━ Test aHeaderlessHoldScrolledAwayKeepsItsIndicatorOnTheContentsEdge(path:look:) recorded a known issue with 2 arguments path → forcedFallback, look → .markerDefault at RefreshIndicatorLayerTests.swift:365:21: Expectation failed: m.count == 1
+━ Test aHeaderlessHoldScrolledAwayKeepsItsIndicatorOnTheContentsEdge(path:look:) recorded a known issue with 2 arguments path → forcedFallback, look → .markerDefault at RefreshIndicatorLayerTests.swift:365:21: Expectation failed: m.count == 1
+━ Test aHeaderlessHoldScrolledAwayKeepsItsIndicatorOnTheContentsEdge(path:look:) recorded a known issue with 2 arguments path → forcedFallback, look → .markerDefault at RefreshIndicatorLayerTests.swift:365:21: Expectation failed: m.count == 1
+✘ Suite HeaderSlideBehindTests failed after 819.218 seconds with 1 issue.
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → preferred, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → preferred, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → forcedFallback, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → forcedFallback, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+━ Test aWidthChangeInAHoldIsDrawnWithTheContent(path:content:) recorded a known issue with 2 arguments path → forcedFallback, content → .keepTextSize at HeaderFallbackSlotTests.swift:868:17: Expectation failed: seam < 1
+━ Test aWidthChangeInAHoldIsDrawnWithTheContent(path:content:) recorded a known issue with 2 arguments path → forcedFallback, content → .keepTextSize at HeaderFallbackSlotTests.swift:869:17: Expectation failed: lateral < 1
+━ Test aWidthChangeInAHoldIsDrawnWithTheContent(path:content:) recorded a known issue with 2 arguments path → forcedFallback, content → .keepTextSize at HeaderFallbackSlotTests.swift:870:17: Expectation failed: change < 1 || step < 0.5 * change
+✘ Suite HeaderFallbackSlotTests failed after 1256.166 seconds with 7 issues (including 3 known issues).
+✘ Test aResetThatSwiftUIAnimatesCarriesTheIndicatorWithTheContent(path:) recorded an issue with 1 argument path → forcedFallback at RefreshRetractTests.swift:443:9: Expectation failed: zip(retracting, retracting.dropFirst()).allSatisfy { $1.vis <= $0.vis + 0.001 }
+✘ Suite RefreshRetractTests failed after 1425.204 seconds with 1 issue.
+✘ Test run with 966 tests in 93 suites failed after 1570.746 seconds with 17 issues (including 11 known issues).
+** TEST FAILED **

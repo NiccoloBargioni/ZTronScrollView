@@ -1,0 +1,306 @@
+diff --git a/Demo/ZTronScrollViewDemo/DemoApp.swift b/Demo/ZTronScrollViewDemo/DemoApp.swift
+index 552368c..3663e6e 100644
+--- a/Demo/ZTronScrollViewDemo/DemoApp.swift
++++ b/Demo/ZTronScrollViewDemo/DemoApp.swift
+@@ -4,6 +4,12 @@ import ZTronScrollView
+ @main
+ struct DemoApp: App {
+     init() {
++        if ProcessInfo.processInfo.arguments.contains("-ZTronDiag") {
++            let fd = open(NSTemporaryDirectory() + "diag.log", O_WRONLY | O_CREAT | O_APPEND, 0o644)
++            if fd >= 0 { dup2(fd, STDOUT_FILENO); close(fd) }
++            print("DIAG \(String(format: "%.3f", Date().timeIntervalSince1970)) LAUNCH pid \(getpid()) \(ProcessInfo.processInfo.arguments.dropFirst().joined(separator: " "))")
++            fflush(nil)
++        }
+         // Must run before any view is created (design §10).
+         if ProcessInfo.processInfo.arguments.contains("-ZTronForceAllFallbacks") {
+             ZTronAvailability.forceAllFallbacks(true)
+diff --git a/Demo/ZTronScrollViewDemo/HeaderScreens.swift b/Demo/ZTronScrollViewDemo/HeaderScreens.swift
+index 5c6f38a..e0808f2 100644
+--- a/Demo/ZTronScrollViewDemo/HeaderScreens.swift
++++ b/Demo/ZTronScrollViewDemo/HeaderScreens.swift
+@@ -176,6 +176,7 @@ struct HeaderDemoChrome: View {
+     }
+ 
+     private func reset() {
++        print("DIAG \(String(format: "%.3f", Date().timeIntervalSince1970)) RESET"); fflush(nil)
+         state.stopScrollingAndZooming()
+         state.endRefreshing()
+         state.snapHeader(to: .expanded, animated: false)
+@@ -193,6 +194,7 @@ struct HeaderDemoChrome: View {
+     }
+ 
+     private func readout() {
++        print("DIAG \(String(format: "%.3f", Date().timeIntervalSince1970)) INFO"); fflush(nil)
+         #if DEBUG
+         snapshot = ZTronRenderCounters.snapshot
+         #endif
+diff --git a/Demo/ZTronScrollViewDemo/ShortContentScreen.swift b/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
+index 22c8962..f3f1883 100644
+--- a/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
++++ b/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
+@@ -108,6 +108,7 @@ struct ShortZTronScreen: View {
+     @State private var position = ZTronScrollPosition()
+ 
+     var body: some View {
++        let _ = Self.diag()
+         VStack(spacing: 4) {
+             HeaderDemoChrome(state: state, info: $info, snapshot: $snapshot, below: AnyView(controls), infoHeight: 56)
+             scroller
+@@ -118,6 +119,13 @@ struct ShortZTronScreen: View {
+         .padding(.horizontal, 6)
+     }
+ 
++    static func diag() -> Bool {
++        if ProcessInfo.processInfo.arguments.contains("-ZTronDiag") {
++            print("DIAG \(String(format: "%.3f", Date().timeIntervalSince1970)) ShortZTronScreen.body"); Self._printChanges(); fflush(nil)
++        }
++        return true
++    }
++
+     private var controls: some View {
+         VStack(spacing: 4) {
+             Picker("Fitting", selection: $fitting.animation(.easeInOut(duration: 0.5))) {
+diff --git a/Demo/ZTronScrollViewDemoUITests/ShortCollapseUITests.swift b/Demo/ZTronScrollViewDemoUITests/ShortCollapseUITests.swift
+index 90ffbf9..8ca9d97 100644
+--- a/Demo/ZTronScrollViewDemoUITests/ShortCollapseUITests.swift
++++ b/Demo/ZTronScrollViewDemoUITests/ShortCollapseUITests.swift
+@@ -47,7 +47,7 @@ final class ShortCollapseUITests: XCTestCase {
+     private func launch(_ c: Config, _ extra: [String] = [], scroll: String = "collapse", rows: Int = 2) -> XCUIApplication {
+         let app = XCUIApplication()
+         app.launchArguments = ["-ZTronScreen", "shortContent", "-ZTronShortScroll", scroll, "-ZTronShortRows", "\(rows)"]
+-            + c.args + extra + (forced ? ["-ZTronForceAllFallbacks"] : [])
++            + c.args + extra + (forced ? ["-ZTronForceAllFallbacks"] : []) + ["-ZTronDiag"]
+         app.launch()
+         XCTAssertTrue(app.buttons["Reset"].waitForExistence(timeout: 20))
+         app.buttons["Reset"].tap()
+@@ -310,10 +310,13 @@ final class ShortCollapseUITests: XCTestCase {
+             Thread.sleep(forTimeInterval: 1.5)
+             assertCollapsed(info(app, "T10 \(c) collapsed"), "T10 \(c)")
+             let before = element(app, "header.row.0").frame
++            print(String(format: "SHORT DIAG rotate-landscape %.3f", Date().timeIntervalSince1970))
+             XCUIDevice.shared.orientation = .landscapeLeft
++            print(String(format: "SHORT DIAG rotated-landscape %.3f", Date().timeIntervalSince1970))
+             Thread.sleep(forTimeInterval: 2.0)
+             let l = info(app, "T10 \(c) landscape")
+             XCTAssertEqual(l.p, 1, accuracy: 0.005, "T10 \(c): collapsed in landscape")
++            print(String(format: "SHORT DIAG rotate-portrait %.3f", Date().timeIntervalSince1970))
+             XCUIDevice.shared.orientation = .portrait
+             Thread.sleep(forTimeInterval: 2.0)
+             let a = info(app, "T10 \(c) portrait")
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift
+index beeb2da..0e88416 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderHost.swift
+@@ -13,6 +13,7 @@ struct HeaderHost: View {
+     var body: some View {
+         #if DEBUG
+         ZTronRenderCounters.increment("header.builder")
++        if ZTronDiag.on { print("DIAG \(ZTronDiag.t()) HeaderHost.body"); Self._printChanges(); ZTronDiag.flush() }
+         #endif
+         // The ONLY place the user's builder runs. The erased type is fixed at the call site, so the header keeps its
+         // identity and `@State` across every update; the modifiers below never change structure (a `size` change keeps it).
+@@ -54,10 +55,16 @@ struct HeaderOverlay: View {
+     var behind = false
+ 
+     var body: some View {
++        let _ = Self.diag(behind)
+         if let spec, spec.collapse.kind.isSlideBehind == behind {
+             HeaderHost(spec: spec, state: state)
+         }
+     }
++
++    static func diag(_ behind: Bool) -> Bool {
++        if ZTronDiag.on { print("DIAG \(ZTronDiag.t()) HeaderOverlay.body behind=\(behind)"); Self._printChanges(); ZTronDiag.flush() }
++        return true
++    }
+ }
+ 
+ /// On a view whose axes exclude `.vertical` the header is a banner stacked above the content (SPEC S10): the content's
+diff --git a/Sources/ZTronScrollView/ZTronDiag.swift b/Sources/ZTronScrollView/ZTronDiag.swift
+new file mode 100644
+index 0000000..c76669a
+--- /dev/null
++++ b/Sources/ZTronScrollView/ZTronDiag.swift
+@@ -0,0 +1,9 @@
++import Foundation
++import SwiftUI
++
++/// d100-ui2 SCRATCH diagnostics (never committed): `-ZTronDiag` prints body runs with `_printChanges()`.
++enum ZTronDiag {
++    static let on = ProcessInfo.processInfo.arguments.contains("-ZTronDiag")
++    static func flush() { fflush(nil) }
++    static func t() -> String { String(format: "%.3f", Date().timeIntervalSince1970) }
++}
+diff --git a/Sources/ZTronScrollView/ZTronScrollView.swift b/Sources/ZTronScrollView/ZTronScrollView.swift
+index c0b5a6e..d6c24e1 100644
+--- a/Sources/ZTronScrollView/ZTronScrollView.swift
++++ b/Sources/ZTronScrollView/ZTronScrollView.swift
+@@ -33,6 +33,7 @@ public struct ZTronScrollView<Content: View>: View {
+     }
+ 
+     public var body: some View {
++        if ZTronDiag.on { print("DIAG \(ZTronDiag.t()) ZTronScrollView.body"); Self._printChanges(); ZTronDiag.flush() }
+         let state = externalState ?? holder.state
+         return ScrollContainer(axes: axes, state: state, content: content, zoomLimits: zoomLimits, doubleTap: doubleTap,
+                                nestedPolicy: nestedPolicy, config: config, chrome: chrome)
+@@ -114,6 +115,10 @@ struct ScrollContainer<Content: View>: View {
+     private var effectiveLimits: ZoomLimits { zoomLimits ?? envLimits ?? ZoomLimits() }
+ 
+     var body: some View {
++        if ZTronDiag.on { print("DIAG \(ZTronDiag.t()) ScrollContainer.body"); Self._printChanges(); ZTronDiag.flush() }
++        #if DEBUG
++        ZTronRenderCounters.increment("container.body")
++        #endif
+         let edges = state.contentInsetAdjustmentBehavior.edges(for: axes)
+         // Member, else environment twin (M6): a cold write, never observed.
+         state.targetBehavior = config.behavior ?? envConfig.behavior
+diff --git a/Tests/ZTronScrollViewTests/HeaderSlotInputBeforeTests.swift b/Tests/ZTronScrollViewTests/HeaderSlotInputBeforeTests.swift
+new file mode 100644
+index 0000000..5a8927f
+--- /dev/null
++++ b/Tests/ZTronScrollViewTests/HeaderSlotInputBeforeTests.swift
+@@ -0,0 +1,143 @@
++import SwiftUI
++import Testing
++import UIKit
++@testable import ZTronScrollView
++
++/// T10 (d100-ui2, ShortCollapseUITests on 27.0 forced): a rotation while collapsed ran the header's builder once in 2 of 8
++/// runs at 9035d46 (both configurations). A rotation is an environment change (the size classes) and can re-evaluate the
++/// container; while SwiftUI has only just met a type it compares the type's values byte for byte (D43). Handed the spec
++/// inline (a closure, enums with payloads, inner padding), the header slots compared unequal there: `HeaderOverlay` ran
++/// again and the new `HeaderHost` compared unequal in some processes, so the builder ran (a scratch `_printChanges()`
++/// build of the demo: each early environment change re-ran the container, both slots and, in some processes, the host).
++/// The slots now hold one pointer to the spec (`HeaderSpecBox`), the same until the next `withScalingHeader` call.
++@MainActor
++@Suite(.serialized)
++struct HeaderSlotInputBeforeTests {
++    /// The fix's layout guard, before the fix (the slots hold the spec inline).
++    @Test func theSlotsHoldPointersOnly() {
++        let word = MemoryLayout<Int>.size
++        print("D100 slots before: HeaderSpec \(MemoryLayout<HeaderSpec>.size) HeaderHost \(MemoryLayout<HeaderHost>.size) HeaderOverlay \(MemoryLayout<HeaderOverlay>.size) behind at \(MemoryLayout.offset(of: \HeaderOverlay.behind) ?? -1)")
++        #expect(MemoryLayout<HeaderHost>.size == 2 * word, "HeaderHost: the box and the state")
++        #expect(MemoryLayout.offset(of: \HeaderOverlay.behind) == 2 * word)
++        #expect(MemoryLayout<HeaderOverlay>.size == 2 * word + 1, "HeaderOverlay: the box, the state, the slot flag")
++    }
++
++    final class Flip: ObservableObject {
++        @Published var on = false
++    }
++
++    /// The container below an environment change it reads: the pull behavior twin (`ScrollViewConfig.headerPull`, a cold
++    /// configuration change that runs no content or header body). The view value is built once, so the parent's body never
++    /// rebuilds it. (Not the double-tap twin: its presence changes the gesture chain's structure, so a toggle gives the
++    /// content a new identity.)
++    struct Host<Content: View>: View {
++        @ObservedObject var flip: Flip
++        let content: Content
++        var body: some View {
++            content.ztronScalingHeaderPullBehavior(flip.on ? .followContent : .openGap)
++        }
++    }
++
++    /// One content type per case (D43's method): while SwiftUI has only just met a view type it re-runs the view on its
++    /// parent's updates, whatever the library hands it, for some seconds into the process (a 2-suite process at c9ae40a:
++    /// once per flip in every case; the next one: at the first flip only, `_printChanges()` "@self changed"). Warmed first,
++    /// then measured on the settled type.
++    struct FirstUseContent<Tag>: View {
++        let counts: BodyCount
++        @State private var id = UUID()
++        var body: some View {
++            counts.bodies += 1
++            counts.ids.insert(id)
++            return Color.red.frame(height: 1000)
++        }
++    }
++    enum PreferredCompress {}
++    enum PreferredSlide {}
++    enum FallbackCompress {}
++    enum FallbackSlide {}
++
++    /// The builder's own runs (the global counters also count the suites running beside this one).
++    final class Builds { var count = 0 }
++
++    struct HeaderBodyProbe: View {
++        let counts: BodyCount
++        var body: some View {
++            counts.bodies += 1
++            return Color.blue
++        }
++    }
++
++    func window<V: View>(_ view: V, size: CGSize = CGSize(width: 402, height: 874)) -> UIWindow {
++        let w = UIWindow(frame: CGRect(origin: .zero, size: size))
++        w.rootViewController = UIHostingController(rootView: view)
++        w.makeKeyAndVisible()
++        pump(0.4)
++        return w
++    }
++
++    /// Container evaluations that are not a parent rebuild (environment changes, both slots): each change reaches the
++    /// container (the committed pull behavior follows it) and the header's builder never runs, from the first change, while
++    /// SwiftUI may still compare the slot types byte for byte (D43: at 9035d46, in a fresh 2-suite process, the builder ran
++    /// at 4 of 4 changes on the preferred path, both collapse modes; in a process that had met the types: 0, so
++    /// `theSlotsHoldPointersOnly` is the guard that fails without the box in any process). Once the content type is warmed
++    /// (SwiftUI's own first-use re-runs of a user view, 4 of 4 changes there at 9035d46 too), neither content body runs.
++    @Test(arguments: OSPath.allCases, [ZTronHeaderCollapseBehavior.compress, .slideBehind(parallax: 1)])
++    func anEnvironmentChangeRunsTheContainerNotTheBuilder(path: OSPath, collapse: ZTronHeaderCollapseBehavior) {
++        switch (path, collapse.kind.isSlideBehind) {
++        case (.preferred, false): environmentChanges(path, collapse, PreferredCompress.self)
++        case (.preferred, true): environmentChanges(path, collapse, PreferredSlide.self)
++        case (.forcedFallback, false): environmentChanges(path, collapse, FallbackCompress.self)
++        case (.forcedFallback, true): environmentChanges(path, collapse, FallbackSlide.self)
++        }
++    }
++
++    private func environmentChanges<Tag>(_ path: OSPath, _ collapse: ZTronHeaderCollapseBehavior, _: Tag.Type) {
++        let counts = BodyCount(), hcounts = BodyCount(), builds = Builds(), flip = Flip()
++        let s = makeState(path)
++        let w = withOSPath(path) {
++            window(Host(flip: flip, content: ZTronScrollView(.vertical, state: s) { FirstUseContent<Tag>(counts: counts) }
++                .withScalingHeader(size: .fixed(min: 64, max: 240), collapse: collapse) { _ in
++                    builds.count += 1
++                    return HeaderBodyProbe(counts: hcounts)
++                }))
++        }
++        defer { unhost(w) }
++        var n = 0
++        while s.peek.metrics.header == nil, n < 30 { pump(0.1); n += 1 }
++        pump(0.3)
++        s.endOfTurn()
++        let tag = "\(path) \(collapse.kind)"
++        guard s.peek.metrics.header != nil else { Issue.record("\(tag): unresolved"); return }
++        // A round: four changes of the twin; `applied` counts the changes the committed metrics followed.
++        func round() -> (applied: Int, builds: Int, content: Int, header: Int) {
++            let b = counts.bodies, h = hcounts.bodies, k = builds.count
++            var applied = 0
++            for _ in 0..<4 {
++                flip.on.toggle()
++                pump(0.15)
++                if s.peek.metrics.header?.pull == (flip.on ? .followContent : .openGap) { applied += 1 }
++            }
++            return (applied, builds.count - k, counts.bodies - b, hcounts.bodies - h)
++        }
++        // The first round cold, then rounds until one costs the content nothing (at most 20, about 12 s), then the
++        // measured round. The builder is counted over all of them.
++        let cold = round()
++        var warm = 0, allBuilds = cold.builds
++        while warm < 20 {
++            let r = round()
++            allBuilds += r.builds
++            if r.content == 0 && r.header == 0 { break }
++            warm += 1
++        }
++        let r = round()
++        allBuilds += r.builds
++        print("D100 slot env \(tag): cold applied \(cold.applied) builder \(cold.builds) content \(cold.content); warm-up rounds "
++              + "\(warm); applied \(r.applied) builder \(r.builds) content \(r.content) header content \(r.header); "
++              + "builder over all rounds \(allBuilds), ids \(counts.ids.count)")
++        #expect(cold.applied == 4 && r.applied == 4, "\(tag): every change reached the container (\(cold.applied), \(r.applied) of 4)")
++        #expect(allBuilds == 0, "\(tag): no builder run (\(cold.builds) in the cold round, \(allBuilds) in all)")
++        #expect(r.content == 0, "\(tag): content.body 0 once warmed (\(r.content), warm-up rounds \(warm))")
++        #expect(r.header == 0, "\(tag): the header content's body 0 (\(r.header))")
++        #expect(counts.ids.count == 1, "\(tag): the content keeps its identity")
++    }
++}

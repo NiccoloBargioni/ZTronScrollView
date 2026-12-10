@@ -1,0 +1,46 @@
+diff --git a/Sources/ZTronScrollView/Refresh/RefreshIndicators.swift b/Sources/ZTronScrollView/Refresh/RefreshIndicators.swift
+index 2ce14c3..421021e 100644
+--- a/Sources/ZTronScrollView/Refresh/RefreshIndicators.swift
++++ b/Sources/ZTronScrollView/Refresh/RefreshIndicators.swift
+@@ -526,6 +526,9 @@ final class RefreshLookSwitch: ObservableObject {
+             }
+         }
+         if current.switching, !(refreshing && pull == switchPull) { current.switching = false }
++        #if DEBUG
++        if current.switching { RefreshTrace.event("DBG look repeat pull=\(RefreshTrace.f(pull))") }
++        #endif
+         return current
+     }
+ }
+@@ -545,6 +548,12 @@ nonisolated struct RefreshLookShift: GeometryEffect {
+ 
+     func effectValue(size: CGSize) -> ProjectionTransform {
+         let k = abs(weight - target)
++        #if DEBUG
++        if k > 0, Thread.isMainThread {
++            let w = weight, tg = target
++            MainActor.assumeIsolated { RefreshTrace.event(String(format: "DBG glide k=%.3f w=%.3f t=%.0f", k, w, tg)) }
++        }
++        #endif
+         guard k > 0 else { return ProjectionTransform() }
+         return ProjectionTransform(CGAffineTransform(translationX: shift.width * k, y: shift.height * k))
+     }
+@@ -784,6 +793,7 @@ private nonisolated struct RefreshPlacementEffect: ViewModifier, Animatable {
+             pull: pull, length: length, viewport: viewport, base: base, hold: hold, trigger: trigger)
+         #if DEBUG
+         let _ = RefreshTrace.leaf(edge: edge, pull: pull, refresh: refresh, retract: retract, placement: placement)
++        let _ = { if look.switching { RefreshTrace.event("DBG eff pull=\(RefreshTrace.f(pull)) op=\(String(format: "%.2f", placement?.opacity ?? -1)) sw=\(look.switching) tgt=\(RefreshTrace.f(look.target))") } }()
+         #endif
+         ZStack(alignment: .topLeading) {
+             if let placement {
+@@ -837,6 +847,10 @@ private nonisolated struct RefreshPlacementEffect: ViewModifier, Animatable {
+                                 t.disablesAnimations = false
+                                 t.animation = RefreshResizeReveal.afterTransition
+                             } else if look.switching {
++                                #if DEBUG
++                                let an = t.animation != nil, di = t.disablesAnimations
++                                if Thread.isMainThread { MainActor.assumeIsolated { RefreshTrace.event("DBG xfade anim=\(an) dis=\(di)") } }
++                                #endif
+                                 stash.override(&t, with: RefreshLookSwitch.crossFade)
+                             }
+                         }

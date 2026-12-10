@@ -1,0 +1,23 @@
+2026-11-10 15:33:51.189 appintentsmetadataprocessor[53686:44696180] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+✘ Test rowChangeTicks(path:header:) recorded an issue with 2 arguments path → preferred, header → .slideBehind at ContentAnimationTickTests.swift:337:17: Expectation failed: r.uval >= 20
+✘ Test rowChangeTicks(path:header:) recorded an issue with 2 arguments path → preferred, header → .slideBehind at ContentAnimationTickTests.swift:338:17: Expectation failed: r.uframe >= 20
+✘ Test rowChangeTicks(path:header:) recorded an issue with 2 arguments path → preferred, header → .slideBehind at ContentAnimationTickTests.swift:339:17: Expectation failed: r.drawn >= 20
+✘ Test rowChangeTicks(path:header:) recorded an issue with 2 arguments path → preferred, header → .slideBehind at ContentAnimationTickTests.swift:340:17: Expectation failed: r.drawnMaxStep < 0.5
+✘ Test rowChangeTicks(path:header:) recorded an issue with 2 arguments path → preferred, header → .slideBehind at ContentAnimationTickTests.swift:341:38: Expectation failed: r.hval >= 20
+✘ Test anAnimatedWidthChangeAtHalfCoverKeepsTheParallax(path:) recorded an issue with 1 argument path → preferred at HeaderSlideBehindTests.swift:184:9: Expectation failed: counts.bodies == bodies
+✘ Test rowChangeTicks(path:header:) with 6 test cases failed after 323.276 seconds with 17 issues.
+✘ Test anAnimatedWidthChangeAtHalfCoverKeepsTheParallax(path:) with 2 test cases failed after 72.338 seconds with 1 issue.
+✘ Suite HeaderSlideBehindTests failed after 809.184 seconds with 1 issue.
+✘ Suite ContentAnimationTickTests failed after 809.178 seconds with 17 issues.
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → preferred, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → forcedFallback, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+​✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) with 4 test cases failed after 23.341 seconds with 4 issues.
+​✘ Suite HeaderFallbackSlotTests failed after 1233.275 seconds with 7 issues (including 3 known issues).
+✘ Test aResetThatSwiftUIAnimatesCarriesTheIndicatorWithTheContent(path:) recorded an issue with 1 argument path → forcedFallback at RefreshRetractTests.swift:443:9: Expectation failed: zip(retracting, retracting.dropFirst()).allSatisfy { $1.vis <= $0.vis + 0.001 }
+​✘ Test aResetThatSwiftUIAnimatesCarriesTheIndicatorWithTheContent(path:) with 2 test cases failed after 16.790 seconds with 1 issue.
+✘ Suite RefreshRetractTests failed after 1401.912 seconds with 1 issue.
+✘ Test run with 933 tests in 91 suites failed after 1547.117 seconds with 34 issues (including 11 known issues).
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.gNNUzdE4RK
+rc=65

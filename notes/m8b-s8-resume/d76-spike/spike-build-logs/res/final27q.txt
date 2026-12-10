@@ -1,0 +1,16 @@
+--- final27q final27q-pn-A (23:07:13 load 6.04)
+final27q-pn-A.vf: magFrames=177 stale>0.2%=0 stale>2%=0 first=[]
+VF SUMMARY frames=421 magFrames=177 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=0.9989 worstHigh=1.0000
+at=0.80 chromeLeaf.body=3 content.body=1 contentOverlay.host.body=1 header.builder=3 header.frame=6 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=3 content.body=1 contentOverlay.host.body=1 header.builder=3 header.frame=7 indicators.host.body=3 transformHost.body=8
+at=4.50 chromeLeaf.body=3 content.body=1 contentOverlay.host.body=1 header.builder=3 header.frame=8 indicators.host.body=3 transformHost.body=10
+at=7.00 chromeLeaf.body=3 content.body=1 contentOverlay.host.body=1 header.builder=3 header.frame=8 indicators.host.body=3 transformHost.body=10
+ASYNC evalMain=4 evalOff=118 armedMain=0 armedOff=118 frames=117 resetsSeen=0 resetsFixed=0 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x14.4ms giveUps=0 armed=0 maxDensity=4.5 live=0/0 inTree=0 cs= factor=1.0 probe=1 boundary=1
+--- final27q final27q-pf-A (23:07:23 load 6.51)
+final27q-pf-A.vf: magFrames=95 stale>0.2%=1 stale>2%=0 first=[(1.0122, 0.9879, 0.9879)]
+VF SUMMARY frames=391 magFrames=95 blurFrames(q<0.98)=0 overFrames(q>1.02)=0 worstLow=0.9879 worstHigh=1.0000
+at=0.80 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=4 indicators.host.body=3 transformHost.body=6
+at=2.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=9
+at=4.50 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=10
+at=7.00 chromeLeaf.body=1 content.body=1 contentOverlay.host.body=1 header.builder=1 header.frame=6 indicators.host.body=3 transformHost.body=10
+ASYNC evalMain=3 evalOff=34 armedMain=0 armedOff=34 frames=33 resetsSeen=0 resetsFixed=0 restores=1 arms=1 attempts=1 failures=0 foreign=0 lastFail=- keep=0/0 hops=1 locate=1x13.2ms giveUps=0 armed=0 maxDensity=4.5 live=0/0 inTree=0 cs= factor=1.0 probe=1 boundary=1

@@ -1,0 +1,7 @@
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Sources/ZTronScrollView/Observation/ScrollObservers.swift:264:34: warning: capture of non-Sendable type 'T.Type' in an isolated closure [#SendableMetatypes]
+    |                                  `- warning: capture of non-Sendable type 'T.Type' in an isolated closure [#SendableMetatypes]
+error: the following command failed with exit code 0 but produced no further output
+/Users/admin/Documents/ZTronScrollView/.claude/worktrees/keen-lichterman-cfa1e6/Sources/ZTronScrollView/Render/ViewportSpaces.swift:74:41: warning: call to main actor-isolated instance method 'metrics(size:safe:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+    |                                         `- warning: call to main actor-isolated instance method 'metrics(size:safe:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+exit=0 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.FGMwhoqce0
+build rc=0

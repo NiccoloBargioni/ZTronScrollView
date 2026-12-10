@@ -1,0 +1,1629 @@
+diff --git a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+index bd12ff4..ec4bce3 100644
+--- a/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
++++ b/Demo/ZTronScrollViewDemo/SeamLabScreen.swift
+@@ -142,7 +142,9 @@ struct SeamLabScreen: View {
+     @State private var retargetHeight: CGFloat? = nil
+ 
+     var body: some View {
+-        if SeamLab.appBanner {
++        if VerifyLab.twin {
++            VerifyTwinScreen()
++        } else if SeamLab.appBanner {
+             // A no-break space as the title: the bar is shown (an empty title shows none on 27.0) with no glyph in it.
+             NavigationView { lab.navigationTitle("\u{00A0}").navigationBarTitleDisplayMode(.inline) }
+         } else {
+@@ -156,7 +158,9 @@ struct SeamLabScreen: View {
+                 // Laid out in the safe area like a native ScrollView: the library extends the viewport to the screen
+                 // edges it touches and reserves the safe area in adjustedContentInset (top0 = the safe-area top).
+                 scroller
+-                    .background(SeamLab.blue)
++                    .background(Spike28Lab.arg("-ZTronSpikeBackdrop") == "1"
++                                ? AnyView(HStack(spacing: 0) { ForEach(0..<20, id: \.self) { i in (i % 2 == 0 ? Color.black : Color.white).frame(width: 20) } })
++                                : AnyView(SeamLab.blue))
+                     .frame(width: narrow && (SeamLab.heightFactor == nil || SeamLab.both) ? g.size.width * 0.6 : g.size.width,
+                            height: retargetHeight ?? g.size.height * (narrow ? SeamLab.heightFactor ?? 1 : 1))
+                     .modifier(SeamLabDrawnHeight(value: retargetHeight ?? g.size.height * (narrow ? SeamLab.heightFactor ?? 1 : 1)))
+@@ -226,6 +230,33 @@ struct SeamLabScreen: View {
+         .background(SeamLab.blue.ignoresSafeArea())
+         .overlay(alignment: .topLeading) { if SeamLab.info { SeamLabInfo(state: state) } }
+         .task {
++            Spike28Lab.start()
++            VerifyLab.start()
++            if let pt = Spike28Lab.arg("-ZTronSpikePull").flatMap(Double.init) {
++                // d76:uikit: -ZTronSpikePullDelay / -ZTronSpikePullDur / -ZTronSpikePullHold (defaults 1 / 1 / 2 s)
++                let delay = Spike28Lab.arg("-ZTronSpikePullDelay").flatMap(Double.init) ?? 1
++                let dur = Spike28Lab.arg("-ZTronSpikePullDur").flatMap(Double.init) ?? 1
++                let hold = Spike28Lab.arg("-ZTronSpikePullHold").flatMap(Double.init) ?? 2
++                Task { @MainActor in
++                    try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
++                    let top = -state.adjustedContentInset.top
++                    print(String(format: "SPIKE28 pull start t=%.4f", CACurrentMediaTime()))
++                    withAnimation(.easeInOut(duration: dur)) { state.scroll(to: CGPoint(x: 0, y: top - CGFloat(pt))) }
++                    try? await Task.sleep(nanoseconds: UInt64((dur + hold) * 1_000_000_000))
++                    print(String(format: "SPIKE28 release start t=%.4f", CACurrentMediaTime()))
++                    withAnimation(.easeInOut(duration: dur)) { state.scroll(to: CGPoint(x: 0, y: top)) }
++                }
++            }
++            if let t = Spike28Lab.arg("-ZTronSpikeAutoWidth").flatMap(Double.init) {
++                // d76:uikit: an app-animated resize (the seam lab's width change) at t, and back at t + 3.
++                Task { @MainActor in
++                    try? await Task.sleep(nanoseconds: UInt64(t * 1_000_000_000))
++                    print(String(format: "SPIKE28 width start t=%.4f", CACurrentMediaTime()))
++                    withAnimation(SeamLab.resizeAnimation) { narrow.toggle() }
++                    try? await Task.sleep(nanoseconds: 3_000_000_000)
++                    withAnimation(SeamLab.resizeAnimation) { narrow.toggle() }
++                }
++            }
+             if let y = SeamLab.startY {
+                 try? await Task.sleep(nanoseconds: 600_000_000)
+                 state.scroll(to: CGPoint(x: 0, y: y))
+@@ -287,9 +318,10 @@ extension SeamLabScreen {
+             }
+             // A held refresh with a white probe as its indicator (centred in the indicator's frame), on the edge
+             // `-ZTronSeamHoldEdge` names (open item 19), in the gap or floating (`-ZTronSeamHoldOverlay 1`).
+-            return view.refresher(refreshView: { _ in Color.white.frame(width: 20, height: 20) },
++            return view.refresher(refreshView: { _ in Color.white.frame(width: 20, height: 20).opacity(SeamLab.holdProbe ? 1 : 0) },
+                                   overlay: SeamLab.holdOverlay,
+-                                  configuration: ZTronRefreshConfiguration(allowedEdges: Edge.Set(SeamLab.holdEdge))) {
++                                  configuration: ZTronRefreshConfiguration(holdOffset: SeamLab.holdHeight,
++                                                                           allowedEdges: Edge.Set(SeamLab.holdEdge))) {
+                 try? await Task.sleep(nanoseconds: 1_000_000_000_000)
+             }
+         }
+@@ -410,12 +442,18 @@ struct SeamLabHeader: View {
+     var tall = false
+ 
+     var body: some View {
++        #if DEBUG
++        let _ = ZTronRenderCounters.increment("header.content")
++        #endif
+         if SeamLab.sticky {
+             content.overlay(alignment: .bottom) { Color.white.frame(width: 120, height: 16) }
+         } else if SeamLab.ruler {
+             content.overlay(alignment: .topLeading) { SeamLabRuler() }
+         } else if SeamLab.headerText {
+-            content.overlay { Text("Stretch Aa 0123").font(.system(size: 24, weight: .bold)).foregroundColor(.black) }
++            content.overlay { SpikeHeaderText() }
++                .overlay(alignment: .top) { if !SeamLab.extras.isEmpty { Spike28Extras().padding(.top, 8) } }
++                .overlay(alignment: .bottom) { if VerifyLab.para { VerifyPara().padding(.bottom, 8) } }
++                .overlay { if SeamLab.extras.contains("matover") { Color.clear.frame(width: 120, height: 60).background(.ultraThinMaterial).offset(x: -60) } }
+         } else {
+             content
+         }
+@@ -454,11 +492,16 @@ struct SeamLabRuler: View {
+ 
+ struct SeamLabContent: View {
+     var body: some View {
++        #if DEBUG
++        let _ = ZTronRenderCounters.increment("content.body")
++        #endif
+         VStack(spacing: 0) {
+             SeamLab.green.frame(height: 80)
++                .overlay { if Spike28Lab.arg("-ZTronSeamContentText") == "1" { Text("Content Aa 0123").font(.system(size: 24, weight: .bold)).foregroundColor(.black) } }
+             ForEach(0..<40, id: \.self) { i in
+                 (i == 4 && SeamLab.marker ? SeamLab.cyan : i % 2 == 0 ? SeamLab.yellow : SeamLab.magenta)
+                     .frame(height: 60)
++                    .overlay { if i < 6 && Spike28Lab.arg("-ZTronSeamContentText") == "1" { Text("Row \(i) Aa 0123").font(.system(size: 24, weight: .bold)).foregroundColor(.black) } }
+             }
+         }
+         .frame(minWidth: SeamLab.horizontal ? 2000 : 0, maxWidth: .infinity)
+@@ -534,3 +577,103 @@ extension SeamLab {
+         return Image(decorative: cg, scale: 1)
+     }()
+ }
++
++
++// MARK: SPIKE 28 (scratch only)
++extension SeamLab {
++    /// `-ZTronSeamHoldHeight <pt>`: the white-probe hold's holdOffset (s = (R + H) / R under .stretch).
++    static var holdHeight: CGFloat? { Double(HeaderDemo.argument("-ZTronSeamHoldHeight", "")).map { CGFloat($0) } }
++    /// `-ZTronSeamHoldProbe 0`: the probe drawn transparent (no white square in the screenshot).
++    static var holdProbe: Bool { HeaderDemo.argument("-ZTronSeamHoldProbe", "1") == "1" }
++    /// `-ZTronSeamTextSize <pt>`: the header text's size (default 24).
++    static var textSize: CGFloat { CGFloat(Double(HeaderDemo.argument("-ZTronSeamTextSize", "24")) ?? 24) }
++}
++
++extension SeamLab {
++    /// `-ZTronSeamHeaderExtra field,toggle,spinner,material,symbol,button,blend`: platform-backed and special views in the header.
++    static var extras: [String] { HeaderDemo.argument("-ZTronSeamHeaderExtra", "").split(separator: ",").map(String.init) }
++}
++
++struct Spike28Extras: View {
++    @State private var text = "Field"
++    @State private var on = true
++    @State private var taps = 0
++    var body: some View {
++        HStack(spacing: 6) {
++            ForEach(SeamLab.extras, id: \.self) { e in
++                switch e {
++                case "field": TextField("f", text: $text).frame(width: 60).background(Color.white)
++                case "toggle": Toggle("", isOn: $on).labelsHidden()
++                case "spinner": ProgressView().progressViewStyle(.circular)
++                case "material": Text("Mat").padding(6).background(.ultraThinMaterial)
++                case "matover": Color.clear.frame(width: 1, height: 1)
++                case "symbol": Image(systemName: "star.fill").font(.system(size: 28)).foregroundColor(.black)
++                case "button": Button("Tap \(taps)") { taps += 1 }.foregroundColor(.black).accessibilityIdentifier("spike.button")
++                case "blend": Color.white.frame(width: 30, height: 30).blendMode(.difference)
++                case "dgtext": Text("DG").font(.system(size: 20, weight: .bold)).foregroundColor(.black).drawingGroup()
++                case "gradient": LinearGradient(colors: [.black, .white], startPoint: .leading, endPoint: .trailing).frame(width: 40, height: 20)
++                case "shadow": Text("Sh").font(.system(size: 20, weight: .bold)).foregroundColor(.black).shadow(color: .white, radius: 2)
++                case "image": SeamLab.redImage.resizable().frame(width: 30, height: 20).overlay(Color.black.frame(width: 10, height: 10))
++                case "shape": Circle().stroke(Color.black, lineWidth: 2).frame(width: 24, height: 24)
++                case "uilabel": VerifyUILabel().frame(width: 100, height: 22)
++                case "uidraw": VerifyDraw().frame(width: 90, height: 24)
++                case "mtk": VerifyMTK().frame(width: 24, height: 24)
++                case "canvas": VerifyCanvas()
++                case "uiimage": VerifyUIImage().frame(width: 40, height: 20)
++                case "rot": Text("Rot 0123").font(.system(size: 18, weight: .bold)).foregroundColor(.black).rotationEffect(.degrees(12))
++                case "scaled": Text("Sc 0123").font(.system(size: 24, weight: .bold)).foregroundColor(.black).scaleEffect(0.75)
++                // d76:verify native references at the magnified sizes (s 1.25 / 1.5) for the platform-view meters
++                case "fieldref125": TextField("f", text: $text).font(.system(size: 17 * 1.25)).frame(width: 75).background(Color.white)
++                case "fieldref15": TextField("f", text: $text).font(.system(size: 17 * 1.5)).frame(width: 90).background(Color.white)
++                case "fieldsys": TextField("f", text: $text).font(.system(size: 17)).frame(width: 60).background(Color.white)
++                case "uilabelref125": VerifyUILabel(size: 20).frame(width: 125, height: 27.5)
++                case "uilabelref15": VerifyUILabel(size: 24).frame(width: 150, height: 33)
++                case "uidrawref125": VerifyDraw(size: 20).frame(width: 112.5, height: 30)
++                case "uidrawref15": VerifyDraw(size: 24).frame(width: 135, height: 36)
++                case "swimage": Image(uiImage: VerifyUIImage.image).resizable().frame(width: 40, height: 20)
++                default: EmptyView()
++                }
++            }
++        }
++    }
++}
++
++
++/// d76:uikit: the header text (i28's), optionally alternating every `-ZTronSpikeTextTick <s>` seconds (a header content
++/// change mid-pull / mid-hold) or hosted in a child UIHostingController with `-ZTronSpikeHC <displayScale>` (Q6).
++struct SpikeHeaderText: View {
++    var body: some View {
++        if let hc = Spike28Lab.arg("-ZTronSpikeHC").flatMap(Double.init) {
++            SpikeHostedText(text: "Stretch Aa 0123", size: SeamLab.textSize, scale: CGFloat(hc))
++        } else if let period = Spike28Lab.arg("-ZTronSpikeTextAppear").flatMap(Double.init) {
++            // d76:uikit Q3: a second text (a new drawn layer) appears in odd periods, disappears in even ones, mid-hold.
++            TimelineView(.periodic(from: .now, by: period)) { ctx in
++                let odd = Int(ctx.date.timeIntervalSinceReferenceDate / period) % 2 == 1
++                if Spike28Lab.arg("-ZTronSpikeTextAppearZ") == "1" {
++                    // the same size: the new text appears in an overlay (no layout change, no stretch-effect evaluation)
++                    text("Stretch Aa 0123").overlay(alignment: .bottom) {
++                        if odd { Text("New 4567").font(.system(size: 9, weight: .bold)).foregroundColor(.black).offset(y: 10) }
++                    }
++                } else {
++                    VStack(spacing: 4) {
++                        text("Stretch Aa 0123")
++                        if odd { text("New 4567").transition(.identity) }
++                    }
++                }
++            }
++        } else if let tick = Spike28Lab.arg("-ZTronSpikeTextTick").flatMap(Double.init) {
++            TimelineView(.periodic(from: .now, by: tick)) { ctx in
++                let odd = Int(ctx.date.timeIntervalSinceReferenceDate / tick) % 2 == 1
++                text(odd ? "Stretch Aa 0124" : "Stretch Aa 0123")
++            }
++        } else {
++            text(Spike28Lab.arg("-ZTronSeamTextLong") == "1" ? "The quick brown fox jumps over the lazy dog, twice over" : "Stretch Aa 0123")
++        }
++    }
++
++    private func text(_ s: String) -> some View {
++        Text(s).font(VerifyLab.style ? .title2.bold() : .system(size: SeamLab.textSize, weight: .bold))
++            .foregroundColor(VerifyLab.primary ? .primary : .black).multilineTextAlignment(.center)
++            .padding(.horizontal, 16)
++    }
++}
+diff --git a/Demo/ZTronScrollViewDemo/Spike28Lab.swift b/Demo/ZTronScrollViewDemo/Spike28Lab.swift
+new file mode 100644
+index 0000000..f5c0d76
+--- /dev/null
++++ b/Demo/ZTronScrollViewDemo/Spike28Lab.swift
+@@ -0,0 +1,187 @@
++import SwiftUI
++import UIKit
++import ZTronScrollView
++
++// SPIKE (open item 28, scratch only): diagnostics for the seam lab.
++// `-ZTronSpikeDump <s>`: s seconds after launch, print the key window's layer tree (header region) to stdout.
++// `-ZTronSpikeCounters <s>[,<s>...]`: print the render counters at those times.
++@MainActor enum Spike28Lab {
++    static func arg(_ name: String) -> String? {
++        let a = ProcessInfo.processInfo.arguments
++        guard let i = a.firstIndex(of: name), i + 1 < a.count else { return nil }
++        return a[i + 1]
++    }
++
++    static func start() {
++        if let d = arg("-ZTronSpikeDump").flatMap(Double.init) {
++            for (n, t) in [d, d + 2].enumerated() {
++                DispatchQueue.main.asyncAfter(deadline: .now() + t) { dump(tag: "dump\(n)") }
++            }
++        }
++        // d76:uikit: `-ZTronSpikeDumpAt t1,t2,...` (dumps tagged at<t>)
++        if let list = arg("-ZTronSpikeDumpAt") {
++            for t in list.split(separator: ",").compactMap({ Double($0) }) {
++                DispatchQueue.main.asyncAfter(deadline: .now() + t) { dump(tag: "at\(t)") }
++            }
++        }
++        // d76:uikit: `-ZTronSpikeFrames <start>,<duration>`: a CADisplayLink frame logger (demo diagnostics only).
++        if let spec = arg("-ZTronSpikeFrames") {
++            let v = spec.split(separator: ",").compactMap { Double($0) }
++            if v.count == 2 { SpikeFrameLogger.shared.start(after: v[0], for: v[1]) }
++        }
++        // d76:uikit: `-ZTronSpikeRotate <t>`: an app-requested rotation to landscape at t, back to portrait at t + 3 (16+).
++        if let t = arg("-ZTronSpikeRotate").flatMap(Double.init) {
++            for (dt, land) in [(t, true), (t + 3, false)] {
++                DispatchQueue.main.asyncAfter(deadline: .now() + dt) { rotate(landscape: land) }
++            }
++        }
++        if let list = arg("-ZTronSpikeCounters") {
++            for t in list.split(separator: ",").compactMap({ Double($0) }) {
++                DispatchQueue.main.asyncAfter(deadline: .now() + t) {
++                    #if DEBUG
++                    let s = ZTronRenderCounters.snapshot.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }
++                    print("SPIKE28 counters t=\(t) " + s.joined(separator: " "))
++                    #endif
++                }
++            }
++        }
++    }
++
++    static func dump(tag: String) {
++        guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
++            .flatMap { $0.windows }.first(where: { $0.isKeyWindow }) else { print("SPIKE28 \(tag) no window"); return }
++        print("SPIKE28 \(tag) BEGIN screen.scale=\(window.screen.scale) traits.displayScale=\(window.traitCollection.displayScale)")
++        let root = window.layer
++        func f(_ v: CGFloat) -> String { String(format: "%.2f", v) }
++        func walk(_ layer: CALayer, _ depth: Int) {
++            let r = layer.convert(layer.bounds, to: root)
++            let t = layer.transform
++            let interesting = (r.minY < 520 && r.maxY > 40) || arg("-ZTronSpikeDumpAll") == "1"
++            if interesting {
++                var line = String(repeating: " ", count: depth) + "\(type(of: layer))"
++                if let d = layer.delegate { line += " d=\(type(of: d))" }
++                line += " fr=(\(f(r.minX)),\(f(r.minY)),\(f(r.width)),\(f(r.height))) b=(\(f(layer.bounds.width)),\(f(layer.bounds.height)))"
++                if !CATransform3DIsIdentity(t) { line += " T=(a \(f(t.m11)) d \(f(t.m22)) tx \(f(t.m41)) ty \(f(t.m42)))" }
++                line += " cs=\(f(layer.contentsScale))"
++                if layer.shouldRasterize { line += " RASTER rs=\(f(layer.rasterizationScale))" }
++                if layer.masksToBounds { line += " clip" }
++                if layer.mask != nil { line += " MASK" }
++                if let fl = layer.filters, !fl.isEmpty { line += " filters=\(fl)" }
++                if let c = layer.compositingFilter { line += " comp=\(c)" }
++                if layer.minificationFilter != .linear || layer.magnificationFilter != .linear {
++                    line += " min=\(layer.minificationFilter.rawValue) mag=\(layer.magnificationFilter.rawValue)"
++                }
++                if let c = layer.contents {
++                    let cf = c as CFTypeRef
++                    if CFGetTypeID(cf) == CGImage.typeID {
++                        let img = c as! CGImage
++                        line += " contents=CGImage \(img.width)x\(img.height)"
++                    } else {
++                        line += " contents=\(type(of: c))"
++                    }
++                }
++                if layer.allowsGroupOpacity == false { line += " noGroupOpacity" }
++                if layer.opacity != 1 { line += " op=\(f(CGFloat(layer.opacity)))" }
++                if layer.isOpaque { line += " opaque" }
++                if layer.drawsAsynchronously { line += " async" }
++                if let bg = layer.backgroundColor, let comps = bg.components { line += " bg=\(comps.map { f($0) })" }
++                // d76:uikit: the probe, the drawn classification (public properties), needsDisplay
++                if let v = layer.delegate as? UIView, String(describing: type(of: v)).contains("HeaderRasterProbe") { line += " <<PROBE>>" }
++                if layer.delegate != nil, let c = layer.contents, CFGetTypeID(c as CFTypeRef) != CGImage.typeID { line += " DRAWN" }
++                if layer.needsDisplay() { line += " nd" }
++                if layer.delegate != nil || layer.contents != nil {
++                    let cls: AnyClass = type(of: layer)
++                    if class_getMethodImplementation(cls, #selector(CALayer.draw(in:))) != class_getMethodImplementation(CALayer.self, #selector(CALayer.draw(in:))) { line += " ovDraw" }
++                    if class_getMethodImplementation(cls, #selector(CALayer.display)) != class_getMethodImplementation(CALayer.self, #selector(CALayer.display)) { line += " ovDisp" }
++                    if let d = layer.delegate as? NSObject {
++                        if d.responds(to: #selector(CALayerDelegate.draw(_:in:))) { line += " dDraw" }
++                        if d.responds(to: #selector(CALayerDelegate.display(_:))) { line += " dDisp" }
++                    }
++                    if layer.contentsGravity != .resize { line += " grav=\(layer.contentsGravity.rawValue)" }
++                    if layer.contentsFormat != .RGBA8Uint { line += " fmt=\(layer.contentsFormat.rawValue)" }
++                    if layer.needsDisplayOnBoundsChange { line += " ndobc" }
++                    if layer.isGeometryFlipped { line += " flipped" }
++                    if layer.contentsAreFlipped() { line += " cflipped" }
++                    if layer.contentsRect != CGRect(x: 0, y: 0, width: 1, height: 1) { line += " cr=\(layer.contentsRect)" }
++                    if let c = layer.contents { line += " cid=\(ObjectIdentifier(c as AnyObject).hashValue & 0xffffff)" }
++                    line += " lid=\(ObjectIdentifier(layer).hashValue & 0xffffff)"
++                }
++                if let v = layer.delegate as? UIView, v.contentScaleFactor != layer.contentsScale { line += " csf=\(f(v.contentScaleFactor))" }
++                print("SPIKE28 \(tag) " + line)
++            }
++            for sub in layer.sublayers ?? [] { walk(sub, depth + 1) }
++        }
++        walk(root, 0)
++        print("SPIKE28 \(tag) END")
++    }
++}
++
++
++// MARK: d76:uikit diagnostics (scratch only)
++extension Spike28Lab {
++    static func rotate(landscape: Bool) {
++        guard #available(iOS 16, *), let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
++        print("SPIKE28 rotate landscape=\(landscape) t=\(CACurrentMediaTime())")
++        scene.requestGeometryUpdate(.iOS(interfaceOrientations: landscape ? .landscapeRight : .portrait)) { e in print("SPIKE28 rotate error \(e)") }
++        scene.windows.first?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
++    }
++}
++
++/// CADisplayLink frame logger (demo-side diagnostics only; the library never uses CADisplayLink).
++@MainActor final class SpikeFrameLogger: NSObject {
++    static let shared = SpikeFrameLogger()
++    private var link: CADisplayLink?
++    private var last: CFTimeInterval = 0
++    private var end: CFTimeInterval = 0
++    private var dts: [Double] = []
++
++    func start(after delay: Double, for duration: Double) {
++        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
++            self.end = CACurrentMediaTime() + duration
++            let l = CADisplayLink(target: self, selector: #selector(self.tick(_:)))
++            if #available(iOS 15, *) { l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120) }
++            l.add(to: .main, forMode: .common)
++            self.link = l
++        }
++    }
++
++    @objc func tick(_ l: CADisplayLink) {
++        let t = l.timestamp
++        if last > 0 { dts.append((t - last) * 1000); print(String(format: "FRAME t=%.4f dt=%.2f dur=%.2f", t, (t - last) * 1000, l.duration * 1000)) }
++        last = t
++        if t >= end {
++            l.invalidate(); link = nil
++            let sorted = dts.sorted()
++            let med = sorted.isEmpty ? 0 : sorted[sorted.count / 2]
++            let hitches = dts.filter { $0 > med * 1.5 }
++            print(String(format: "FRAMES n=%d median=%.2fms max=%.2fms hitches(>1.5x)=%d sumHitch=%.1fms", dts.count, med, sorted.last ?? 0, hitches.count, hitches.reduce(0, +)))
++        }
++    }
++}
++
++/// Q6: the header text hosted in a child UIHostingController whose trait collection overrides displayScale.
++struct SpikeHostedText: UIViewControllerRepresentable {
++    let text: String
++    let size: CGFloat
++    let scale: CGFloat
++
++    func makeUIViewController(context: Context) -> UIViewController {
++        let parent = UIViewController()
++        parent.view.backgroundColor = .clear
++        let child = UIHostingController(rootView: Text(text).font(.system(size: size, weight: .bold)).foregroundColor(.black))
++        child.view.backgroundColor = .clear
++        parent.addChild(child)
++        parent.view.addSubview(child.view)
++        child.view.translatesAutoresizingMaskIntoConstraints = false
++        NSLayoutConstraint.activate([child.view.centerXAnchor.constraint(equalTo: parent.view.centerXAnchor),
++                                     child.view.centerYAnchor.constraint(equalTo: parent.view.centerYAnchor)])
++        child.didMove(toParent: parent)
++        parent.setOverrideTraitCollection(UITraitCollection(displayScale: scale), forChild: child)
++        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
++            print("SPIKE28 HC child traits.displayScale=\(child.traitCollection.displayScale) view.csf=\(child.view.contentScaleFactor) layer.cs=\(child.view.layer.contentsScale)")
++        }
++        return parent
++    }
++
++    func updateUIViewController(_ vc: UIViewController, context: Context) {}
++}
+diff --git a/Demo/ZTronScrollViewDemo/VerifyLab.swift b/Demo/ZTronScrollViewDemo/VerifyLab.swift
+new file mode 100644
+index 0000000..a8cd325
+--- /dev/null
++++ b/Demo/ZTronScrollViewDemo/VerifyLab.swift
+@@ -0,0 +1,263 @@
++import SwiftUI
++import UIKit
++import MetalKit
++import ZTronScrollView
++
++// d76:verify (scratch only, never committed): an independent per-frame raster-density check, attack extras and a twin
++// screen for the D76 skeptic.
++//
++// `-ZTronVerifyFrames <start>,<dur>`: a CADisplayLink (demo diagnostics) that, every frame, walks the key window's
++// PRESENTATION tree (the committed, on-screen state) and, for every drawn layer (delegate set, contents not a CGImage,
++// gravity not .resize, visible), compares its contentsScale with native x its on-screen scale: q = cs / (native * sx).
++// q = 1: drawn 1:1 (crisp); q = 1/s: D69's magnified bitmap (blur); q > 1: over-dense (a stale raise). Per frame it writes
++// `VF t maxSx qminMag qmaxMag nMag qminAll qmaxAll nAll worstY` to <tmp>/vf.log and prints a summary at the end. It does not
++// look at the engine at all.
++// `-ZTronVerifyMem t1,t2,...`: the process's phys_footprint at those times.
++// `-ZTronVerifyPrimary 1`: the header text is `.primary` (black / white with the appearance), `-ZTronVerifyStyle 1`: it is
++// `.title2.bold()` (follows Dynamic Type). `-ZTronVerifyPara 1`: a 12-sentence paragraph over the header (cost / memory).
++// `-ZTronVerifyTwin 1`: two scaling headers side by side, pulled by `-ZTronVerifyTwinPull <left>,<right>` pt.
++@MainActor enum VerifyLab {
++    static func arg(_ name: String) -> String? { Spike28Lab.arg(name) }
++    static var primary: Bool { arg("-ZTronVerifyPrimary") == "1" }
++    static var style: Bool { arg("-ZTronVerifyStyle") == "1" }
++    static var para: Bool { arg("-ZTronVerifyPara") == "1" }
++    static var twin: Bool { arg("-ZTronVerifyTwin") == "1" }
++
++    static func start() {
++        if let spec = arg("-ZTronVerifyFrames") {
++            let v = spec.split(separator: ",").compactMap { Double($0) }
++            if v.count == 2 { VerifyFrameChecker.shared.start(after: v[0], for: v[1]) }
++        }
++        if let list = arg("-ZTronVerifyMem") {
++            for t in list.split(separator: ",").compactMap({ Double($0) }) {
++                DispatchQueue.main.asyncAfter(deadline: .now() + t) {
++                    print(String(format: "VERIFY mem t=%.1f footprint=%.2f MB", t, footprintMB()))
++                }
++            }
++        }
++    }
++
++    static func footprintMB() -> Double {
++        var info = task_vm_info_data_t()
++        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
++        let kr = withUnsafeMutablePointer(to: &info) {
++            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
++        }
++        return kr == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : -1
++    }
++
++    static func keyWindow() -> UIWindow? {
++        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }.first { $0.isKeyWindow }
++    }
++}
++
++@MainActor final class VerifyFrameChecker: NSObject {
++    static let shared = VerifyFrameChecker()
++    private var link: CADisplayLink?
++    private var end: CFTimeInterval = 0
++    private var out: FileHandle?
++    private var frames = 0, blur = 0, over = 0, magFrames = 0
++    private var worstLow = 1.0, worstHigh = 1.0
++
++    func start(after delay: Double, for duration: Double) {
++        let url = FileManager.default.temporaryDirectory.appendingPathComponent("vf.log")
++        FileManager.default.createFile(atPath: url.path, contents: nil)
++        out = try? FileHandle(forWritingTo: url)
++        print("VF file \(url.path)")
++        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
++            self.end = CACurrentMediaTime() + duration
++            let l = CADisplayLink(target: self, selector: #selector(self.tick(_:)))
++            l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
++            l.add(to: .main, forMode: .common)
++            self.link = l
++        }
++    }
++
++    @objc func tick(_ l: CADisplayLink) {
++        guard let window = VerifyLab.keyWindow() else { return }
++        let native = window.traitCollection.displayScale
++        let rootP = window.layer.presentation() ?? window.layer
++        let bounds = window.layer.bounds
++        var maxSx = 1.0, qminMag = 9.0, qmaxMag = 0.0, nMag = 0, qminAll = 9.0, qmaxAll = 0.0, nAll = 0
++        var worstY = -1.0, worstQ = 1.0
++        func walk(_ p: CALayer) {
++            if p.isHidden || p.opacity < 0.01 { return }
++            if p.delegate != nil, let c = p.contents, CFGetTypeID(c as CFTypeRef) != CGImage.typeID, p.contentsGravity != .resize,
++               p.bounds.width > 0.5, p.bounds.height > 0.5 {
++                let r = p.convert(CGRect(x: 0, y: 0, width: 100, height: 100), to: rootP)
++                let o = p.convert(p.bounds, to: rootP)
++                if o.intersects(bounds) {
++                    let sx = Double(r.width / 100)
++                    let q = Double(p.contentsScale) / (Double(native) * sx)
++                    nAll += 1; qminAll = min(qminAll, q); qmaxAll = max(qmaxAll, q)
++                    if sx > 1.001 {
++                        nMag += 1; maxSx = max(maxSx, sx); qminMag = min(qminMag, q); qmaxMag = max(qmaxMag, q)
++                    }
++                    if abs(q - 1) > abs(worstQ - 1) { worstQ = q; worstY = Double(o.midY) }
++                }
++            }
++            for s in p.sublayers ?? [] { walk(s) }
++        }
++        walk(rootP)
++        frames += 1
++        if nMag > 0 { magFrames += 1 }
++        if worstQ < 0.98 { blur += 1 }
++        if worstQ > 1.02 { over += 1 }
++        worstLow = min(worstLow, worstQ); worstHigh = max(worstHigh, worstQ)
++        let line = String(format: "VF t=%.4f maxSx=%.4f qminMag=%.4f qmaxMag=%.4f nMag=%d qminAll=%.4f qmaxAll=%.4f nAll=%d worstQ=%.4f worstY=%.1f\n",
++                          l.timestamp, maxSx, nMag > 0 ? qminMag : 1, nMag > 0 ? qmaxMag : 1, nMag, nAll > 0 ? qminAll : 1,
++                          nAll > 0 ? qmaxAll : 1, nAll, worstQ, worstY)
++        out?.write(line.data(using: .utf8)!)
++        if l.timestamp >= end {
++            l.invalidate(); link = nil
++            let s = String(format: "VF SUMMARY frames=%d magFrames=%d blurFrames(q<0.98)=%d overFrames(q>1.02)=%d worstLow=%.4f worstHigh=%.4f\n",
++                           frames, magFrames, blur, over, worstLow, worstHigh)
++            out?.write(s.data(using: .utf8)!)
++            try? out?.close(); out = nil
++            print(s, terminator: "")
++        }
++    }
++}
++
++// MARK: attack extras (inside the seam lab header's extras HStack)
++
++struct VerifyUILabel: UIViewRepresentable {
++    var size: CGFloat = 16
++    func makeUIView(context: Context) -> UILabel {
++        let l = UILabel()
++        l.text = "UIL Aa 0123"
++        l.font = .boldSystemFont(ofSize: size)
++        l.textColor = .black
++        l.backgroundColor = .clear
++        return l
++    }
++    func updateUIView(_ view: UILabel, context: Context) {}
++}
++
++final class VerifyDrawView: UIView {
++    var size: CGFloat = 16
++    override init(frame: CGRect) {
++        super.init(frame: frame)
++        isOpaque = false
++        backgroundColor = .clear
++        contentMode = .redraw
++    }
++    required init?(coder: NSCoder) { fatalError() }
++    override func draw(_ rect: CGRect) {
++        ("DRW 0123" as NSString).draw(at: CGPoint(x: 2, y: 2), withAttributes: [.font: UIFont.boldSystemFont(ofSize: size), .foregroundColor: UIColor.black])
++    }
++}
++
++struct VerifyDraw: UIViewRepresentable {
++    var size: CGFloat = 16
++    func makeUIView(context: Context) -> VerifyDrawView {
++        let v = VerifyDrawView(frame: CGRect(x: 0, y: 0, width: 90 * size / 16, height: 24 * size / 16)); v.size = size; return v
++    }
++    func updateUIView(_ view: VerifyDrawView, context: Context) {}
++}
++
++/// An MTKView that clears to black every frame (a GPU view in the header).
++struct VerifyMTK: UIViewRepresentable {
++    final class Coordinator: NSObject, MTKViewDelegate {
++        let queue: MTLCommandQueue?
++        init(device: MTLDevice?) { queue = device?.makeCommandQueue() }
++        func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
++            print(String(format: "VERIFY mtk drawableSize %.0fx%.0f csf=%.3f", size.width, size.height, view.contentScaleFactor))
++        }
++        func draw(in view: MTKView) {
++            guard let pass = view.currentRenderPassDescriptor, let drawable = view.currentDrawable, let cb = queue?.makeCommandBuffer(),
++                  let enc = cb.makeRenderCommandEncoder(descriptor: pass) else { return }
++            enc.endEncoding(); cb.present(drawable); cb.commit()
++        }
++    }
++    func makeCoordinator() -> Coordinator { Coordinator(device: MTLCreateSystemDefaultDevice()) }
++    func makeUIView(context: Context) -> MTKView {
++        let v = MTKView(frame: CGRect(x: 0, y: 0, width: 24, height: 24), device: MTLCreateSystemDefaultDevice())
++        v.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
++        v.delegate = context.coordinator
++        v.preferredFramesPerSecond = 60
++        return v
++    }
++    func updateUIView(_ view: MTKView, context: Context) {}
++}
++
++/// A UIImageView showing a smooth image (a black -> white gradient with a black diagonal): magnified like a photo, it
++/// must stay bilinear (a nearest filter would show its texels).
++struct VerifyUIImage: UIViewRepresentable {
++    static let image: UIImage = {
++        let r = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 20))
++        return r.image { ctx in
++            let cg = ctx.cgContext
++            let colors = [UIColor.black.cgColor, UIColor.white.cgColor] as CFArray
++            let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1])!
++            cg.drawLinearGradient(g, start: .zero, end: CGPoint(x: 40, y: 0), options: [])
++            cg.setStrokeColor(UIColor.black.cgColor); cg.setLineWidth(1.5)
++            cg.move(to: CGPoint(x: 2, y: 18)); cg.addLine(to: CGPoint(x: 38, y: 2)); cg.strokePath()
++        }
++    }()
++    func makeUIView(context: Context) -> UIImageView {
++        let v = UIImageView(image: Self.image)
++        v.contentMode = .scaleToFill
++        return v
++    }
++    func updateUIView(_ view: UIImageView, context: Context) {}
++}
++
++struct VerifyCanvas: View {
++    var body: some View {
++        Canvas { ctx, size in
++            ctx.draw(Text("Cv 01").font(.system(size: 16, weight: .bold)).foregroundColor(.black), at: CGPoint(x: size.width / 2, y: size.height / 2))
++        }
++        .frame(width: 60, height: 24)
++    }
++}
++
++struct VerifyPara: View {
++    var body: some View {
++        Text(String(repeating: "The quick brown fox jumps over the lazy dog. ", count: 12))
++            .font(.system(size: 15)).foregroundColor(.black).multilineTextAlignment(.leading)
++            .frame(width: 360)
++    }
++}
++
++// MARK: two scaling headers on one screen
++
++struct VerifyTwinScreen: View {
++    @State private var left = ZTronScrollState()
++    @State private var right = ZTronScrollState()
++
++    var body: some View {
++        HStack(spacing: 0) {
++            pane(left)
++            pane(right)
++        }
++        .background(SeamLab.blue.ignoresSafeArea())
++        .task {
++            Spike28Lab.start()
++            VerifyLab.start()
++            let v = (VerifyLab.arg("-ZTronVerifyTwinPull") ?? "60,120").split(separator: ",").compactMap { Double($0) }
++            guard v.count == 2 else { return }
++            try? await Task.sleep(nanoseconds: 1_000_000_000)
++            let lt = -left.adjustedContentInset.top, rt = -right.adjustedContentInset.top
++            print(String(format: "VERIFY twin pull start t=%.4f", CACurrentMediaTime()))
++            withAnimation(.easeInOut(duration: 1)) {
++                left.scroll(to: CGPoint(x: 0, y: lt - CGFloat(v[0])))
++                right.scroll(to: CGPoint(x: 0, y: rt - CGFloat(v[1])))
++            }
++            let hold = Double(VerifyLab.arg("-ZTronVerifyTwinHold") ?? "4") ?? 4
++            try? await Task.sleep(nanoseconds: UInt64((1 + hold) * 1_000_000_000))
++            print(String(format: "VERIFY twin release t=%.4f", CACurrentMediaTime()))
++            withAnimation(.easeInOut(duration: 1)) {
++                left.scroll(to: CGPoint(x: 0, y: lt))
++                right.scroll(to: CGPoint(x: 0, y: rt))
++            }
++        }
++    }
++
++    private func pane(_ s: ZTronScrollState) -> some View {
++        ZTronScrollView(.vertical, state: s) { SeamLabContent() }
++            .scrollIndicators(.hidden)
++            .withScalingHeader(size: .fixed(min: 64, max: 240), pull: .stretch) { _ in SeamLabHeader() }
++            .background(SeamLab.blue)
++    }
++}
+diff --git a/Demo/ZTronScrollViewDemoUITests/SeamLabUITests.swift b/Demo/ZTronScrollViewDemoUITests/SeamLabUITests.swift
+index b9b3c80..403b702 100644
+--- a/Demo/ZTronScrollViewDemoUITests/SeamLabUITests.swift
++++ b/Demo/ZTronScrollViewDemoUITests/SeamLabUITests.swift
+@@ -33,6 +33,60 @@ final class SeamLabUITests: XCTestCase {
+         print("SEAMLAB info \(tag): \(e.value as? String ?? "?")")
+     }
+ 
++    /// d76:uikit spike: hit testing and accessibility of header content while the header is held raised (the raster probe
++    /// turns SwiftUI 27.0's header containers into UIViews): the header's Button and TextField are found by accessibility
++    /// and hittable, and a tap on the Button counts. Run with `-ZTronSeamHeaderExtra field,button` and a hold.
++    func testSpikeHeaderHit() {
++        let app = launch()
++        let button = app.buttons["spike.button"]
++        XCTAssertTrue(button.waitForExistence(timeout: 5))
++        Thread.sleep(forTimeInterval: 2.5)
++        print("SPIKEHIT before label=\(button.label) frame=\(button.frame) hittable=\(button.isHittable)")
++        XCTAssertTrue(button.isHittable)
++        button.tap()
++        Thread.sleep(forTimeInterval: 0.5)
++        let field = app.textFields.firstMatch
++        print("SPIKEHIT after label=\(button.label) field=\(field.exists) fieldHittable=\(field.exists && field.isHittable) fieldFrame=\(field.frame)")
++        XCTAssertEqual(button.label, "Tap 1")
++        XCTAssertTrue(field.exists && field.isHittable)
++    }
++
++    /// d76:verify: finger pulls on the content: three fast flicks (220 pt at 3000 pt/s, released at once), one slow pull
++    /// held 1 s and released, and a pull held while a second finger-free pause runs; the app's own per-frame checker
++    /// (-ZTronVerifyFrames) logs the raster density of every committed frame.
++    func testVerifyFlicks() {
++        let app = launch()
++        XCTAssertTrue(app.buttons["seam.width"].waitForExistence(timeout: 10))
++        Thread.sleep(forTimeInterval: 1.5)
++        let window = app.windows.firstMatch
++        for i in 0..<3 {
++            let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
++            print("SEAMLAB mark flick\(i) \(Date().timeIntervalSince1970)")
++            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 220)), withVelocity: 3000, thenHoldForDuration: 0)
++            Thread.sleep(forTimeInterval: 1.5)
++        }
++        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
++        print("SEAMLAB mark slow \(Date().timeIntervalSince1970)")
++        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 220)), withVelocity: 300, thenHoldForDuration: 1.0)
++        Thread.sleep(forTimeInterval: 2.0)
++    }
++
++    /// d76:verify: the accessibility tree at a hold (engine on vs off, compared outside) and a tap on the header's Toggle.
++    func testVerifyA11y() {
++        let app = launch()
++        XCTAssertTrue(app.buttons["seam.width"].waitForExistence(timeout: 10))
++        Thread.sleep(forTimeInterval: 4.0)
++        for line in app.debugDescription.split(separator: "\n") { print("A11Y \(line)") }
++        let sw = app.switches.firstMatch
++        let exists = sw.exists
++        let before = exists ? String(describing: sw.value) : "missing"
++        let hittable = exists ? sw.isHittable : false
++        if exists { sw.tap() }
++        Thread.sleep(forTimeInterval: 1.0)
++        let after = exists ? String(describing: sw.value) : "missing"
++        print("A11Y toggle before=\(before) after=\(after) hittable=\(hittable)")
++    }
++
+     /// Portrait rest, landscape (system rotation), portrait again.
+     func testRotate() {
+         let app = launch()
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+index deb94a3..a6e00b7 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+@@ -28,6 +28,10 @@ struct HeaderFrameModifier: ViewModifier {
+     let fade: ZTronHeaderFade?
+     @StateObject private var relay = ChannelRelay()
+     @StateObject private var reporter = HeaderNaturalReporter()
++    @Environment(\.displayScale) private var displayScale
++    #if canImport(UIKit) && os(iOS)
++    @StateObject private var raster = HeaderRasterEngine()   // SPIKE d76:uikit
++    #endif
+ 
+     @ViewBuilder
+     func body(content: Content) -> some View {
+@@ -41,11 +45,12 @@ struct HeaderFrameModifier: ViewModifier {
+         // `HeaderFallbackFrame`. The branch is a `let` flag fixed at state creation (R6): the identity never changes.
+         if state.usesLayoutProtocol, #available(iOS 16, *) {
+             HeaderSlotLayout(live: shape, reporter: reporter) {
+-                Self.chrome(content, live: live, fade: fade, visible: visible, group: group)
++                Self.chrome(content, live: live, fade: fade, visible: visible, group: group, base: displayScale,
++                            raster: rasterEngine)
+             }
+         } else {
+             Self.chrome(content.modifier(HeaderFallbackFrame(live: shape, state: state)), live: live, fade: fade,
+-                        visible: visible, group: group)
++                        visible: visible, group: group, base: displayScale, raster: rasterEngine)
+                 .modifier(HeaderTranslation(live: shape))
+                 // The slot: the header at the top of the whole overlay. Without it a header exactly as tall as the
+                 // region between the safe areas was placed against the bottom safe area (34 pt low; measured).
+@@ -53,6 +58,12 @@ struct HeaderFrameModifier: ViewModifier {
+         }
+     }
+ 
++    #if canImport(UIKit) && os(iOS)
++    private var rasterEngine: HeaderRasterEngine? { SpikeRaster.probeOn ? raster : nil }
++    #else
++    private var rasterEngine: Never? { nil }
++    #endif
++
+     /// Subscribes (15–16 channels; 17+ tracks the reads below), counts the run and reads the state's half of the frame.
+     private func wake() -> HeaderLiveInput {
+         if let storage = state.storage as? ChannelStorage {
+@@ -81,19 +92,62 @@ struct HeaderFrameModifier: ViewModifier {
+     /// header. The fade, the scale and the clip read the same `live` the leaf hands the slot in the same body (no frame
+     /// lag) and interpolate `o′` in a transaction-driven scroll exactly as the slot does.
+     static func chrome<V: View>(_ framed: V, live: HeaderLiveInput, fade: ZTronHeaderFade?, visible: Bool,
+-                                group: Bool) -> some View {
+-        framed
+-            .modifier(HeaderFadeOverlay(live: live, fade: fade))
+-            .modifier(HeaderStretchEffect(live: live.geometry))
+-            // The scaled stack (wider than W, taller by g) clipped to `W × h_L · s` in the unscaled frame: sides cut, the
+-            // bottom edge on the content's top; the frame itself when nothing stretches (`.clipped()` before D69).
+-            .clipShape(HeaderStretchClip(live: live.geometry))
+-            // The header's own clip in its own layer group: Core Animation then interpolates it as the header's frame, not
+-            // pre-intersected with the container's clip (an uncapped header taller than the landscape viewport drew its
+-            // bottom edge at the container's clip, 40 pt above the content's top, all through a rotation).
+-            .modifier(HeaderLayerGroup(useGeometryGroup: group))
+-            .allowsHitTesting(visible)
+-            .accessibilityHidden(!visible)
++                                group: Bool, base: CGFloat = 3, raster: HeaderRasterEngine? = nil) -> some View {
++        let faded = framed.modifier(HeaderFadeOverlay(live: live, fade: fade))
++        let effect = HeaderStretchEffect(live: live.geometry), clip = HeaderStretchClip(live: live.geometry)
++        return Group {
++            switch Spike28.variant {
++            case "nogroup":
++                faded.modifier(effect).clipShape(clip)
++            case "cg":
++                faded.modifier(effect).clipShape(clip).compositingGroup()
++            case "dgin":
++                faded.modifier(effect).drawingGroup().clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++            case "dg2":
++                faded.modifier(effect).modifier(Spike28DrawnBounds(live: live.geometry)).clipShape(clip)
++                    .modifier(HeaderLayerGroup(useGeometryGroup: group))
++            case "dgout":
++                faded.drawingGroup().modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++            case "ss":
++                faded.environment(\.displayScale, base * Spike28.k).modifier(effect).clipShape(clip)
++                    .modifier(HeaderLayerGroup(useGeometryGroup: group))
++            case "ssdg":
++                faded.drawingGroup().environment(\.displayScale, base * Spike28.k).modifier(effect).clipShape(clip)
++                    .modifier(HeaderLayerGroup(useGeometryGroup: group))
++            case "dyn":
++                faded.modifier(Spike28RasterScale(live: live.geometry, base: base, step: Spike28.step))
++                    .modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++            default:
++                if let raster, SpikeRaster.env {
++                    // SPIKE d76:uikit E6: + the environment's displayScale = native · s per frame (i28's `dyn`) inside the effect.
++                    faded.modifier(Spike28RasterScale(live: live.geometry, base: base, step: 0))
++                        .background(HeaderRasterProbe(engine: raster).frame(width: 0, height: 0), alignment: .topLeading)
++                        .modifier(HeaderRasterTick(live: live.geometry, engine: raster))
++                        .modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++                } else if let raster {
++                    // SPIKE d76:uikit: the probe below everything in the magnified stack, the per-frame tick beside the effect.
++                    if SpikeRaster.place == "overlay" {
++                        faded.overlay(HeaderRasterProbe(engine: raster).frame(width: 0, height: 0), alignment: .topLeading)
++                            .modifier(HeaderRasterTick(live: live.geometry, engine: raster))
++                            .modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++                    } else if SpikeRaster.bound != nil {
++                        // d76:design: + the outer boundary probe beside the header's layer group (outside the clip).
++                        faded.background(HeaderRasterProbe(engine: raster).frame(width: 0, height: 0), alignment: .topLeading)
++                            .modifier(HeaderRasterTick(live: live.geometry, engine: raster))
++                            .modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++                            .background(HeaderRasterBoundaryProbe(engine: raster).frame(width: 0, height: 0), alignment: .topLeading)
++                    } else {
++                        faded.background(HeaderRasterProbe(engine: raster).frame(width: 0, height: 0), alignment: .topLeading)
++                            .modifier(HeaderRasterTick(live: live.geometry, engine: raster))
++                            .modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++                    }
++                } else {
++                    faded.modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++                }
++            }
++        }
++        .allowsHitTesting(visible)
++        .accessibilityHidden(!visible)
+     }
+ 
+     /// The state's half of the live frame. Bit-stability is the point: the animated layout pass of an app-driven resize lays
+@@ -164,6 +218,7 @@ nonisolated struct HeaderStretchEffect: GeometryEffect {
+ 
+     /// `translate(W/2, 0) · scale(s) · translate(−W/2, 0)`: x ↦ W/2 + s · (x − W/2), y ↦ s · y.
+     static func transform(size: CGSize, stretch: CGFloat) -> CGAffineTransform {
++        if Spike28.relayout { return .identity }
+         let s = HeaderMath.stretchScale(layoutHeight: size.height, stretch: stretch)
+         guard s != 1 else { return .identity }
+         let w = size.width.isFinite ? size.width : 0
+@@ -187,6 +242,7 @@ nonisolated struct HeaderStretchClip: Shape {
+     }
+ 
+     static func rect(in rect: CGRect, stretch: CGFloat) -> CGRect {
++        if Spike28.relayout { return rect }
+         let s = HeaderMath.stretchScale(layoutHeight: rect.height, stretch: stretch)
+         return CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height * s)
+     }
+@@ -246,8 +302,9 @@ struct HeaderSlotLayout: Layout {
+         let h = height(at: bounds.width, slot: bounds.height, subviews)
+         // `.slideBehind` (D68): up by `k · p · h` of this pass's own `h` (`R(W, H)`), as the 15 path's `HeaderTranslation`.
+         let y = bounds.minY + HeaderTranslation.translation(live, layoutHeight: h)
++        let sr = Spike28.relayout ? HeaderMath.stretchScale(layoutHeight: h, stretch: live.stretch) : 1
+         subviews.first?.place(at: CGPoint(x: bounds.midX, y: y), anchor: .top,
+-                              proposal: ProposedViewSize(width: bounds.width, height: h))
++                              proposal: ProposedViewSize(width: bounds.width * sr, height: h * sr))
+     }
+ 
+     private func width(_ p: ProposedViewSize) -> CGFloat {
+@@ -310,6 +367,7 @@ nonisolated struct HeaderFallbackFrame: ViewModifier, Animatable {
+             .aspectRatio(plan.ratio, contentMode: .fit)
+             .padding(.bottom, plan.outerPad)
+             .frame(minHeight: plan.floor, alignment: .top)
++            .padding(.horizontal, Spike28.relayout ? -Spike28.relayoutPad(live) : 0)
+             .fixedSize(horizontal: false, vertical: true)
+             .onPreferenceChange(HeaderRestNaturalKey.self) { r in
+                 guard let r, r.size.width > 0 else { return }
+@@ -342,7 +400,7 @@ struct HeaderFallbackPlan: Equatable {
+     var floor: CGFloat = 0
+ 
+     init(_ live: HeaderLiveInput) {
+-        let h = max(live.stateHeight, Self.minimumHeight)
++        let h = max(live.stateHeight + (Spike28.relayout ? live.stretch : 0), Self.minimumHeight)
+         // A banner (no vertical axis) too: its `p` and stretch are the state's, 0 unless zoomed content pans (D15).
+         guard let m = live.metrics, let size = live.size else {
+             minHeight = h; maxHeight = h
+@@ -367,7 +425,7 @@ struct HeaderFallbackPlan: Equatable {
+             innerPad = -extra; outerPad = extra
+             ratio = r / (1 - p)
+             floor = (1 - p) * m.min + extra
+-        case .fit where unlimited && m.band > 0 && c < 0.5:
++        case .fit where unlimited && m.band > 0 && c < 0.5 && !(Spike28.relayout && live.stretch > 0):
+             // At rest (within the sub-point snap of the offset) or under a `.stretch` pull: the ideal height, trimmed by
+             // that sub-point remainder; only when the overflow limit is not what sets `R` (the ideal height is the
+             // committed one).
+@@ -459,7 +517,10 @@ nonisolated struct HeaderFadeOverlay: ViewModifier, Animatable {
+         return content.overlay(Group {
+             if HeaderFadeMath.draws(fade) {
+                 GeometryReader { g in
+-                    HeaderFadeGradient(live: live, fade: fade, layoutHeight: g.size.height)
++                    HeaderFadeGradient(live: live, fade: fade,
++                                       layoutHeight: Spike28.relayout && Spike28.fadeFix
++                                           ? max(0, g.size.height - max(0, live.stretch.isFinite ? live.stretch : 0))
++                                           : g.size.height)
+                 }
+                 .allowsHitTesting(false)
+                 .accessibilityHidden(true)
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderMeasure.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderMeasure.swift
+index a7cb8ed..af910e7 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderMeasure.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderMeasure.swift
+@@ -106,6 +106,8 @@ struct HeaderMeasuringPass: ViewModifier {
+         let pass = active && (measuring || stale)
+         let state = state
+         return content
++            // SPIKE 28 (relayout): a pass during a pull measures at the committed width W, not the grown W s.
++            .frame(width: Spike28.relayout && pass && width > 0 ? width : nil)
+             .fixedSize(horizontal: false, vertical: pass)
+             .background(Group {
+                 if pass {
+diff --git a/Sources/ZTronScrollView/ScalingHeader/Spike28.swift b/Sources/ZTronScrollView/ScalingHeader/Spike28.swift
+new file mode 100644
+index 0000000..8066f3c
+--- /dev/null
++++ b/Sources/ZTronScrollView/ScalingHeader/Spike28.swift
+@@ -0,0 +1,75 @@
++import SwiftUI
++
++// SPIKE (open item 28, scratch only, never committed): the `.stretch` blur. `-ZTronSpike28 <variant>`:
++//   base      D69 as built
++//   nogroup   no HeaderLayerGroup around the scaled stack
++//   cg        compositingGroup on 17+ too (instead of geometryGroup)
++//   dgin      drawingGroup around the scaled stack (the transform inside the RenderBox drawing)
++//   dgout     drawingGroup inside the scale (its bitmap scaled)
++//   ss        environment displayScale = base * K on the framed stack (static supersampling), K = -ZTronSpike28K
++//   ssdg      ss on a drawingGroup inside the scale
++//   dyn       environment displayScale = base * s(o') per frame (Animatable on o'), quantised up by -ZTronSpike28Step
++//   relayout  no scale: the stack is laid out at (W s, h s) (16+ HeaderSlotLayout; 15 / forced HeaderFallbackFrame)
++enum Spike28 {
++    static let variant: String = arg("-ZTronSpike28") ?? "base"
++    static let k: CGFloat = arg("-ZTronSpike28K").flatMap { Double($0) }.map { CGFloat($0) } ?? 2
++    static let step: CGFloat = arg("-ZTronSpike28Step").flatMap { Double($0) }.map { CGFloat($0) } ?? 0
++    static var relayout: Bool { variant == "relayout" }
++    /// relayout: the fade's pull weight R = layout height − g (the grown frame is R + g).
++    static let fadeFix: Bool = arg("-ZTronSpike28FadeFix") == "1"
++
++    /// 15 / forced relayout: half the extra width `(s - 1) W`. An unlimited aspect header: `g r` (W / h = r, no W needed:
++    /// follows the layout's own width in an animated resize); otherwise the committed width (spike shortcut).
++    static func relayoutPad(_ live: HeaderLiveInput) -> CGFloat {
++        let g = live.stretch.isFinite ? max(0, live.stretch) : 0
++        guard g > 0, let m = live.metrics else { return 0 }
++        if case let .aspectRatio(r, _)? = live.size, r > 0, r.isFinite, abs(m.resting - m.width / r) < 0.01 {
++            return g * r / 2
++        }
++        let s = HeaderMath.stretchScale(layoutHeight: live.stateHeight, stretch: g)
++        return (s - 1) * m.width / 2
++    }
++
++    private static func arg(_ name: String) -> String? {
++        let a = ProcessInfo.processInfo.arguments
++        guard let i = a.firstIndex(of: name), i + 1 < a.count else { return nil }
++        return a[i + 1]
++    }
++}
++
++/// `dyn`: the framed stack's raster density follows the stretch scale (per frame, also inside a transaction).
++nonisolated struct Spike28RasterScale: ViewModifier, Animatable {
++    var live: HeaderLiveInput
++    let base: CGFloat
++    let step: CGFloat
++
++    var animatableData: CGFloat {
++        get { live.offset }
++        set { live = live.at(offset: newValue) }
++    }
++
++    @MainActor func body(content: Content) -> some View {
++        let s = HeaderMath.stretchScale(layoutHeight: live.stateHeight, stretch: live.stretch)
++        let q = step > 0 ? (s / step).rounded(.up) * step : s
++        #if DEBUG
++        ZTronRenderCounters.increment("spike.raster")
++        #endif
++        return content.environment(\.displayScale, base * max(1, q))
++    }
++}
++
++/// `dg2`: the scaled stack drawn by a drawing group whose frame is extended by the stretch (+ 2 pt) below the layout frame,
++/// so the RenderBox texture covers the scaled drawing (`W x (h + g)`; the sides are cut by the clip anyway).
++nonisolated struct Spike28DrawnBounds: ViewModifier, Animatable {
++    var live: HeaderLiveInput
++
++    var animatableData: CGFloat {
++        get { live.offset }
++        set { live = live.at(offset: newValue) }
++    }
++
++    @MainActor func body(content: Content) -> some View {
++        let g = live.stretch.isFinite ? max(0, live.stretch) : 0
++        return content.padding(.bottom, g + 2).drawingGroup().padding(.bottom, -(g + 2))
++    }
++}
+diff --git a/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift b/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift
+new file mode 100644
+index 0000000..4bc3789
+--- /dev/null
++++ b/Sources/ZTronScrollView/ScalingHeader/UIKit/HeaderRasterDensity.swift
+@@ -0,0 +1,586 @@
++#if canImport(UIKit) && os(iOS)
++import SwiftUI
++import UIKit
++
++// SPIKE d76:uikit (scratch only, never committed): `.stretch` + `.keepTextMagnified` (D69's magnified look) made crisp by
++// re-rasterizing the header's DRAWN layers at their on-screen density, `contentsScale = native · s`, while pulled.
++//
++// - A zero-size probe (`HeaderRasterProbe`, a UIViewRepresentable) sits in the magnified stack (inside the stretch effect,
++//   below everything), so SwiftUI puts its host layer among the header's own layers.
++// - The header's layer subtree = the nearest ancestor of the probe that clips (`masksToBounds`): the layer SwiftUI makes
++//   for `.clipShape(HeaderStretchClip)` (public properties only, no class names).
++// - Per frame, `HeaderRasterTick` (an identity GeometryEffect with the stretch effect's animatable data and size) calls the
++//   engine with `s = (h + g) / h`, the scale the stretch effect draws in the same update.
++// - Drawn layer (public properties only): has a delegate (the delegate draws it) and `contents` is set and is not a
++//   `CGImage` (a backing store produced by `display`). Images (`CGImage` contents), color / shape-less layers, delegate-less
++//   layers (RenderBox queue layers) are never touched.
++//
++// Flags: `-ZTronSpikeRaster off|probe|exact|fixed|quant` (off: no probe = D69 as built; probe: probe only, no re-raster),
++// `-ZTronSpikeRasterK <k>` (fixed: density native·k for any s > 1), `-ZTronSpikeRasterStep <q>` (quant: ceil(s/q)·q),
++// `-ZTronSpikeRasterLog 1` (per-apply + post-commit layer-state log), `-ZTronSpikeRasterCost 1` (display synchronously in
++// the hook and time it), `-ZTronSpikeRasterViews 1` (also UIView-backed platform layers: set the view's
++// contentScaleFactor), `-ZTronSpikeRasterRB 1` (also RenderBox drawing layers: delegate + a delegate-less child with
++// non-image contents), `-ZTronSpikeRasterFind clip|up<N>`.
++enum SpikeRaster {
++    static let mode: String = arg("-ZTronSpikeRaster") ?? "off"
++    static let k: CGFloat = arg("-ZTronSpikeRasterK").flatMap { Double($0) }.map { CGFloat($0) } ?? 2
++    static let step: CGFloat = arg("-ZTronSpikeRasterStep").flatMap { Double($0) }.map { CGFloat($0) } ?? 0.25
++    static let log: Bool = arg("-ZTronSpikeRasterLog").map { $0 != "0" } ?? false
++    /// `-ZTronSpikeRasterLog 2`: also every layout pass / sublayer notification that changed nothing.
++    static let logAll: Bool = arg("-ZTronSpikeRasterLog") == "2"
++    /// `-ZTronSpikeRasterPlace background|overlay` (Q3): where the probe sits in the magnified stack.
++    static let place: String = arg("-ZTronSpikeRasterPlace") ?? "background"
++    /// `-ZTronSpikeRasterWatch 1` (Q3): KVO on the containers' `sublayers`: a layer SwiftUI inserts mid-pull is re-rasterized
++    /// in the same transaction.
++    static let watch: Bool = arg("-ZTronSpikeRasterWatch") == "1"
++    /// `-ZTronSpikeRasterPending 0|1` (Q3, default 1): count a contents-less layer that needs display as drawn.
++    static let pending: Bool = arg("-ZTronSpikeRasterPending") != "0"
++    /// `-ZTronSpikeRasterForeign skip|touch` (Q2, default skip): leave platform views' layers native.
++    static let foreign: String = arg("-ZTronSpikeRasterForeign") ?? "skip"
++    /// `-ZTronSpikeRasterGravity 0|1` (Q2, default 1): skip layers whose contents are stretched to the bounds.
++    static let gravity: Bool = arg("-ZTronSpikeRasterGravity") != "0"
++    static let cost: Bool = arg("-ZTronSpikeRasterCost") == "1"
++    /// d76:verify: `-ZTronVerifyDesignRules 1`: the design's §4.3/§4.4 rules the prototype lacks: stop at `CAMetalLayer` /
++    /// `drawsAsynchronously` subtrees; platform nearest + tie bias only on non-`CGImage`, non-`.resize` contents; filters and
++    /// tie bias only where the store maps 1:1 on screen (`isOneToOne`, within 1 %).
++    static let design: Bool = arg("-ZTronVerifyDesignRules") == "1"
++    /// d76:verify: `-ZTronVerifyDesignGravity 0` drops only the platform row's "gravity not .resize" condition.
++    static let designGravity: Bool = arg("-ZTronVerifyDesignGravity") != "0"
++    /// d76:verify: `-ZTronVerifyRatioLog 1`: the store/screen ratio of every drawn and platform layer at every apply.
++    static let ratioLog: Bool = arg("-ZTronVerifyRatioLog") == "1"
++    static let views: Bool = arg("-ZTronSpikeRasterViews") == "1"
++    static let rb: Bool = arg("-ZTronSpikeRasterRB") == "1"
++    static let find: String = arg("-ZTronSpikeRasterFind") ?? "clip"
++    /// d76:design: `-ZTronSpikeRasterBound clip|outer`: install the outer boundary probe (after HeaderLayerGroup) and, with
++    /// `outer`, accept the nearest clipping ancestor only if it is not an ancestor of the boundary probe too.
++    static let bound: String? = arg("-ZTronSpikeRasterBound")
++    /// `-ZTronSpikeRasterHow scale|disp|nil|self` (E1/E5/E3/E4): how a drawn layer is re-rasterized.
++    static let how: String = arg("-ZTronSpikeRasterHow") ?? "scale"
++    /// `-ZTronSpikeRasterEnv 1` (E6): the environment's displayScale follows the density too.
++    static let env: Bool = arg("-ZTronSpikeRasterEnv") == "1"
++    /// `-ZTronSpikeRasterPhase tick|layout|both` (Q3): apply in the effect's evaluation (update phase), in the probe's
++    /// `layoutSubviews` (the CA commit's layout phase, after SwiftUI's render), or both (default).
++    static let phase: String = arg("-ZTronSpikeRasterPhase") ?? "both"
++    /// `-ZTronSpikeRasterKVO 0|log|fix` (Q3): KVO on the touched layers' contentsScale: log resets by others / re-apply.
++    static let kvo: String = arg("-ZTronSpikeRasterKVO") ?? "fix"
++    /// `-ZTronSpikeRasterFilter nearest|linear` (Q2): the drawn layers' magnification / minification filter while pulled
++    /// (restored at rest). At density native · s the store maps 1:1 onto screen pixels, offset by the layer's sub-pixel
++    /// phase: `linear` resamples that phase (blur), `nearest` copies the pixels (≤ ½ px shift).
++    static let filter: String = arg("-ZTronSpikeRasterFilter") ?? "linear"
++    /// `-ZTronSpikeRasterMul <m>` (Q2): exact mode supersampled, density native · s · m.
++    static let mul: CGFloat = arg("-ZTronSpikeRasterMul").flatMap { Double($0) }.map { CGFloat($0) } ?? 1
++    /// `-ZTronSpikeRasterSnap 1|0` (Q2): shift each drawn layer's store by its on-screen sub-pixel phase (`contentsRect`
++    /// origin, rounded to the nearest pixel) so the 1:1 store lands on the screen's pixel grid: linear sampling then copies
++    /// the pixels (no resampling blur, no nearest-filter ties). Default on.
++    static let snapMode: String = arg("-ZTronSpikeRasterSnap") ?? "tie"
++    /// `1`: full phase snap with the linear filter; `tie` (default): nearest filter, contents shifted by ¼ px only when a
++    /// phase is within 0.05 px of a sampling tie (½ px); `0`: neither.
++    static var snap: Bool { snapMode == "1" || snapMode == "tie" }
++    /// `-ZTronSpikeRasterCSF 1` (Q3 experiment): also set the header container view's contentScaleFactor.
++    static let csf: Bool = arg("-ZTronSpikeRasterCSF") == "1"
++    /// `-ZTronSpikeRasterYMode normal|none|remA|remB` (Q2 diagnosis of the vertical phase).
++    static let ymode: String = arg("-ZTronSpikeRasterYMode") ?? "normal"
++    static var probeOn: Bool { mode != "off" }
++    static var active: Bool { mode == "exact" || mode == "fixed" || mode == "quant" }
++
++    /// The raster density factor for the drawn scale `s` (1 at rest).
++    static func factor(_ s: CGFloat) -> CGFloat {
++        guard s.isFinite, s > 1.000_01 else { return 1 }
++        switch mode {
++        case "fixed": return k
++        case "quant": return step > 0 ? (s / step).rounded(.up) * step : s
++        default: return s * mul
++        }
++    }
++
++    static func arg(_ name: String) -> String? {
++        let a = ProcessInfo.processInfo.arguments
++        guard let i = a.firstIndex(of: name), i + 1 < a.count else { return nil }
++        return a[i + 1]
++    }
++}
++
++/// Zero-size, non-interactive, accessibility-hidden view whose layer SwiftUI places among the header's layers.
++final class HeaderRasterProbeView: UIView {
++    weak var engine: HeaderRasterEngine?
++
++    override func didMoveToWindow() {
++        super.didMoveToWindow()
++        if SpikeRaster.log { print("RASTER probe moved to window \(window != nil)") }
++    }
++
++    /// The CA commit's layout phase: runs after SwiftUI's render of this update (the hosting view lays out first).
++    override func layoutSubviews() {
++        super.layoutSubviews()
++        engine?.layoutPass()
++    }
++}
++
++struct HeaderRasterProbe: UIViewRepresentable {
++    let engine: HeaderRasterEngine
++
++    func makeUIView(context: Context) -> HeaderRasterProbeView {
++        let view = HeaderRasterProbeView(frame: .zero)
++        view.isUserInteractionEnabled = false
++        view.isAccessibilityElement = false
++        view.accessibilityElementsHidden = true
++        view.engine = engine
++        engine.probe = view
++        return view
++    }
++
++    func updateUIView(_ view: HeaderRasterProbeView, context: Context) {}
++
++    static func dismantleUIView(_ view: HeaderRasterProbeView, coordinator: ()) { view.engine?.restore(reason: "dismantle") }
++}
++
++/// d76:design: the outer boundary probe, a sibling of the header's layer group (outside the stretch clip).
++final class HeaderRasterBoundaryView: UIView {}
++
++struct HeaderRasterBoundaryProbe: UIViewRepresentable {
++    let engine: HeaderRasterEngine
++    func makeUIView(context: Context) -> HeaderRasterBoundaryView {
++        let view = HeaderRasterBoundaryView(frame: .zero)
++        view.isUserInteractionEnabled = false
++        view.isAccessibilityElement = false
++        view.accessibilityElementsHidden = true
++        engine.boundary = view
++        return view
++    }
++    func updateUIView(_ view: HeaderRasterBoundaryView, context: Context) {}
++}
++
++/// The per-header re-raster engine (one per header instance, a `@StateObject` of the frame modifier).
++@MainActor final class HeaderRasterEngine: ObservableObject {
++    weak var probe: HeaderRasterProbeView?
++    weak var boundary: HeaderRasterBoundaryView?
++    private var logApplies = 0
++    /// Layers this engine changed (restored at rest).
++    private let touched = NSHashTable<CALayer>.weakObjects()
++    private(set) var factor: CGFloat = 1
++    private var calls = 0
++    private var commitLogPending = false
++
++    private var pending: CGFloat = 1
++    private var applying = false
++    private var observations: [ObjectIdentifier: NSKeyValueObservation] = [:]
++    private var lastDensity: CGFloat = 0
++    /// Each raised layer's state before the first raise (restored at rest).
++    private var originalState: [ObjectIdentifier: (scale: CGFloat, mag: CALayerContentsFilter, min: CALayerContentsFilter, rect: CGRect)] = [:]
++
++    /// The per-frame entry point (`HeaderRasterTick`): `s` is the stretch scale drawn in this update.
++    func tick(scale s: CGFloat) {
++        pending = s
++        if SpikeRaster.phase != "layout" { apply(scale: s, origin: "tick") }
++        if SpikeRaster.phase != "tick", SpikeRaster.active, SpikeRaster.factor(s) != 1 || factor != 1 { probe?.setNeedsLayout() }
++    }
++
++    func layoutPass() {
++        guard SpikeRaster.phase != "tick" else { return }
++        apply(scale: pending, origin: "layout")
++    }
++
++    private func observe(_ layer: CALayer) {
++        guard SpikeRaster.kvo != "0", observations[ObjectIdentifier(layer)] == nil else { return }
++        observations[ObjectIdentifier(layer)] = layer.observe(\.contentsScale, options: [.old, .new]) { [weak self] observed, change in
++            nonisolated(unsafe) let layer = observed
++            MainActor.assumeIsolated {
++                guard let self, !self.applying, self.factor != 1, let new = change.newValue, abs(new - self.lastDensity) > 0.000_1 else { return }
++                print(String(format: "RASTER kvo reset t=%.4f %.3f -> %.3f (ours %.3f)", CACurrentMediaTime(), change.oldValue ?? -1, new, self.lastDensity))
++                if SpikeRaster.kvo == "fix" {
++                    self.applying = true
++                    layer.contentsScale = self.lastDensity
++                    layer.setNeedsDisplay()
++                    self.applying = false
++                    self.probe?.setNeedsLayout()
++                    if SpikeRaster.log { print(String(format: "RASTER kvo fixed t=%.4f", CACurrentMediaTime())) }
++                }
++            }
++        }
++    }
++
++    private func unobserve(_ layer: CALayer) { observations[ObjectIdentifier(layer)] = nil }
++
++    /// Q3 `-ZTronSpikeRasterWatch 1`: a container's sublayers changed (SwiftUI inserted or removed a layer): re-apply now.
++    private var sublayerWatch: [ObjectIdentifier: NSKeyValueObservation] = [:]
++    private func watchSublayers(_ layer: CALayer) {
++        guard sublayerWatch[ObjectIdentifier(layer)] == nil else { return }
++        sublayerWatch[ObjectIdentifier(layer)] = layer.observe(\.sublayers, options: []) { [weak self] _, _ in
++            MainActor.assumeIsolated {
++                guard let self, !self.applying, self.factor != 1 else { return }
++                if SpikeRaster.log { print(String(format: "RASTER sublayers changed t=%.4f", CACurrentMediaTime())) }
++                self.apply(scale: self.pending, origin: "sublayers")
++            }
++        }
++    }
++    private func unwatchAll() { sublayerWatch.removeAll() }
++
++    func apply(scale s: CGFloat, origin: String = "tick") {
++        calls += 1
++        applying = true
++        defer { applying = false }
++        guard SpikeRaster.active else { return }
++        let f = SpikeRaster.factor(s)
++        // At rest and not raised: nothing to do (zero UIKit work at rest and during collapse).
++        if f == 1 && factor == 1 && touched.count == 0 { return }
++        // Back at rest: put every raised layer back from its own record, without a visit (SwiftUI may have moved the
++        // leaves out of the clip container by now).
++        if f == 1 { restore(reason: origin); return }
++        guard let probe, let window = probe.window else {
++            if SpikeRaster.log { print("RASTER apply s=\(s) no probe/window") }
++            return
++        }
++        let native = window.screen.scale
++        let density = native * f
++        let found = Self.containerChecked(of: probe, boundary: boundary)
++        if SpikeRaster.log && logApplies < 40 {
++            print(String(format: "RASTER container %@ t=%.4f s=%.4f hops=%d holdsBoundary=%d rule=%@ bounds=(%.2f,%.2f)", origin, CACurrentMediaTime(), s,
++                         found.hops, found.holdsBoundary ? 1 : 0, SpikeRaster.bound ?? "-", found.layer?.bounds.width ?? -1, found.layer?.bounds.height ?? -1))
++        }
++        guard let root = found.layer, !(SpikeRaster.bound == "outer" && found.holdsBoundary) else {
++            if SpikeRaster.log { print("RASTER apply \(origin) s=\(s) NO CONTAINER (holdsBoundary=\(found.holdsBoundary))") }
++            return
++        }
++        let t0 = CACurrentMediaTime()
++        if SpikeRaster.csf, let v = root.delegate as? UIView, v.contentScaleFactor != density { v.contentScaleFactor = density }
++        var changed = 0, drawn = 0, bytes = 0, displayTime = 0.0
++        if SpikeRaster.watch && f != 1 { watchSublayers(root) }
++        Self.visit(root, skip: probe.layer) { layer in
++            if SpikeRaster.foreign.hasPrefix("allviews"), Self.isForeign(layer), let v = layer.delegate as? UIView {
++                if SpikeRaster.ratioLog, f != 1, layer.contents != nil {
++                    let b = layer.bounds, r = layer.convert(b, to: window.layer)
++                    print(String(format: "VERIFY plat %@ t=%.4f s=%.5f sx/d=%.6f sy/d=%.6f gravity=%@ cgimage=%d w=%.2f y=%.2f view=%@", origin, CACurrentMediaTime(), f,
++                                 b.width > 0 ? r.width / b.width * native / density : -1, b.height > 0 ? r.height / b.height * native / density : -1,
++                                 layer.contentsGravity.rawValue, CFGetTypeID(layer.contents! as CFTypeRef) == CGImage.typeID ? 1 : 0, b.width, r.minY,
++                                 String(describing: type(of: v))))
++                }
++                if SpikeRaster.foreign == "allviewsf", f != 1, layer.contents != nil,
++                   !SpikeRaster.design || (CFGetTypeID(layer.contents! as CFTypeRef) != CGImage.typeID
++                                           && (!SpikeRaster.designGravity || layer.contentsGravity != .resize)
++                                           && Self.isOneToOne(layer, density: density, native: native, window: window.layer)) {
++                    // d76:design: the drawn platform layer also gets the engine's nearest filter + tie bias (recorded, restored).
++                    let lid = ObjectIdentifier(layer)
++                    if self.originalState[lid] == nil {
++                        self.originalState[lid] = (layer.contentsScale, layer.magnificationFilter, layer.minificationFilter, layer.contentsRect)
++                    }
++                    let rect = Self.snapRect(layer, density: density, native: native, window: window.layer)
++                    if layer.contentsRect != rect { layer.contentsRect = rect }
++                    if layer.magnificationFilter != .nearest { layer.magnificationFilter = .nearest }
++                    if layer.minificationFilter != .nearest { layer.minificationFilter = .nearest }
++                    self.touched.add(layer)
++                }
++                // d76:design: every platform view's UIView gets contentScaleFactor = density (public), drawn or not.
++                if f != 1 {
++                    if self.foreignViews[ObjectIdentifier(v)] == nil { self.foreignViews[ObjectIdentifier(v)] = (v, v.contentScaleFactor) }
++                    if abs(v.contentScaleFactor - density) > 0.000_1 { v.contentScaleFactor = density; v.setNeedsDisplay() }
++                }
++                return
++            }
++            if SpikeRaster.watch && f != 1 && !Self.isDrawn(layer) && layer !== root { self.watchSublayers(layer) }
++            guard Self.isDrawn(layer) else { return }
++            // At rest only the layers this engine raised are put back, each to the scale it had before (SwiftUI's own).
++            if f == 1 && !self.touched.contains(layer) { return }
++            let lid = ObjectIdentifier(layer)
++            if f != 1 && self.originalState[lid] == nil {
++                self.originalState[lid] = (layer.contentsScale, layer.magnificationFilter, layer.minificationFilter, layer.contentsRect)
++            }
++            let before = f == 1 ? self.originalState.removeValue(forKey: lid) : nil
++            let density = before?.scale ?? density
++            drawn += 1
++            if abs(layer.contentsScale - density) > 0.000_1 || SpikeRaster.how == "self" && self.drawnAt[ObjectIdentifier(layer)] != density {
++                if SpikeRaster.views, let view = layer.delegate as? UIView, !(view is HeaderRasterProbeView) {
++                    view.contentScaleFactor = density
++                } else {
++                    layer.contentsScale = density
++                }
++                switch SpikeRaster.how {
++                case "disp": layer.setNeedsDisplay(); layer.displayIfNeeded()
++                case "nil": layer.contents = nil; layer.setNeedsDisplay()
++                case "self": self.selfDraw(layer, density: density, native: native)
++                default: layer.setNeedsDisplay()
++                }
++                changed += 1
++                if SpikeRaster.cost {
++                    let d0 = CACurrentMediaTime()
++                    layer.displayIfNeeded()
++                    displayTime += CACurrentMediaTime() - d0
++                }
++            }
++            let oneToOne = !SpikeRaster.design || f == 1 || Self.isOneToOne(layer, density: density, native: native, window: window.layer)
++            if SpikeRaster.design && (SpikeRaster.ratioLog || SpikeRaster.log && self.logApplies < 40) && f != 1 {
++                // d76:verify R2: the store's density vs the layer's on-screen scale (convert against the window's layer).
++                let b = layer.bounds, r = layer.convert(b, to: window.layer)
++                if b.width > 0, b.height > 0 {
++                    print(String(format: "VERIFY ratio %@ t=%.4f s=%.5f sx/d=%.6f sy/d=%.6f w=%.2f y=%.2f", origin, CACurrentMediaTime(), f, r.width / b.width * native / density,
++                                 r.height / b.height * native / density, b.width, r.minY))
++                }
++            }
++            if SpikeRaster.design && f != 1 && !oneToOne {
++                // d76:verify §4.4: not 1:1 on screen (an extra user transform): keep the layer's own filters and rect.
++                let o = self.originalState[lid]
++                if let o, layer.contentsRect != o.rect { layer.contentsRect = o.rect }
++                if let o, layer.magnificationFilter != o.mag { layer.magnificationFilter = o.mag }
++                if let o, layer.minificationFilter != o.min { layer.minificationFilter = o.min }
++                if SpikeRaster.log { print(String(format: "VERIFY notOneToOne t=%.4f y=%.1f", CACurrentMediaTime(), layer.convert(layer.bounds, to: window.layer).minY)) }
++            } else if SpikeRaster.snap {
++                let rect = f == 1 ? (before?.rect ?? CGRect(x: 0, y: 0, width: 1, height: 1)) : Self.snapRect(layer, density: density, native: native, window: window.layer)
++                if layer.contentsRect != rect { layer.contentsRect = rect }
++            }
++            if (SpikeRaster.filter != "linear" || SpikeRaster.snapMode == "tie") && oneToOne {
++                let name = SpikeRaster.snapMode == "tie" ? "nearest" : SpikeRaster.filter
++                let want: CALayerContentsFilter = f == 1 ? (before?.mag ?? .linear) : (name == "nearest" ? .nearest : name == "trilinear" ? .trilinear : .linear)
++                if layer.magnificationFilter != want { layer.magnificationFilter = want }
++                let wantMin: CALayerContentsFilter = f == 1 ? (before?.min ?? .linear) : want
++                if layer.minificationFilter != wantMin { layer.minificationFilter = wantMin }
++            }
++            if f == 1 { self.touched.remove(layer); self.unobserve(layer) } else { self.touched.add(layer); self.observe(layer) }
++            if SpikeRaster.log && f != 1 && self.logApplies < 40 {
++                let r = layer.convert(layer.bounds, to: window.layer)
++                print(String(format: "RASTER raised %@ y=%.1f..%.1f x=%.1f..%.1f cs=%.3f", origin, r.minY, r.maxY, r.minX, r.maxX, layer.contentsScale))
++            }
++            bytes += Int((layer.bounds.width * density).rounded(.up) * (layer.bounds.height * density).rounded(.up)) * 4
++        }
++        factor = f
++        lastDensity = density
++        logApplies += 1
++        if f == 1 { unwatchAll() }
++        if SpikeRaster.log && (changed > 0 || origin == "tick" || SpikeRaster.logAll) {
++            print(String(format: "RASTER apply %@ t=%.4f s=%.4f f=%.4f d=%.3f drawn=%d changed=%d bytes=%d visit=%.3fms disp=%.3fms",
++                         "\(origin)", t0, s, f, density, drawn, changed, bytes, (CACurrentMediaTime() - t0) * 1000, displayTime * 1000))
++            scheduleCommitLog(root: root, native: native)
++        }
++    }
++
++    /// E4: the engine rasterizes the layer itself: the layer's own drawing (`draw(in:)`, public) into a bitmap at `density`,
++    /// set as its contents; the layer's original contents are kept and put back at rest (identity check: if SwiftUI has
++    /// drawn new contents meanwhile, those stay).
++    private var original: [ObjectIdentifier: (contents: Any?, mine: CGImage?)] = [:]
++    static var selfDrawn = Set<ObjectIdentifier>()
++    private var drawnAt: [ObjectIdentifier: CGFloat] = [:]
++    private func selfDraw(_ layer: CALayer, density: CGFloat, native: CGFloat) {
++        let id = ObjectIdentifier(layer)
++        if density == native {
++            if let o = original[id] {
++                let current = layer.contents.map { $0 as CFTypeRef }
++                if let mine = o.mine, let current, current === (mine as CFTypeRef) { layer.contents = o.contents }
++                else { layer.setNeedsDisplay() }
++            }
++            original[id] = nil; drawnAt[id] = nil; Self.selfDrawn.remove(id)
++            return
++        }
++        let format = UIGraphicsImageRendererFormat()
++        format.scale = density
++        format.opaque = false
++        let image = UIGraphicsImageRenderer(size: layer.bounds.size, format: format).image { ctx in layer.draw(in: ctx.cgContext) }
++        if original[id] == nil {
++            original[id] = (layer.contents, nil)
++        } else if let mine = original[id]?.mine, let current = layer.contents.map({ $0 as CFTypeRef }), current !== (mine as CFTypeRef) {
++            original[id] = (layer.contents, nil)   // SwiftUI drew new contents meanwhile: those are the ones to restore
++        }
++        layer.contents = image.cgImage
++        original[id]?.mine = image.cgImage
++        drawnAt[id] = density
++        Self.selfDrawn.insert(id)
++    }
++
++    /// Back to the native density (dismantle, or a forced reset).
++    /// d76:design `-ZTronSpikeRasterForeign allviews`: platform views' original contentScaleFactor.
++    private var foreignViews: [ObjectIdentifier: (view: UIView, scale: CGFloat)] = [:]
++    func restore(reason: String) {
++        for (_, rec) in foreignViews { rec.view.contentScaleFactor = rec.scale; rec.view.setNeedsDisplay() }
++        if SpikeRaster.log { print("RASTER restore views n=\(foreignViews.count)") }
++        foreignViews.removeAll()
++        let wasApplying = applying
++        applying = true   // our own writes are not SwiftUI resets (KVO)
++        defer { applying = wasApplying }
++        let layers = touched.allObjects
++        for layer in layers {
++            let native = probe?.window?.screen.scale ?? layer.contentsScale / max(factor, 1)
++            let before = originalState.removeValue(forKey: ObjectIdentifier(layer))
++            layer.contentsScale = before?.scale ?? native
++            layer.magnificationFilter = before?.mag ?? .linear
++            layer.minificationFilter = before?.min ?? .linear
++            layer.contentsRect = before?.rect ?? CGRect(x: 0, y: 0, width: 1, height: 1)
++            layer.setNeedsDisplay()
++        }
++        originalState.removeAll()
++        touched.removeAllObjects()
++        unwatchAll()
++        observations.removeAll()
++        factor = 1
++        if SpikeRaster.log { print("RASTER restore \(reason) n=\(layers.count)") }
++    }
++
++    /// Post-commit check (diagnostics): every drawn layer's density against its own transform's scale.
++    private func scheduleCommitLog(root: CALayer, native: CGFloat) {
++        guard !commitLogPending else { return }
++        commitLogPending = true
++        CATransaction.setCompletionBlock { [weak self, weak root] in
++            MainActor.assumeIsolated {
++                guard let self else { return }
++                self.commitLogPending = false
++                guard let root else { return }
++                var parts: [String] = []
++                Self.visit(root, skip: self.probe?.layer) { layer in
++                    guard Self.isDrawn(layer) else { return }
++                    let m = Self.drawnScale(of: layer, in: root)
++                    let cs = layer.contentsScale / native
++                    let stale = abs(cs - SpikeRaster.factor(m)) > 0.001 && SpikeRaster.mode == "exact"
++                    let o = layer.convert(layer.bounds.origin, to: self.probe?.window?.layer ?? root)
++                    let cr = layer.contentsRect
++                    parts.append(String(format: "m=%.4f cs=%.4f nd=%d px=(%.3f,%.3f) cr=(%.5f,%.5f)%@", m, cs, layer.needsDisplay() ? 1 : 0,
++                                        o.x * native, o.y * native, cr.minX, cr.minY, stale ? " STALE" : ""))
++                }
++                print(String(format: "RASTER commit t=%.4f ", CACurrentMediaTime()) + parts.joined(separator: " | "))
++            }
++        }
++    }
++
++    /// The contents rect that puts a 1:1 store (density = on-screen px per pt) on the screen's pixel grid: its origin is the
++    /// layer's on-screen sub-pixel phase, rounded to the nearest pixel (shift ≤ ½ px), in unit coordinates of the store.
++    static func snapRect(_ layer: CALayer, density: CGFloat, native: CGFloat, window: CALayer) -> CGRect {
++        let o = layer.convert(layer.bounds.origin, to: window)
++        func shift(_ v: CGFloat) -> CGFloat {
++            let px = v * native
++            let phase = px - px.rounded(.down)
++            if SpikeRaster.snapMode == "tie" { return abs(phase - 0.5) < 0.05 ? 0.25 : 0 }
++            return phase <= 0.5 ? phase : phase - 1   // > 0: crop left (content moves left); < 0: moves right
++        }
++        let wPx = max(1, (layer.bounds.width * density).rounded(.up))
++        let hPx = max(1, (layer.bounds.height * density).rounded(.up))
++        // Measured on 27.0: a drawn layer reports `contentsAreFlipped()` and a +y contents origin then moves its text DOWN
++        // (the store's unit space is inverted in y): the y shift's sign follows the flip.
++        let ySign: CGFloat = layer.contentsAreFlipped() ? -1 : 1
++        let r = hPx - layer.bounds.height * density   // the store's extra height (ceil remainder)
++        var sy = shift(o.y)
++        switch SpikeRaster.ymode {
++        case "none": sy = 0
++        case "remA": sy = shift(o.y * native + r) / 1   // phase including the remainder (px)
++        case "remB": sy = shift(o.y * native - r)
++        default: break
++        }
++        if SpikeRaster.ymode == "remA" || SpikeRaster.ymode == "remB" {
++            // shift() takes points: undo its scaling for the px-domain variants
++            let v = SpikeRaster.ymode == "remA" ? o.y * native + r : o.y * native - r
++            let ph = v - v.rounded(.down); sy = ph <= 0.5 ? ph : ph - 1
++        }
++        return CGRect(x: shift(o.x) / wPx, y: ySign * sy / hPx, width: 1, height: 1)
++    }
++
++    /// The scale a layer is drawn at relative to the container (product of the transforms' x scales up to `root`).
++    static func drawnScale(of layer: CALayer, in root: CALayer) -> CGFloat {
++        var s: CGFloat = 1
++        var l: CALayer? = layer
++        while let c = l, c !== root {
++            s *= abs(c.transform.m11)
++            l = c.superlayer
++        }
++        return s
++    }
++
++    /// The header's layer subtree root: the nearest clipping ancestor of the probe's host (`.clipShape(HeaderStretchClip)`).
++    static func container(of probe: UIView) -> CALayer? {
++        var layer = probe.layer.superlayer   // the probe's host
++        if SpikeRaster.find.hasPrefix("up"), let n = Int(SpikeRaster.find.dropFirst(2)) {
++            var l: CALayer? = probe.layer
++            for _ in 0..<n { l = l?.superlayer }
++            return l
++        }
++        while let l = layer {
++            if l.masksToBounds || l.mask != nil { return l }
++            layer = l.superlayer
++        }
++        return nil
++    }
++
++    /// d76:design: the nearest clipping ancestor of the probe's host, its hop count, and whether it also holds the
++    /// outer boundary probe (then it is not the header's own stretch clip).
++    static func containerChecked(of probe: UIView, boundary: UIView?) -> (layer: CALayer?, hops: Int, holdsBoundary: Bool) {
++        var above = Set<ObjectIdentifier>()
++        var b = boundary?.layer.superlayer
++        while let l = b { above.insert(ObjectIdentifier(l)); b = l.superlayer }
++        var layer = probe.layer.superlayer
++        var hops = 1
++        while let l = layer {
++            if l.masksToBounds || l.mask != nil { return (l, hops, above.contains(ObjectIdentifier(l))) }
++            layer = l.superlayer
++            hops += 1
++        }
++        return (nil, hops, false)
++    }
++
++    static func visit(_ layer: CALayer, skip: CALayer?, _ body: (CALayer) -> Void) {
++        if layer === skip { return }
++        if SpikeRaster.foreign == "skip", isForeign(layer) { return }
++        if SpikeRaster.design, layer is CAMetalLayer || layer.drawsAsynchronously { return }   // d76:verify §4.3 stop row
++        body(layer)
++        for sub in layer.sublayers ?? [] { visit(sub, skip: skip, body) }
++    }
++
++    /// Q2: a platform view (UIKit's own controls, the app's representables) is left native: the visit stops at a layer whose
++    /// delegate is a view whose class does not come from SwiftUI's own framework bundles (`Bundle(for:)`, public; SwiftUI's
++    /// renderer views, 17.5's drawing views and the platform-view hosts come from them).
++    private static var foreignByClass: [ObjectIdentifier: Bool] = [:]
++    static func isForeign(_ layer: CALayer) -> Bool {
++        guard let view = layer.delegate as? UIView else { return false }
++        let cls: AnyClass = type(of: view)
++        if let known = foreignByClass[ObjectIdentifier(cls)] { return known }
++        let id = Bundle(for: cls).bundleIdentifier ?? ""
++        let foreign = !id.hasPrefix("com.apple.SwiftUI")
++        foreignByClass[ObjectIdentifier(cls)] = foreign
++        if SpikeRaster.log { print("RASTER class bundle \(id) foreign=\(foreign)") }
++        return foreign
++    }
++
++    /// d76:verify §4.4 `isOneToOne`: the store's density vs the layer's on-screen scale (`convert` against the window's
++    /// layer), both axes within 1 %. A rotation or an extra scale fails it (the bounding box no longer matches).
++    static func isOneToOne(_ layer: CALayer, density: CGFloat, native: CGFloat, window: CALayer) -> Bool {
++        let b = layer.bounds
++        guard b.width > 0, b.height > 0 else { return false }
++        let r = layer.convert(b, to: window)
++        let sx = r.width / b.width * native, sy = r.height / b.height * native
++        return abs(sx / density - 1) < 0.01 && abs(sy / density - 1) < 0.01
++    }
++
++    /// A layer whose content is drawn by its delegate into a backing store (public properties only).
++    static func isDrawn(_ layer: CALayer) -> Bool {
++        guard layer.delegate != nil else { return false }
++        // Q2: contents stretched to the bounds (`.resize`, e.g. SwiftUI's image layers) do not depend on contentsScale.
++        if SpikeRaster.gravity && layer.contentsGravity == .resize { return false }
++        if let c = layer.contents {
++            return CFGetTypeID(c as CFTypeRef) != CGImage.typeID || selfDrawn.contains(ObjectIdentifier(layer))
++        }
++        // Q3: a layer SwiftUI inserted in this transaction has no contents until the commit's display phase: one that needs
++        // display draws at the density set now (same commit).
++        if SpikeRaster.pending && layer.needsDisplay() { return true }
++        if SpikeRaster.rb {
++            // RenderBox: the delegate-owned layer draws into a delegate-less child that holds non-image contents.
++            return (layer.sublayers ?? []).contains { $0.delegate == nil && $0.contents.map { CFGetTypeID($0 as CFTypeRef) != CGImage.typeID } == true }
++        }
++        return false
++    }
++}
++
++/// The per-frame hook: an identity geometry effect with the stretch effect's animatable data (`o′`) and the same size, so
++/// SwiftUI evaluates it in every update the stretch effect is evaluated in (finger, clock and transaction-driven frames).
++nonisolated struct HeaderRasterTick: GeometryEffect {
++    var live: HeaderLiveInput
++    let engine: HeaderRasterEngine
++
++    var animatableData: CGFloat {
++        get { live.offset }
++        set { live = live.at(offset: newValue) }
++    }
++
++    func effectValue(size: CGSize) -> ProjectionTransform {
++        let s = HeaderMath.stretchScale(layoutHeight: size.height, stretch: live.stretch)
++        let engine = engine
++        if Thread.isMainThread {
++            MainActor.assumeIsolated { engine.tick(scale: s) }
++        } else if SpikeRaster.log {
++            print("RASTER tick OFF MAIN s=\(s)")
++        }
++        return ProjectionTransform()
++    }
++}
++#endif
+diff --git a/scripts/seam/baseline.sh b/scripts/seam/baseline.sh
+index 21f288e..5611caa 100755
+--- a/scripts/seam/baseline.sh
++++ b/scripts/seam/baseline.sh
+@@ -62,6 +62,13 @@ for sc in "$@"; do
+       appbanner) extra+=(-ZTronSeamAppBanner 1) ;;   # D69: the user's setup (NavigationView + GeometryReader, .aspectRatio(16/9, min: 0), a red aspect-fit Image)
+       info) extra+=(-ZTronSeamInfo 2) ;;              # diagnostics only (draws the state line over the lab): DEBUG event log
+       band) extra+=(-ZTronSeamScrollBand 0.5) ;;
++      text) extra+=(-ZTronSeamHeaderText 1) ;;                 # i28: black 24 pt text in the header
++      sp[a-z]*) extra+=(-ZTronSpike28 "${x#sp}") ;;            # i28 spike variant (spdg2, sprelayout, spss, spbase)
++      hh[0-9]*) extra+=(-ZTronSeamHoldHeight "${x#hh}") ;;     # i28: the white-probe hold's holdOffset
++      rx[a-z]*) extra+=(-ZTronSpikeRaster "${x#rx}") ;;        # d76:uikit: the header re-raster spike (rxexact, rxfixed, rxoff)
++      rb[a-z]*) extra+=(-ZTronSpikeRasterBound "${x#rb}") ;;   # d76:verify: rbouter = the design's outer boundary probe
++      rf[a-z]*) extra+=(-ZTronSpikeRasterForeign "${x#rf}") ;; # d76:verify: rfallviewsf = the design's platform-subtree rule
++      xe[a-z]*) extra+=(-ZTronSeamHeaderExtra "${x#xe}") ;;    # d76:verify: one header extra (xefield, xeuilabel)
+       combo) extra+=(-ZTronSeamScrollBand 0.5 -ZTronSeamWidthThenScroll 0.5) ;;
+       together) extra+=(-ZTronSeamScrollBand 0.5 -ZTronSeamWidthWithScroll 1) ;;
+       *) echo "unknown scenario extra '$x' in $sc" >&2 ;;

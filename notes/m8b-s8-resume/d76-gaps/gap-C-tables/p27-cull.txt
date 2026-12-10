@@ -1,0 +1,14 @@
+# gcsum
+P25-n-cull     frame total med 0.19 p95 0.36 max 2.77 (rep p95/max 0.30/2.77 0.38/1.23) | busy pulled med 3.27 p95 5.81 max 16.23 hitches [0, 0] | mem rest 18.74 hold +3.95 after +0.71 | load 123-171
+P25-n-on       frame total med 0.24 p95 0.40 max 2.56 (rep p95/max 0.35/2.56 0.42/1.57) | busy pulled med 3.62 p95 5.71 max 15.40 hitches [0, 1] | mem rest 18.98 hold +4.03 after +0.61 | load 142-162
+# gcfirst
+P25-n-cull     first4 busy max [16.2, 10.0] dt max [16.7, 16.7] hitch [0, 0] | end busy [61.1, 12.8] hitch [1, 0] | mid hitch [0, 0] | frames [123, 128]
+P25-n-on       first4 busy max [13.2, 15.4] dt max [16.7, 33.3] hitch [0, 1] | end busy [6.8, 10.6] hitch [0, 0] | mid hitch [0, 0] | frames [127, 127]
+# gckvo
+P25-n-cull   first-raise kvo ms [1.79, 0.77] median 1.79 max 1.79 | warm-up ms [-1, -1]
+P25-n-on     first-raise kvo ms [1.61, 1.0] median 1.61 max 1.61 | warm-up ms [-1, -1]
+# runs (label time load0 load1)
+P25-n-on-1 05:52:46 load0 146.64 load1 162.40
+P25-n-cull-1 05:52:56 load0 162.40 load1 171.18
+P25-n-on-2 05:53:16 load0 152.75 load1 142.04
+P25-n-cull-2 05:53:25 load0 132.26 load1 122.55

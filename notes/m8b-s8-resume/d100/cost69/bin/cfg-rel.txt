@@ -1,0 +1,2 @@
+DR-long|@bid=dev.ztron.cost.DR -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 30
+TR-long|@bid=dev.ztron.cost.TR -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 30

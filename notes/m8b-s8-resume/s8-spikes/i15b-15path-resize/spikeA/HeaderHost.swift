@@ -1,0 +1,145 @@
+import SwiftUI
+
+/// The container's header hook (design M8b §2.2): drawn in an overlay of the viewport attached after its
+/// `.ignoresSafeArea` (SwiftUI places the header slot's top edge at the safe-area top in the same layout pass as the
+/// container), above the content and below the refresh indicators and the scroll indicators; a `.slideBehind` header
+/// (D68) in the container's `.background`, laid out the same way, behind the content. Cold: its body runs on
+/// install, on a parent rebuild (a new builder closure is always applied, R7) and never because of scrolling,
+/// refreshing, collapse, stretch or a resize.
+struct HeaderHost: View {
+    let spec: HeaderSpec
+    let state: ZTronScrollState
+
+    var body: some View {
+        #if DEBUG
+        ZTronRenderCounters.increment("header.builder")
+        #endif
+        // The ONLY place the user's builder runs. The erased type is fixed at the call site, so the header keeps its
+        // identity and `@State` across every update; the modifiers below never change structure (a `size` change keeps it).
+        let built = spec.builder(ZTronHeaderProxy(state: state))
+        let state = state, fit = spec.size.isFit
+        // The header stack, built here (cold) and framed by the hot leaf: the content fills the live frame (top-aligned;
+        // proposed no height, its ideal height: `.fit` measures through it), the background below it fills the same frame
+        // (an ambient copy is the same builder result, a second instance). The fade is the leaf's (D70: crossfaded per
+        // frame from its live input).
+        return built
+            // `.fit`: the animated transaction of an update that reaches the header's content (its own animated change),
+            // so a re-measurement adopts the new resting height in it. Reads only; never per frame on the clock (its
+            // transactions do not animate).
+            .transaction { t in
+                guard fit, t.animation != nil, !t.disablesAnimations, Thread.isMainThread else { return }
+                let t = t
+                MainActor.assumeIsolated { state.noteHeaderContentTransaction(t) }
+            }
+            .modifier(HeaderMeasure(state: state, active: fit))
+            .modifier(HeaderInteractionGate(state: state))
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
+            .background(HeaderBackgroundView(background: spec.background, copy: built))
+            .modifier(HeaderSlotReader(state: state, size: spec.size, overflow: spec.overflow, fade: spec.fade))
+            .accessibilityElement(children: .contain)
+            .accessibilitySortPriority(1)                // "precedes the content": announced before it
+    }
+}
+
+/// A header slot of the container: the header when one is installed in this slot's collapse mode, nothing otherwise. The
+/// container always attaches both (D68: `behind: true` in its `.background`, for `.slideBehind`, drawn behind the
+/// content; `behind: false` in its overlay, for `.compress`, above it), so its structure never changes; a run-time switch
+/// of `collapse:` between the two modes moves the header to the other slot: a new header instance (its builder runs once,
+/// its `@State` starts over; the content's identity is untouched). Cold: decided from the spec, never from the state.
+struct HeaderOverlay: View {
+    let spec: HeaderSpec?
+    let state: ZTronScrollState
+    var behind = false
+
+    var body: some View {
+        if let spec, spec.collapse.kind.isSlideBehind == behind {
+            HeaderHost(spec: spec, state: state)
+        }
+    }
+}
+
+/// On a view whose axes exclude `.vertical` the header is a banner stacked above the content (SPEC S10): the content's
+/// height proposal is the viewport minus the resting height. A leaf on `.metrics` around the content placeholder (no
+/// content body runs when it changes, only a layout pass); 0 on a vertical view or without a header, so it never changes
+/// the content's structure. Inside the layout host: the content is proposed `V − R` and the padded box keeps `V`.
+struct HeaderContentReserve: ViewModifier {
+    let state: ZTronScrollState
+    @StateObject private var relay = ChannelRelay()
+
+    func body(content: Content) -> some View {
+        if let storage = state.storage as? ChannelStorage { relay.subscribe(to: [.metrics], of: storage) }
+        let header = state.storage.metrics.header
+        return content.padding(.bottom, header.map { $0.vertical ? 0 : $0.resting } ?? 0)
+    }
+}
+
+extension ZTronScrollState {
+    /// The container's spec changed (install, removal, `size` / behavior / snap): re-resolve at the current width.
+    func headerSpecChanged() {
+        if headerSpec == nil { headerNatural = nil }
+        let m = peek.metrics
+        let container = HeaderMath.containerHeight(viewport: m.viewportSize, safe: m.safeAreaInsets,
+                                                   adjusted: contentInsetAdjustmentBehavior.edges(for: scrollAxes),
+                                                   keyboard: m.keyboardExtension)
+        let next = headerSpec.flatMap {
+            $0.resolve(width: m.viewportSize.width, natural: headerNatural, vertical: scrollAxes.contains(.vertical),
+                       containerHeight: container)
+        }
+        guard next != m.header else { return }
+        setHeaderMetrics(next)
+    }
+
+    /// `.fit`: the header's measured ideal height at the viewport width (`HeaderMeasure`); a change is a discrete inset
+    /// change, never per frame.
+    func setHeaderNatural(_ height: CGFloat) {
+        #if DEBUG
+        ZTronRenderCounters.event(String(format: "nat %.1f open:%d", height, isResizeInFlight ? 1 : 0))
+        #endif
+        guard height.isFinite, abs(height - (headerNatural ?? -1)) > 0.5 else { return }
+        headerNatural = height
+        headerNaturalLive = nil   // an older layout record must not override this value
+        headerMeasurements += 1
+        #if DEBUG
+        ZTronRenderCounters.increment("header.measure")
+        #endif
+        headerSpecChanged()
+    }
+
+    /// `.fit`: an animated transaction reached the header's content in this run-loop turn (see `headerContentTransaction`).
+    func noteHeaderContentTransaction(_ t: Transaction) {
+        headerContentTransaction = (t, headerTurn)
+        guard !headerTurnAdvanceScheduled else { return }
+        headerTurnAdvanceScheduled = true
+        RunLoop.main.perform(inModes: [.common]) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.headerTurnAdvanceScheduled = false
+                self.headerTurn &+= 1
+            }
+        }
+    }
+
+    /// The animated transaction a measurement taken in run-loop turn `turn` belongs to (`nil`: none, adopt unanimated).
+    /// The header's transaction reader can run before or after the layout that measures in the same update, so the
+    /// adoption compares turns (a later turn's capture never applies to an older measurement, nor the reverse).
+    func headerContentTransaction(forTurn turn: Int) -> Transaction? {
+        guard let c = headerContentTransaction, c.turn == turn, !isResizeInFlight else { return nil }
+        return c.transaction
+    }
+
+    /// Adopts a `.fit` measurement taken in run-loop turn `turn`: in the header content's animated transaction of that
+    /// turn when there is one (the content's inset and the header's frame move with the content's own change), else
+    /// unanimated (`unanimated: true`) or in the caller's transaction.
+    func adoptHeaderNatural(_ height: CGFloat, measuredInTurn turn: Int, unanimated plain: Bool) {
+        if let t = headerContentTransaction(forTurn: turn) {
+            #if DEBUG
+            ZTronRenderCounters.event(String(format: "nat-anim %.1f", height))
+            #endif
+            withTransaction(t) { setHeaderNatural(height) }
+        } else if plain {
+            unanimated { setHeaderNatural(height) }
+        } else {
+            setHeaderNatural(height)
+        }
+    }
+}

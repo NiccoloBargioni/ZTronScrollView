@@ -1,0 +1,22 @@
+p27h-hid-allE vs off: DIFFER 1 lines
+    <                                   Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p27h-hid-bgE vs off: DIFFER 1 lines
+    <                                   Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+p27h-hid-des vs off: DIFFER 2 lines
+    >                                   Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+    >                                   Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+p27h-hid-obs vs off: DIFFER 1 lines
+    >                                 Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+p27h-hid-obsrepE vs off: IDENTICAL (      41 lines)
+p27h-hid-repE vs off: IDENTICAL (      41 lines)
+f27h-hid-allE vs off: DIFFER 1 lines
+    <                                   Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+f27h-hid-bgE vs off: DIFFER 1 lines
+    <                                   Other, 0x, {{0.0, 0.0}, {0.0, 0.0}}
+f27h-hid-des vs off: DIFFER 2 lines
+    >                                   Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+    >                                   Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+f27h-hid-obs vs off: DIFFER 1 lines
+    >                                 Other, 0x, {{0.0, 116.0}, {0.0, 0.0}}
+f27h-hid-obsrepE vs off: IDENTICAL (      41 lines)
+f27h-hid-repE vs off: IDENTICAL (      41 lines)

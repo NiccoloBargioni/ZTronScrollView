@@ -1,0 +1,16 @@
+C15n-cost | frames 120 redrawFrames 120 redraws 240 (92/s) smax 1.500 | visit med 0.067 p95 0.402 max 5.823 | disp med 0.000 p95 0.000 max 0.000 | total med 0.067 p95 0.402 max 5.823 first 1.529
+C25L-cost | frames 120 redrawFrames 120 redraws 240 (79/s) smax 2.500 | visit med 0.213 p95 0.359 max 1.108 | disp med 0.000 p95 0.000 max 0.000 | total med 0.213 p95 0.359 max 1.108 first 0.442
+C25f-cost | frames 36 redrawFrames 36 redraws 72 (44/s) smax 2.500 | visit med 0.193 p95 0.437 max 0.779 | disp med 0.000 p95 0.000 max 0.000 | total med 0.193 p95 0.437 max 0.779 first 0.332
+C25n-cost | frames 120 redrawFrames 120 redraws 240 (80/s) smax 2.500 | visit med 0.077 p95 0.134 max 0.817 | disp med 0.000 p95 0.000 max 0.000 | total med 0.077 p95 0.134 max 0.817 first 0.258
+C15n-cost.log: applies 237 s 1.0003..1.5000 rest~2747691 B, bytes at smax 6168300 (6.17 MB), ratio to s2*rest min 0.9975 max 1.0000
+C25L-cost.log: applies 237 s 1.0008..2.5000 rest~2744781 B, bytes at smax 17130280 (17.13 MB), ratio to s2*rest min 0.9984 max 1.0008
+C25f-cost.log: applies 69 s 1.0090..2.5000 rest~2744172 B, bytes at smax 17130280 (17.13 MB), ratio to s2*rest min 0.9988 max 1.0003
+C25n-cost.log: applies 237 s 1.0008..2.5000 rest~2744781 B, bytes at smax 17130280 (17.13 MB), ratio to s2*rest min 0.9984 max 1.0008
+C-mem-1.log t=0.8 footprint=18.91 t=2.5 footprint=27.21 t=6.0 footprint=19.61 t=13.0 footprint=19.27 
+C-mem-2.log t=0.8 footprint=18.77 t=2.5 footprint=22.81 t=6.0 footprint=19.52 t=13.0 footprint=19.16 
+K-mem-1.log t=0.8 footprint=19.06 t=2.5 footprint=27.25 t=6.0 footprint=19.69 
+K-mem-2.log t=0.8 footprint=18.92 t=2.5 footprint=27.21 t=6.0 footprint=19.64 
+N25-mem-1.log t=0.8 footprint=18.69 t=2.5 footprint=24.80 t=6.0 footprint=21.27 t=13.0 footprint=21.00 
+N25-mem-2.log t=0.8 footprint=18.67 t=2.5 footprint=24.55 t=6.0 footprint=21.30 
+off-mem-1.log t=0.8 footprint=19.52 t=2.5 footprint=19.53 t=6.0 footprint=18.52 
+off-mem-2.log t=0.8 footprint=18.92 t=2.5 footprint=18.94 t=6.0 footprint=18.46 

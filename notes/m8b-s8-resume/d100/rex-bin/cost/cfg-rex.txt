@@ -1,0 +1,4 @@
+X|@bid=dev.ztron.cost.D -ZTronShortScroll expanded -ZTronShortFitting follows -ZTronShortRows 2
+C|@bid=dev.ztron.cost.D -ZTronShortScroll collapse -ZTronShortFitting follows -ZTronShortRows 2
+B|@bid=dev.ztron.cost.D -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 2
+T|@bid=dev.ztron.cost.T -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 2

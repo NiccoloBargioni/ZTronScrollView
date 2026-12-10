@@ -1,0 +1,13 @@
+2026-11-10 10:01:22.966 appintentsmetadataprocessor[37806:43891606] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.005) seconds
+✘ Test aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve(path:change:) recorded an issue with 2 arguments path → preferred, change → .external at HeaderFittingContentTests.swift:314:13: Expectation failed: c.movesIn500 >= 20 && c.maxStepFraction <= 0.25
+✘ Test aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve(path:change:) recorded an issue with 2 arguments path → forcedFallback, change → .internal at HeaderFittingContentTests.swift:314:13: Expectation failed: c.movesIn500 >= 20 && c.maxStepFraction <= 0.25
+​✘ Test aPinnedHeadersContentGrowsAndShrinksOnTheChangesCurve(path:change:) with 4 test cases failed after 51.833 seconds with 3 issues.
+✘ Test aStretchingHeaderKeepsRowsCurveDuringAHoldRelease(path:rows:) recorded an issue with 2 arguments path → preferred, rows → .size at HeaderFittingContentTests.swift:968:9: Expectation failed: h.maxStep < 0.5 * max(pad5, 1)
+​✘ Test aStretchingHeaderKeepsRowsCurveDuringAHoldRelease(path:rows:) with 6 test cases failed after 20.915 seconds with 1 issue.
+✘ Suite HeaderFittingContentTests failed after 419.451 seconds with 4 issues.
+✘ Test run with 77 tests in 6 suites failed after 419.517 seconds with 4 issues.
+** TEST FAILED **
+exit=65 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.t5v2Iz5MLA
+rc=65

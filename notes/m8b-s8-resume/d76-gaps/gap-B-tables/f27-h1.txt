@@ -1,0 +1,14 @@
+des       stem h 1.458 v 1.272 all h 1.553 v 1.491 d 0.377 | glyphs =des 13/13 (    0 px, max   0) =refo 13/13 | box x 289 | fx 0.6400 fy 0.7200 d 3.48000 cr (0.00000,-0.00000) nearest
+tie50     stem h 1.458 v 1.272 all h 1.553 v 1.491 d 0.377 | glyphs =des 13/13 (    0 px, max   0) =refo 13/13 | box x 288 | fx 0.6400 fy 0.7200 d 3.48000 cr (0.00040,-0.00250) nearest
+shift25   stem h 1.458 v 1.272 all h 1.553 v 1.491 d 0.377 | glyphs =des 13/13 (    0 px, max   0) =refo 13/13 | box x 288 | fx 0.6400 fy 0.7200 d 3.48000 cr (0.00040,-0.00000) nearest
+shift50   stem h 1.458 v 1.272 all h 1.553 v 1.491 d 0.377 | glyphs =des 13/13 (    0 px, max   0) =refo 13/13 | box x 288 | fx 0.6400 fy 0.7200 d 3.48000 cr (0.00079,-0.00000) nearest
+notie     stem h 1.458 v 1.272 all h 1.553 v 1.491 d 0.377 | glyphs =des 13/13 (    0 px, max   0) =refo 13/13 | box x 289 | fx 0.6400 fy 0.7200 d 3.48000 cr (0.00000,0.00000) nearest
+snapnear  stem h 1.458 v 1.272 all h 1.553 v 1.491 d 0.377 | glyphs =des 13/13 (    0 px, max   0) =refo 13/13 | box x 289 | fx 0.6400 fy 0.7200 d 3.48000 cr (0.00036,-0.00032) nearest
+snaplin   stem h 1.459 v 1.646 all h 1.734 v 1.827 d 0.378 | glyphs =des  0/13 ( 4324 px, max  51) =refo  0/13 | box x 289 | fx 0.6400 fy 0.7200 d 3.48000 cr (0.00037,-0.00027) linear
+round     stem h 1.461 v 1.270 all h 1.559 v 1.489 d 0.379 | glyphs =des  0/13 ( 2285 px, max   5) =refo  0/13 | box x 289 | fx 0.6400 fy 0.7200 d 3.48066 cr (0.00000,-0.00000) nearest
+linear    stem h 1.982 v 1.885 all h 2.292 v 2.282 d 0.197 | glyphs =des  0/13 ( 6783 px, max 159) =refo  0/13 | box x 289 | fx 0.6400 fy 0.7200 d 3.48000 cr (0.00000,0.00000) linear
+env       stem h 1.458 v 1.272 all h 1.553 v 1.491 d 0.377 | glyphs =des 13/13 (    0 px, max   0) =refo 13/13 | box x 288 | fx 0.5200 fy 0.0000 d 3.48000 cr (0.00000,-0.00000) nearest
+lead50    stem h 1.458 v 1.272 all h 1.553 v 1.491 d 0.377 | glyphs =des 13/13 (    0 px, max   0) =refo 13/13 | box x 294 | 
+deso2784  stem h 1.128 v 1.304 all h 1.403 v 1.523 d 0.184 | glyphs =des  0/13 ( 3889 px, max 164) =refo  0/13 | box x 287 | 
+ref       stem h 1.128 v 1.304 all h 1.403 v 1.523 d 0.184 | glyphs =des  0/13 ( 3889 px, max 164) =refo  0/13 | box x 287 | 
+refo      stem h 1.458 v 1.272 all h 1.553 v 1.491 d 0.377 | glyphs =des 13/13 (    0 px, max   0) =refo 13/13 | box x 289 | 

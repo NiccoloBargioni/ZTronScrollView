@@ -1,0 +1,327 @@
+diff -ruN basek/Sources/ZTronScrollView/Render/ChromeWarmup.swift wt/Sources/ZTronScrollView/Render/ChromeWarmup.swift
+--- basek/Sources/ZTronScrollView/Render/ChromeWarmup.swift	1970-01-01 01:00:00
++++ wt/Sources/ZTronScrollView/Render/ChromeWarmup.swift	2026-11-08 04:13:15
+@@ -0,0 +1,119 @@
++import SwiftUI
++import ZTronScrollPhysics
++
++/// cost2-S (C2, scratch): the first change of the scroll chrome's animatable value types costs SwiftUI / the Swift runtime
++/// one-time work (dynamic casts and conformance scans in `AnimatableAttributeHelper`, AttributeGraph layouts). Done on the
++/// first pull it lands in the pull's first frame (8–52 ms within ~2 s of appear, 27.0). A hidden, zero-size twin made of
++/// the SAME types animates once, right after the first appear, so that work happens while nothing moves. It draws
++/// nothing, takes no space, is not hit-testable and has no accessibility node; it never reads the state's per-frame
++/// channels (its only state is its own `Bool`), so no other body runs when it changes.
++///
++/// Scratch flags (read once): `-ZTronS2Warm <tokens>` (default off): c = `ContentTransform`, s = `HeaderStretchEffect`,
++/// k = `HeaderStretchClip`, f = `HeaderFadeOverlay`, l = `HeaderSlotLayout` (16+), t = `HeaderTranslation`,
++/// b = `HeaderFallbackFrame`, e = a `.disabled` flip (the interaction gates' environment change), x = the content gate's
++/// `.allowsHitTesting` flip. `-ZTronS2WarmAt <s>`: when (< 0: the next main-queue turn after the first appear; default).
++/// `-ZTronS2WarmDur <s>`: the twin's animation length (default 0.02).
++enum ChromeWarmup {
++    static let tokens: String = {
++        let a = ProcessInfo.processInfo.arguments
++        guard let i = a.firstIndex(of: "-ZTronS2Warm"), i + 1 < a.count else { return "" }
++        return a[i + 1]
++    }()
++    static let at: Double = {
++        let a = ProcessInfo.processInfo.arguments
++        guard let i = a.firstIndex(of: "-ZTronS2WarmAt"), i + 1 < a.count, let v = Double(a[i + 1]) else { return -1 }
++        return v
++    }()
++    static let duration: Double = {
++        let a = ProcessInfo.processInfo.arguments
++        guard let i = a.firstIndex(of: "-ZTronS2WarmDur"), i + 1 < a.count, let v = Double(a[i + 1]) else { return 0.02 }
++        return v
++    }()
++    static var enabled: Bool { !tokens.isEmpty && tokens != "0" }
++    @MainActor static var done = false
++    static func has(_ c: Character) -> Bool { tokens == "all" || tokens.contains(c) }
++}
++
++/// The twin (see `ChromeWarmup`).
++struct ChromeWarmupView: View {
++    let state: ZTronScrollState
++    var usesLayoutProtocol: Bool { state.usesLayoutProtocol }
++    @State private var on = false
++    @StateObject private var reporter = HeaderNaturalReporter()
++
++    var body: some View {
++        if ChromeWarmup.enabled {
++            twin
++                .frame(width: 0, height: 0)
++                .hidden()
++                .allowsHitTesting(false)
++                .accessibilityHidden(true)
++                .onAppear {
++                    guard !ChromeWarmup.done else { return }
++                    ChromeWarmup.done = true
++                    let fire = {
++                        #if DEBUG
++                        print(String(format: "S2WARM t=%.4f ticks=%d", CACurrentMediaTime(), ZTronRenderCounters.value("clock.tick")))
++                        #endif
++                        // C: the real frame clock runs (a no-op tick at rest: no motion, no transaction, no resize).
++                        if ChromeWarmup.has("C") { state.storage.isClockRunning = true }
++                        if ChromeWarmup.tokens != "C" {
++                            withAnimation(.easeInOut(duration: ChromeWarmup.duration)) { on = true }
++                        }
++                    }
++                    if ChromeWarmup.at < 0 { DispatchQueue.main.async(execute: fire) }
++                    else { DispatchQueue.main.asyncAfter(deadline: .now() + ChromeWarmup.at, execute: fire) }
++                }
++        }
++    }
++
++    private var live: HeaderLiveInput {
++        // A followed offset, so `at(offset:)` re-derives per frame as the real leaf does; no metrics: draws nothing.
++        var l = HeaderLiveInput()
++        l.offset = on ? -1 : 0
++        l.stretch = on ? 1 : 0
++        l.followsOffset = true
++        return l
++    }
++
++    @ViewBuilder private var twin: some View {
++        let v: CGFloat = on ? 1 : 0
++        let live = live
++        Color.clear
++            .modifier(OptionalModifier(on: ChromeWarmup.has("c"), ContentTransform(
++                offset: CGPoint(x: 0, y: -v), scale: 1, insets: EdgeInsets(), commit: ResizeCommit(), limits: ZoomLimits(),
++                alignment: .center, paging: [], probe: nil)))
++            .modifier(OptionalModifier(on: ChromeWarmup.has("f"), HeaderFadeOverlay(live: live, fade: nil)))
++            .modifier(OptionalModifier(on: ChromeWarmup.has("s"), HeaderStretchEffect(live: live)))
++            .modifier(OptionalModifier(on: ChromeWarmup.has("k"), ClipModifier(clip: HeaderStretchClip(live: live))))
++            .modifier(OptionalModifier(on: ChromeWarmup.has("t"), HeaderTranslation(live: live)))
++            .modifier(OptionalModifier(on: ChromeWarmup.has("b"), HeaderFallbackFrame(live: live, state: state)))
++            .modifier(OptionalModifier(on: ChromeWarmup.has("e"), DisabledFlip(on: on)))
++            .modifier(OptionalModifier(on: ChromeWarmup.has("x"), ContentInteractionGate(blocked: on)))
++            .background(Group {
++                if ChromeWarmup.has("l"), usesLayoutProtocol, #available(iOS 16, *) {
++                    HeaderSlotLayout(live: live, reporter: reporter) { Color.clear }
++                }
++            })
++    }
++}
++
++private struct ClipModifier<S: Shape>: ViewModifier {
++    let clip: S
++    func body(content: Content) -> some View { content.clipShape(clip) }
++}
++
++private struct DisabledFlip: ViewModifier {
++    let on: Bool
++    func body(content: Content) -> some View { content.disabled(on) }
++}
++
++/// Applies `m` or nothing; the choice is fixed per process (the flags), so the structure never changes.
++private struct OptionalModifier<M: ViewModifier>: ViewModifier {
++    let on: Bool
++    let m: M
++    init(on: Bool, _ m: M) { self.on = on; self.m = m }
++    @ViewBuilder func body(content: Content) -> some View {
++        if on { content.modifier(m) } else { content }
++    }
++}
+diff -ruN basek/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift wt/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+--- basek/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift	2026-11-08 06:05:26
++++ wt/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift	2026-11-08 03:24:47
+@@ -91,8 +91,28 @@
+     /// layout's (16+ placement, 15 `HeaderTranslation`), animated with the header offset, and moves the fade with the
+     /// header. The fade, the scale and the clip read the same `live` the leaf hands the slot in the same body (no frame
+     /// lag) and interpolate `o′` in a transaction-driven scroll exactly as the slot does.
++    #if !ZTRON_SPIKE_VARIANTS
++    /// cost2-S (C2): ONE static chain. The spike's `switch` over ~20 variant chains made the chrome's type a deep
++    /// `_ConditionalContent` tree; the first update after appear (the first pull) had SwiftUI check `View` /
++    /// `DynamicView` conformance for every branch type, each a Swift runtime conformance-cache miss (a full scan of the
++    /// conformance records: ~30 lookups, 5–10 ms in the pull's first frame on 27.0, engine off too). The engine's parts are
++    /// slots that draw nothing without an engine; with one, the structure is the design branch's (`-ZTronSpikeRasterBound`).
+     static func chrome<V: View>(_ framed: V, live: HeaderLiveInput, fade: ZTronHeaderFade?, visible: Bool,
+                                 group: Bool, base: CGFloat = 3, raster: HeaderRasterEngine? = nil) -> some View {
++        let faded = framed.modifier(HeaderFadeOverlay(live: costNoFade && !HeaderFadeMath.draws(fade) ? HeaderLiveInput() : live,
++                                                      fade: fade))
++        let effect = HeaderStretchEffect(live: live.geometry), clip = HeaderStretchClip(live: live.geometry)
++        return faded
++            .background(HeaderRasterProbeSlot(engine: raster), alignment: .topLeading)
++            .modifier(HeaderRasterTickSlot(live: live.geometry, engine: raster))
++            .modifier(effect).clipShape(clip).modifier(HeaderLayerGroup(useGeometryGroup: group))
++            .background(HeaderRasterBoundarySlot(engine: raster), alignment: .topLeading)
++            .allowsHitTesting(visible)
++            .accessibilityHidden(!visible)
++    }
++    #else
++    static func chrome<V: View>(_ framed: V, live: HeaderLiveInput, fade: ZTronHeaderFade?, visible: Bool,
++                                group: Bool, base: CGFloat = 3, raster: HeaderRasterEngine? = nil) -> some View {
+         // cost-K K5 `-ZTronCostNoFade`: a fade that draws nothing gets a constant input, so its animatable modifier's
+         // body is not re-run per frame (same structure: the overlay stays installed, empty).
+         let faded = framed.modifier(HeaderFadeOverlay(live: costNoFade && !HeaderFadeMath.draws(fade) ? HeaderLiveInput() : live,
+@@ -168,6 +188,7 @@
+         .allowsHitTesting(visible)
+         .accessibilityHidden(!visible)
+     }
++    #endif
+ 
+     /// The state's half of the live frame. Bit-stability is the point: the animated layout pass of an app-driven resize lays
+     /// the header out with the values of the last render, then the unanimated commit re-renders this leaf; any change in
+@@ -659,5 +680,36 @@
+         case "2": content.accessibilityRepresentation { Color.clear.accessibilityHidden(true) }.accessibilityHidden(true)
+         default: content
+         }
++    }
++}
++
++/// cost2-S: the inner raster probe's slot (nothing without an engine; `-ZTronSpikeRasterBound` design placement).
++struct HeaderRasterProbeSlot: View {
++    let engine: HeaderRasterEngine?
++    var body: some View {
++        if let engine {
++            HeaderRasterProbe(engine: engine).frame(width: 0, height: 0)
++                .modifier(ProbeA11yModifier()).modifier(GapAProbeA11y(tokens: GapA.probe))
++        }
++    }
++}
++
++/// cost2-S: the outer boundary probe's slot (only with an engine and `-ZTronSpikeRasterBound`).
++struct HeaderRasterBoundarySlot: View {
++    let engine: HeaderRasterEngine?
++    var body: some View {
++        if let engine, SpikeRaster.bound != nil {
++            HeaderRasterBoundaryProbe(engine: engine).frame(width: 0, height: 0)
++                .modifier(ProbeA11yModifier()).modifier(GapAProbeA11y(tokens: GapA.probe))
++        }
++    }
++}
++
++/// cost2-S: the per-frame raster tick, or nothing without an engine.
++struct HeaderRasterTickSlot: ViewModifier {
++    let live: HeaderLiveInput
++    let engine: HeaderRasterEngine?
++    func body(content: Content) -> some View {
++        if let engine { content.modifier(HeaderRasterTick(live: live, engine: engine)) } else { content }
+     }
+ }
+diff -ruN basek/Sources/ZTronScrollView/State/StateStorage.swift wt/Sources/ZTronScrollView/State/StateStorage.swift
+--- basek/Sources/ZTronScrollView/State/StateStorage.swift	2026-11-02 16:02:23
++++ wt/Sources/ZTronScrollView/State/StateStorage.swift	2026-11-08 04:12:57
+@@ -40,6 +40,10 @@
+     var isZooming: Bool { get set }
+     var isZoomBouncing: Bool { get set }
+     func snapshot() -> StorageSnapshot
++    /// cost2-S (C2): notifies the readers of the keys a scroll's first frame writes (targets, presentation, phase,
++    /// animating / clock flags) WITHOUT changing a value, so every leaf a scroll wakes re-evaluates once at rest with its
++    /// current values (`ZTronScrollState.warmFirstChange`).
++    func touchScrollKeys()
+     /// Batches nest; at most one publish per channel (fallback) per outermost batch.
+     func beginBatch()
+     func endBatch()
+@@ -174,6 +178,15 @@
+     }
+ 
+     func snapshot() -> StorageSnapshot { v }
++    func touchScrollKeys() {
++        registrar.withMutation(of: self, keyPath: \.targetOffset) {}
++        registrar.withMutation(of: self, keyPath: \.targetZoom) {}
++        registrar.withMutation(of: self, keyPath: \.presentationOffset) {}
++        registrar.withMutation(of: self, keyPath: \.presentationZoom) {}
++        registrar.withMutation(of: self, keyPath: \.phase) {}
++        registrar.withMutation(of: self, keyPath: \.isScrollAnimating) {}
++        registrar.withMutation(of: self, keyPath: \.isClockRunning) {}
++    }
+     // Observation observers are one-shot per property, so a batch needs no extra coalescing.
+     func beginBatch() { gate.begin() }
+     func endBatch() { gate.end() }
+@@ -324,6 +337,12 @@
+         set { write(phaseChannel, \.isZoomBouncing, .phase, newValue) }
+     }
+ 
++    func touchScrollKeys() {
++        targetChannel.send()
++        offsetChannel.objectWillChange.send()
++        zoomChannel.objectWillChange.send()
++        phaseChannel.objectWillChange.send()
++    }
+     func snapshot() -> StorageSnapshot {
+         StorageSnapshot(targetOffset: offsetChannel.target, targetZoom: zoomChannel.target,
+                         presentationOffset: offsetChannel.presentation, presentationZoom: zoomChannel.presentation,
+diff -ruN basek/Sources/ZTronScrollView/State/ZTronScrollGeometry.swift wt/Sources/ZTronScrollView/State/ZTronScrollGeometry.swift
+--- basek/Sources/ZTronScrollView/State/ZTronScrollGeometry.swift	2026-11-02 16:02:23
++++ wt/Sources/ZTronScrollView/State/ZTronScrollGeometry.swift	2026-11-08 04:13:15
+@@ -103,6 +103,7 @@
+     var isZooming: Bool { get { v.isZooming } set { v.isZooming = newValue } }
+     var isZoomBouncing: Bool { get { v.isZoomBouncing } set { v.isZoomBouncing = newValue } }
+     func snapshot() -> StorageSnapshot { v }
++    func touchScrollKeys() {}
+     func beginBatch() {}
+     func endBatch() {}
+ }
+diff -ruN basek/Sources/ZTronScrollView/State/ZTronScrollState.swift wt/Sources/ZTronScrollView/State/ZTronScrollState.swift
+--- basek/Sources/ZTronScrollView/State/ZTronScrollState.swift	2026-11-02 16:02:23
++++ wt/Sources/ZTronScrollView/State/ZTronScrollState.swift	2026-11-08 04:13:15
+@@ -1194,6 +1194,15 @@
+     /// Geometry, visibility and target observers, then the queued phase transitions (after the delegate calls).
+     func deliverObservers() { observers.deliver(self); if phaseHold == 0 { observers.flushPhase(self) } }
+ 
++    /// cost2-S (C2): a scroll's first frame after appear paid SwiftUI's and the Swift runtime's one-time work for the leaves
++    /// it wakes (each leaf's first re-evaluation: AttributeGraph comparison layouts built for its modifier types, their
++    /// field conformance lookups, each a conformance-cache miss = a scan of every conformance record). Waking the same
++    /// leaves once at rest, with unchanged values, pays it while nothing moves: no value changes, so nothing is drawn
++    /// differently, no observer or delegate call is made and no content body runs (a scroll never runs one, S4).
++    func warmFirstChange() {
++        storage.touchScrollKeys()
++    }
++
+     /// Frame clock tick. No-op while nothing runs.
+     func step(to date: Date) {
+         guard storage.snapshot().isClockRunning else { return }
+diff -ruN basek/Sources/ZTronScrollView/ZTronScrollView.swift wt/Sources/ZTronScrollView/ZTronScrollView.swift
+--- basek/Sources/ZTronScrollView/ZTronScrollView.swift	2026-11-02 16:02:23
++++ wt/Sources/ZTronScrollView/ZTronScrollView.swift	2026-11-08 04:37:36
+@@ -183,6 +183,8 @@
+             .modifier(ViewportObserver(state: state, edges: edges))
+             .modifier(MeasurementIsolation())
+             .background(FrameClockDriver(state: state))
++            .background(FirstChangeWarmup(state: state))
++            .background(ChromeWarmupView(state: state))   // cost2-S scratch twin (inert without -ZTronS2Warm)
+             .background(TargetEnvironmentCapture(state: state))
+             .background(Group { if let proxyScope { ProxyFrameReporter(scope: proxyScope, state: state) } })
+             .clipped()
+@@ -200,5 +202,41 @@
+             .onChangeCompat(of: effectiveLimits) { state.zoomLimits = $0 }
+             .onAppear { state.headerSpecChanged() }
+             .onChangeCompat(of: sizing) { _ in state.headerSpecChanged() }
++    }
++}
++
++/// cost2-S (C2): wakes a scroll's leaves once at rest after the first appear (`ZTronScrollState.warmFirstChange`), off
++/// the first frame and outside any transaction animation. Scratch flag `-ZTronS2Touch <frames>` (default off while measured).
++struct FirstChangeWarmup: View {
++    let state: ZTronScrollState
++    static let frames: Int = {
++        let a = ProcessInfo.processInfo.arguments
++        guard let i = a.firstIndex(of: "-ZTronS2Touch"), i + 1 < a.count, let v = Int(a[i + 1]) else { return 0 }
++        return v
++    }()
++    static let animated = ProcessInfo.processInfo.arguments.contains("-ZTronS2TouchAnim")
++    var body: some View {
++        Color.clear.frame(width: 0, height: 0)
++            .onAppear {
++                guard Self.frames > 0 else { return }
++                let state = state
++                func later(_ n: Int) {
++                    DispatchQueue.main.async {
++                        if n > 1 { later(n - 1); return }
++                        #if DEBUG
++                        print(String(format: "S2WARM touch t=%.4f", CACurrentMediaTime()))
++                        #endif
++                        if Self.animated {
++                            // The wake in an ANIMATED transaction (a scroll's is): SwiftUI's view-list updates of the
++                            // woken leaves take their animated path (no value changes, so nothing animates).
++                            withAnimation(.easeInOut(duration: 0.25)) { state.warmFirstChange() }
++                        } else {
++                            var t = Transaction(); t.disablesAnimations = true
++                            withTransaction(t) { state.warmFirstChange() }
++                        }
++                    }
++                }
++                later(Self.frames)
++            }
+     }
+ }

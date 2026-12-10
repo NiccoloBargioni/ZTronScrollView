@@ -1,0 +1,33 @@
+{
+ "frames": 166,
+ "probeFrames": 148,
+ "missing": 18,
+ "restBotRel": -20.5,
+ "restLatRel": 0.0,
+ "maxDevN": 0.5,
+ "maxDevU": 0.448,
+ "maxStepN": 0.367,
+ "maxStepNFrame": 169,
+ "maxStepU": 0.38,
+ "maxStepUFrame": 187,
+ "missingFrames": [
+  117,
+  118,
+  119,
+  120,
+  121,
+  122,
+  123,
+  124,
+  125,
+  126,
+  127,
+  128,
+  129,
+  130,
+  131,
+  132,
+  133,
+  134
+ ]
+}

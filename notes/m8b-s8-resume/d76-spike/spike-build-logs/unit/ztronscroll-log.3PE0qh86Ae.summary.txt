@@ -1,0 +1,44 @@
+◇ Test run started.
+↳ Testing Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+✔ Test anUnarmedLedgerWritesNothingAndSaysSo() passed after 0.019 seconds.
+✔ Test aPulledHeaderIsRaisedToItsOnScreenDensityAndRestoredAtRest() passed after 1.311 seconds.
+✔ Test aMagnifiedFrameWritesTheDensityFiltersAndTieBiasOnlyToRecordedLayers() passed after 1.292 seconds.
+✔ Test aPlatformSubtreeGetsItsContentScaleFactorAndTheLabelIsPutBack() passed after 1.250 seconds.
+✔ Test aLayerThatIsNotOneToOneKeepsItsFiltersButGetsTheDensity() passed after 1.250 seconds.
+✔ Test aLayerUnderAnExtraUserTransformKeepsItsFiltersAndIsRedrawnFromNothingAtRest() passed after 1.039 seconds.
+✔ Test theTieBiasFollowsTheAnalyticWindowOriginOfTheFrame() passed after 1.039 seconds.
+✔ Test theDebugSwitchLeavesNoEngineInTheHeader() passed after 0.635 seconds.
+✔ Test backAtRestTheFrameWritesTheOriginalsPostsOneRestoreAndTheMainThreadFinishesIt() passed after 0.635 seconds.
+✔ Test aMagnifiedFrameAfterThePostKeepsTheLedgerArmed() passed after 0.528 seconds.
+✔ Test aHeaderThatDoesNotStretchInstallsNoEngine() passed after 0.529 seconds.
+✔ Test aDeadLayerIsSkippedNotCrashed() passed after 0.001 seconds.
+✔ Test aDrawnLayerIsRaisedWithItsFiltersAndTheOriginalsComeBack() passed after 0.011 seconds.
+✔ Test theFrameWriteWorksFromAnotherThreadAndCountsItOffMain() passed after 0.018 seconds.
+✔ Test aTickOfAnEngineAtRestWritesNothingAndTheLayoutPassRaises() passed after 0.007 seconds.
+✔ Test aPulledEnginesTickWritesTheDensityOnWhatItRaisedWithoutAWalk() passed after 0.008 seconds.
+✔ Test theResetObserverPutsALedgerValueBackOnlyWhenSomeoneElseWroteIt() passed after 0.008 seconds.
+✔ Test theCacheFallsBackToAWalkWhenARaisedLayerLeftTheContainerOrNothingIsRecorded() passed after 0.324 seconds.
+✔ Test aHeaderBuiltWithTheSwitchOnIsAnAsyncEngineWithItsProbesInTheTreeAtRest() passed after 0.324 seconds.
+✔ Test aResetBySomeoneElseIsPutBackInTheSameTransaction() passed after 0.332 seconds.
+✔ Test theObserverOwnsItsRegistrations() passed after 0.001 seconds.
+✔ Test aLayerThatIsNotOneToOneKeepsItsFiltersAndIsRedrawnFromNothing() passed after 0.005 seconds.
+✔ Test theWalkSkipsImagesStretchedLayersAndLayersWithoutADelegate() passed after 0.004 seconds.
+✔ Test aDelegateLessChildHoldingTheStoreMakesItsParentDrawn() passed after 0.003 seconds.
+✔ Test aPlatformViewGetsItsContentScaleFactorAndATieBiasedStoreAndComesBack() passed after 0.066 seconds.
+✔ Test aPlatformViewHoldingAnImageKeepsItsScaleFactor() passed after 0.006 seconds.
+✔ Test aMetalLayerAndAnAsynchronousLayerStopTheWalk() passed after 0.025 seconds.
+✔ Test aLayerWithoutContentsWhoseChildrenAreNotStoresIsLeftAlone() passed after 0.003 seconds.
+✔ Test theGateRefusesAPassThatRunsBeforeTheTransformAndCorrectsTheTicksWrite() passed after 0.003 seconds.
+✔ Test aProbeWithoutAClippingAncestorOrWithoutAWindowWritesNothing() passed after 0.002 seconds.
+✔ Test aContainerThatAlsoHoldsTheBoundaryProbeIsRefused() passed after 0.002 seconds.
+✔ Test theProbeReachingAWindowAttachesAndTheWarmUpReadsWithoutWriting() passed after 0.724 seconds.
+✔ Test theStretchEffectHandsTheEngineItsScaleOnTheMainThreadAndStaysTheSameEffect() passed after 0.005 seconds.
+✔ Test dismantlingTheProbePutsTheHeaderBackButOnlyForTheEnginesOwnProbe() passed after 0.003 seconds.
+✔ Test theProbesAreZeroSizeNonInteractiveAndOutOfTheAccessibilityTree() passed after 0.321 seconds.
+✔ Suite HeaderRasterEngineTests passed after 6.634 seconds.
+✔ Test aPullArmsTheEngineTheProbesLeaveAndRestBringsThemBack() passed after 2.588 seconds.
+✔ Test aHeaderWithAUIKitBackedControlKeepsTodaysMainThreadPath() passed after 0.731 seconds.
+✔ Test theEffectWritesThroughAnArmedLedgerAndNotThroughTheMainTick() passed after 0.001 seconds.
+✔ Suite HeaderRasterAsyncTests passed after 8.443 seconds.
+✔ Test run with 38 tests in 2 suites passed after 8.443 seconds.

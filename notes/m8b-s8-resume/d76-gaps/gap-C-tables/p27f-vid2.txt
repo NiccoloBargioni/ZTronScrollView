@@ -1,0 +1,12 @@
+cand1 frames 125 rest (3553, 3104) min 3553 2567 | last 12: 4.367:3780/3173 4.382:3733/3232 4.400:3673/3077 4.417:3618/3152 4.432:3604/3150 4.450:3628/3111 4.467:3595/3078 4.483:3598/3073 4.498:3567/3080 4.517:3562/3044 4.533:3562/3110 4.550:3562/3111
+cand2 frames 125 rest (3553, 3104) min 3552 2567 | last 12: 4.563:3779/3172 4.580:3734/3245 4.597:3673/3073 4.615:3618/3152 4.632:3604/3150 4.647:3628/3111 4.663:3596/3077 4.682:3598/3073 4.697:3567/3081 4.713:3562/3046 4.732:3562/3112 4.748:3562/3112
+GAPC nilcheck2 restore t=88978.2346 pre contents=1 nd=0 now contents=0 nd=1
+GAPC nilcheck2 restore t=88978.2357 pre contents=1 nd=0 now contents=0 nd=1
+GAPC nilcheck2 commit t=88978.2346 +2.5 ms contents=0 nd=0
+GAPC nilcheck2 commit t=88978.2357 +1.4 ms contents=0 nd=0
+GAPC nilcheck2 restore t=88989.1516 pre contents=1 nd=0 now contents=0 nd=1
+GAPC nilcheck2 restore t=88989.1532 pre contents=1 nd=0 now contents=0 nd=1
+GAPC nilcheck2 commit t=88989.1516 +3.4 ms contents=0 nd=0
+GAPC nilcheck2 commit t=88989.1532 +1.8 ms contents=0 nd=0
+cand1 05:49:58 load0 10.46 load1 9.53 frames      125
+cand2 05:50:10 load0 9.53 load1 9.60 frames      125

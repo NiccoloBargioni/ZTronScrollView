@@ -1,0 +1,11 @@
+ZTRON-W1 tag=root when=appear leaf=76417b type=NSUndoManager s0w0[key=1 lvl=0 hidden=0 um=76417b match=1 vc0=76417b*]
+ZTRON-W1 tag=root when=hop leaf=76417b type=NSUndoManager s0w0[key=1 lvl=0 hidden=0 um=76417b match=1 vc0=76417b*]
+ZTRON-W1 tag=sheet when=appear leaf=nil type=- s0w0[key=1 lvl=0 hidden=0 um=76417b match=0 vc0=76417b vc1=76417b]
+ZTRON-W1 tag=sheet when=hop leaf=nil type=- s0w0[key=1 lvl=0 hidden=0 um=76417b match=0 vc0=76417b vc1=76417b]
+ZTRON-W1 tag=sheet when=change leaf=76417b type=NSUndoManager s0w0[key=1 lvl=0 hidden=0 um=76417b match=1 vc0=76417b* vc1=76417b*]
+ZTRON-W1 tag=page0 when=appear leaf=76417b type=NSUndoManager s0w0[key=1 lvl=0 hidden=0 um=76417b match=1 vc0=76417b* vc1=76417b*]
+ZTRON-W1 tag=page0 when=hop leaf=76417b type=NSUndoManager s0w0[key=1 lvl=0 hidden=0 um=76417b match=1 vc0=76417b* vc1=76417b*]
+ZTRON-W1 tag=root when=2s leaf=76417b type=NSUndoManager s0w0[key=1 lvl=0 hidden=0 um=76417b match=1 vc0=76417b* vc1=76417b*]
+ZTRON-W1 tag=sheet when=2s leaf=76417b type=NSUndoManager s0w0[key=1 lvl=0 hidden=0 um=76417b match=1 vc0=76417b* vc1=76417b*]
+ZTRON-W1 tag=page0 when=2s leaf=76417b type=NSUndoManager s0w0[key=1 lvl=0 hidden=0 um=76417b match=1 vc0=76417b* vc1=76417b*]
+ZTRON-W1"' '--style' 'compact'

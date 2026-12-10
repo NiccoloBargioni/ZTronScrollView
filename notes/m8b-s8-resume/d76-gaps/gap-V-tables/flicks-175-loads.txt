@@ -1,0 +1,12 @@
+flick-all-x-1 12:07:40 load 4.41 10.00 17.86
+flick-all-x-1 exit=0 	 Executed 1 test, with 0 failures (0 unexpected) in 14.987 (14.988) seconds load 8.99 10.66 17.92
+flick-des-x-1 12:08:01 load 8.99 10.66 17.92
+flick-des-x-1 exit=0 	 Executed 1 test, with 0 failures (0 unexpected) in 23.575 (23.576) seconds load 260.89 71.29 39.55
+flick-all-x-2 12:12:34 load 284.95 241.25 126.72
+flick-all-x-2 exit=0 	 Executed 1 test, with 0 failures (0 unexpected) in 19.268 (19.270) seconds load 277.89 243.25 131.38
+flick-des-x-2 12:13:04 load 277.89 243.25 131.38
+flick-des-x-2 exit=0 	 Executed 1 test, with 0 failures (0 unexpected) in 17.822 (17.823) seconds load 383.95 270.37 144.98
+flick-all-x-3 12:26:03 load 251.34 455.60 375.18
+flick-all-x-3 exit=0 	 Executed 1 test, with 0 failures (0 unexpected) in 15.888 (15.889) seconds load 263.75 444.47 373.01
+flick-des-x-3 12:26:24 load 263.75 444.47 373.01
+flick-des-x-3 exit=0 	 Executed 1 test, with 0 failures (0 unexpected) in 15.719 (15.720) seconds load 285.37 437.19 372.02

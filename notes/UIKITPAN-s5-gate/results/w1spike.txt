@@ -1,0 +1,7 @@
+build exit 0
+install exit 0
+== pager:       11 lines
+== overlay:       14 lines
+== cover:        7 lines
+== pagercold:       11 lines
+done
