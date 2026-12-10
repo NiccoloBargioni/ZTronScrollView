@@ -1,5 +1,5 @@
 # M8b-rest-expanded handoff · 2026-12-10 · Opus 5.5 workflow subagent
-Status: done for the library, the unhosted / hosted / UI / seam / 0 px evidence; partial — see "Tests" for the cost batch and the full suites on the final sha
+Status: done (library f9f5a84's tree; the docs after it change no code). Cost verdict: B vs T and X vs C do not pass the strict rule (below), reported not hidden
 Changed:
 - `ScalingHeader/HeaderTypes.swift`: `ZTronHeaderFittingScroll.Rest.expanded` (DocC), `.bounce`'s text points to it, `HeaderMetrics.keepsBounce`.
 - `State/ZTronScrollState.swift`: `fingerHolds` (plain flag), `motionReach` (the solver geometry's reach), `liftingFinger(_:)`, `latchedSwitchTarget` resumes an `.expanded` release a resize stopped, `releaseLiftLatch` ends both latches.
@@ -10,4 +10,11 @@ Changed:
 Decisions: the rule is "`.collapse` while a finger holds, `.bounce` at the lift" with a plain flag, so the lift writes nothing and the drawn picture is a function of `o′` alone; G0b showed UIKit snaps the title to its nearer end when the content overflows at all (20 / 45 pt), so `.expanded` is `.nearestEnd` there and only content that fits is "always expanded" (the lost design draft's "return to the content's end" was wrong).
 Open: items 93 (slow short release 0.41 s vs 0.13-0.18 s), 94 (long content snap = header `snap:`), 95 (not run), 96 (non-default change).
 Next: item 93's faster spring under the 250 pt/s gate; decide item 94; real iOS 15 / 16 devices.
-Tests: see "R/d100/rest-expanded.md" and the lists below.
+Tests (tree of f9f5a84; the docs commits after it change no code):
+- scripts/build.sh green. Hosted 27.0 and 17.5, 12 suites (HeaderFittingScrollState / Hosted / MotionHosted, HeaderFittingContent, ScalingHeaderHosted, InteractionGate, Transform, Counter, HeaderRestExpanded x2, FirstUseWarm, SeamProbe), 128 tests each: 27.0 red only SeamProbeTests.aChangeInsideAnOpenResizeClampsNoFrameEarly (known issue not recorded, run under the cost lane's load), green alone x2; 17.5 red FirstUseWarm anAppearTimeAnimatedScroll... (forced) in the full run, then aNewerAppearTimeCommandWins in a rerun under UI-lane load, green in the next rerun (first-use / stall class, items 65 / 87-91; base not run).
+- Demo UI: ShortCollapseUITests + HeaderUITests + SeamLabUITests 58 / 58 on 27.0, 17.5 and 27.0 forced; ShortCollapseUITests 23 / 23 on 18.6 and 26.5.
+- 0 px: D108DefaultPathUITests, 12 / 12 PNGs identical to f1c19fb.
+- Seam lab 27.0 and 17.5 (R/d100: out/seam27, out/seam175 in the scratchpad s11): see R/d100/rest-expanded.md.
+- Cost (T16-style, 27.0 p Debug, 16 valid pairs per speed, short content, follows; X `.expanded`, C `.collapse`, B `.bounce`, T `.bounce` on f1c19fb): R/d100/rex-cost-verdict.txt.
+  B vs T: frame median +14 % n / +6 % f, p95 -0 % / +1 %, start row -1 % / -1 %, slop row -3 % / +4 %; no sign test under p 0.105; the strict rule (pooled median <= T) FAILS on the medians. X vs C: n median +23 % (p 0.011), p95 +4 %, start row equal; f -6 % / -1 %: FAILS at n. X vs B (same release motion): n median +13 % (p 0.40), p95 -2 %, start row -12 %; f 0 % / -9 %.
+  Reading (not a pass): the X / C difference is the release window (X animates the whole spring-back, C rests); against B, which moves the same, X is not dearer at p95 or the start row. B vs T is the default path on two builds with the same library code for `.bounce` apart from `fingerHolds`, `keepsBounce` checks and `motionReach` (a flag read and a nil guard): the median residual is at the size item 78 recorded and is not separated by this batch.
