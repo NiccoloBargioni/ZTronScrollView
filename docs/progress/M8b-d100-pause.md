@@ -105,6 +105,7 @@ Put these to the user when resuming. The workflow's agents are told not to chang
 4. **Lane scripts and the timing harness.**
    - The archived scripts (`notes/m8b-s8-resume/d100/bin2`, `cost69/bin`, `rex-bin`, …) hardcode the old Mac's paths. `notes/m8b-s8-resume/d100/relocate.sh` copies them and rewrites those paths: notes, scratch, repo, UI lock and worktrees. It also relinks the `lib.sh` they source and lists any line left to fix by hand. The script's agents are told to use it.
    - The timing harness is not in the repo. In a scratch worktree, apply `d100/cost2/d100-cost-harness.patch` (clean on f6f4e7d), overlay `d100/cost69/ShortCostUITests.swift` and drive it with `d100/cost69/bin/costlane3.sh`. Never commit it.
+   - The lane scripts' gates (`lib.sh`: processes < 3300, 1-min load < 300 before a boot or build, 8 GB free; timing runs void above load 30) were set for the old Mac. Adjust them to the new machine where needed.
 5. **Disk.** Agents stop below the floor (default 8 GB free). They keep one DerivedData folder and delete their devices and worktrees at the end.
 6. **Run the remaining tracks.** In the new session (the user opts into workflows with `ultracode` or by asking for a workflow):
    `Workflow({ scriptPath: "<repo>/docs/progress/d100-workflow/d100-remaining.js", args: { repo: "<main clone path>", notes: "<archive worktree>/notes/m8b-s8-resume", scratch: "<an empty scratch folder>" } })`
