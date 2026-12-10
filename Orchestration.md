@@ -109,6 +109,7 @@ M8-8 build from the amended SPEC S9/S10/S11 + `docs/design/M8b-refresh-header.md
 | M7 (b) observation session 2 | done | `docs/progress/M7-s2.md` (607f40a + docs commit): phase observers ×2 (member + twin; `ZTronScrollState.writePhase` is the one place the phase changes, queued and flushed after the delegate; `holdingPhase` orders `willBeginDragging` / `willBeginDecelerating` before their transition), `ZTronScrollPhaseChangeContext` (geometry at the flush, velocity pt/s, nil without a motion) + 18+ bridges, `onScrollTargetVisibilityChange` (member + twin, typed `TypedTargetVisibilityBox`, recomputed on registry frame changes), demo `EventLogScreen` (delegate + modifiers + phase + geometry + target visibility in one log, native twin on 18+) + `ObservationUITests` **3/3 on 27.0 preferred + forced and 17.5 preferred** (the native test skips < 18); R2 measured: after the drag begins native and ours agree, at touch-down native coalesces `idle>tracking>interacting` into `idle>interacting` for a synthesized drag; 108/108 in the touched suites (+ DelegateOrder, ReleasePipeline, PinchPan, Counter) on 27.0 + 17.5 both OS paths |
 | M8-8 delegate modifiers | done | same handoff: `Observation/DelegateModifiers.swift` (13 members + 13 twins, `viewForZooming` none), `DelegateObserverBox` list in `ObserverHub`, `notifyX` wrappers at all 13 sites (delegate first, then the boxes in registration order; `willEndDragging` threads the `inout` target; `shouldScrollToTop` = conjunction), 14 parity rows (13 + `viewForZooming`); `ZTronScrollState.scrollToTop(animated:)` added because `shouldScrollToTop` / `didScrollToTop` had no call site (M8-7 can reuse it); `DelegateModifierTests` 16 |
 | SHEET sheet cooperation | done | `docs/progress/SHEET-s1.md` (spike), `docs/progress/SHEET-s2.md` (API): `View.ztronScrollYieldsToSheet(_ yields: Bool = true)` (environment-backed; pan / observer / pinch / double tap attached with `GestureMask.subviews` while true, `isEnabled:` on 18+; coordinator gate for the 15–16 UIKit observer; drag / pinch in flight ≡ cancelled touch; deceleration settles); default ≙ `.scrolls` without hand-off (documented, S12 amendment, D36); `SheetUITests` Y1–Y6 + `SheetYieldTests` (26 cases) green on 27.0 + 17.5 preferred / forced / uikit; open: the user's real 15/16 run |
+| M8b D100 `.collapse(rest: .expanded)` (D108, item 68) | built on `claude/d100-rest-expanded` (from f1c19fb; not merged) | `docs/progress/M8b-rest-expanded.md`: `fingerHolds` + `motionReach` + `liftingFinger`, `keepsBounce`, G0b table, hosted / UI / seam / 0 px evidence; open items 93-96 |
 | M7 (c) … M10 | todo | M7 session 3 (transitions, R1 first), M8-2…7, M9, M10: SPEC O4 l.970–990 |
 
 Test totals now (integrated HEAD f985f95, 2026-10-20 05:00, after the fan-out M6 s2 + DBG-s1 + M8b-1 + N-b/D30 + D29): `ZTronScrollViewTests` **349** (31 suites) green on iOS 27.0 and 17.5 (both OS paths) · demo UI full suite **55 executed + 4 skipped by design per run**: 27.0 preferred 55/55, 27.0 forced 55/55, 17.5 preferred 54/55, 17.5 forced 54/55 (the one failure = `PagerUITests.testPagerArbitration`, spike Q3 on iOS ≤ 17, Open item 1; `ProofUITests.testNoClockTicksAtRest` green on both devices and paths, so DBG-s1's fresh-simulator failure was a device artifact) · physics 111 · arbitration 39.
@@ -780,6 +781,18 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    (240 → 112.9, T7), `.collapse` rests at the nearer end. The docs say so (d5c7658). Decide: a third `fittingScroll:`
    option that matches the large title (1:1 through the band, the rubber band past it, always back to expanded), per the
    "contested behaviour becomes an API option" rule. Evidence: d100-ui2 G0 (side-session `m8b-s8-resume/d100/`).
+   **BUILT as D108 (2026-12-10, d100-rest-expanded, `claude/d100-rest-expanded`, handoff `docs/progress/M8b-rest-expanded.md`)**:
+   `.collapse(rest: .expanded)`; `.bounce` stays the default. G0b measured the large title by content length (27.0 and 17.5,
+   `ShortCollapseUITests.testG0bUIKitLargeTitleByLength`): fits, 20 / 45 pt over, long; fits always rests expanded (the five
+   gestures settle 0.565-0.657 s), 20 / 45 pt over snaps to the nearer end (slow 20 pt lift expanded, slow 40 pt and every
+   flick collapsed, offset past the content's end), long content scrolls on and is not snapped by the library. Mechanism: a
+   plain flag `ZTronScrollState.fingerHolds` (set at a sequence's first event, cleared at the lift; no storage write), and
+   `motionReach`: while nothing holds the content and the content fits, the solver geometry drops the travel (the picture,
+   the reported range and the indicator keep it); `liftingFinger` re-reads the bounds at the lift, so the release is a
+   bounce from where the finger left, velocity-aware; `.expanded` over 0 < N < E is `.nearestEnd`; a switch to `.collapse(…)`
+   away from rest keeps `.bounce`'s picture (`keepsBounce`, which also fixes `.bounce → .collapse` away from rest: a 57 pt
+   header step under `.headerFollows`); a resize that stops the spring-back resumes it (`latchedSwitchTarget`). Evidence: the
+   handoff.
 69. **`.bounce` per-frame cost at D100 vs 0d796b1 is not measured (2026-11-17, integ-close, d100-review R9, OPEN)**: D100
    adds O(1) work to the default path (`HeaderMath.reach` in the overshoot and the indicator layout, the reach check in
    `AxisGeometry.bounds`, an `AxisReach?` per geometry, the cold backdrop leaf); T16 compared `.collapse` with `.bounce` on the
@@ -876,6 +889,27 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    run, the row prints the first frames (`D100 control ...`); next step then is a per-frame probe of the header chain against
    `TransformHost` on the first drag of a fresh process.
 92. **Item 65 closed (2026-12-09, d100-first-use)**: see item 65's status.
+93. **A slow, short release over content that fits settles in 0.41 s, UIKit's large title in 0.13-0.18 s (2026-12-10, d100-rest-expanded, OPEN)**:
+   G0b / `testExpandedMatchesTheLargeTitleOverContentThatFits` (27.0): lifts at about 36 pt/s after a 20 / 40 pt collapse: UIKit's
+   title returns in 0.133 / 0.183 s (exponential, about 23 / s), `.expanded` 0.412 / 0.443 s (the library's bounce, 10.9 / s). A
+   plain `UITableView` without the large title (`-ZTronG0Large 0`) settles the same lifts in 0.365 / 0.416 s, so the bounce is
+   native-calibrated and the quick return is the title's own snap animation. Lifts with a velocity match within 0.03 s. Next:
+   a faster spring for an `.expanded` release whose velocity is under UIKit's 250 pt/s gate (a measured ω, the release's
+   per-frame curve in `R/d100/rex-e27b.full.log`), judged by the same UI row.
+94. **Long content: UIKit snaps the large title at a slow lift, `.expanded` is inert there (2026-12-10, d100-rest-expanded, OPEN, decision)**:
+   G0b long rows: a slow 20 pt lift returns expanded, 40 pt collapsed (settle 0.15-0.33 s); the library rests where it is
+   released (as `.bounce`). The match is the header's `snap:` (`.immediately(at: [0, 1])`), not built into `.expanded`; recommend
+   documenting the pairing or making `.expanded` imply the two-end snap over long content. User's choice.
+95. **Not run in d100-rest-expanded (2026-12-10)**: a ZTron-page UI row for content that overflows by 20 / 45 pt (the unhosted
+   row `overflowByLessThanTheTravelSnapsToTheNearerEnd` covers the rule, UIKit's rows are in G0b); a hosted refresher row with
+   `endRefreshing()` while the finger holds the header collapsed (the unhosted `aRefreshHoldIsTheRestOfTheSpringBack` covers
+   the hold's rest); a pinch combined with the hold (`fingerHolds` stays set while zooming, `endFingerHoldIfIdle`); real iOS
+   15 / 16 devices (the forced lane passes every row). The XCUI holds are event-free pauses, so a "held still" lift keeps the
+   pan's last velocity on both sides (G0b's `partial26held1s` lifted at 308 pt/s).
+96. **`.bounce → .collapse(…)` away from rest now keeps `.bounce`'s picture until rest (2026-12-10, d100-rest-expanded, CHANGE ON A NON-DEFAULT PATH)**:
+   `keepsBounce` fixes the one-frame header step (57 pt under `.headerFollows`, `HeaderRestExpandedTests.aSwitchAwayFromRestDrawsTheSamePicture`)
+   that D100's `.bounce → .collapse` switch had while a finger held the rubber band or the release sprang back. Only a runtime
+   switch of the option away from rest changes; every other path draws as on f1c19fb (0 px, 12 PNGs).
 116. **Item 83 (d100-seams2): (b) FIXED, (a) and (c) BLOCKERS (2026-12-09)**: (b) forced path, an UNANIMATED `.collapse -> .bounce` change after a
    resize began left the header collapsed (content 123, final offset 53): not the option change but the frame clock. The resize's
    close (`closeResize`) wrote the idle phase and stopped the clock, then `resumeLatchedSwitch` (a `setContentOffset(animated:)`
@@ -1547,6 +1581,8 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
   the d100-review fixes (R1–R8, R11, R12; R9 → item 69; R13 = this merge) merged into `claude/m8b-integ-6` from 9cf8553
   (ffce28f), then HT6 (b4b451d). `.bounce` over content that fits is not a UIKit large title (G0): documented,
   the third option is item 68. Handoff `docs/progress/M8b-d100.md`; open: items 67–75.
+  fittingScroll list (2026-12-10): `.bounce` (default), `.collapse` (= `rest: .nearestEnd`), `.collapse(rest: .anywhere)`,
+  `.collapse(rest: .expanded)` (D108, item 68).
 - D78 (2026-11-04, M8b-s8 s5, open item 15 (b); design `docs/design/M8b-s8-i15b-15path-resize.md`) The 15–16 header
   resolves its frame from its own slot, as 16+'s `HeaderSlotLayout` does, so an app-animated resize lays it out at its
   final `R(W, H)` in the animated pass (U0) and the unanimated viewport commit (U1) re-sets nothing (D51 / D62).
@@ -1591,6 +1627,13 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
   (ContentGeometry: capture before resize, restore = centre × newContentSize − newViewport/2, clamp, centre smaller
   axes, refit on every bounds change). **Never edit /Users/admin/Documents/ZTronMapKit**; agents read only a
   read-only snapshot (scratchpad `ztronmapkit-ref/`; recreate it with `cp` + `chmod a-w` if the scratchpad is gone).
+- D108 (user, 2026-11-17 ruling d76-magnified §18.11; built 2026-12-10, d100-rest-expanded) `fittingScroll: .collapse(rest: .expanded)`:
+  a UIKit large title over content that fits. While a finger holds the content the travel is part of the motion range
+  (`.collapse`: 1:1 through `E = band + L`, the S6 rubber band past it); at the lift it leaves the range (`ZTronScrollState.motionReach`,
+  content that fits) and the release springs back like a bounce, so the header always rests expanded. Over content that
+  overflows by less than `E` it is `.nearestEnd` (G0b); longer content is untouched. `.bounce` stays the default (the established
+  look). Recommended `snap:` `.disabled` (the default): any `snap:` decides with its own positions inside the lifted range, which over
+  content that fits is `{0}`. Mechanism and evidence: item 68, `docs/progress/M8b-rest-expanded.md`, SPEC S10.
 - D109 (user, 2026-12-09, "Abbandona, tieni E, ma documenta l'esistenza di questa alternativa se un giorno dovessi riaprire") The
   async-renderer lead of D76 is dropped; E (the main-thread engine) stays: option 1 of d76-magnified §19.6. Why: the rule as written
   writes to layers SwiftUI rebuilds when the probes leave (182 of 184 magnified frames blurred), the variant that works leaves stale
@@ -1690,3 +1733,4 @@ Xcode 27.0 (27A266a), Swift 6.4, macOS 27, 8 cores / 24 GB (≤ 2 simulators at 
 | 2026-12-09 | Opus 5.5 workflow subagent (d109-write) | D109 recorded (user: drop the async-renderer lead, keep E, document the alternative): d76-magnified §19 (spike check) added to `docs/design/M8b-s8-d76-magnified.md` with §19.8 (ruling) and §19.9 (guide for reopening), `docs/design/spikes/` (patch `git diff --binary c842d8b 426f6a6` + README), items 98–104 parked, new item 105, engine-track status in item 60, handoff `docs/progress/M8b-s9-async-spike.md`. Docs only; branch `claude/d109-docs` on 9dae514 | not read |
 | 2026-12-09 | Opus 5.5 workflow subagent (d100-seams) | items 67, 71-75 of D100's follow-ups on `claude/d100-seams` (from 35c4c64): hosted drawn-frame probes first (`SeamProbeTests`, both paths, 27.0 and 17.5), then the smallest fix at the cause: 67 the lift transition of a `.uikit` hold at rest (`liftTransition`, `HeaderLiftBase.residual`), 71 the backdrop tail's catch pin, 72 `HeaderResize.lerp` shrinks an ending reach along the curve, 73 a motion a tick's callback starts is sampled at once, 74 `cancelMotion` pins a stopped transaction motion, 75 the catch row reads `pan.catch` and retries / skips a touch that landed after the bounce. Open: 83 (header first frame, forced-path collapsed state, animated install), 84 (outside a tick), 85 (the ambient `scroll(to:)`). Handoff `docs/progress/M8b-d100-seams.md`, items 81-86 | not measured |
 | 2026-12-09 | Opus 5.5 workflow subagent (d100-first-use) | 07b9775 / f2dea10 reviewed on `claude/d100-first-use` (from b8aafda): `motion` tightened (87), newer-command rows (88), first layout that comes late: animated commands start from their origin (89), a zero-height first report keeps the start edge under a header (90), item 70 not reproduced (91; withKnownIssue removed), item 65 rows green in the full runs (92). Handoff `docs/progress/M8b-d100-first-use.md`, items 87-92 | not measured |
+| 2026-12-10 | Opus 5.5 workflow subagent (d100-rest-expanded) | item 68 built as D108 on `claude/d100-rest-expanded` (from f1c19fb): G0b (UIKit large title by content length, 27.0 / 17.5), `Rest.expanded`, `keepsBounce` (item 96), resize resume, hosted + unhosted + UI + seam rows, 0 px default-path compare; items 93-96 | `docs/progress/M8b-rest-expanded.md` |
