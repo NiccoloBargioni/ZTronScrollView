@@ -21,17 +21,16 @@ done
 export MAPS
 find "$dest" -type f \( -name '*.sh' -o -name '*.py' -o -name '*.txt' -o -name '*.zsh' \) -print0 | xargs -0 perl -pi -e '
   BEGIN { @m = map { [split /\t/] } grep { length } split /\n/, $ENV{MAPS}; }
-  s{/private/tmp/claude-501/[^\s"\x27]*?/scratchpad}{$ENV{SCRATCH}}g;
-  s{/tmp/claude-501/[^\s"\x27]*?/scratchpad}{$ENV{SCRATCH}}g;
+  s{(?:/private)?/tmp/claude-501/[^\s"\x27]*?/scratchpad}{$ENV{SCRATCH}}g;
   s{/Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879/m8b-s8-resume}{$ENV{NOTES}}g;
   s{/Users/admin/Library/Application Support/Claude/side-session-notes/local_f8af3d20-fa63-46a8-9079-ddf859cc4879}{$ENV{NOTES_ROOT}}g;
   s{/Users/admin/Documents/ZTronScrollView/\.git/ztron-ui-lane\.lock}{$ENV{UILOCK}}g;
   s{/Users/admin/Documents/ZTronScrollView/\.claude/worktrees/[A-Za-z0-9._-]+}{$ENV{WT}}g;
   s{/Users/admin/Documents/ZTronScrollView}{$ENV{REPO}}g;
-  for my $p (@m) { my ($o, $n) = @$p; s{\Q$o\E/([A-Za-z0-9._-]+\.(?:sh|py))}{$n/$1}g; }
+  for my $p (@m) { my ($o, $n) = @$p; s{\Q$o\E/((?:[A-Za-z0-9._-]+/)*[A-Za-z0-9._-]+\.(?:sh|py|txt))}{$n/$1}g; }
   s{\$N/(bin2|cost69/bin|rex-bin|fu-bin|seams-bin|seams2-bin)(?=["/\s]|$)}{ my $k = "$ENV{NOTES}/d100/$1"; my ($hit) = grep { $_->[0] eq $k } @m; $hit ? $hit->[1] : "\$N/$1" }ge;
 '
 find "$dest" -name '*.sh' -exec chmod +x {} +
 echo "relocated into $dest:"; ls "$dest"
 echo "lines still naming the old Mac:"
-grep -rnE "/Users/admin|claude-501/(s/|-Users)" "$dest" || echo "(none)"
+grep -rnE "/Users/admin|claude-501/(s/[0-9]+/scratchpad/s(9|11)|-Users-admin)|$NOTES/d100/[A-Za-z0-9._/-]+\.(sh|py)" "$dest" || echo "(none)"
