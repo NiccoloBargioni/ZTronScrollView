@@ -14,8 +14,8 @@ M8-8 build from the amended SPEC S9/S10/S11 + `docs/design/M8b-refresh-header.md
 - The user paused the D100 follow-ups after item 68, to resume the following week from a new session on another computer and another account. **Read `docs/progress/M8b-d100-pause.md` first**: the finished tracks, what is left, the rulings in force, and how to resume on a new machine.
 - Code: `claude/d100-pause` = the chain head f6f4e7d (integ-7 9fe6e3a → d100-cost69 → d100-seams → d100-seams2 → d100-first-use → d100-rest-expanded) plus the pause docs. Notes and Claude memory: orphan branch `claude/ztron-notes-archive`.
 - Left before the fold: item 83 (a)/(c) (design → adversarial design check → build), item 78's cut (+ check), the fold-candidate verify of `claude/m8b-integ-7` and its adversarial check; then the fold onto `claude/cool-stonebraker-0015c9` (ef9bf89, a fast-forward). Script: `docs/progress/d100-workflow/d100-remaining.js`.
-- Waiting for the user: item 68's cost batch (strict rule not passed; cost78 and the verify re-judge the default path), item 94, item 96 (see the pause handoff).
-- Numbers reserved by the remaining tracks: items 106–125, D112–D114. Used so far: items up to 96 and 116–119, D108 (item 68), D109.
+- Waiting for the user (put to them on resume, see the pause handoff): item 94 (A: document `.expanded` + `snap:` / B: `.expanded` implies the two-end snap over long content), item 96 (accept or revert), item 68's cost batch (strict rule not passed; cost78 and the verify re-judge the default path).
+- Numbers: the remaining tracks use items 106–115 and 120–125, D112–D114. Used: items up to 105 and 116–119, D108 (item 68), D109; D110/D111 belong to other branches. The old Mac's unpushed main may use higher numbers: ask the user before the fold.
 
 ## RESUME HERE (2026-11-02 14:20, M8b-3 lead session, branch `claude/cool-stonebraker-0015c9`, pushed to origin)
 - State: header behaviors D68–D70 built and closed (`docs/progress/M8b-s7.md`, 55c1881); the user's rulings committed (13c46d0, see
