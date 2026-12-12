@@ -753,4 +753,188 @@ final class ShortCollapseUITests: XCTestCase {
             if g.v > 100 { XCTAssertEqual(z.settle, u.settle, accuracy: 0.25, "\(g.name): the release's settle time") }
         }
     }
+
+    // MARK: G0c (D113, item 94): UIKit's large title over LONG content, and `.collapse(rest: .expanded)` next to it
+
+    /// One gesture of G0c. `from` is the normalized start y in the view (0.8: a drag up; 0.3: a drag down), `dy` the distance
+    /// (up from 0.8, down from 0.3; the pan's 10 pt start slop is part of it, see `slow(_:)`), `v` the drag speed in pt/s (below
+    /// UIKit's 250 pt/s gate nothing decelerates), `hold` the seconds held before the lift. `prelude` runs first (settled
+    /// 2.5 s) from the top.
+    struct G0c {
+        var name: String
+        var dy: CGFloat
+        var v: CGFloat
+        var hold: TimeInterval
+        var from: CGFloat = 0.8
+        var prelude: (dy: CGFloat, v: CGFloat, hold: TimeInterval)? = nil
+        /// The drag's signed distance: up (negative) from 0.8 of the view, down from 0.3.
+        var travel: CGFloat { from < 0.5 ? dy : -dy }
+        /// A slow lift `pt` points into the title's 52 pt range.
+        static func slow(_ pt: CGFloat) -> G0c { G0c(name: "slow\(Int(pt))", dy: pt + 10, v: 60, hold: 0) }
+    }
+
+    /// The gestures: slow lifts at 10 / 20 / 26 / 30 / 40 / 48 pt of the 52 pt range, held 26 and 40, flicks up (a fast
+    /// one, one at 300 and one at 600 pt/s over a short drag), flicks and slow drags down from collapsed, and drags that end
+    /// in the top rubber band.
+    static let g0c: [G0c] = [
+        .slow(10), .slow(20), .slow(26), .slow(30), .slow(40), .slow(48),
+        // the gate: the same 20 pt lift at 100 / 200 / 300 / 400 pt/s
+        G0c(name: "v100", dy: 30, v: 100, hold: 0), G0c(name: "v200", dy: 30, v: 200, hold: 0),
+        G0c(name: "v300", dy: 30, v: 300, hold: 0), G0c(name: "v400", dy: 30, v: 400, hold: 0),
+        G0c(name: "held26", dy: 36, v: 400, hold: 1.0), G0c(name: "held40", dy: 50, v: 400, hold: 1.0),
+        G0c(name: "flickUpFast", dy: 250, v: 1500, hold: 0), G0c(name: "flickUp300", dy: 60, v: 300, hold: 0),
+        G0c(name: "flickUp600", dy: 60, v: 600, hold: 0),
+        G0c(name: "flickDownFromCollapsed", dy: 40, v: 500, hold: 0, from: 0.3, prelude: (80, 60, 0)),
+        G0c(name: "slowDown20FromCollapsed", dy: 30, v: 60, hold: 0, from: 0.3, prelude: (80, 60, 0)),
+        G0c(name: "slowDown40FromCollapsed", dy: 50, v: 60, hold: 0, from: 0.3, prelude: (80, 60, 0)),
+        G0c(name: "rubberBand100held", dy: 100, v: 400, hold: 0.3, from: 0.3),
+        G0c(name: "rubberBandFlick", dy: 200, v: 1500, hold: 0, from: 0.3),
+        G0c(name: "pullToRefresh", dy: 300, v: 400, hold: 0.3, from: 0.2),
+        G0c(name: "pullFromTravel", dy: 120, v: 400, hold: 0.3, from: 0.3, prelude: (40, 60, 1.0)),
+    ]
+
+    private func g0cToken(_ raw: String, _ name: String) -> Double {
+        raw.components(separatedBy: " ").first { $0.hasPrefix(name + "=") }.flatMap { Double($0.dropFirst(name.count + 1)) } ?? -9999
+    }
+
+    /// G0c reference: UIKit's large title over 40 rows (and, `refresh`, with a `UIRefreshControl`). Prints one row per gesture:
+    /// `SHORT G0C uikit <name> <state> <curve>` (bar, offset, smallest bar, lift, settle, per-frame curve). Asserts nothing.
+    func testG0cUIKitLargeTitleOverLongContent() {
+        for refresh in [false, true] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-ZTronScreen", "shortContent", "-ZTronShortHost", "uikit", "-ZTronShortRows", "40"]
+                + (refresh ? ["-ZTronG0Refresh", "1"] : [])
+            app.launch()
+            let infoButton = app.buttons["g0.info"]
+            XCTAssertTrue(infoButton.waitForExistence(timeout: 20))
+            func read(_ tag: String) -> String {
+                infoButton.tap()
+                Thread.sleep(forTimeInterval: 0.3)
+                let raw = app.staticTexts["g0.state"].value as? String ?? "?"
+                print("SHORT G0C uikit\(refresh ? "+refresh" : "") \(tag) \(raw)")
+                return raw
+            }
+            Thread.sleep(forTimeInterval: 1.5)
+            _ = read("rest")
+            let table = app.tables.firstMatch
+            func toTop() {
+                for _ in 0..<2 {
+                    let top = table.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+                    top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 600)), withVelocity: .fast, thenHoldForDuration: 0)
+                    Thread.sleep(forTimeInterval: 2.5)
+                }
+            }
+            for g in Self.g0c {
+                toTop()
+                if let pre = g.prelude {
+                    let a = table.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                    a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: 0, dy: -pre.dy)),
+                            withVelocity: XCUIGestureVelocity(rawValue: pre.v), thenHoldForDuration: pre.hold)
+                    Thread.sleep(forTimeInterval: 2.5)
+                }
+                infoButton.tap()
+                Thread.sleep(forTimeInterval: 0.3)
+                let start = table.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: g.from))
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: g.travel)),
+                            withVelocity: XCUIGestureVelocity(rawValue: g.v), thenHoldForDuration: g.hold)
+                Thread.sleep(forTimeInterval: 3.0)
+                _ = read(g.name)
+            }
+            app.terminate()
+        }
+    }
+
+    /// G0c, ZTron: the same gestures on the page with `.collapse(rest: .expanded)` over 40 rows of 44 pt, `.fixed(min: 188,
+    /// max: 240)` (a 52 pt band), with the refresher on, and the large title's own reference run in the same test (UIKit
+    /// first). Per gesture: where the header rests (expanded 240 / collapsed 188, the offset past the start) and the settle
+    /// time. Asserts the end the header rests at (expanded or collapsed, or scrolled on past the travel, which both show as
+    /// collapsed) equals the large title's, and that the settle time is within 0.35 s of UIKit's for the velocity gestures
+    /// (the slow ones are reported: item 93's curve).
+    func testExpandedSettlesLikeTheLargeTitleOverLongContent() {
+        struct R { var collapsed: Bool; var off: Double; var settle: Double }
+        func cls(_ bar: Double, _ barMax: Double) -> Bool { bar < barMax - 26 }
+        var uikit: [String: R] = [:]
+        var ztron: [String: R] = [:]
+        do {
+            let app = XCUIApplication()
+            app.launchArguments = ["-ZTronScreen", "shortContent", "-ZTronShortHost", "uikit", "-ZTronShortRows", "40"]
+            app.launch()
+            let infoButton = app.buttons["g0.info"]
+            XCTAssertTrue(infoButton.waitForExistence(timeout: 20))
+            func read() -> String {
+                infoButton.tap()
+                Thread.sleep(forTimeInterval: 0.3)
+                return app.staticTexts["g0.state"].value as? String ?? ""
+            }
+            Thread.sleep(forTimeInterval: 1.5)
+            let rest = read()
+            let barMax = g0cToken(rest, "bar"), y0 = g0cToken(rest, "y")
+            let table = app.tables.firstMatch
+            for g in Self.g0c {
+                for _ in 0..<2 {
+                    let top = table.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+                    top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 600)), withVelocity: .fast, thenHoldForDuration: 0)
+                    Thread.sleep(forTimeInterval: 2.5)
+                }
+                if let pre = g.prelude {
+                    let a = table.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                    a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: 0, dy: -pre.dy)),
+                            withVelocity: XCUIGestureVelocity(rawValue: pre.v), thenHoldForDuration: pre.hold)
+                    Thread.sleep(forTimeInterval: 2.5)
+                }
+                _ = read()
+                let start = table.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: g.from))
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: g.travel)),
+                            withVelocity: XCUIGestureVelocity(rawValue: g.v), thenHoldForDuration: g.hold)
+                Thread.sleep(forTimeInterval: 3.0)
+                let raw = read()
+                print("SHORT G0C uikit \(g.name) \(raw)")
+                uikit[g.name] = R(collapsed: cls(g0cToken(raw, "bar"), barMax), off: g0cToken(raw, "y") - y0, settle: g0cToken(raw, "curve=settle"))
+            }
+            app.terminate()
+        }
+        do {
+            let c = Config(collapse: "compress", fitting: "top", pull: "preserve")
+            let app = launch(c, ["-ZTronShortMin", "188", "-ZTronShortRowHeight", "44", "-ZTronShortCurve", "1"], scroll: "expanded", rows: 40)
+            let rest = info(app, "rest")
+            XCTAssertEqual(rest.double("h"), 240, accuracy: 0.5, "the header's resting height")
+            for g in Self.g0c {
+                app.buttons["Reset"].tap()
+                Thread.sleep(forTimeInterval: 1.0)
+                if let pre = g.prelude {
+                    let a = scroller(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                    a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: 0, dy: -pre.dy)),
+                            withVelocity: XCUIGestureVelocity(rawValue: pre.v), thenHoldForDuration: pre.hold)
+                    Thread.sleep(forTimeInterval: 2.5)
+                }
+                let start = scroller(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: g.from))
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: g.travel)),
+                            withVelocity: XCUIGestureVelocity(rawValue: g.v), thenHoldForDuration: g.hold)
+                Thread.sleep(forTimeInterval: 3.0)
+                let i = info(app, g.name)
+                assertNoBodies(i, g.name)
+                ztron[g.name] = R(collapsed: i.double("h") < 240 - 26, off: i.y - rest.y, settle: i.double("curve=settle"))
+            }
+        }
+        for g in Self.g0c {
+            guard let u = uikit[g.name], let z = ztron[g.name] else { XCTFail("\(g.name): no result"); continue }
+            print("SHORT G0C \(path) \(g.name): uikit collapsed \(u.collapsed) off \(u.off) settle \(u.settle); ztron collapsed \(z.collapsed) off \(z.off) settle \(z.settle)")
+            // A hold before the lift is an event-free pause for XCUI: UIKit flings with the pan's last velocity, the library
+            // rests (D49), so the held rows are reported, not compared.
+            if g.hold > 0.5 { continue }
+            // flickUp300: UIKit's pan reads -244 pt/s at the lift (under its 250 gate: snaps collapsed, off 52), this library's
+            // tracker reads the same synthetic drag above the gate and scrolls on; reported (v300 and v200 bracket the gate).
+            if g.name == "flickUp300" { continue }
+            // slow26: the lift sits on the middle of the 52 pt range: UIKit's tie goes to expanded on 27.0 and to collapsed on
+            // 17.5 (G0c), this library's tie to expanded (as `.immediately`); reported.
+            if g.name == "slow26" { continue }
+            XCTAssertEqual(z.collapsed, u.collapsed, "\(g.name): rests at the large title's end")
+            if u.off <= 52.5 { XCTAssertEqual(z.off, u.off, accuracy: 1.5, "\(g.name): rests AT an end, not inside the travel") }
+            if u.off.magnitude < 60, z.off.magnitude < 60 {
+                // Not from outside the band (a prelude): that release keeps the projected decay's tail (item 127).
+                if g.prelude == nil { XCTAssertLessThan(z.settle, 0.8, "\(g.name): the settle is a spring from rest, not a creeping decay") }
+                if g.v > 100 { XCTAssertEqual(z.settle, u.settle, accuracy: 0.35, "\(g.name): the release's settle time") }
+            }
+        }
+    }
 }

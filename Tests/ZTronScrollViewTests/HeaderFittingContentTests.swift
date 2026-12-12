@@ -106,7 +106,7 @@ struct HeaderFittingContentTests {
             if setup.zoomable { scroll = scroll.zoomRange(min: .absolute(1), max: .absolute(4)) }
             var view = scroll.defaultScrollAnchor(.center, for: .alignment)
             if option.headerOn {
-                view = view.withScalingHeader(size: .fixed(min: 64, max: 240), collapse: setup.collapse, pull: setup.behavior,
+                view = view.withScalingHeader(size: .fixed(min: 64, max: 240), collapse: setup.collapse, pull: setup.behavior, snap: setup.snap,
                                               fittingContent: option.fitting,
                                               fittingScroll: option.fittingScroll ?? setup.fittingScroll,
                                               stretchContent: setup.stretchContent) { _ in
@@ -143,6 +143,8 @@ struct HeaderFittingContentTests {
         var width: WidthBox? = nil
         /// D100 (`HeaderFittingScrollHostedTests`).
         var fittingScroll: ZTronHeaderFittingScroll = .bounce
+        /// D113: the header's `snap:`.
+        var snap: ZTronHeaderSnap = .disabled
         var refresh: ZTronRefreshConfiguration = .default
     }
 

@@ -13,10 +13,16 @@ struct HeaderSnapBehavior {
     let metrics: ScrollMetrics
     /// D100: the travel's lift share `L` (`HeaderMath.travel`), 0 without `fittingScroll: .collapse`.
     let lift: CGFloat
+    /// D113: the implicit `.expanded` settle over long content decides as UIKit's large title does: a release slower than
+    /// ``gateVelocity`` has no deceleration, so the nearer end is judged at the lift's own offset, not at a projected rest
+    /// (G0c: a 36 pt/s lift 20 pt into the 52 pt range returns expanded, though its projection would pass the middle).
+    /// `false` for every explicit `snap:` and for `.nearestEnd` / short content (unchanged: projected, as `.immediately`).
+    let gated: Bool
 
     /// `nil` unless the view has a header with `.immediately` snapping, or (D100) `snap: .disabled` with
-    /// `fittingScroll: .collapse(rest: .nearestEnd)` (or `.expanded`, D108: over content that overflows; over content that fits the range has no travel at the lift) while the travel binds (the content's own range is shorter than it):
-    /// then the positions are the two ends, `[0, 1]`, with `.immediately` semantics.
+    /// `fittingScroll: .collapse(rest: .nearestEnd)` while the travel binds (the content's own range is shorter than it), or
+    /// (`.expanded`, D108 / D113) over any content that overflows (over content that fits the range has no travel at the lift; over long content the header's own band is the
+    /// open range): then the positions are the two ends, `[0, 1]`, with `.immediately` semantics.
     init?(state: ZTronScrollState) {
         let s = state.peek
         let m = s.metrics
@@ -26,7 +32,10 @@ struct HeaderSnapBehavior {
         case .immediately:
             positions = spec.snap.positions
         case .disabled:
-            guard let rest = header.fittingScroll.rest, rest == .nearestEnd || rest == .expanded, let travel, travel.binds
+            // D113: `.expanded` snaps over long content too (UIKit's large title settles at the nearer end), so it does not
+            // need the travel to bind; `.nearestEnd` and `.anywhere` leave long content where it is released.
+            guard let rest = header.fittingScroll.rest,
+                  rest == .expanded || (rest == .nearestEnd && travel?.binds == true)
             else { return nil }
             positions = [0, 1]
         case .afterFinishAccelerating:
@@ -35,13 +44,29 @@ struct HeaderSnapBehavior {
         self.header = header
         self.metrics = m
         self.lift = travel?.lift ?? 0
+        self.gated = spec.snap.mode == .disabled && header.fittingScroll.rest == .expanded && travel?.binds != true
     }
 
+    /// UIKit's release gate (pt/s): below it a lift starts no deceleration (docs/design G0b, BTN-s2).
+    static let gateVelocity: CGFloat = 250
+
     /// The snapped landing for the proposed landing `y` (content offset), clamped to `bounds`; `nil` = unchanged.
-    func retarget(_ y: CGFloat, bounds: AxisBounds) -> CGFloat? {
+    /// D113: a gated release below the gate that leaves the finger INSIDE the open band is judged at the lift and settles
+    /// from rest (the plain spring, as a UIKit snap without momentum); a velocity-less retargeted decay would creep for
+    /// seconds (G0c: 22 pt in 2.1 s). A slow lift outside the band keeps the projected rest (its decay may still end inside
+    /// the band, where the snap takes it to the nearer end: G0c `slowDown20FromCollapsed`).
+    func judgedAtTheLift(origin: CGFloat, velocity: CGFloat) -> Bool {
+        guard gated, abs(velocity) < Self.gateVelocity else { return false }
+        let o = origin + HeaderMath.base(metrics)
+        return o > 0 && o < lift + header.band
+    }
+
+    /// `origin` is the offset at the lift and `velocity` the release's (pt/s); both only matter for the gated settle.
+    func retarget(_ y: CGFloat, bounds: AxisBounds, origin: CGFloat? = nil, velocity: CGFloat = 0) -> CGFloat? {
         let base = HeaderMath.base(metrics)
+        let judged = origin.flatMap { judgedAtTheLift(origin: $0, velocity: velocity) ? $0 : nil } ?? y
         guard header.vertical,
-              let snapped = HeaderMath.nearestSnap(to: y + base, positions: positions, m: header, lift: lift)
+              let snapped = HeaderMath.nearestSnap(to: judged + base, positions: positions, m: header, lift: lift)
         else { return nil }
         let landing = bounds.clamped(snapped - base)
         return abs(landing - y) > 1e-9 ? landing : nil

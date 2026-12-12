@@ -54,7 +54,8 @@ extension ZTronScrollView {
     ///     header again (its builder runs once more and its `@State` starts over).
     ///   - pull: the reaction to a pull past the top: `.preserve` (the default) or `.stretch`.
     ///   - snap: snapping inside the collapse band (positions are collapse progress, 0 expanded … 1 collapsed; under
-    ///     `.slideBehind` the covered fraction).
+    ///     `.slideBehind` the covered fraction). With `fittingScroll: .collapse(rest: .expanded)` and `.disabled`, a release
+    ///     inside the collapse travel settles at the nearer end over any content (D113); another `snap:` decides.
     ///   - fade: an optional gradient over the header toward its bottom edge: `.linear(to:from:)` in every state, or one
     ///     per state crossfaded by the scroll position (``ZTronHeaderFade/init(rest:collapse:pull:)``).
     ///   - background: an optional fill of the header's live frame behind its content (``ZTronHeaderBackground``:
@@ -73,7 +74,7 @@ extension ZTronScrollView {
     ///     a release rests at the nearer end (expanded or collapsed) and stays there, and past the travel it rubber-bands.
     ///     Neither is a UIKit large title over short content, which tracks its own collapse range 1:1, rubber-bands only
     ///     past it and always rests expanded (measured on iOS 27 and 17: `.bounce` compresses the header by the
-    ///     rubber-banded distance instead, `.collapse` can rest collapsed). `snap:` positions, when set, replace the nearer end. The content's size, insets and edges are
+    ///     rubber-banded distance instead, `.collapse` can rest collapsed). `snap:` positions, when set, replace the nearer end (and, with `.collapse(rest: .expanded)`, the settle it adds over long content, D113). The content's size, insets and edges are
     ///     unchanged: reach-edge callbacks and `defaultScrollAnchor(_:for:)` see the content, while
     ///     ``ZTronScrollGeometry/maximumContentOffset`` includes the travel. A change at run time animates in the transaction
     ///     it is made in (`withAnimation`), and lands in one frame otherwise; removing `.collapse` opens a collapsed header.

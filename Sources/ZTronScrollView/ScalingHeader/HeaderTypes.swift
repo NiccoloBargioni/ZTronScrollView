@@ -118,8 +118,10 @@ public struct ZTronHeaderFittingScroll: Hashable, Sendable {
         /// range (a drag up collapses the header 1:1 through the travel, then rubber-bands past it, as `.collapse`), and at
         /// the lift the range is the content's own again: the release springs back like a bounce, so the header always
         /// rests expanded and never stays collapsed over content that fits. Commands and snap positions clamp to rest.
-        /// Over content that overflows by less than the travel the release returns to the content's own end; longer
-        /// content is not affected (the option is inert there, as `.collapse`'s).
+        /// Over content that overflows by less than the travel the release settles at the nearer end; over longer content
+        /// (D113) a release that leaves the header inside its collapse travel settles at the nearer end too, expanded or
+        /// collapsed, velocity-aware, as UIKit's large title does (a flick that carries it past the travel scrolls on). Any
+        /// other `snap:` than `.disabled` decides instead (`.immediately(at:)`, `.afterFinishAccelerating`).
         case expanded
     }
 

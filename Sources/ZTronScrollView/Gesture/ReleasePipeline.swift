@@ -84,16 +84,18 @@ extension ZTronScrollState {
         let rate = settings.rate
         let ix = ReleaseInput(origin: r.origin.x, dragStart: r.dragStart.x, velocity: vx, bounds: env.boundsX,
                               bounces: env.bouncesX, rate: rate, thresholds: settings.thresholds, rubberBandVelocity: rawX)
-        let iy = ReleaseInput(origin: r.origin.y, dragStart: r.dragStart.y, velocity: vy, bounds: env.boundsY,
+        var iy = ReleaseInput(origin: r.origin.y, dragStart: r.dragStart.y, velocity: vy, bounds: env.boundsY,
                               bounces: env.bouncesY, rate: rate, thresholds: settings.thresholds, rubberBandVelocity: rawY)
         let natural = CGPoint(x: ReleasePipeline.naturalRest(ix), y: ReleasePipeline.naturalRest(iy))
         var decision = decideTarget(r, env: env, settings: settings, ix: ix, iy: iy, enabledX: enabledX, enabledY: enabledY,
                                     natural: natural)
         // Compose hook (M8b-3, design Q3): the scaling header's `.immediately` snap runs AFTER the target behavior, before
         // willEndDragging, so the delegate and the modifiers see the final target.
-        if enabledY, let y = HeaderSnapBehavior(state: self)?.retarget(decision.proposed.y, bounds: env.boundsY) {
+        if enabledY, let snap = HeaderSnapBehavior(state: self),
+           let y = snap.retarget(decision.proposed.y, bounds: env.boundsY, origin: r.origin.y, velocity: vy) {
             decision.proposed.y = y
             decision.snapsY = true
+            if snap.judgedAtTheLift(origin: r.origin.y, velocity: vy) { iy.velocity = 0 }   // D113: below UIKit's gate the snap starts from rest
         }
         var proposed = decision.proposed
         notifyWillEndDragging(velocity: CGPoint(x: vx / 1000, y: vy / 1000), target: &proposed)

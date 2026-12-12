@@ -173,15 +173,138 @@ struct HeaderRestExpandedTests {
         #expect(abs(h.oPrime(r.s)) < 0.5 || abs(h.oPrime(r.s) - 176) < 0.5, "an end: \(h.oPrime(r.s))")
     }
 
-    @Test(arguments: OSPath.allCases) func longContentIsInert(path: OSPath) {
+    /// D113 (item 94, option B): over long content (the content's own range is at least the travel) a release inside the
+    /// travel settles at the nearer end, as UIKit's large title (G0b: a slow lift 20 pt into a 52 pt range returns to expanded,
+    /// 40 pt collapses). The fixture's band is 176 pt, so the middle is 88.
+    @Test(arguments: OSPath.allCases, [10, 20, 40, 80, 100, 140, 170] as [CGFloat])
+    func longContentSettlesAtTheNearerEndAtASlowRelease(path: OSPath, held: CGFloat) {
         let r = rig(path, content: 3000)
         down(r)
         #expect(HeaderMath.travel(r.s.peek.metrics, zoom: 1)?.binds == false)
-        drag(r, up: 120)
+        drag(r, up: held, steps: 12, over: 1.2)
         r.clock.t += 0.3
+        let heldO = h.oPrime(r.s)               // the pan's slop leaves the header a little short of the finger's travel
+        #expect(abs(heldO - held) < 0.1 * held + 1, "held at \(held): \(heldO)")
+        lift(r, up: held)
+        let fs = frames(r)
+        let end = heldO < 88 ? CGFloat(0) : 176
+        #expect(abs(h.oPrime(r.s) - end) < 0.5, "\(held): settles at \(end), not where released: \(h.oPrime(r.s))")
+        #expect(!fs.isEmpty && fs.count < 120, "\(held): a short settle (\(fs.count) frames)")
+        // No 60 Hz step of half the change or more, and no frame past the two ends.
+        let from = heldO, change = abs(end - from)
+        var prev = from
+        for v in fs {
+            #expect(abs(v - prev) <= max(0.5 * change, 1), "\(held): one-frame step \(v - prev)")
+            #expect(v > -0.5 && v < 176.5, "\(held): inside the travel: \(v)")
+            prev = v
+        }
+    }
+
+    /// A flick whose deceleration would end beyond the travel scrolls on (the projected rest decides, as `.immediately`);
+    /// one that would end inside it settles at an end; a flick down to the top rests expanded.
+    @Test(arguments: OSPath.allCases) func longContentFlicksAreVelocityAware(path: OSPath) {
+        // Fast flick up from the start: carries the header past its travel, the content scrolls on.
+        var r = rig(path, content: 3000)
+        down(r); drag(r, up: 120, steps: 6, over: 0.06)
         lift(r, up: 120)
         _ = frames(r)
-        #expect(h.oPrime(r.s) > 60, "rests where it is released, as `.bounce`: \(h.oPrime(r.s))")
+        #expect(h.oPrime(r.s) > 300, "a flick up scrolls on: \(h.oPrime(r.s))")
+        // A gentle flick that ends inside the travel: an end.
+        r = rig(path, content: 3000)
+        down(r); drag(r, up: 40, steps: 6, over: 0.4)
+        lift(r, up: 40)
+        _ = frames(r)
+        let o = h.oPrime(r.s)
+        #expect(abs(o) < 0.5 || abs(o - 176) < 0.5 || o > 176, "a gentle flick: an end or beyond: \(o)")
+        // A flick down from inside the travel: rests expanded.
+        r = rig(path, content: 3000)
+        down(r); drag(r, up: 100, steps: 12, over: 1.0)
+        r.clock.t += 0.3
+        r.pan.handle(.dragChanged(translation: CGSize(width: 0, height: -60), startLocation: start, time: r.t + 0.03))
+        r.clock.t += 0.03
+        r.pan.handle(.dragChanged(translation: CGSize(width: 0, height: 20), startLocation: start, time: r.t + 0.03))
+        r.clock.t += 0.03
+        lift(r, up: -20)
+        _ = frames(r)
+        #expect(abs(h.oPrime(r.s)) < 0.5, "a flick down rests expanded: \(h.oPrime(r.s))")
+    }
+
+    /// UIKit's release gate (250 pt/s, G0c): below it nothing decelerates, so the nearer end is judged where the finger left
+    /// (a 100 pt/s lift at 64 would project past the middle, 88, and collapse; it returns expanded), above it the projected
+    /// rest decides (a 400 pt/s lift at the same place collapses or scrolls on).
+    @Test(arguments: OSPath.allCases) func theGateJudgesASlowLiftWhereItLeavesNotWhereItWouldCoast(path: OSPath) {
+        var r = rig(path, content: 3000)
+        down(r); drag(r, up: 70, steps: 8, over: 0.7)
+        let slow = h.oPrime(r.s)
+        lift(r, up: 70)
+        _ = frames(r)
+        #expect(slow > 55 && slow < 80, "held at \(slow)")
+        #expect(abs(h.oPrime(r.s)) < 0.5, "a ~100 pt/s lift at \(slow) returns expanded: \(h.oPrime(r.s))")
+        r = rig(path, content: 3000)
+        down(r); drag(r, up: 70, steps: 8, over: 0.14)
+        lift(r, up: 70)
+        _ = frames(r)
+        #expect(h.oPrime(r.s) > 170, "a ~500 pt/s lift at the same place goes the other way: \(h.oPrime(r.s))")
+    }
+
+    /// A slow lift OUTSIDE the band (collapsed, 9 pt past its end) whose natural decay would end inside the band rests at the
+    /// nearer end (G0c `slowDown20FromCollapsed`: UIKit 52 pt, the first build rested 4 pt inside the travel).
+    @Test(arguments: OSPath.allCases) func aSlowLiftFromOutsideTheBandNeverRestsInsideIt(path: OSPath) {
+        let r = rig(path, content: 3000)
+        down(r); drag(r, up: 200, steps: 10, over: 0.5)
+        r.clock.t += 0.3
+        lift(r, up: 200)
+        _ = frames(r)
+        #expect(abs(h.oPrime(r.s) - 176) < 0.5 || h.oPrime(r.s) > 176, "collapsed: \(h.oPrime(r.s))")
+        down(r)
+        let from = h.oPrime(r.s)
+        r.pan.handle(.dragChanged(translation: CGSize(width: 0, height: 4), startLocation: start, time: r.t + 0.01))
+        for i in 1...3 {
+            r.clock.t += 0.05
+            r.pan.handle(.dragChanged(translation: CGSize(width: 0, height: 4 + 7 * CGFloat(i)), startLocation: start, time: r.t))
+        }
+        let o = h.oPrime(r.s)
+        r.pan.handle(.dragEnded(translation: CGSize(width: 0, height: 25), time: r.t, fallbackVelocity: nil))
+        r.pan.handle(.touchesEnded(time: r.t))
+        _ = frames(r)
+        let end = h.oPrime(r.s)
+        #expect(from >= 176 && o < from, "released at \(o), from \(from)")
+        #expect(abs(end) < 0.5 || abs(end - 176) < 0.5 || end > 176, "an end, never inside the travel: \(end) (released at \(o))")
+    }
+
+    /// Any other `snap:` decides: positions replace the nearer end, `.afterFinishAccelerating` keeps its own rule.
+    @Test(arguments: OSPath.allCases) func anExplicitSnapOverridesTheSettleOverLongContent(path: OSPath) {
+        var c = HeaderFittingScrollStateTests.Config()
+        c.fittingScroll = Self.expanded
+        c.snap = .immediately(at: [0, 0.25, 1])      // 0, 44, 176
+        var r = rig(path, c, content: 3000)
+        down(r); drag(r, up: 60, steps: 12, over: 1.2)
+        r.clock.t += 0.3
+        lift(r, up: 60)
+        _ = frames(r)
+        #expect(abs(h.oPrime(r.s) - 44) < 0.5, ".immediately(at:) decides (44, the nearest of 0 / 44 / 176): \(h.oPrime(r.s))")
+        c.snap = .afterFinishAccelerating(at: [0, 1])
+        r = rig(path, c, content: 3000)
+        #expect(HeaderSnapBehavior(state: r.s) == nil, "the other modes do not get the `.disabled` settle")
+        c.snap = .disabled
+        r = rig(path, c, content: 3000)
+        #expect(HeaderSnapBehavior(state: r.s) != nil, "`.disabled` does")
+    }
+
+    /// `.nearestEnd`, `.anywhere`, `.bounce` and no header rest where released over long content (D113 changes only `.expanded`).
+    @Test(arguments: OSPath.allCases) func theOtherOptionsRestWhereReleasedOverLongContent(path: OSPath) {
+        for fs in [ZTronHeaderFittingScroll.collapse, .collapse(rest: .anywhere), .bounce] {
+            var c = HeaderFittingScrollStateTests.Config()
+            c.fittingScroll = fs
+            let r = rig(path, c, content: 3000)
+            #expect(HeaderSnapBehavior(state: r.s) == nil, "\(fs.kind): no snap")
+            down(r); drag(r, up: 60, steps: 12, over: 1.2)
+            r.clock.t += 0.3
+            let heldO = h.oPrime(r.s)
+            lift(r, up: 60)
+            _ = frames(r)
+            #expect(abs(h.oPrime(r.s) - heldO) < 1, "\(fs.kind): rests where released: \(h.oPrime(r.s)) from \(heldO)")
+        }
     }
 
     @Test(arguments: OSPath.allCases) func theOtherRestsAndBounceAreUnchanged(path: OSPath) {

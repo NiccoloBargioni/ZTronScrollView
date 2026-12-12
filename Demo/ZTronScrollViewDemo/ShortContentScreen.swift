@@ -308,6 +308,14 @@ final class ShortG0TableController: UITableViewController {
         label.numberOfLines = 0
         label.frame = CGRect(x: 0, y: 0, width: 300, height: 30)
         tableView.tableFooterView = label
+        // D113 (item 94, G0c): `-ZTronG0Refresh 1` adds a `UIRefreshControl` (ends after 1 s) beside the large title.
+        if HeaderDemo.argument("-ZTronG0Refresh", "0") == "1" {
+            let control = UIRefreshControl()
+            control.addAction(UIAction { [weak control] _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { control?.endRefreshing() }
+            }, for: .valueChanged)
+            refreshControl = control
+        }
     }
 
     /// G0's trackers since the last readout: the largest content offset (the rubber band's peak) and the smallest bar
