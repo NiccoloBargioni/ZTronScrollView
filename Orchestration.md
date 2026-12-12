@@ -1012,7 +1012,7 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    Open: removal in a resize, swap (size change) in a resize, the install in the settle window (`isInSettleWindow`, F4 (c)), `alignmentChanged` unanimated in a resize (F4 (d), F6: `fittingContent:` changed in a resize
    while collapsed steps the content 179 pt, still untraced), the interleavings of F3 / F10 (second resize, early close, refresh in the window), the lift write's track, removal's missing header view (F5): none has a probe row
    in the build (rows exist only in the scratch family probe `R/d100/resize83-design-check-files/`). Also open: M-C2 (the header growing 0 -> R with the install).
-125. **Item 83 build: what was NOT run (2026-12-12, d100-resize83-build)**: see the handoff `docs/progress/M8b-d100-resize83.md` (suites on the final commit, the A2 comparison, the UI suites and the revert demonstrations: each listed there as run or not run with its reason).
+125. **Item 83 build: what was NOT run (2026-12-12, d100-resize83-build)**: NOT run: the A2 pixel comparison, new probe rows (removal, swap, F3 interleavings), S4 counters through the motions, two further revert demonstrations, rotation mid-motion; run: hosted 27.0 / 17.5 / 18.6 / 26.5, UI 27.0 / 17.5 / 27.0 forced (75 tests each, green): `docs/progress/M8b-d100-resize83.md`.
 70. **The first drag after hosting draws the header one frame ahead of the content on the preferred path (2026-11-17,
    integ-close, pre-existing, OPEN, FIX)**: 4–7 pt for one frame, the first drag's first moving frame only, 27.0 preferred
    (d100-build's control). Hosted `HeaderFittingScrollHostedTests.controlTheFirstDragOnOverflowingBounceContentKeepsTheSeam`
