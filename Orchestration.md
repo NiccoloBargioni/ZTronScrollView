@@ -932,7 +932,7 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    follows the reach lerp (`HeaderResize.lerp`); 126 + 179 = 305. Attempt 1 (adopting the metrics write in the transaction's
    animation, `withAnimationIfAny(animationInTurn)` in `headerSpecChanged`) changed nothing (reverted). A fix needs the lift host to
    consume the reach share of the resize at the drawn size (as `.lead(f)` does in the dead zone) and the anchor to interpolate to
-   the new rest (p 1 -> 0): a design change in `HeaderLiftBase` / `HeaderLiveInput` that the probe row (`withKnownIssue`) keeps open.
+   the new rest (p 1 -> 0): a design change in `HeaderLiftBase` / `HeaderLiveInput` that the probe row (`withKnownIssue`) keeps open. DESIGN: item 120 (`docs/design/M8b-d100-resize83.md`).
    (c) an animated header install steps the content in one frame (361 -> 481 at the 3rd frame, `installControl`; `install` with a
    resize 361 -> 126): not fixed. Diagnosed so far: the state does follow the transaction (`vp inset follows the transaction's animation`,
    `txAnim:true`), so the one frame is drawn by `ContentTransform`'s slow path (`ResizeMath.resolve`: the committed header snapshot
@@ -969,6 +969,26 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    3 times as before (caught = the assertion) and then takes a window no host can miss: the demo's `header.slow` (an overlay control, no
    layout change) starts a 12 s linear animated pull, the tap lands on a view that moves without a finger, `pan.catch` >= 1 and no
    tap are asserted, then the same spot fires at rest; it never skips. Evidence in the handoff (5 iterations under 24 burners).
+120. **Item 83 (a) and (c): DESIGN done, build open (2026-12-12, d100-resize83-design, design only, no library change)**: `docs/design/M8b-d100-resize83.md`
+   (traces and tables: notes `d100/resize83.md`). Reproduced on 971c556, 27.0 and 17.5, both paths (identical within 1 pt). (a) is NOT "L is the
+   new geometry's at once" (item 116's reading): in `simultaneous` the viewport commit of the same update adopts the new `fittingScroll` through
+   `resolvedHeader` WITHOUT `headerSpecChanged`'s `.collapse -> .bounce` latch (`keepsLiftConsumed`), so the header chain stops consuming `L` at the
+   first frame (126 + 179 = 305) while the content opens on the reach lerp; the open-resize header input is the captured anchor (p = 1) for the
+   whole resize and re-derives at the close (+176). (c) alone: the follow write is two publishes of one batch (metrics, then the offset 15 ms
+   later; 27.0 flushes SwiftUI at each) and the inset / offset animation is drawn at its start for one evaluation, then at its end (content 361 -> 481
+   in one frame, header absent two frames and then at 481); the tip has the same (pre-existing). (c) in a resize: the install is folded into the
+   resize's track (`applyViewport`'s inset-only-while-open branch: insets on the resize's progress, header snapshot `nil -> b` at once, intent captured before
+   the header: ends at `o' = L`, offset -123, not the start edge): D100's with `.collapse` (the tip and `.bounce` keep content 361 -> 481, seam -120). Design:
+   M-A1 one spec-adoption point with the latch; M-A2 a `HeaderResizeTrack(from, to)` in the commit (nil unless the anchors differ) giving the header the content's
+   `o'` (recommended on animatable `k` in `effectData`, both paths; fallback M-A3 = defer the option to the close, item 83 (b)'s mechanism, D114 for the user); M-C1..C4 the install's own
+   animated publish, the header growing 0 -> `R`, a track of its own inside a resize, swap. Spikes S1 / S2 before code. Next: the build track.
+121. **Family probe findings (2026-12-12, d100-resize83-design; 100 cases, 27.0 / 17.5 identical; OPEN, FIX in the build track)**: besides (a) / (c): (1) an UNANIMATED
+   `.collapse -> .bounce` right after an animated resize began ends collapsed (content 126, header 126 after 1.8 s; without a resize it opens to 481): the same adoption defect as (a);
+   (2) `fittingContent:` changed in an animated resize from collapsed: the content steps 179 pt for the whole resize (126 -> -53, seam -179 / +179), cause not traced;
+   (3) a header REMOVAL from collapsed, animated alone, steps the content 1.51 of its change (126 -> 361, header slid to 64 for `.bounce`: seam -120 ... +298, the tip's too);
+   (4) `swap` (header size change) from collapsed inside / after a resize: header 126 -> 86 at frame 2, seam 40 / 31; at rest after: -43 / -45 (the tip's too);
+   (5) `fittingContent:` changed in a resize at rest steps content and header together by 1.00 (seam 0; the tip's too); (6) a `.collapse -> .bounce` with the bottom `.safeAreaInset` animating:
+   both step 1.39 together; `install` with it: seam 80. Rows are in the design doc section 3; the probe becomes `ResizeTrackTests.family`.
 70. **The first drag after hosting draws the header one frame ahead of the content on the preferred path (2026-11-17,
    integ-close, pre-existing, OPEN, FIX)**: 4–7 pt for one frame, the first drag's first moving frame only, 27.0 preferred
    (d100-build's control). Hosted `HeaderFittingScrollHostedTests.controlTheFirstDragOnOverflowingBounceContentKeepsTheSeam`
