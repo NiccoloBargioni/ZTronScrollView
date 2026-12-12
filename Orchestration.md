@@ -13,7 +13,7 @@ M8-8 build from the amended SPEC S9/S10/S11 + `docs/design/M8b-refresh-header.md
 ## RESUME HERE (2026-12-10, D100 follow-ups PAUSED after item 68; branch `claude/d100-pause`)
 - The user paused the D100 follow-ups after item 68, to resume the following week from a new session on another computer and another account. **Read `docs/progress/M8b-d100-pause.md` first**: the finished tracks, what is left, the rulings in force, and how to resume on a new machine.
 - Code: `claude/d100-pause` = the chain head f6f4e7d (integ-7 9fe6e3a → d100-cost69 → d100-seams → d100-seams2 → d100-first-use → d100-rest-expanded) plus the pause docs. Notes and Claude memory: orphan branch `claude/ztron-notes-archive`.
-- Left before the fold: item 83 (a)/(c) (design → adversarial design check → build), item 78's cut (+ check), the fold-candidate verify of `claude/m8b-integ-7` and its adversarial check; then the fold onto `claude/cool-stonebraker-0015c9` (ef9bf89, a fast-forward). Script: `docs/progress/d100-workflow/d100-remaining.js`.
+- Left before the fold: item 83 (a)/(c) (design and check done; BUILT partly in d100-resize83-build: (a) by deferral awaiting D114 (item 123), (c) in a resize partly (item 124), (c) alone BLOCKED (item 122); next: spike S2 at the hosts, the user's D114 ruling), item 78's cut (+ check), the fold-candidate verify of `claude/m8b-integ-7` and its adversarial check; then the fold onto `claude/cool-stonebraker-0015c9` (ef9bf89, a fast-forward). Script: `docs/progress/d100-workflow/d100-remaining.js`.
 - Waiting for the user (put to them on resume, see the pause handoff): item 94 (A: document `.expanded` + `snap:` / B: `.expanded` implies the two-end snap over long content), item 96 (accept or revert), item 68's cost batch (strict rule not passed; cost78 and the verify re-judge the default path).
 - Numbers: the remaining tracks use items 106–115 and 120–125, D112–D114. Used: items up to 105 and 116–119, D108 (item 68), D109; D110/D111 belong to other branches. The old Mac's unpushed main may use higher numbers: ask the user before the fold.
 
@@ -842,6 +842,7 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    after the resize began leaves the header collapsed (content 122.8 → 123.0) where the preferred path opens it (→ 479.5):
    `collapseToBounce` and `retarget` rows, printed; (c) an animated header install (`withAnimation { headerOn = true }`) moves the
    content in one frame, with or without a resize (`installControl`: 120 pt, `install`: 235 pt; the app's inset appears at once).
+   **Build (2026-12-12, d100-resize83-build, 71986ac)**: (a) FIXED by deferral (item 123: needs the user's D114 ruling); (c) in a resize: end state, seam and the 235 pt step FIXED, the install's own one-frame step (120 pt, 1.0) stays a BLOCKER (item 122, two attempts). See items 122-125.
 84. **Item 73 FIXED for callbacks a tick delivers (2026-12-09, d100-seams); the outside-a-tick case FIXED in d100-seams2 (item 117)**: reproduced on 17.5 forced, `scrollViewDidScroll`
    starting `setContentOffset(_:animated: true)` (`SeamProbeTests.aCommandMadeInsideATickDrawsNoEnd`, `.scrolled`: first drawn
    frames 59.5, 700.0, 73.7: the end for one frame); `scrollViewDidEndScrollingAnimation` did not reproduce, 27.0 neither.
@@ -939,6 +940,7 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    (`HeaderResize` base / band / reach) is the new one while the insets interpolate, so `realize` returns the final offset at the
    first frame); `presented(commit, size:)` has no previous header to interpolate from at an install. 1 attempt (reading, no code change
    that reached a probe); the install rows stay printed in the probe.
+   **Build (2026-12-12, d100-resize83-build)**: see item 83's build line and items 122-125.
 117. **Item 84 FIXED (2026-12-09, d100-seams2)**: `setContentOffset(_:animated: true)` outside a tick holds the END as the target from the call
    (the contract `TargetPresentationTests.clockStepWritesBoth`, `ScrollToTests.uikitAnimationRunsOnTheClock`) and gets its first sample at
    the next tick; a frame rendered in between drew the end. Fix on the draw side: `ZTronScrollState.awaitsFirstSample` (set at the call,
@@ -989,6 +991,28 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    (4) `swap` (header size change) from collapsed inside / after a resize: header 126 -> 86 at frame 2, seam 40 / 31; at rest after: -43 / -45 (the tip's too);
    (5) `fittingContent:` changed in a resize at rest steps content and header together by 1.00 (seam 0; the tip's too); (6) a `.collapse -> .bounce` with the bottom `.safeAreaInset` animating:
    both step 1.39 together; `install` with it: seam 80. Rows are in the design doc section 3; the probe becomes `ResizeTrackTests.family`.
+122. **Item 83 (c) alone: an animated header install steps the content 361 -> 481 in ONE frame, BLOCKER (2026-12-12, d100-resize83-build; two attempts, both refuted)**:
+   `SeamProbeTests` `.installControl` (and `.install`, now 120 pt = 1.0 of the change, as the install alone) stays a `withKnownIssue` (the row asserts the end state and the seam plainly).
+   Attempt 1: the follow write publishes the offset BEFORE the metrics (design M-C1 (i)): the same frame-3 step, 27.0 preferred and forced. Attempt 2: each publish (metrics, offset)
+   inside its own `withAnimationIfAny(follow)` (the 27.0 flush ending the scope's transaction): the same step, preferred and forced. The forced path (one notification per channel)
+   behaves like the Observation path, so the 27.0 synchronous flush is NOT the cause (design 2.4's lead refuted). Unexamined: the install's header slot mounts inside the transaction
+   (the viewport report arrives after layout, outside it), so the animation may never reach the hosts; spike S2 at the hosts' evaluations (what transaction the first `ContentTransform`
+   evaluation after the install has) is the next step. Same for `remove` (steps 1.51) and `swap`. Not solved by 71986ac: the header's 0 -> R growth (M-C2).
+123. **Item 83 (a) built as a DEFERRAL: D114 for the user (2026-12-12, d100-resize83-build, c8d6c61)**: `adoptLatches(_:old:)` (HeaderHost.swift) is the one place `.collapse <-> .bounce` latches are decided;
+   `resolvedHeader` (the viewport commit) calls it for a CHANGED option, so a change adopted inside an animated resize keeps `keepsLiftConsumed` and, as in item 83 (b), header AND content stay on the old
+   picture (126) for the whole resize and open together at the close on the clock (`resumeLatchedSwitch`): header step 0.07-0.10, seam <= 0.3, no 179 / 176 pt steps, end state open (asserted),
+   27.0 both paths (SeamProbeTests 7/7; 17.5 in the handoff). This is design M-A1 alone (the design check F1: the latch is read by the header chain AND the content's `resizeReach`, so M-A2's header track on top of it
+   contradicts it). The option's own motion is therefore NOT on the transaction's curve (it runs after the resize). DECISION D114 (user): accept this (the minimal fix; header and content never part), or
+   split the latch's two roles (header chain vs content reach) and measure the content opening on the curve with the header within 1 pt (design M-A2: an animatable `k`, F3's five interleavings and the
+   cost against the tip all open). Item 120 / 121's unanimated variant (`.collapse -> .bounce` right after the resize began ends collapsed): NOT fixed, its cause is NOT the missing latch (design check F2:
+   the new option never reaches the committed metrics in that row; probe artefact or library defect unproven).
+124. **Item 83 (c) in a resize: partly fixed, rest open (2026-12-12, d100-resize83-build, 71986ac)**: `applyViewport`'s folded branch (an inset-only change while a resize is open) now treats a header PRESENCE change
+   (install or removal; presence, not `resting`, so a rotation's capped header is not caught: design check F4 (a)) as its own change: `previous` and `outer` shifted by it (`ResizeMath.shifted`) and, for a content at the start edge,
+   the intent re-captured at the new start edge. Install in a resize (`.collapse`): end state -123 -> -302 (as unanimated), seam -176 -> 0.00, content step 235 pt (3.98) -> 120 pt (1.0, the install alone, item 122), 27.0 both paths.
+   Open: removal in a resize, swap (size change) in a resize, the install in the settle window (`isInSettleWindow`, F4 (c)), `alignmentChanged` unanimated in a resize (F4 (d), F6: `fittingContent:` changed in a resize
+   while collapsed steps the content 179 pt, still untraced), the interleavings of F3 / F10 (second resize, early close, refresh in the window), the lift write's track, removal's missing header view (F5): none has a probe row
+   in the build (rows exist only in the scratch family probe `R/d100/resize83-design-check-files/`). Also open: M-C2 (the header growing 0 -> R with the install).
+125. **Item 83 build: what was NOT run (2026-12-12, d100-resize83-build)**: see the handoff `docs/progress/M8b-d100-resize83.md` (suites on the final commit, the A2 comparison, the UI suites and the revert demonstrations: each listed there as run or not run with its reason).
 70. **The first drag after hosting draws the header one frame ahead of the content on the preferred path (2026-11-17,
    integ-close, pre-existing, OPEN, FIX)**: 4–7 pt for one frame, the first drag's first moving frame only, 27.0 preferred
    (d100-build's control). Hosted `HeaderFittingScrollHostedTests.controlTheFirstDragOnOverflowingBounceContentKeepsTheSeam`

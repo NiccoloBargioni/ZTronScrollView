@@ -280,3 +280,21 @@ Probe rows (new `Tests/ZTronScrollViewTests/ResizeTrackTests.swift`, hosted, bot
 D114 (OPEN, proposal): if spike S1 shows that the header cannot follow the content's curve in the open resize on either OS without the cancellation risk, the option change of a transaction that also resizes
 is deferred to the close (M-A3, item 83 (b)'s mechanism): the resize runs on its curve, the option's motion after it on the clock, header and content always together. Recommended default: M-A2b if S1 passes (on the curve),
 M-A3 otherwise. No other decision is needed: M-A1, M-C1..C4 and the end-state fixes (items 120, 121) are defects, not options.
+
+
+## 10. Build record (d100-resize83-build, 2026-12-12): where the build departs from the design, and why
+
+The design check's verdict (go: false, F1-F10) applied. What was built, per case, and the departures:
+
+- **(a) M-A1 only, no M-A2.** `adoptLatches` (HeaderHost.swift) is the one latch decision, called by `headerSpecChanged` and by `resolvedHeader` for a changed option. Departure: section 5.1 recommended
+  M-A1 + M-A2b (header track `k`); check F1 showed the latch is read by the header chain (HeaderLift.swift consumesLift) AND the content's `resizeReach` (HeaderMath.swift), so M-A1 alone defers the
+  option's motion to the resize's close (item 83 (b)'s mechanism, section 5.1's M-A3) and a header track on top would open the header while the content stays put. The build therefore IS M-A3 by construction;
+  whether to keep it is the user's D114 (Orchestration item 123). M-A2 (and F3's five interleavings, F7's piecewise-linear track, F8's `.expanded` target, F9's cost) are NOT built. Result: header and content
+  parted by <= 0.3 pt, steps 0.07-0.10, end state open (27.0 both paths). Section 5.1's claim that item 120's unanimated variant is the same adoption is wrong (F2): not fixed.
+- **(c) alone: no fix.** M-C1's two variants were built and refuted (offset before metrics; each publish in its own animation), preferred and forced path alike: the step stays 361 -> 481 at frame 3. The mechanism
+  of section 2.4 (the 27.0 synchronous flush) is therefore not the cause (the forced path has no such flush). Item 122. M-C2 (header growth) not built (depends on it).
+- **(c) in a resize: M-C3 partly.** Built: the trigger is header PRESENCE (F4 (a): not `resting`), `previous` and `outer` shifted, start-edge intent re-captured for a content at the start edge, in the folded
+  branch only. Not built: the animated write (needs item 122), the virtual header side (the shift keeps `HeaderResize.lerp(nil, b)` returning `b`, which draws the header at its new place from the install frame:
+  seam 0), the settle-window and unfolded same-transaction branches (F4 (b), (c)), removal and swap rows, `alignmentChanged`'s track (F4 (d), F6), the lift write's track.
+- Measured on 27.0 (preferred and forced): `.install` in a resize: content step 235 pt (3.98) -> 120 pt (1.0), seam -176...0 -> 0.00, end -123 -> -302. `.installControl` unchanged (1.0).
+- S4 and S7: no content body path touched (only the viewport commit's metrics and the folded branch's commit bookkeeping); the rotation-mid-motion case was not run (not hostable).
