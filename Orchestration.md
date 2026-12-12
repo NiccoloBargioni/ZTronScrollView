@@ -811,6 +811,7 @@ header behaviors review, 2026-11-02), and a `.fit` header inside the band steps 
    first frame) is not reproduced. 27.0 p Debug, 68 pairs, 4 batches: frame median -1 % n / +1 % f, p95 +3 % n / +2 % f, start row
    +0.15 ms at n (p .010); forced 34 pairs n p95 +9 % (p .012); 17.5 and 27.0 Release: nothing significant. Scratch cuts (old backdrop,
    cheap latch check, reach nil, old consumesLift) do not separate from D at 17 pairs. Evidence: `docs/progress/M8b-d100-cost69.md`.
+78a. **Item 78 attribution (2026-12-12, d100-cost78, OPEN, no cut)**: 59fe225 vs tip, 35 pairs pooled per lane (27.0 preferred and forced, long and short content): nothing significant except forced n start row +0.17 ms (p .045); item 69's forced p95 and preferred start row not reproduced. Counters D==T; thread-CPU track() difference of tens of us not separable (candidate cut storage.holdsLiftLatch not applied). Library unchanged; the verify reports the row, the user decides. Item 68 cost: no row significant (f short p95 +4 %, p .088). Tables: side notes R/d100/cost78.md; handoff docs/progress/M8b-d100-cost78.md. Not run: 17.5, Release, no-header config, suites, item 80.
 79. **integ-7 as a whole not tested (2026-12-09, d100-cost69, OPEN)**: hosted 27.0 / 17.5, ShortCollapseUITests 27.0 / forced and S4 / A2 vs
    the tip were not run (disk below 8 GB).
 80. **Micro bench T side (2026-12-09, d100-cost69, OPEN, minor)**: D only (chromeSample 895 ns, makeZoomGeometry+bounds 849 ns).
