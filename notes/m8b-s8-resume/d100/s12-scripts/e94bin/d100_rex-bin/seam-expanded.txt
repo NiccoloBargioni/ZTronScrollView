@@ -1,0 +1,5 @@
+drag-expanded-follows drag -ZTronSeamRows 3 -ZTronSeamFittingScroll expanded -ZTronSeamAlign center -ZTronSeamFitting follows
+drag-expanded-follows-stretch drag -ZTronSeamRows 3 -ZTronSeamFittingScroll expanded -ZTronSeamAlign center -ZTronSeamFitting follows -ZTronHeaderBehavior stretch
+fling-expanded-follows fling -ZTronSeamRows 3 -ZTronSeamFittingScroll expanded -ZTronSeamAlign center -ZTronSeamFitting follows
+drag-expanded-top drag -ZTronSeamRows 3 -ZTronSeamFittingScroll expanded -ZTronSeamAlign center -ZTronSeamFitting top
+drag-collapse-follows drag -ZTronSeamRows 3 -ZTronSeamFittingScroll collapse -ZTronSeamAlign center -ZTronSeamFitting follows

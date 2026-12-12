@@ -1,0 +1,7 @@
+WAITLOCK 14:33:18
+LOCKED 16:24:23 load 21.33
+DEVICE 2E95C49A-4C29-432F-99A1-EE964E2C01C8 appearance light sha 6f18e00 tree f910f57
+RUN hold-follows-collapsed 16:28:06 load 137.37
+END hold-follows-collapsed rc 0 16:28:58 load 76.93
+DONE
+RELEASED 16:29:02

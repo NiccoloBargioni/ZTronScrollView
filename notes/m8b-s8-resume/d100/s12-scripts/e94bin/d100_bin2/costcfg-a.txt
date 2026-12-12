@@ -1,0 +1,6 @@
+# d100-ui2 attribution batch (scratch library switches in wt-cost3): the slide pair, the tail leaf with a constant output
+# (-ZTronTailConst: the leaf re-runs per frame, the tail is not laid out again) and without the tail leaf (-ZTronNoTail)
+slide-c|-ZTronShortScroll collapse -ZTronShortFitting top -ZTronShortCollapse slide0.5 -ZTronShortBackdrop 1 -ZTronShortRows 2
+slide-ck|-ZTronShortScroll collapse -ZTronShortFitting top -ZTronShortCollapse slide0.5 -ZTronShortBackdrop 1 -ZTronShortRows 2 -ZTronTailConst 1
+slide-cnt|-ZTronShortScroll collapse -ZTronShortFitting top -ZTronShortCollapse slide0.5 -ZTronShortBackdrop 1 -ZTronShortRows 2 -ZTronNoTail 1
+slide-b|-ZTronShortScroll bounce -ZTronShortFitting top -ZTronShortCollapse slide0.5 -ZTronShortBackdrop 1 -ZTronShortRows 2

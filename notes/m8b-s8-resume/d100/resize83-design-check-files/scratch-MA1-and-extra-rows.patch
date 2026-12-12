@@ -1,0 +1,159 @@
+diff --git a/Sources/ZTronScrollView/Render/ContentTransform.swift b/Sources/ZTronScrollView/Render/ContentTransform.swift
+index 0ac3d21..14accb5 100644
+--- a/Sources/ZTronScrollView/Render/ContentTransform.swift
++++ b/Sources/ZTronScrollView/Render/ContentTransform.swift
+@@ -125,6 +125,10 @@ struct ContentTransform: GeometryEffect {
+             return me.effectValue(size: size)
+         }
+         let r = resolved(size: size)
++        if RZ83.on, Thread.isMainThread {
++            let p = commit.isOpen ? ResizeMath.presented(commit, size: size) : commit.current
++            RZ83.log("CT size=\(Int(size.width))x\(Int(size.height)) open=\(commit.isOpen) plain=\(isPlainFrame(size: size)) oIn=\(String(format: "%.1f", offset.y)) oOut=\(String(format: "%.1f", r.offset.y)) pad=\(String(format: "%.1f", r.pad.y)) insTop=\(String(format: "%.1f", insets.top)) pInsTop=\(String(format: "%.1f", p.insets.top)) pCs=\(String(format: "%.0f", p.contentSize.height)) curCs=\(String(format: "%.0f", commit.current.contentSize.height)) prevCs=\(String(format: "%.0f", commit.previous.contentSize.height)) curInsTop=\(String(format: "%.1f", commit.current.insets.top)) prevInsTop=\(String(format: "%.1f", commit.previous.insets.top)) pHdr=\(p.header.map { "b\(Int($0.base)) band\(Int($0.band)) r(\($0.reach.map { "o\(Int($0.origin)) l\(Int($0.length)) f\(String(format: "%.2f", $0.freeShare))" } ?? "nil"))" } ?? "nil") curHdr=\(commit.current.header.map { "b\(Int($0.base)) r(\($0.reach.map { "f\(String(format: "%.2f", $0.freeShare))" } ?? "nil"))" } ?? "nil") prevHdr=\(commit.previous.header.map { "b\(Int($0.base)) r(\($0.reach.map { "f\(String(format: "%.2f", $0.freeShare))" } ?? "nil"))" } ?? "nil") anchor=\(String(describing: commit.intent?.header))")
++        }
+         probe?.record(r.offset, r.scale, size: size, atRest: restModel.map { animatableData.within($0) } ?? false)
+         #if DEBUG
+         if Thread.isMainThread {
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+index ae0015b..05ef382 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderFrameModifier.swift
+@@ -227,6 +227,7 @@ struct HeaderFrameModifier: ViewModifier {
+             offset = o
+             follows = true
+         }
++        RZ83.log("LIVE open=\(m.resize.isOpen) anchor=\(String(describing: m.resize.intent?.header)) follows=\(follows) p=\(String(format: "%.3f", p)) lead=\(String(format: "%.2f", lead)) tr=\(String(format: "%.1f", translation)) fs=\(header.fittingScroll.kind) keepsLC=\(header.keepsLiftConsumed) keepsB=\(header.keepsBounce) target=\(String(format: "%.1f", target.y))")
+         let h = HeaderLiveInput.layoutHeight(header, progress: p)
+         var input = HeaderLiveInput(size: size, overflow: overflow, metrics: header, progress: p, stretch: stretch,
+                                     translation: translation, stateHeight: h,
+diff --git a/Sources/ZTronScrollView/ScalingHeader/HeaderLift.swift b/Sources/ZTronScrollView/ScalingHeader/HeaderLift.swift
+index ec76ec2..0deaf1d 100644
+--- a/Sources/ZTronScrollView/ScalingHeader/HeaderLift.swift
++++ b/Sources/ZTronScrollView/ScalingHeader/HeaderLift.swift
+@@ -117,7 +117,9 @@ struct HeaderLiftBase: GeometryEffect {
+     func lift(size: CGSize) -> CGFloat {
+         var t = base
+         if let pin, pin.pins(.lift(slot), converged: t.animatableData.within(pinModel)) { t.animatableData = pinModel }
+-        return HeaderLift.value(t, viewport: CGSize(width: size.width, height: span.viewport(slot: size.height))) + residual
++        let L = HeaderLift.value(t, viewport: CGSize(width: size.width, height: span.viewport(slot: size.height))) + residual
++        if RZ83.on { RZ83.log("LIFT \(slot) L=\(String(format: "%.1f", L)) slot=\(Int(size.width))x\(String(format: "%.1f", size.height)) spanVp=\(String(format: "%.1f", span.viewport(slot: size.height))) span=(\(Int(span.v0)),\(Int(span.h0)),\(Int(span.v1)),\(Int(span.h1))) open=\(t.commit.isOpen) align=\(t.alignment.y) oy=\(String(format: "%.1f", t.offset.y)) insTop=\(String(format: "%.1f", t.insets.top)) cs=\(Int(t.commit.current.contentSize.height))") }
++        return L
+     }
+ 
+     func effectValue(size: CGSize) -> ProjectionTransform {
+@@ -333,6 +335,7 @@ nonisolated struct HeaderStretchLiftShift: ViewModifier, Animatable {
+ 
+     @MainActor func body(content: Content) -> some View {
+         let l = lift()
++        if RZ83.on { RZ83.log("SLIFT l=\(String(format: "%.1f", l)) base=\(String(format: "%.1f", base)) stretch=\(stretch) open=\(shift.commit.isOpen) vp=\(Int(viewport.height)) shapeH=\(Int(shift.shape.height)) liveProg=\(String(format: "%.2f", chain.live.progress)) lead=\(String(format: "%.2f", chain.live.lead)) tr=\(String(format: "%.1f", chain.live.translation)) follows=\(chain.live.followsOffset) consumes=\(chain.live.metrics.map { HeaderStretchLift.consumesLift($0) } ?? false)") }
+         let memo = chain.liftMemo
+         let vp = viewport
+         let open = shift.commit.isOpen
+diff --git a/Sources/ZTronScrollView/State/StateStorage.swift b/Sources/ZTronScrollView/State/StateStorage.swift
+index f11d97d..39e708f 100644
+--- a/Sources/ZTronScrollView/State/StateStorage.swift
++++ b/Sources/ZTronScrollView/State/StateStorage.swift
+@@ -82,6 +82,7 @@ final class ObservationStorage: StateStorage, Observable {
+         get { registrar.access(self, keyPath: \.targetOffset); return v.targetOffset }
+         set {
+             guard newValue != v.targetOffset else { return }
++            if RZ83.on { RZ83.log("SET targetOffset \(v.targetOffset.y) -> \(newValue.y) from " + Thread.callStackSymbols.dropFirst(2).prefix(7).map { String($0.split(separator: " ", omittingEmptySubsequences: true).dropFirst(3).joined(separator: " ").prefix(70)) }.joined(separator: " <- ")) }
+             registrar.withMutation(of: self, keyPath: \.targetOffset) { v.targetOffset = newValue }
+         }
+     }
+@@ -110,6 +111,7 @@ final class ObservationStorage: StateStorage, Observable {
+         get { registrar.access(self, keyPath: \.metrics); return v.metrics }
+         set {
+             guard newValue != v.metrics else { return }
++            if RZ83.on { RZ83.log("SET metrics insTop \(v.metrics.adjustedContentInset.top) -> \(newValue.adjustedContentInset.top) hdrObs \(v.metrics.headerObscured) -> \(newValue.headerObscured) hdr \(v.metrics.header != nil) -> \(newValue.header != nil) from " + Thread.callStackSymbols.dropFirst(2).prefix(7).map { String($0.split(separator: " ", omittingEmptySubsequences: true).dropFirst(3).joined(separator: " ").prefix(70)) }.joined(separator: " <- ")) }
+             registrar.withMutation(of: self, keyPath: \.metrics) { v.metrics = newValue }
+         }
+     }
+diff --git a/Sources/ZTronScrollView/State/ZTronScrollState.swift b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+index bed9947..041a98f 100644
+--- a/Sources/ZTronScrollView/State/ZTronScrollState.swift
++++ b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+@@ -386,6 +386,7 @@ public final class ZTronScrollState {
+     }
+ 
+     func unanimated(_ body: () -> Void) {
++        if RZ83.on { RZ83.log("UNANIM from " + Thread.callStackSymbols.dropFirst(1).prefix(5).map { String($0.split(separator: " ", omittingEmptySubsequences: true).dropFirst(3).joined(separator: " ").prefix(90)) }.joined(separator: " <- ")) }
+         if ZTronAvailability.isAvailable(.keyPathTransaction), #available(iOS 17, *) {
+             withTransaction(\.disablesAnimations, true, body)
+         } else {
+@@ -492,7 +493,7 @@ public final class ZTronScrollState {
+     #if DEBUG
+     // DEBUG event-log instrumentation (resize ordering probe; temporary).
+     private var closeReason = "?"
+-    private func dbg(_ s: String) { ZTronRenderCounters.event(s) }
++    private func dbg(_ s: String) { ZTronRenderCounters.event(s); RZ83.log("EV " + s) }
+     private func f(_ v: CGFloat) -> String { String(format: "%.1f", v) }
+     private func f(_ s: CGSize) -> String { "\(f(s.width))x\(f(s.height))" }
+     private func f(_ p: CGPoint) -> String { "(\(f(p.x)),\(f(p.y)))" }
+@@ -910,6 +911,7 @@ public final class ZTronScrollState {
+ 
+     /// M8b hook: the scaling header's current height shifts the preserved center only.
+     func setHeaderObscured(_ h: CGFloat) {
++        RZ83.log("EV setHeaderObscured \(h) old=\(storage.snapshot().metrics.headerObscured)")
+         guard h.isFinite, h >= 0, h != storage.snapshot().metrics.headerObscured else { return }
+         batch {
+             var m = storage.snapshot().metrics
+@@ -922,6 +924,7 @@ public final class ZTronScrollState {
+     /// The scaling header's metrics changed (install / removal, `size`, a new `.fit` measurement): a discrete inset change
+     /// through the inset-only rule (M5 section 6, the header keeps its collapse progress); applies a pending `snapHeader`.
+     func setHeaderMetrics(_ header: HeaderMetrics?) {
++        RZ83.log("EV setHeaderMetrics \(header.map { "fs=\($0.fittingScroll.kind) keepsLC=\($0.keepsLiftConsumed) keepsB=\($0.keepsBounce) R=\(Int($0.resting))" } ?? "nil") open=\(isResizeOpen) off=\(String(format: "%.1f", storage.snapshot().presentationOffset.y))")
+         liftTransition = nil     // item 67 edge: a header change ends a kept transition
+         headerOverride = .some(header)
+         adjustedInputsChanged()
+@@ -961,6 +964,11 @@ public final class ZTronScrollState {
+             if c.keepsLiftConsumed { h.keepsLiftConsumed = true }
+             if c.keepsBounce { h.keepsBounce = true }
+         }
++        // SCRATCH M-A1 (design-check): the latch decision of headerSpecChanged at the viewport commit.
++        if let c = current, h.fittingScroll != c.fittingScroll {
++            if !h.fittingScroll.collapses, c.keepsLiftConsumed || (c.fittingScroll.collapses && !c.keepsBounce), drawnHeaderOffset() > 0.5 { h.keepsLiftConsumed = true }
++            if h.fittingScroll.collapses, c.keepsBounce || (!c.fittingScroll.collapses && !c.keepsLiftConsumed), drawnHeaderOffset() > 0.5 { h.keepsBounce = true }
++        }
+         return h
+     }
+ 
+diff --git a/Tests/ZTronScrollViewTests/HeaderFittingContentTests.swift b/Tests/ZTronScrollViewTests/HeaderFittingContentTests.swift
+index 644f570..1278fd6 100644
+--- a/Tests/ZTronScrollViewTests/HeaderFittingContentTests.swift
++++ b/Tests/ZTronScrollViewTests/HeaderFittingContentTests.swift
+@@ -33,6 +33,10 @@ struct HeaderFittingContentTests {
+         @Published var fittingScroll: ZTronHeaderFittingScroll? = nil
+         /// Item 72 (d100-seams): the header installed at run time (`withScalingHeader` applied while it is `true`).
+         @Published var headerOn = true
++        @Published var headerMax: CGFloat = 240
++        @Published var behavior: ZTronHeaderScalingBehavior? = nil
++        @Published var stretchContent: ZTronHeaderStretchContent? = nil
++        @Published var pull: ZTronHeaderPullBehavior? = nil
+         init(_ f: ZTronHeaderFittingContent) { fitting = f }
+     }
+ 
+@@ -106,13 +110,13 @@ struct HeaderFittingContentTests {
+             if setup.zoomable { scroll = scroll.zoomRange(min: .absolute(1), max: .absolute(4)) }
+             var view = scroll.defaultScrollAnchor(.center, for: .alignment)
+             if option.headerOn {
+-                view = view.withScalingHeader(size: .fixed(min: 64, max: 240), collapse: setup.collapse, pull: setup.behavior,
++                view = view.withScalingHeader(size: .fixed(min: 64, max: option.headerMax), collapse: setup.collapse, pull: option.behavior ?? setup.behavior,
+                                               fittingContent: option.fitting,
+                                               fittingScroll: option.fittingScroll ?? setup.fittingScroll,
+-                                              stretchContent: setup.stretchContent) { _ in
++                                              stretchContent: option.stretchContent ?? setup.stretchContent) { _ in
+                     HeaderFittingContentTests.color(HeaderFittingContentTests.headerMarker)
+                 }
+-                .scalingHeaderPullBehavior(setup.pull)
++                .scalingHeaderPullBehavior(option.pull ?? setup.pull)
+             }
+             return Group {
+                 if hold {
+@@ -165,6 +169,7 @@ struct HeaderFittingContentTests {
+         }
+         @objc func tick(_ l: CADisplayLink?) {
+             guard let w = window else { return }
++            defer { if RZ83.on, let l = samples.last { RZ83.log("SAMPLE header=\(l.header.map { String(format: "%.1f", $0) } ?? "nil") content=\(l.content.map { String(format: "%.1f", $0) } ?? "nil")") } }
+             let h = HeaderFittingContentTests.frames(of: HeaderFittingContentTests.headerMarker, in: w).first
+             samples.append(S(t: CACurrentMediaTime(), header: h?.maxY,
+                              content: HeaderFittingContentTests.frames(of: HeaderFittingContentTests.contentMarker, in: w).first?.minY,

@@ -199,3 +199,22 @@ first-use 2026-11-17 22:48:50 lock released unit.lock
 2026-12-10 02:24:36 d100-rest-expanded: cost lane c27 batch 12-15 rc 0 (32 runs)
 2026-12-10 02:32:38 d100-rest-expanded: cost lane c27 batch 16-16 rc 0 (8 runs)
 2026-12-10 02:34:40 d100-rest-expanded: cost c27 done (16 pairs n,f; verdict in d100/rex-cost-verdict.txt); hosted 27.0 12 suites green but SeamProbe flake (green alone x2); chain-e started (hosted 17.5, UI 27.0 / 17.5 / 27.0f, 18.6, 26.5)
+2026-12-12 01:46:03 d100-resize83-design: reproduced (a)/(c) on 27.0+17.5 both paths at 971c556; 100-case family probed (a27/a175), tip analogues (p27); causes traced; design doc drafted; waiting for t27b (c) writer trace and p175
+2026-12-12 02:37:24 d100-resize83-design-check: NO-GO (F1 M-A1 alone = item 83(b) deferral, measured; F2-F6 must-fix); notes d100/resize83-design-check.md
+2026-12-12 02:48:59 d100-resize83-build: (a) M-A1 adoptLatches committed, SeamProbeTests green 27.0 (7 tests)
+2026-12-12 02:58:17 d100-resize83-build: (c) alone: attempt 1 (offset before metrics) and 2 (each publish in the follow animation) both left installControl 361->481 in one frame on 27.0 preferred+forced: blocker
+2026-12-12 03:38:49 d100-resize83-build: 71986ac (c) folded install shift committed; 27.0 hosted list green except known reds (item 44, SlideBehind load); 17.5 list started
+2026-12-12 05:19:17 d100-resize83-build: hosted 27.0/17.5/18.6/26.5 done; UI 27.0 preferred 75/75; UI forced + 17.5 queued
+2026-12-12 06:32:57 d100-resize83-build: DONE; branch claude/d100-resize83 bc363f1; see d100/resize83-build.md
+2026-12-12 06:35:33 d100-expanded94: started; worktree s12/d100-expanded94 on claude/d100-expanded94 (bc363f1); D113 code change in HeaderSnap.swift, tests written, first build running
+2026-12-12 07:36:00 d100-expanded94: gate (250 pt/s) added to the implicit expanded settle after first UI run showed a 60 pt/s lift projected to collapsed; UI G0c run on 27.0 + unit r2 queued
+2026-12-12 09:14:36 d100-expanded94: committed 4e2355c + e714233; final chains: UI (fin27, fin27f, fin175) and hosted (fin-27, -175, -186, -265) started
+2026-12-12 12:23:04 d100-expanded94: DONE; head e714233; handoff docs/progress/M8b-d100-expanded94.md
+2026-12-12 12:29:21 d100-cost78: started; worktrees s12/d100-cost78 (59fe225) and s12/d100-cost78-T (ef9bf89); counter instrument CostCountScratchTests; load gating timing batches
+2026-12-12 13:41:54 d100-cost78: counters D==T on default path (CostCountScratchTests); CPU instrument: track() state-side +24..39us/frame with a .bounce header in D (6/6 both paths), cause candidate beginIntervention storage.snapshot() copy (D100 latch check); cut = storage.holdsLiftLatch Bool; 3-way T/cut/U loop running
+2026-12-12 14:18:14 d100-cost78: 27.0 preferred cost lane 27p started (D-long T-long D-short T-short, reps 0-17, n+f); waits for load<30
+2026-12-12 14:52:04 d100-cost78: cost lane 27p batch 0-17 rc 0 (144 runs)
+2026-12-12 14:52:26 d100-cost78: 27p batch 1 (17 pairs, maxload 15): D vs T long n med +9% (11/17) p95 +2% stL +0.14ms; short(item68) n med 0% p95 +2% stL +0.10; f ns; chain 27p2, 27f, 27f2 started
+2026-12-12 14:58:05 d100-cost78: cost lane 27p batch 18-35 rc 70 (0 runs)
+2026-12-12 15:33:11 d100-cost78: cost lane 27f batch 0-17 rc 0 (144 runs)
+2026-12-12 16:06:10 d100-cost78: cost lane 27f batch 18-35 rc 0 (144 runs)

@@ -1,0 +1,285 @@
+RZ83 0.021 SLIFT l=0.0 base=0.0 stretch=false open=false vp=0 shapeH=0 liveProg=0.00 lead=0.00 tr=0.0 follows=false consumes=false
+RZ83 0.026 LIFT headerFront L=0.0 slot=402x778.0 spanVp=778.0 span=(0,0,0,0) open=false align=0.0 oy=0.0 insTop=0.0 cs=0
+RZ83 0.038 EV vp first 0.0x0.0->402.0x874.0 insets [0.0,0.0,0.0,0.0]->[302.0,0.0,34.0,0.0] insetsChanged:true txAnim:false kb:0.0 R:-1.0->240.0
+RZ83 0.039 LIVE open=false anchor=nil follows=true p=1.000 lead=0.00 tr=0.0 fs=collapse(ZTronScrollView.ZTronHeaderFittingScroll.Rest.nearestEnd) keepsLC=false keepsB=false target=0.0
+RZ83 0.049 SLIFT l=0.0 base=0.0 stretch=true open=false vp=874 shapeH=0 liveProg=1.00 lead=0.00 tr=0.0 follows=true consumes=true
+RZ83 0.049 LIFT headerFront L=0.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.0 oy=0.0 insTop=302.0 cs=0
+RZ83 0.050 EV align 0.0,0.0/0.0 -> 0.5,0.5/0.5 txAnim:true
+RZ83 0.050 LIVE open=false anchor=nil follows=true p=0.000 lead=0.00 tr=0.0 fs=collapse(ZTronScrollView.ZTronHeaderFittingScroll.Rest.nearestEnd) keepsLC=false keepsB=false target=-302.0
+RZ83 0.050 SLIFT l=0.0 base=0.0 stretch=true open=false vp=874 shapeH=0 liveProg=0.00 lead=0.00 tr=0.0 follows=true consumes=true
+RZ83 0.051 LIVE open=false anchor=nil follows=true p=0.000 lead=0.00 tr=0.0 fs=collapse(ZTronScrollView.ZTronHeaderFittingScroll.Rest.nearestEnd) keepsLC=false keepsB=false target=-302.0
+RZ83 0.053 SLIFT l=0.0 base=269.0 stretch=true open=false vp=874 shapeH=0 liveProg=0.00 lead=0.00 tr=0.0 follows=true consumes=true
+RZ83 0.056 LIFT headerFront L=269.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.5 oy=0.0 insTop=302.0 cs=0
+RZ83 0.060 EV cs idle-skip 0.0x0.0->402.0x180.0 vp:402.0x874.0 idle:true hadContent:false wroteOffset:false
+RZ83 0.060 LIVE open=false anchor=nil follows=true p=0.000 lead=0.00 tr=0.0 fs=collapse(ZTronScrollView.ZTronHeaderFittingScroll.Rest.nearestEnd) keepsLC=false keepsB=false target=-302.0
+RZ83 0.060 SLIFT l=0.0 base=179.0 stretch=true open=false vp=874 shapeH=180 liveProg=0.00 lead=0.00 tr=0.0 follows=true consumes=true
+RZ83 0.060 LIFT headerFront L=179.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.5 oy=0.0 insTop=302.0 cs=180
+RZ83 0.061 CT size=402x874 open=false plain=true oIn=-302.0 oOut=-302.0 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=b302 r(f0.50) anchor=nil
+RZ83 0.061 LIFT headerFront L=179.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.5 oy=0.0 insTop=302.0 cs=180
+RZ83 0.080 SLIFT l=179.0 base=179.0 stretch=true open=false vp=874 shapeH=180 liveProg=0.00 lead=0.00 tr=0.0 follows=true consumes=true
+RZ83 0.081 LIFT headerFront L=179.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 0.081 LIFT headerFront L=179.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 0.937 SAMPLE header=481.0 content=481.0
+RZ83 0.947 SAMPLE header=481.0 content=481.0
+RZ83 0.964 SAMPLE header=481.0 content=481.0
+RZ83 0.979 SAMPLE header=481.0 content=481.0
+RZ83 0.994 SAMPLE header=481.0 content=481.0
+RZ83 1.013 SAMPLE header=481.0 content=481.0
+RZ83 1.018 EV align 0.5,0.5/0.5 -> 0.5,0.5/0.0 txAnim:true
+RZ83 1.018 EV setHeaderMetrics nil open=false off=-302.0
+RZ83 1.018 EV origin captured vp:402.0x874.0 content:402.0x180.0 insets:[302.0,0.0,34.0,0.0] o:(-0.0,-302.0) z:1.0
+RZ83 1.018 EV vp inset follows the transaction's animation
+RZ83 1.018 EV vp inset 402.0x874.0->402.0x874.0 insets [302.0,0.0,34.0,0.0]->[62.0,0.0,34.0,0.0] insetsChanged:true txAnim:true kb:0.0 R:240.0->-1.0
+RZ83 1.020 SLIFT l=0.0 base=0.0 stretch=false open=false vp=874 shapeH=180 liveProg=0.00 lead=0.00 tr=0.0 follows=false consumes=false
+RZ83 1.020 LIFT headerFront L=0.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.0 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.023 CT size=402x874 open=false plain=false oIn=-302.0 oOut=-302.0 pad=179.0 insTop=302.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.031 CT size=402x874 open=false plain=true oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.031 SAMPLE header=nil content=481.0
+RZ83 1.046 SAMPLE header=nil content=361.0
+RZ83 1.062 SAMPLE header=nil content=361.0
+RZ83 1.079 SAMPLE header=nil content=361.0
+RZ83 1.098 SAMPLE header=nil content=361.0
+RZ83 1.113 SAMPLE header=nil content=361.0
+RZ83 1.132 SAMPLE header=nil content=361.0
+RZ83 1.147 SAMPLE header=nil content=361.0
+RZ83 1.161 SAMPLE header=nil content=361.0
+RZ83 1.180 SAMPLE header=nil content=361.0
+RZ83 1.195 SAMPLE header=nil content=361.0
+RZ83 1.213 SAMPLE header=nil content=361.0
+RZ83 1.228 SAMPLE header=nil content=361.0
+RZ83 1.247 SAMPLE header=nil content=361.0
+RZ83 1.261 SAMPLE header=nil content=361.0
+RZ83 1.281 SAMPLE header=nil content=361.0
+RZ83 1.296 SAMPLE header=nil content=361.0
+RZ83 1.313 SAMPLE header=nil content=361.0
+RZ83 1.329 SAMPLE header=nil content=361.0
+RZ83 1.346 SAMPLE header=nil content=361.0
+RZ83 1.361 SAMPLE header=nil content=361.0
+RZ83 1.380 SAMPLE header=nil content=361.0
+RZ83 1.396 SAMPLE header=nil content=361.0
+RZ83 1.413 SAMPLE header=nil content=361.0
+RZ83 1.430 SAMPLE header=nil content=361.0
+RZ83 1.448 SAMPLE header=nil content=361.0
+RZ83 1.463 SAMPLE header=nil content=361.0
+RZ83 1.480 SAMPLE header=nil content=361.0
+RZ83 1.496 SAMPLE header=nil content=361.0
+RZ83 1.513 SAMPLE header=nil content=361.0
+RZ83 1.525 SAMPLE header=nil content=361.0
+RZ83 1.525 EV vp size 402.0x874.0->241.3x874.0 insets [62.0,0.0,34.0,0.0]->[62.0,0.0,34.0,0.0] content:402.0x180.0 wasOpen:false origin:false motion:false tx:false intentReused:false step:false kb:0.0 R:-1.0->-1.0
+RZ83 1.527 EV cs open 402.0x180.0->241.3x180.0 vp:241.3x874.0 wroteTarget:true o:(-0.0,-62.0) z:1.0
+RZ83 1.527 CT size=402x874 open=true plain=false oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.530 SAMPLE header=nil content=361.0
+RZ83 1.546 EV tick animating-start probe:402.0x874.0 committed:241.3x874.0
+RZ83 1.546 SAMPLE header=nil content=361.0
+RZ83 1.562 EV vp inset folded 241.3x874.0 insets [62.0,0.0,34.0,0.0]->[62.0,0.0,34.0,0.0] o:(-0.0,-62.0) z:1.0
+RZ83 1.562 CT size=401x874 open=true plain=false oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.563 SAMPLE header=nil content=361.0
+RZ83 1.580 EV vp inset folded 241.3x874.0 insets [62.0,0.0,34.0,0.0]->[62.0,0.0,34.0,0.0] o:(-0.0,-62.0) z:1.0
+RZ83 1.580 CT size=401x874 open=true plain=false oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.581 SAMPLE header=nil content=361.0
+RZ83 1.595 CT size=400x874 open=true plain=false oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.595 SAMPLE header=nil content=361.0
+RZ83 1.614 CT size=399x874 open=true plain=false oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.615 SAMPLE header=nil content=361.0
+RZ83 1.628 CT size=398x874 open=true plain=false oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.628 SAMPLE header=nil content=361.0
+RZ83 1.649 CT size=397x874 open=true plain=false oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.650 SAMPLE header=nil content=361.0
+RZ83 1.662 CT size=395x874 open=true plain=false oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.663 SAMPLE header=nil content=361.0
+RZ83 1.681 CT size=392x874 open=true plain=false oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.682 SAMPLE header=nil content=361.0
+RZ83 1.695 CT size=390x874 open=true plain=false oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.696 SAMPLE header=nil content=361.0
+RZ83 1.715 CT size=387x874 open=true plain=false oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.716 SAMPLE header=nil content=361.0
+RZ83 1.728 CT size=384x874 open=true plain=false oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.730 SAMPLE header=nil content=361.0
+RZ83 1.747 CT size=381x874 open=true plain=false oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.747 SAMPLE header=nil content=361.0
+RZ83 1.761 CT size=377x874 open=true plain=false oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.762 SAMPLE header=nil content=361.0
+RZ83 1.780 CT size=373x874 open=true plain=false oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.780 SAMPLE header=nil content=361.0
+RZ83 1.796 CT size=369x874 open=true plain=false oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.797 SAMPLE header=nil content=361.0
+RZ83 1.814 CT size=364x874 open=true plain=false oIn=-62.0 oOut=-62.0 pad=299.0 insTop=62.0 pInsTop=62.0 pCs=180 curCs=180 prevCs=180 curInsTop=62.0 prevInsTop=62.0 pHdr=nil curHdr=nil prevHdr=nil anchor=nil
+RZ83 1.814 SAMPLE header=nil content=361.0
+RZ83 1.832 SLIFT l=0.0 base=0.0 stretch=false open=false vp=874 shapeH=0 liveProg=0.00 lead=0.00 tr=0.0 follows=false consumes=false
+RZ83 1.833 LIFT headerFront L=0.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.0 oy=-62.0 insTop=62.0 cs=180
+RZ83 1.834 EV align 0.5,0.5/0.0 -> 0.5,0.5/0.5 txAnim:true
+RZ83 1.835 EV setHeaderMetrics fs=collapse(ZTronScrollView.ZTronHeaderFittingScroll.Rest.nearestEnd) keepsLC=false keepsB=false R=240 open=true off=-62.0
+RZ83 1.835 EV vp inset folded 241.3x874.0 insets [62.0,0.0,34.0,0.0]->[302.0,0.0,34.0,0.0] o:(-0.0,-123.0) z:1.0
+RZ83 1.835 LIVE open=true anchor=nil follows=true p=1.000 lead=0.00 tr=0.0 fs=collapse(ZTronScrollView.ZTronHeaderFittingScroll.Rest.nearestEnd) keepsLC=false keepsB=false target=-123.0
+RZ83 1.835 SLIFT l=179.0 base=179.0 stretch=true open=true vp=874 shapeH=180 liveProg=1.00 lead=0.00 tr=0.0 follows=true consumes=true
+RZ83 1.836 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 1.836 CT size=364x874 open=true plain=false oIn=-123.0 oOut=145.2 pad=271.2 insTop=302.0 pInsTop=117.6 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 1.837 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 1.837 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 1.838 CT size=359x874 open=true plain=false oIn=-123.0 oOut=141.6 pad=267.6 insTop=302.0 pInsTop=124.8 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 1.838 SAMPLE header=nil content=126.0
+RZ83 1.845 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 1.845 CT size=354x874 open=true plain=false oIn=-123.0 oOut=131.6 pad=263.9 insTop=302.0 pInsTop=132.3 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 1.846 SAMPLE header=nil content=126.0
+RZ83 1.861 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 1.862 CT size=349x874 open=true plain=false oIn=-123.0 oOut=119.9 pad=260.0 insTop=302.0 pInsTop=140.1 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 1.863 SAMPLE header=nil content=132.3
+RZ83 1.888 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 1.889 CT size=344x874 open=true plain=false oIn=-123.0 oOut=107.8 pad=255.9 insTop=302.0 pInsTop=148.1 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 1.890 SAMPLE header=302.0 content=140.1
+RZ83 1.896 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 1.896 CT size=338x874 open=true plain=false oIn=-123.0 oOut=95.4 pad=251.8 insTop=302.0 pInsTop=156.4 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 1.896 SAMPLE header=302.0 content=148.1
+RZ83 1.913 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 1.914 CT size=333x874 open=true plain=false oIn=-123.0 oOut=82.7 pad=247.6 insTop=302.0 pInsTop=164.8 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 1.914 SAMPLE header=302.0 content=156.4
+RZ83 1.930 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 1.931 CT size=327x874 open=true plain=false oIn=-123.0 oOut=69.9 pad=243.3 insTop=302.0 pInsTop=173.4 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 1.931 SAMPLE header=302.0 content=164.8
+RZ83 1.947 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 1.948 CT size=321x874 open=true plain=false oIn=-123.0 oOut=57.0 pad=239.0 insTop=302.0 pInsTop=182.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 1.948 SAMPLE header=302.0 content=173.4
+RZ83 1.961 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 1.962 CT size=315x874 open=true plain=false oIn=-123.0 oOut=44.1 pad=234.7 insTop=302.0 pInsTop=190.6 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 1.962 SAMPLE header=302.0 content=182.0
+RZ83 1.981 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 1.981 CT size=310x874 open=true plain=false oIn=-123.0 oOut=31.3 pad=230.4 insTop=302.0 pInsTop=199.2 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 1.982 SAMPLE header=302.0 content=190.6
+RZ83 1.994 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 1.995 CT size=304x874 open=true plain=false oIn=-123.0 oOut=18.6 pad=226.2 insTop=302.0 pInsTop=207.6 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 1.996 SAMPLE header=302.0 content=199.2
+RZ83 2.013 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.013 CT size=298x874 open=true plain=false oIn=-123.0 oOut=6.2 pad=222.1 insTop=302.0 pInsTop=215.9 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.013 SAMPLE header=302.0 content=207.6
+RZ83 2.028 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.029 CT size=293x874 open=true plain=false oIn=-123.0 oOut=-5.9 pad=218.0 insTop=302.0 pInsTop=223.9 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.030 SAMPLE header=302.0 content=215.9
+RZ83 2.046 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.047 CT size=288x874 open=true plain=false oIn=-123.0 oOut=-17.6 pad=214.1 insTop=302.0 pInsTop=231.7 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.047 SAMPLE header=302.0 content=223.9
+RZ83 2.061 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.062 CT size=283x874 open=true plain=false oIn=-123.0 oOut=-28.8 pad=210.4 insTop=302.0 pInsTop=239.2 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.063 SAMPLE header=302.0 content=231.7
+RZ83 2.079 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.080 CT size=278x874 open=true plain=false oIn=-123.0 oOut=-39.6 pad=206.8 insTop=302.0 pInsTop=246.4 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.081 SAMPLE header=302.0 content=239.2
+RZ83 2.095 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.095 CT size=274x874 open=true plain=false oIn=-123.0 oOut=-49.7 pad=203.4 insTop=302.0 pInsTop=253.1 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.096 SAMPLE header=302.0 content=246.4
+RZ83 2.113 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.113 CT size=269x874 open=true plain=false oIn=-123.0 oOut=-59.3 pad=200.2 insTop=302.0 pInsTop=259.5 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.114 SAMPLE header=302.0 content=253.1
+RZ83 2.128 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.129 CT size=265x874 open=true plain=false oIn=-123.0 oOut=-68.2 pad=197.3 insTop=302.0 pInsTop=265.5 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.130 SAMPLE header=302.0 content=259.5
+RZ83 2.147 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.148 CT size=262x874 open=true plain=false oIn=-123.0 oOut=-76.5 pad=194.5 insTop=302.0 pInsTop=271.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.148 SAMPLE header=302.0 content=265.5
+RZ83 2.161 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.162 CT size=258x874 open=true plain=false oIn=-123.0 oOut=-84.1 pad=192.0 insTop=302.0 pInsTop=276.1 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.162 SAMPLE header=302.0 content=271.0
+RZ83 2.180 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.180 CT size=255x874 open=true plain=false oIn=-123.0 oOut=-91.0 pad=189.7 insTop=302.0 pInsTop=280.7 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.181 SAMPLE header=302.0 content=276.1
+RZ83 2.196 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.198 CT size=252x874 open=true plain=false oIn=-123.0 oOut=-97.3 pad=187.6 insTop=302.0 pInsTop=284.8 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.199 SAMPLE header=302.0 content=280.7
+RZ83 2.213 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.214 CT size=250x874 open=true plain=false oIn=-123.0 oOut=-102.8 pad=185.7 insTop=302.0 pInsTop=288.5 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.214 SAMPLE header=302.0 content=284.8
+RZ83 2.228 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.229 CT size=248x874 open=true plain=false oIn=-123.0 oOut=-107.6 pad=184.1 insTop=302.0 pInsTop=291.8 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.229 SAMPLE header=302.0 content=288.5
+RZ83 2.247 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.248 CT size=246x874 open=true plain=false oIn=-123.0 oOut=-111.8 pad=182.7 insTop=302.0 pInsTop=294.5 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.248 SAMPLE header=302.0 content=291.8
+RZ83 2.261 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.262 CT size=244x874 open=true plain=false oIn=-123.0 oOut=-115.3 pad=181.6 insTop=302.0 pInsTop=296.9 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.262 SAMPLE header=302.0 content=294.5
+RZ83 2.279 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.282 CT size=243x874 open=true plain=false oIn=-123.0 oOut=-118.1 pad=180.6 insTop=302.0 pInsTop=298.7 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.282 SAMPLE header=302.0 content=296.9
+RZ83 2.295 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.296 CT size=242x874 open=true plain=false oIn=-123.0 oOut=-120.3 pad=179.9 insTop=302.0 pInsTop=300.2 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.296 SAMPLE header=302.0 content=298.7
+RZ83 2.313 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.313 CT size=241x874 open=true plain=false oIn=-123.0 oOut=-121.8 pad=179.4 insTop=302.0 pInsTop=301.2 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.314 SAMPLE header=302.0 content=300.2
+RZ83 2.329 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.330 CT size=241x874 open=true plain=false oIn=-123.0 oOut=-122.7 pad=179.1 insTop=302.0 pInsTop=301.8 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.330 SAMPLE header=302.0 content=301.2
+RZ83 2.346 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.347 CT size=241x874 open=true plain=false oIn=-123.0 oOut=-123.0 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=62.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=nil anchor=nil
+RZ83 2.347 SAMPLE header=302.0 content=301.8
+RZ83 2.362 SAMPLE header=302.0 content=302.0
+RZ83 2.379 SAMPLE header=302.0 content=302.0
+RZ83 2.394 EV tick stable probe:241.3x874.0 -> close
+RZ83 2.395 EV close reason:tick-stable vp:241.3x874.0 content:241.3x180.0 o:(-0.0,-123.0) z:1.0 target:(-0.0,-123.0)
+RZ83 2.395 LIVE open=false anchor=nil follows=true p=1.000 lead=0.00 tr=0.0 fs=collapse(ZTronScrollView.ZTronHeaderFittingScroll.Rest.nearestEnd) keepsLC=false keepsB=false target=-123.0
+RZ83 2.395 SLIFT l=179.0 base=179.0 stretch=true open=false vp=874 shapeH=180 liveProg=1.00 lead=0.00 tr=0.0 follows=true consumes=true
+RZ83 2.395 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.396 CT size=241x874 open=false plain=true oIn=-123.0 oOut=-123.0 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=b302 r(f0.50) anchor=nil
+RZ83 2.396 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.5 oy=-123.0 insTop=302.0 cs=180
+RZ83 2.396 SAMPLE header=302.0 content=302.0
+RZ83 2.413 SAMPLE header=302.0 content=302.0
+RZ83 2.432 SAMPLE header=302.0 content=302.0
+RZ83 2.446 SAMPLE header=302.0 content=302.0
+RZ83 2.462 SAMPLE header=302.0 content=302.0
+RZ83 2.479 SAMPLE header=302.0 content=302.0
+RZ83 2.497 SAMPLE header=302.0 content=302.0
+RZ83 2.513 SAMPLE header=302.0 content=302.0
+RZ83 2.528 SAMPLE header=302.0 content=302.0
+RZ83 2.547 SAMPLE header=302.0 content=302.0
+RZ83 2.561 SAMPLE header=302.0 content=302.0
+RZ83 2.579 SAMPLE header=302.0 content=302.0
+RZ83 2.595 SAMPLE header=302.0 content=302.0
+RZ83 2.613 SAMPLE header=302.0 content=302.0
+RZ83 2.629 SAMPLE header=302.0 content=302.0
+RZ83 2.646 SAMPLE header=302.0 content=302.0
+RZ83 2.662 SAMPLE header=302.0 content=302.0
+RZ83 2.680 SAMPLE header=302.0 content=302.0
+RZ83 2.695 SAMPLE header=302.0 content=302.0
+RZ83 2.713 SAMPLE header=302.0 content=302.0
+RZ83 2.728 SAMPLE header=302.0 content=302.0
+RZ83 2.746 SAMPLE header=302.0 content=302.0
+RZ83 2.761 SAMPLE header=302.0 content=302.0
+RZ83 2.779 SAMPLE header=302.0 content=302.0
+RZ83 2.796 SAMPLE header=302.0 content=302.0
+RZ83 2.813 SAMPLE header=302.0 content=302.0
+RZ83 2.828 SAMPLE header=302.0 content=302.0
+RZ83 2.846 SAMPLE header=302.0 content=302.0
+RZ83 2.861 SAMPLE header=302.0 content=302.0
+RZ83 2.880 SAMPLE header=302.0 content=302.0
+RZ83 2.896 SAMPLE header=302.0 content=302.0
+RZ83 2.913 SAMPLE header=302.0 content=302.0
+RZ83 2.928 SAMPLE header=302.0 content=302.0
+RZ83 2.946 SAMPLE header=302.0 content=302.0
+RZ83 2.961 SAMPLE header=302.0 content=302.0
+RZ83 2.980 SAMPLE header=302.0 content=302.0
+RZ83 2.995 SAMPLE header=302.0 content=302.0
+RZ83 3.013 SAMPLE header=302.0 content=302.0
+RZ83 3.028 SAMPLE header=302.0 content=302.0
+RZ83 3.050 SAMPLE header=302.0 content=302.0
+RZ83 3.061 SAMPLE header=302.0 content=302.0
+RZ83 3.080 SAMPLE header=302.0 content=302.0
+RZ83 3.094 SAMPLE header=302.0 content=302.0
+RZ83 3.113 SAMPLE header=302.0 content=302.0
+RZ83 3.128 SAMPLE header=302.0 content=302.0
+RZ83 3.146 SAMPLE header=302.0 content=302.0
+RZ83 3.161 SAMPLE header=302.0 content=302.0
+RZ83 3.179 SAMPLE header=302.0 content=302.0
+RZ83 3.196 SAMPLE header=302.0 content=302.0
+RZ83 3.214 SAMPLE header=302.0 content=302.0
+RZ83 3.228 SAMPLE header=302.0 content=302.0
+RZ83 3.246 SAMPLE header=302.0 content=302.0
+RZ83 3.261 SAMPLE header=302.0 content=302.0
+RZ83 3.279 SAMPLE header=302.0 content=302.0
+RZ83 3.294 SAMPLE header=302.0 content=302.0
+RZ83 3.313 SAMPLE header=302.0 content=302.0
+RZ83 3.330 SAMPLE header=302.0 content=302.0
+RZ83 3.346 SAMPLE header=302.0 content=302.0
+RZ83 3.361 SAMPLE header=302.0 content=302.0
+RZ83 3.380 SAMPLE header=302.0 content=302.0
+RZ83 3.397 SAMPLE header=302.0 content=302.0
+RZ83 3.413 SAMPLE header=302.0 content=302.0
+RZ83 3.428 SAMPLE header=302.0 content=302.0

@@ -1,0 +1,7 @@
+T-long|@bid=dev.ztron.cost.T -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 30
+D-long|@bid=dev.ztron.cost.D -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 30
+SALL-long|@bid=dev.ztron.cost.SALL -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 30
+SA-long|@bid=dev.ztron.cost.SA -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 30
+SB-long|@bid=dev.ztron.cost.SB -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 30
+SC-long|@bid=dev.ztron.cost.SC -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 30
+SE-long|@bid=dev.ztron.cost.SE -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 30

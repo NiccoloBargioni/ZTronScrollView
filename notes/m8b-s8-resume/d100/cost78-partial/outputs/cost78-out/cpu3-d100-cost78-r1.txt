@@ -1,0 +1,11 @@
+/private/tmp/claude-501/s/040398301381/scratchpad/s12/d100-cost78/Sources/ZTronScrollView/Observation/ScrollObservers.swift:264:34: warning: capture of non-Sendable type 'T.Type' in an isolated closure [#SendableMetatypes]
+    |                                  `- warning: capture of non-Sendable type 'T.Type' in an isolated closure [#SendableMetatypes]
+/private/tmp/claude-501/s/040398301381/scratchpad/s12/d100-cost78/Sources/ZTronScrollView/Render/ViewportSpaces.swift:74:41: warning: call to main actor-isolated instance method 'metrics(size:safe:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+    |                                         `- warning: call to main actor-isolated instance method 'metrics(size:safe:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+2026-12-12 13:42:06.195 appintentsmetadataprocessor[68005:5982931] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+✔ Test run with 1 test in 1 suite passed after 124.321 seconds.
+** TEST SUCCEEDED **
+exit=0 · full log: /var/folders/7y/s6b_jp997bl6j5yw9d17lvfm0000gn/T/ztronscroll-log.50qZLznCdK
+rc=0

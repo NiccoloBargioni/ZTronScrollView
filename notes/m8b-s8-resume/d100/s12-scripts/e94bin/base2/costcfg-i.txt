@@ -1,0 +1,6 @@
+# d100-ui2 17.5 start-frame attribution (scratch demo switch in wt-cost3): the top pair with and without the scroll
+# indicators (.collapse makes fitting content scrollable over E, so its vertical indicator shows; .bounce shows none)
+ctop-c|-ZTronShortScroll collapse -ZTronShortFitting top -ZTronShortRows 2
+ctop-ci|-ZTronShortScroll collapse -ZTronShortFitting top -ZTronShortRows 2 -ZTronShortIndicators hidden
+ctop-b|-ZTronShortScroll bounce -ZTronShortFitting top -ZTronShortRows 2
+ctop-bi|-ZTronShortScroll bounce -ZTronShortFitting top -ZTronShortRows 2 -ZTronShortIndicators hidden

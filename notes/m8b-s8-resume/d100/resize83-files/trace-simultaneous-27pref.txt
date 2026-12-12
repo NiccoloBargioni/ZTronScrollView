@@ -1,0 +1,339 @@
+RZ83 0.166 SLIFT l=0.0 base=0.0 stretch=false open=false vp=0 shapeH=0 liveProg=0.00 lead=0.00 tr=0.0 follows=false consumes=false
+RZ83 0.176 LIFT headerFront L=0.0 slot=402x778.0 spanVp=778.0 span=(0,0,0,0) open=false align=0.0 oy=0.0 insTop=0.0 cs=0
+RZ83 0.186 EV vp first 0.0x0.0->402.0x874.0 insets [0.0,0.0,0.0,0.0]->[302.0,0.0,34.0,0.0] insetsChanged:true txAnim:false kb:0.0 R:-1.0->240.0
+RZ83 0.186 LIFT headerFront L=0.0 slot=402x778.0 spanVp=778.0 span=(0,0,0,0) open=false align=0.0 oy=0.0 insTop=0.0 cs=0
+RZ83 0.187 LIVE open=false anchor=nil follows=true p=1.000 lead=0.00 tr=0.0 fs=collapse(ZTronScrollView.ZTronHeaderFittingScroll.Rest.nearestEnd) keepsLC=false keepsB=false target=0.0
+RZ83 0.191 SLIFT l=0.0 base=0.0 stretch=true open=false vp=874 shapeH=0 liveProg=1.00 lead=0.00 tr=0.0 follows=true consumes=true
+RZ83 0.191 LIFT headerFront L=0.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.0 oy=0.0 insTop=302.0 cs=0
+RZ83 0.199 EV align 0.0,0.0/0.0 -> 0.5,0.5/0.5 txAnim:true
+RZ83 0.200 LIVE open=false anchor=nil follows=true p=0.000 lead=0.00 tr=0.0 fs=collapse(ZTronScrollView.ZTronHeaderFittingScroll.Rest.nearestEnd) keepsLC=false keepsB=false target=-302.0
+RZ83 0.200 SLIFT l=0.0 base=0.0 stretch=true open=false vp=874 shapeH=0 liveProg=0.00 lead=0.00 tr=0.0 follows=true consumes=true
+RZ83 0.200 LIVE open=false anchor=nil follows=true p=0.000 lead=0.00 tr=0.0 fs=collapse(ZTronScrollView.ZTronHeaderFittingScroll.Rest.nearestEnd) keepsLC=false keepsB=false target=-302.0
+RZ83 0.201 SLIFT l=0.0 base=269.0 stretch=true open=false vp=874 shapeH=0 liveProg=0.00 lead=0.00 tr=0.0 follows=true consumes=true
+RZ83 0.202 LIFT headerFront L=269.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.5 oy=0.0 insTop=302.0 cs=0
+RZ83 0.206 EV cs idle-skip 0.0x0.0->402.0x180.0 vp:402.0x874.0 idle:true hadContent:false wroteOffset:false
+RZ83 0.207 LIVE open=false anchor=nil follows=true p=0.000 lead=0.00 tr=0.0 fs=collapse(ZTronScrollView.ZTronHeaderFittingScroll.Rest.nearestEnd) keepsLC=false keepsB=false target=-302.0
+RZ83 0.207 SLIFT l=0.0 base=179.0 stretch=true open=false vp=874 shapeH=180 liveProg=0.00 lead=0.00 tr=0.0 follows=true consumes=true
+RZ83 0.208 LIFT headerFront L=179.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.5 oy=0.0 insTop=302.0 cs=180
+RZ83 0.208 CT size=402x874 open=false plain=true oIn=-302.0 oOut=-302.0 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=b302 r(f0.50) anchor=nil
+RZ83 0.209 LIFT headerFront L=179.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.5 oy=0.0 insTop=302.0 cs=180
+RZ83 0.222 SLIFT l=179.0 base=179.0 stretch=true open=false vp=874 shapeH=180 liveProg=0.00 lead=0.00 tr=0.0 follows=true consumes=true
+RZ83 0.222 LIFT headerFront L=179.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 0.222 LIFT headerFront L=179.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 0.989 SAMPLE header=481.0 content=481.0
+RZ83 1.006 SAMPLE header=481.0 content=481.0
+RZ83 1.022 SAMPLE header=481.0 content=481.0
+RZ83 1.039 SAMPLE header=481.0 content=481.0
+RZ83 1.057 SAMPLE header=481.0 content=481.0
+RZ83 1.072 SAMPLE header=481.0 content=481.0
+RZ83 1.075 LIVE open=false anchor=nil follows=true p=1.000 lead=0.00 tr=0.0 fs=collapse(ZTronScrollView.ZTronHeaderFittingScroll.Rest.nearestEnd) keepsLC=false keepsB=false target=53.0
+RZ83 1.075 SLIFT l=179.0 base=179.0 stretch=true open=false vp=874 shapeH=180 liveProg=1.00 lead=0.00 tr=0.0 follows=true consumes=true
+RZ83 1.075 LIFT headerFront L=179.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.5 oy=53.0 insTop=302.0 cs=180
+RZ83 1.076 CT size=402x874 open=false plain=true oIn=53.0 oOut=53.0 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(f0.50) prevHdr=b302 r(f0.50) anchor=nil
+RZ83 1.076 LIFT headerFront L=179.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.5 oy=53.0 insTop=302.0 cs=180
+RZ83 1.089 SAMPLE header=126.0 content=126.0
+RZ83 1.104 SAMPLE header=126.0 content=126.0
+RZ83 1.122 SAMPLE header=126.0 content=126.0
+RZ83 1.140 SAMPLE header=126.0 content=126.0
+RZ83 1.156 SAMPLE header=126.0 content=126.0
+RZ83 1.171 SAMPLE header=126.0 content=126.0
+RZ83 1.189 SAMPLE header=126.0 content=126.0
+RZ83 1.204 SAMPLE header=126.0 content=126.0
+RZ83 1.222 SAMPLE header=126.0 content=126.0
+RZ83 1.237 SAMPLE header=126.0 content=126.0
+RZ83 1.256 SAMPLE header=126.0 content=126.0
+RZ83 1.271 SAMPLE header=126.0 content=126.0
+RZ83 1.289 SAMPLE header=126.0 content=126.0
+RZ83 1.304 SAMPLE header=126.0 content=126.0
+RZ83 1.322 SAMPLE header=126.0 content=126.0
+RZ83 1.337 SAMPLE header=126.0 content=126.0
+RZ83 1.356 SAMPLE header=126.0 content=126.0
+RZ83 1.372 SAMPLE header=126.0 content=126.0
+RZ83 1.389 SAMPLE header=126.0 content=126.0
+RZ83 1.404 SAMPLE header=126.0 content=126.0
+RZ83 1.422 SAMPLE header=126.0 content=126.0
+RZ83 1.437 SAMPLE header=126.0 content=126.0
+RZ83 1.456 SAMPLE header=126.0 content=126.0
+RZ83 1.471 SAMPLE header=126.0 content=126.0
+RZ83 1.489 SAMPLE header=126.0 content=126.0
+RZ83 1.504 SAMPLE header=126.0 content=126.0
+RZ83 1.522 SAMPLE header=126.0 content=126.0
+RZ83 1.537 SAMPLE header=126.0 content=126.0
+RZ83 1.556 SAMPLE header=126.0 content=126.0
+RZ83 1.571 SAMPLE header=126.0 content=126.0
+RZ83 1.578 SAMPLE header=126.0 content=126.0
+RZ83 1.580 LIVE open=false anchor=nil follows=true p=1.000 lead=0.00 tr=0.0 fs=collapse(ZTronScrollView.ZTronHeaderFittingScroll.Rest.nearestEnd) keepsLC=false keepsB=false target=53.0
+RZ83 1.580 EV vp size 402.0x874.0->241.3x874.0 insets [302.0,0.0,34.0,0.0]->[302.0,0.0,34.0,0.0] content:402.0x180.0 wasOpen:false origin:false motion:false tx:false intentReused:false step:false kb:0.0 R:240.0->240.0
+RZ83 1.580 LIVE open=true anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed) follows=false p=1.000 lead=0.00 tr=0.0 fs=bounce keepsLC=false keepsB=false target=-302.0
+RZ83 1.583 SLIFT l=0.0 base=0.0 stretch=false open=false vp=874 shapeH=0 liveProg=1.00 lead=0.00 tr=0.0 follows=false consumes=false
+RZ83 1.583 LIFT headerFront L=179.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.583 EV cs open 402.0x180.0->241.3x180.0 vp:241.3x874.0 wroteTarget:true o:(-0.0,-302.0) z:1.0
+RZ83 1.583 LIVE open=true anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed) follows=false p=1.000 lead=0.00 tr=0.0 fs=bounce keepsLC=false keepsB=false target=-302.0
+RZ83 1.583 LIFT headerFront L=179.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.584 CT size=402x874 open=true plain=false oIn=-302.0 oOut=53.0 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l176 f0.50) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.584 LIFT headerFront L=179.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.589 SAMPLE header=305.0 content=126.0
+RZ83 1.604 EV tick animating-start probe:402.0x874.0 committed:241.3x874.0
+RZ83 1.604 LIFT headerFront L=179.0 slot=402x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.605 SAMPLE header=305.0 content=126.0
+RZ83 1.622 LIFT headerFront L=179.0 slot=401x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.622 EV vp inset folded 241.3x874.0 insets [302.0,0.0,34.0,0.0]->[302.0,0.0,34.0,0.0] o:(-0.0,-302.0) z:1.0
+RZ83 1.623 LIVE open=true anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed) follows=false p=1.000 lead=0.00 tr=0.0 fs=bounce keepsLC=false keepsB=false target=-302.0
+RZ83 1.623 CT size=401x874 open=true plain=false oIn=-302.0 oOut=52.7 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l175 f0.50) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.623 LIFT headerFront L=179.0 slot=401x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.623 SAMPLE header=305.0 content=126.0
+RZ83 1.637 LIFT headerFront L=179.0 slot=401x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.637 EV vp inset folded 241.3x874.0 insets [302.0,0.0,34.0,0.0]->[302.0,0.0,34.0,0.0] o:(-0.0,-302.0) z:1.0
+RZ83 1.638 LIVE open=true anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed) follows=false p=1.000 lead=0.00 tr=0.0 fs=bounce keepsLC=false keepsB=false target=-302.0
+RZ83 1.638 CT size=401x874 open=true plain=false oIn=-302.0 oOut=51.8 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l175 f0.50) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.638 LIFT headerFront L=179.0 slot=401x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.638 SAMPLE header=305.0 content=126.3
+RZ83 1.656 LIFT headerFront L=179.0 slot=400x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.656 CT size=400x874 open=true plain=false oIn=-302.0 oOut=50.3 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l174 f0.50) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.656 LIFT headerFront L=179.0 slot=400x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.656 SAMPLE header=305.0 content=127.2
+RZ83 1.671 LIFT headerFront L=179.0 slot=399x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.671 CT size=399x874 open=true plain=false oIn=-302.0 oOut=48.2 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l173 f0.49) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.671 LIFT headerFront L=179.0 slot=399x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.671 SAMPLE header=305.0 content=128.7
+RZ83 1.689 LIFT headerFront L=179.0 slot=398x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.689 CT size=398x874 open=true plain=false oIn=-302.0 oOut=45.4 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l172 f0.49) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.689 LIFT headerFront L=179.0 slot=398x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.690 SAMPLE header=305.0 content=130.8
+RZ83 1.704 LIFT headerFront L=179.0 slot=397x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.704 CT size=397x874 open=true plain=false oIn=-302.0 oOut=42.0 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l170 f0.48) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.704 LIFT headerFront L=179.0 slot=397x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.705 SAMPLE header=305.0 content=133.6
+RZ83 1.722 LIFT headerFront L=179.0 slot=395x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.722 CT size=395x874 open=true plain=false oIn=-302.0 oOut=37.9 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l168 f0.48) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.723 LIFT headerFront L=179.0 slot=395x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.723 SAMPLE header=305.0 content=137.0
+RZ83 1.737 LIFT headerFront L=179.0 slot=392x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.738 CT size=392x874 open=true plain=false oIn=-302.0 oOut=33.1 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l166 f0.47) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.738 LIFT headerFront L=179.0 slot=392x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.738 SAMPLE header=305.0 content=141.1
+RZ83 1.756 LIFT headerFront L=179.0 slot=390x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.756 CT size=390x874 open=true plain=false oIn=-302.0 oOut=27.6 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l163 f0.46) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.756 LIFT headerFront L=179.0 slot=390x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.756 SAMPLE header=305.0 content=145.9
+RZ83 1.772 LIFT headerFront L=179.0 slot=387x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.773 CT size=387x874 open=true plain=false oIn=-302.0 oOut=21.5 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l160 f0.46) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.773 LIFT headerFront L=179.0 slot=387x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.773 SAMPLE header=305.0 content=151.4
+RZ83 1.789 LIFT headerFront L=179.0 slot=384x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.789 CT size=384x874 open=true plain=false oIn=-302.0 oOut=14.6 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l156 f0.45) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.789 LIFT headerFront L=179.0 slot=384x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.790 SAMPLE header=305.0 content=157.5
+RZ83 1.806 LIFT headerFront L=179.0 slot=381x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.806 CT size=381x874 open=true plain=false oIn=-302.0 oOut=7.1 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l153 f0.44) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.806 LIFT headerFront L=179.0 slot=381x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.806 SAMPLE header=305.0 content=164.4
+RZ83 1.822 LIFT headerFront L=179.0 slot=377x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.823 CT size=377x874 open=true plain=false oIn=-302.0 oOut=-1.0 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l149 f0.42) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.823 LIFT headerFront L=179.0 slot=377x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.824 SAMPLE header=305.0 content=171.9
+RZ83 1.838 LIFT headerFront L=179.0 slot=373x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.839 CT size=373x874 open=true plain=false oIn=-302.0 oOut=-9.8 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l144 f0.41) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.839 LIFT headerFront L=179.0 slot=373x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.839 SAMPLE header=305.0 content=180.0
+RZ83 1.857 LIFT headerFront L=179.0 slot=369x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.858 CT size=369x874 open=true plain=false oIn=-302.0 oOut=-19.3 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l140 f0.40) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.907 LIFT headerFront L=179.0 slot=369x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.907 SAMPLE header=305.0 content=188.8
+RZ83 1.907 LIFT headerFront L=179.0 slot=353x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.907 CT size=353x874 open=true plain=false oIn=-302.0 oOut=-53.5 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l123 f0.35) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.907 LIFT headerFront L=179.0 slot=353x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.908 SAMPLE header=305.0 content=198.3
+RZ83 1.923 LIFT headerFront L=179.0 slot=349x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.923 CT size=349x874 open=true plain=false oIn=-302.0 oOut=-62.5 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l118 f0.34) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.924 LIFT headerFront L=179.0 slot=349x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.924 SAMPLE header=305.0 content=232.5
+RZ83 1.939 LIFT headerFront L=179.0 slot=344x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.939 CT size=344x874 open=true plain=false oIn=-302.0 oOut=-74.4 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l112 f0.32) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.939 LIFT headerFront L=179.0 slot=344x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.940 SAMPLE header=305.0 content=241.5
+RZ83 1.957 LIFT headerFront L=179.0 slot=338x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.958 CT size=338x874 open=true plain=false oIn=-302.0 oOut=-86.6 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l106 f0.30) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.958 LIFT headerFront L=179.0 slot=338x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.958 SAMPLE header=305.0 content=253.4
+RZ83 1.972 LIFT headerFront L=179.0 slot=333x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.972 CT size=333x874 open=true plain=false oIn=-302.0 oOut=-99.1 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l100 f0.29) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.972 LIFT headerFront L=179.0 slot=333x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.972 SAMPLE header=305.0 content=265.6
+RZ83 1.989 LIFT headerFront L=179.0 slot=327x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.989 CT size=327x874 open=true plain=false oIn=-302.0 oOut=-111.8 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l94 f0.27) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 1.990 LIFT headerFront L=179.0 slot=327x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 1.990 SAMPLE header=305.0 content=278.1
+RZ83 2.004 LIFT headerFront L=179.0 slot=321x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.004 CT size=321x874 open=true plain=false oIn=-302.0 oOut=-124.5 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l87 f0.25) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.004 LIFT headerFront L=179.0 slot=321x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.005 SAMPLE header=305.0 content=290.8
+RZ83 2.022 LIFT headerFront L=179.0 slot=315x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.023 CT size=315x874 open=true plain=false oIn=-302.0 oOut=-137.2 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l81 f0.23) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.023 LIFT headerFront L=179.0 slot=315x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.023 SAMPLE header=305.0 content=303.5
+RZ83 2.038 LIFT headerFront L=179.0 slot=310x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.038 CT size=310x874 open=true plain=false oIn=-302.0 oOut=-149.9 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l75 f0.21) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.039 LIFT headerFront L=179.0 slot=310x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.039 SAMPLE header=305.0 content=316.2
+RZ83 2.056 LIFT headerFront L=179.0 slot=304x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.057 CT size=304x874 open=true plain=false oIn=-302.0 oOut=-162.4 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l69 f0.20) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.057 LIFT headerFront L=179.0 slot=304x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.058 SAMPLE header=305.0 content=328.9
+RZ83 2.073 LIFT headerFront L=179.0 slot=298x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.073 CT size=298x874 open=true plain=false oIn=-302.0 oOut=-174.6 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l63 f0.18) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.073 LIFT headerFront L=179.0 slot=298x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.073 SAMPLE header=305.0 content=341.4
+RZ83 2.092 LIFT headerFront L=179.0 slot=293x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.109 CT size=293x874 open=true plain=false oIn=-302.0 oOut=-186.5 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l57 f0.16) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.111 LIFT headerFront L=179.0 slot=293x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.111 SAMPLE header=305.0 content=353.6
+RZ83 2.111 LIFT headerFront L=179.0 slot=288x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.118 CT size=288x874 open=true plain=false oIn=-302.0 oOut=-198.1 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l51 f0.15) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.119 LIFT headerFront L=179.0 slot=288x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.119 SAMPLE header=305.0 content=365.5
+RZ83 2.127 LIFT headerFront L=179.0 slot=283x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.131 CT size=283x874 open=true plain=false oIn=-302.0 oOut=-209.1 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l46 f0.13) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.131 LIFT headerFront L=179.0 slot=283x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.132 SAMPLE header=305.0 content=377.1
+RZ83 2.141 LIFT headerFront L=179.0 slot=278x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.143 CT size=278x874 open=true plain=false oIn=-302.0 oOut=-219.7 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l40 f0.12) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.143 LIFT headerFront L=179.0 slot=278x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.144 SAMPLE header=305.0 content=388.1
+RZ83 2.157 LIFT headerFront L=179.0 slot=274x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.158 CT size=274x874 open=true plain=false oIn=-302.0 oOut=-229.7 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l35 f0.10) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.158 LIFT headerFront L=179.0 slot=274x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.158 SAMPLE header=305.0 content=398.7
+RZ83 2.171 LIFT headerFront L=179.0 slot=269x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.171 CT size=269x874 open=true plain=false oIn=-302.0 oOut=-239.2 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l31 f0.09) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.171 LIFT headerFront L=179.0 slot=269x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.171 SAMPLE header=305.0 content=408.7
+RZ83 2.190 LIFT headerFront L=179.0 slot=265x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.191 CT size=265x874 open=true plain=false oIn=-302.0 oOut=-248.0 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l26 f0.08) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.191 LIFT headerFront L=179.0 slot=265x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.191 SAMPLE header=305.0 content=418.2
+RZ83 2.205 LIFT headerFront L=179.0 slot=262x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.207 CT size=262x874 open=true plain=false oIn=-302.0 oOut=-256.1 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l22 f0.06) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.207 LIFT headerFront L=179.0 slot=262x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.207 SAMPLE header=305.0 content=427.0
+RZ83 2.222 LIFT headerFront L=179.0 slot=258x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.223 CT size=258x874 open=true plain=false oIn=-302.0 oOut=-263.6 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l19 f0.05) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.223 LIFT headerFront L=179.0 slot=258x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.224 SAMPLE header=305.0 content=435.1
+RZ83 2.237 LIFT headerFront L=179.0 slot=255x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.238 CT size=255x874 open=true plain=false oIn=-302.0 oOut=-270.5 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l15 f0.04) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.238 LIFT headerFront L=179.0 slot=255x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.239 SAMPLE header=305.0 content=442.6
+RZ83 2.256 LIFT headerFront L=179.0 slot=252x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.256 CT size=252x874 open=true plain=false oIn=-302.0 oOut=-276.6 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l12 f0.04) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.257 LIFT headerFront L=179.0 slot=252x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.257 SAMPLE header=305.0 content=449.5
+RZ83 2.271 LIFT headerFront L=179.0 slot=250x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.271 CT size=250x874 open=true plain=false oIn=-302.0 oOut=-282.1 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l9 f0.03) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.272 LIFT headerFront L=179.0 slot=250x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.272 SAMPLE header=305.0 content=455.6
+RZ83 2.289 LIFT headerFront L=179.0 slot=248x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.290 CT size=248x874 open=true plain=false oIn=-302.0 oOut=-286.9 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l7 f0.02) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.290 LIFT headerFront L=179.0 slot=248x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.290 SAMPLE header=305.0 content=461.1
+RZ83 2.304 LIFT headerFront L=179.0 slot=246x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.305 CT size=246x874 open=true plain=false oIn=-302.0 oOut=-291.0 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l5 f0.02) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.305 LIFT headerFront L=179.0 slot=246x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.305 SAMPLE header=305.0 content=465.9
+RZ83 2.322 LIFT headerFront L=179.0 slot=244x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.323 CT size=244x874 open=true plain=false oIn=-302.0 oOut=-294.4 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l3 f0.01) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.323 LIFT headerFront L=179.0 slot=244x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.323 SAMPLE header=305.0 content=470.0
+RZ83 2.338 LIFT headerFront L=179.0 slot=243x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.339 CT size=243x874 open=true plain=false oIn=-302.0 oOut=-297.2 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l2 f0.01) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.339 LIFT headerFront L=179.0 slot=243x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.339 SAMPLE header=305.0 content=473.4
+RZ83 2.357 LIFT headerFront L=179.0 slot=242x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.358 CT size=242x874 open=true plain=false oIn=-302.0 oOut=-299.3 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l1 f0.00) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.358 LIFT headerFront L=179.0 slot=242x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.358 SAMPLE header=305.0 content=476.2
+RZ83 2.372 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.372 CT size=241x874 open=true plain=false oIn=-302.0 oOut=-300.8 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l0 f0.00) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.372 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.373 SAMPLE header=305.0 content=478.3
+RZ83 2.391 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.392 CT size=241x874 open=true plain=false oIn=-302.0 oOut=-301.7 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(o-302 l0 f0.00) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.392 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.393 SAMPLE header=305.0 content=479.8
+RZ83 2.406 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.407 CT size=241x874 open=true plain=false oIn=-302.0 oOut=-302.0 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(nil) curHdr=b302 r(nil) prevHdr=b302 r(f0.50) anchor=Optional(ZTronScrollView.HeaderResizeAnchor.collapsed)
+RZ83 2.407 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=true align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.407 SAMPLE header=305.0 content=480.7
+RZ83 2.424 SAMPLE header=305.0 content=481.0
+RZ83 2.439 SAMPLE header=305.0 content=481.0
+RZ83 2.456 EV tick stable probe:241.3x874.0 -> close
+RZ83 2.457 EV close reason:tick-stable vp:241.3x874.0 content:241.3x180.0 o:(-0.0,-302.0) z:1.0 target:(-0.0,-302.0)
+RZ83 2.457 LIVE open=false anchor=nil follows=true p=0.000 lead=0.00 tr=0.0 fs=bounce keepsLC=false keepsB=false target=-302.0
+RZ83 2.457 SLIFT l=0.0 base=0.0 stretch=false open=false vp=874 shapeH=0 liveProg=0.00 lead=0.00 tr=0.0 follows=true consumes=false
+RZ83 2.457 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.458 CT size=241x874 open=false plain=true oIn=-302.0 oOut=-302.0 pad=179.0 insTop=302.0 pInsTop=302.0 pCs=180 curCs=180 prevCs=180 curInsTop=302.0 prevInsTop=302.0 pHdr=b302 band176 r(nil) curHdr=b302 r(nil) prevHdr=b302 r(nil) anchor=nil
+RZ83 2.459 LIFT headerFront L=179.0 slot=241x778.0 spanVp=874.0 span=(874,778,874,778) open=false align=0.5 oy=-302.0 insTop=302.0 cs=180
+RZ83 2.459 SAMPLE header=305.0 content=481.0
+RZ83 2.471 SAMPLE header=481.0 content=481.0
+RZ83 2.489 SAMPLE header=481.0 content=481.0
+RZ83 2.506 SAMPLE header=481.0 content=481.0
+RZ83 2.522 SAMPLE header=481.0 content=481.0
+RZ83 2.540 SAMPLE header=481.0 content=481.0
+RZ83 2.556 SAMPLE header=481.0 content=481.0
+RZ83 2.571 SAMPLE header=481.0 content=481.0
+RZ83 2.590 SAMPLE header=481.0 content=481.0
+RZ83 2.606 SAMPLE header=481.0 content=481.0
+RZ83 2.622 SAMPLE header=481.0 content=481.0
+RZ83 2.637 SAMPLE header=481.0 content=481.0
+RZ83 2.656 SAMPLE header=481.0 content=481.0
+RZ83 2.671 SAMPLE header=481.0 content=481.0
+RZ83 2.689 SAMPLE header=481.0 content=481.0
+RZ83 2.704 SAMPLE header=481.0 content=481.0
+RZ83 2.722 SAMPLE header=481.0 content=481.0
+RZ83 2.737 SAMPLE header=481.0 content=481.0
+RZ83 2.756 SAMPLE header=481.0 content=481.0
+RZ83 2.771 SAMPLE header=481.0 content=481.0
+RZ83 2.790 SAMPLE header=481.0 content=481.0
+RZ83 2.804 SAMPLE header=481.0 content=481.0
+RZ83 2.822 SAMPLE header=481.0 content=481.0
+RZ83 2.837 SAMPLE header=481.0 content=481.0
+RZ83 2.856 SAMPLE header=481.0 content=481.0
+RZ83 2.871 SAMPLE header=481.0 content=481.0
+RZ83 2.889 SAMPLE header=481.0 content=481.0
+RZ83 2.904 SAMPLE header=481.0 content=481.0
+RZ83 2.922 SAMPLE header=481.0 content=481.0
+RZ83 2.937 SAMPLE header=481.0 content=481.0
+RZ83 2.956 SAMPLE header=481.0 content=481.0
+RZ83 2.972 SAMPLE header=481.0 content=481.0
+RZ83 2.989 SAMPLE header=481.0 content=481.0
+RZ83 3.007 SAMPLE header=481.0 content=481.0
+RZ83 3.024 SAMPLE header=481.0 content=481.0
+RZ83 3.039 SAMPLE header=481.0 content=481.0
+RZ83 3.058 SAMPLE header=481.0 content=481.0
+RZ83 3.075 SAMPLE header=481.0 content=481.0
+RZ83 3.098 SAMPLE header=481.0 content=481.0
+RZ83 3.111 SAMPLE header=481.0 content=481.0
+RZ83 3.122 SAMPLE header=481.0 content=481.0
+RZ83 3.138 SAMPLE header=481.0 content=481.0
+RZ83 3.156 SAMPLE header=481.0 content=481.0
+RZ83 3.176 SAMPLE header=481.0 content=481.0
+RZ83 3.190 SAMPLE header=481.0 content=481.0
+RZ83 3.211 SAMPLE header=481.0 content=481.0
+RZ83 3.235 SAMPLE header=481.0 content=481.0
+RZ83 3.249 SAMPLE header=481.0 content=481.0
+RZ83 3.270 SAMPLE header=481.0 content=481.0
+RZ83 3.270 SAMPLE header=481.0 content=481.0
+RZ83 3.289 SAMPLE header=481.0 content=481.0
+RZ83 3.304 SAMPLE header=481.0 content=481.0
+RZ83 3.322 SAMPLE header=481.0 content=481.0
+RZ83 3.338 SAMPLE header=481.0 content=481.0
+RZ83 3.356 SAMPLE header=481.0 content=481.0
+RZ83 3.372 SAMPLE header=481.0 content=481.0
+RZ83 3.389 SAMPLE header=481.0 content=481.0
+RZ83 3.404 SAMPLE header=481.0 content=481.0
+RZ83 3.423 SAMPLE header=481.0 content=481.0
+RZ83 3.438 SAMPLE header=481.0 content=481.0
+RZ83 3.456 SAMPLE header=481.0 content=481.0
+RZ83 3.475 SAMPLE header=481.0 content=481.0
+RZ83 3.491 SAMPLE header=481.0 content=481.0
+RZ83 3.507 SAMPLE header=481.0 content=481.0

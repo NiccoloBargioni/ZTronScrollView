@@ -1,0 +1,5 @@
+#!/bin/bash
+export XARGS=""
+TREE=/private/tmp/claude-501/s/040398301381/scratchpad/s12/s11/d100-rest-expanded/ct SHOT=/private/tmp/claude-501/s/040398301381/scratchpad/s12/s11/d100-rest-expanded/shots/T DDUI=/private/tmp/claude-501/s/040398301381/scratchpad/s12/s11/d100-rest-expanded/g/dd-ct-Debug "/private/tmp/claude-501/s/040398301381/scratchpad/s12/e94bin/d100_rex-bin/uilane4.sh" shotT iOS-27-0 iPhone-18-Pro 0 "/private/tmp/claude-501/s/040398301381/scratchpad/s12/s11/d100-rest-expanded/out" ZTronScrollViewDemoUITests/D108DefaultPathUITests/testSnapshots
+sleep 60
+TREE=/private/tmp/claude-501/s/040398301381/scratchpad/s12/s11/d100-rest-expanded/w SHOT=/private/tmp/claude-501/s/040398301381/scratchpad/s12/s11/d100-rest-expanded/shots/D DDUI=/private/tmp/claude-501/s/040398301381/scratchpad/s12/s11/d100-rest-expanded/g/dd-w-Debug "/private/tmp/claude-501/s/040398301381/scratchpad/s12/e94bin/d100_rex-bin/uilane4.sh" shotD iOS-27-0 iPhone-18-Pro 0 "/private/tmp/claude-501/s/040398301381/scratchpad/s12/s11/d100-rest-expanded/out" ZTronScrollViewDemoUITests/D108DefaultPathUITests/testSnapshots

@@ -1,0 +1,134 @@
+diff --git a/Tests/ZTronScrollViewTests/HeaderFittingContentTests.swift b/Tests/ZTronScrollViewTests/HeaderFittingContentTests.swift
+index 8c47aab..2ee5a3a 100644
+--- a/Tests/ZTronScrollViewTests/HeaderFittingContentTests.swift
++++ b/Tests/ZTronScrollViewTests/HeaderFittingContentTests.swift
+@@ -29,6 +29,10 @@ struct HeaderFittingContentTests {
+ 
+     final class Option: ObservableObject {
+         @Published var fitting: ZTronHeaderFittingContent
++        @Published var headerOn = true
++        @Published var headerMax: CGFloat = 240
++        @Published var stretchContent: ZTronHeaderStretchContent? = nil
++        @Published var behavior: ZTronHeaderScalingBehavior? = nil
+         init(_ f: ZTronHeaderFittingContent) { fitting = f }
+     }
+ 
+@@ -100,13 +104,14 @@ struct HeaderFittingContentTests {
+                 if let inner { Inner(rows: inner, bodies: bodies) } else { RowStack(n: ext, bodies: bodies) }
+             }
+             if setup.zoomable { scroll = scroll.zoomRange(min: .absolute(1), max: .absolute(4)) }
+-            let view = scroll
+-            .defaultScrollAnchor(.center, for: .alignment)
+-            .withScalingHeader(size: .fixed(min: 64, max: 240), collapse: setup.collapse, pull: setup.behavior,
+-                               fittingContent: option.fitting, stretchContent: setup.stretchContent) { _ in
+-                HeaderFittingContentTests.color(HeaderFittingContentTests.headerMarker)
++            var view = scroll.defaultScrollAnchor(.center, for: .alignment)
++            if option.headerOn {
++                view = view.withScalingHeader(size: .fixed(min: 64, max: option.headerMax), collapse: setup.collapse, pull: option.behavior ?? setup.behavior,
++                                              fittingContent: option.fitting, stretchContent: option.stretchContent ?? setup.stretchContent) { _ in
++                    HeaderFittingContentTests.color(HeaderFittingContentTests.headerMarker)
++                }
++                .scalingHeaderPullBehavior(setup.pull)
+             }
+-            .scalingHeaderPullBehavior(setup.pull)
+             return Group {
+                 if hold {
+                     view.refresher(refreshView: { _ in
+diff --git a/Tests/ZTronScrollViewTests/ResizeTipScratch.swift b/Tests/ZTronScrollViewTests/ResizeTipScratch.swift
+new file mode 100644
+index 0000000..0ca40f2
+--- /dev/null
++++ b/Tests/ZTronScrollViewTests/ResizeTipScratch.swift
+@@ -0,0 +1,92 @@
++import SwiftUI
++import Testing
++import UIKit
++import ZTronScrollPhysics
++@testable import ZTronScrollView
++
++// SCRATCH (d100-resize83-design, tip ef9bf89): never committed.
++@MainActor
++@Suite(.serialized)
++struct ResizeTipScratch {
++    typealias F = HeaderFittingContentTests
++    let f = F()
++    enum Start: String, Sendable { case rest, mid, collapsed }
++    enum How: String, Sendable { case animatedWith, unanimatedWith, animatedAlone, unanimatedAlone, animatedLater }
++    enum Chg: String, Sendable { case install, remove, swap, fitFollowsToTop, fitTopToFollows, toStretch, stretchContentSize, none }
++    struct FC: Sendable { var name: String; var start: Start; var how: How; var change: Chg; var fit: ZTronHeaderFittingContent = .headerFollows
++        var behavior: ZTronHeaderScalingBehavior = .preserve; var rows = 3; var resize = true }
++    nonisolated static let cases: [FC] = {
++        var c: [FC] = []
++        for how in [How.animatedWith, .unanimatedWith, .animatedAlone, .unanimatedAlone, .animatedLater] {
++            let r = !(how == .animatedAlone || how == .unanimatedAlone)
++            c.append(FC(name: "install/rest/\(how)", start: .rest, how: how, change: .install, resize: r))
++            c.append(FC(name: "remove/rest/\(how)", start: .rest, how: how, change: .remove, resize: r))
++            c.append(FC(name: "swap/rest/\(how)", start: .rest, how: how, change: .swap, resize: r))
++            c.append(FC(name: "long-install/rest/\(how)", start: .rest, how: how, change: .install, rows: 12, resize: r))
++        }
++        for how in [How.animatedWith, .unanimatedWith] {
++            for st in [Start.rest, .mid] {
++                c.append(FC(name: "fit-follows-to-top/\(st)/\(how)", start: st, how: how, change: .fitFollowsToTop))
++                c.append(FC(name: "fit-top-to-follows/\(st)/\(how)", start: st, how: how, change: .fitTopToFollows, fit: .topAligned))
++                c.append(FC(name: "to-stretch/\(st)/\(how)", start: st, how: how, change: .toStretch))
++                c.append(FC(name: "stretchContent-size/\(st)/\(how)", start: st, how: how, change: .stretchContentSize, behavior: .stretch))
++            }
++        }
++        c.append(FC(name: "control-resize-only/rest", start: .rest, how: .animatedWith, change: .none))
++        c.append(FC(name: "control-resize-only/mid", start: .mid, how: .animatedWith, change: .none))
++        return c
++    }()
++    nonisolated static let names: [String] = cases.map(\.name)
++
++    @Test(arguments: OSPath.allCases, ResizeTipScratch.names)
++    func family(path: OSPath, name: String) async {
++        guard let k = Self.cases.first(where: { $0.name == name }) else { return }
++        var setup = F.Setup()
++        setup.behavior = k.behavior
++        let width = F.WidthBox()
++        if k.resize { setup.width = width }
++        let r = f.host(path, k.fit, rows: k.rows, setup: setup)
++        defer { r.sampler.stop(); unhost(r.window) }
++        let s = r.state, tag = "\(path) \(k.name)"
++        if k.change == .install { r.option.headerOn = false; pump(0.5) }
++        switch k.start {
++        case .rest: break
++        case .collapsed: s.snapHeader(to: .collapsed, animated: false); pump(0.5)
++        case .mid: s.snapHeader(to: .progress(0.5), animated: false); pump(0.5)
++        }
++        await f.drainMainQueue()
++        let t0 = CACurrentMediaTime()
++        r.sampler.tick(nil)
++        func apply() {
++            let o = r.option
++            switch k.change {
++            case .install: o.headerOn = true
++            case .remove: o.headerOn = false
++            case .swap: o.headerMax = 160
++            case .fitFollowsToTop: o.fitting = .topAligned
++            case .fitTopToFollows: o.fitting = .headerFollows
++            case .toStretch: o.behavior = .stretch
++            case .stretchContentSize: o.stretchContent = .keepTextSize
++            case .none: break
++            }
++        }
++        let anim = Animation.easeInOut(duration: 0.8)
++        switch k.how {
++        case .animatedWith: withAnimation(anim) { if k.resize { width.narrow = true }; apply() }
++        case .unanimatedWith: withAnimation(anim) { if k.resize { width.narrow = true } }; apply()
++        case .animatedAlone: withAnimation(anim) { apply() }
++        case .unanimatedAlone: apply()
++        case .animatedLater: withAnimation(anim) { width.narrow = true }; pump(0.3); withAnimation(anim) { apply() }
++        }
++        pump(1.8)
++        let xs = r.sampler.since(t0)
++        let c = F.motion(f.contentTops(xs)), hd = F.motion(f.headerBottoms(xs))
++        let sm = f.seams(xs)
++        let cs = c.total > 1 && c.maxStepFraction >= 0.5 ? "STEP" : "ok", hs = hd.total > 1 && hd.maxStepFraction >= 0.5 ? "STEP" : "ok"
++        let sk = (sm.min() ?? 0) < -1 || (sm.max() ?? 0) > 1 ? "SEAM" : "ok"
++        print(String(format: "RZ83T %@: content %@ %.1f->%.1f frac %.2f | header %@ %.1f->%.1f frac %.2f | seam %@ [%.1f..%.1f] | traj c %@ h %@",
++                     tag, cs, c.start, c.end, c.maxStepFraction, hs, hd.start, hd.end, hd.maxStepFraction, sk, sm.min() ?? 0, sm.max() ?? 0,
++                     f.contentTops(xs).prefix(12).map { String(format: "%.0f", $0.v) }.joined(separator: ","),
++                     f.headerBottoms(xs).prefix(12).map { String(format: "%.0f", $0.v) }.joined(separator: ",")))
++    }
++}

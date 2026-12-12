@@ -1,0 +1,39 @@
+CNT nohdr preferred chromeLeaf.body install=5 drag=300
+CNT nohdr preferred contentOverlay.host.body install=1 drag=0
+CNT nohdr preferred didScroll install=1 drag=300
+CNT nohdr preferred indicators.host.body install=2 drag=0
+CNT nohdr preferred transform.effect install=1 drag=300
+CNT nohdr preferred transform.fast install=1 drag=300
+CNT nohdr preferred transformHost.body install=5 drag=300
+CNT nohdr preferred viewport.keyboardProbe install=2 drag=0
+CNT nohdr preferred contentBodies drag=0
+CNT bounce preferred chromeLeaf.body install=4 drag=300
+CNT bounce preferred contentOverlay.host.body install=1 drag=0
+CNT bounce preferred didScroll install=1 drag=300
+CNT bounce preferred header.builder install=1 drag=0
+CNT bounce preferred header.frame install=4 drag=300
+CNT bounce preferred indicators.host.body install=1 drag=0
+CNT bounce preferred transform.effect install=1 drag=300
+CNT bounce preferred transform.fast install=1 drag=300
+CNT bounce preferred transformHost.body install=4 drag=300
+CNT bounce preferred viewport.keyboardProbe install=2 drag=0
+CNT bounce preferred contentBodies drag=0
+CNT nohdr forcedFallback chromeLeaf.body install=4 drag=300
+CNT nohdr forcedFallback contentOverlay.host.body install=1 drag=0
+CNT nohdr forcedFallback didScroll install=1 drag=300
+CNT nohdr forcedFallback indicators.host.body install=1 drag=0
+CNT nohdr forcedFallback transform.effect install=1 drag=300
+CNT nohdr forcedFallback transform.fast install=1 drag=300
+CNT nohdr forcedFallback transformHost.body install=4 drag=300
+CNT nohdr forcedFallback contentBodies drag=0
+CNT bounce forcedFallback chromeLeaf.body install=4 drag=300
+CNT bounce forcedFallback contentOverlay.host.body install=1 drag=0
+CNT bounce forcedFallback didScroll install=1 drag=300
+CNT bounce forcedFallback header.builder install=1 drag=0
+CNT bounce forcedFallback header.frame install=4 drag=300
+CNT bounce forcedFallback header.slot install=1 drag=0
+CNT bounce forcedFallback indicators.host.body install=1 drag=0
+CNT bounce forcedFallback transform.effect install=1 drag=300
+CNT bounce forcedFallback transform.fast install=1 drag=300
+CNT bounce forcedFallback transformHost.body install=4 drag=300
+CNT bounce forcedFallback contentBodies drag=0
