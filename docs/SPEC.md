@@ -774,7 +774,7 @@ positions and progress share one convention (0 = expanded, 1 = collapsed); the r
     less than the travel it is `.nearestEnd` (G0b: UIKit snaps the title to its nearer end, 20 pt lifts back, 40 pt and flicks
     collapse, the offset past the content's end); over longer content (D113, item 94 option B; the user, 2026-12-12) a release that
     leaves the header inside its collapse travel settles at the nearer end too (`HeaderSnapBehavior`, `.immediately(at: [0, 1])`
-    semantics on the projected rest, so a flick that carries it past the travel scrolls on), while `snap:` other than `.disabled`
+    semantics on the projected rest, so a flick that carries it past the travel scrolls on; below UIKit's release gate, about 250 pt/s, a lift inside the travel is judged where the finger left and settles from rest, G0c), while `snap:` other than `.disabled`
     decides; `.bounce`, `.collapse` and `.anywhere` over long content rest where released. Commands and `snapHeader(to:)` clamp to rest over content that fits. A switch to `.expanded` (or `.collapse`) away
     from rest keeps `.bounce`'s picture and range until the drawn content rests (`HeaderMetrics.keepsBounce`). Inert on a banner
     and without a band. `.bounce` stays the default.
