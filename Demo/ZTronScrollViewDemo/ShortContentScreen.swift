@@ -185,14 +185,17 @@ struct ShortZTronScreen: View {
         }
         if zoomable { view = view.zoomRange(min: .absolute(1), max: .absolute(4)) }
         if ShortDemo.usesPosition { view = view.scrollPosition($position) }
-        view = view
-            .defaultScrollAnchor(.center, for: .alignment)
+        view = view.defaultScrollAnchor(.center, for: .alignment)
+        // D113 A2: `-ZTronShortNoHeader 1` is the same page without a header (the no-header default path).
+        if HeaderDemo.argument("-ZTronShortNoHeader", "0") != "1" {
+            view = view
             .withScalingHeader(size: .fixed(min: ShortDemo.minHeight, max: 240), collapse: ShortDemo.collapse(collapse),
                                pull: stretch ? .stretch : .preserve, snap: ShortDemo.snap,
                                fade: .linear(to: .black, from: 0.4), fittingContent: fitting, fittingScroll: scroll,
                                stretchContent: stretchContent) { header in
                 ShortContentHeader(header: header)
             }
+        }
         if ShortDemo.refresher { view = view.refresher(style: .system) { await HeaderDemo.load() } }
         return Group {
             if ShortDemo.bounce == "basedOnSize" {

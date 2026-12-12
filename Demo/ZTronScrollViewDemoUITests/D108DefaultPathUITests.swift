@@ -9,10 +9,11 @@ final class D108DefaultPathUITests: XCTestCase {
         let dir = ProcessInfo.processInfo.environment["ZS_SHOT_DIR"] ?? ""
         try XCTSkipIf(dir.isEmpty, "ZS_SHOT_DIR not set")
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-        for opt in ["bounce", "collapse", "anywhere"] {
+        for opt in ["bounce", "collapse", "anywhere", "none"] {
             let app = XCUIApplication()
-            app.launchArguments = ["-ZTronScreen", "shortContent", "-ZTronShortScroll", opt, "-ZTronShortRows", "2",
-                                   "-ZTronShortFitting", "follows", "-ZTronShortPosition", "1"]
+            app.launchArguments = ["-ZTronScreen", "shortContent", "-ZTronShortScroll", opt == "none" ? "bounce" : opt,
+                                   "-ZTronShortRows", "2", "-ZTronShortFitting", "follows", "-ZTronShortPosition", "1"]
+                + (opt == "none" ? ["-ZTronShortNoHeader", "1"] : [])
             app.launch()
             XCTAssertTrue(app.buttons["Reset"].waitForExistence(timeout: 20))
             app.buttons["Reset"].tap()
