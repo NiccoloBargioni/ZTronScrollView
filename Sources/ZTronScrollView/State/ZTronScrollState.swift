@@ -1125,7 +1125,30 @@ public final class ZTronScrollState {
             // metrics + target are written in ONE unanimated block (as in `setContentSize`'s open branch).
             batch {
                 let s = storage.snapshot()
+                let wasCurrent = m.resize.current
                 syncCommit(&m, open: true)
+                if (old.header == nil) != (m.header == nil) {
+                    // Item 83 (c), M-C3: a header INSTALL or REMOVAL inside the open resize is its own change, not the resize's
+                    // progress: `previous` (and an outer track) are shifted by it, so the insets the track interpolates stay
+                    // the new model's (before: they lerped 62 -> 302 on the resize's progress, 235 pt in the install's frame,
+                    // and the header drawn at its new place for the whole resize: a seam of -176), and a content that
+                    // stood at the start edge stays at the start edge (the unfolded inset branch's rule): the centre
+                    // intent captured before the header ended at `o' = L`, scrolled by the lift.
+                    m.resize.previous = ResizeMath.shifted(m.resize.previous, from: wasCurrent, to: m.resize.current)
+                    if let o = m.resize.outer {
+                        m.resize.outer = .init(previous: ResizeMath.shifted(o.previous, from: wasCurrent, to: m.resize.current),
+                                               current: ResizeMath.shifted(o.current, from: wasCurrent, to: m.resize.current))
+                    }
+                    let gOld = makeZoomGeometry(old), gNew = makeZoomGeometry(m)
+                    if s.targetOffset.y <= gOld.y.bounds(at: s.targetZoom).min + 0.5, m.resize.intent != nil {
+                        let start = CGPoint(x: s.targetOffset.x, y: gNew.y.bounds(at: s.targetZoom).min)
+                        let al = contentAlignment
+                        let fresh = ResizeMath.intent(offset: start, scale: s.targetZoom, in: m.resize.current,
+                                                      header: m.headerObscured, focus: m.resize.focus, alignment: al)
+                        resizeIntent = fresh
+                        m.resize.intent = fresh
+                    }
+                }
                 let r = ResizeMath.resolve(size: m.resize.current.viewport, offset: s.targetOffset, scale: s.targetZoom,
                                            insetsAnimated: m.resize.current.insets, commit: m.resize, limits: zoomLimits,
                                            alignment: contentAlignment, paging: isPagingEnabled ? scrollAxes : [])

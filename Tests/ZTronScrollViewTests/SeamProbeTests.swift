@@ -361,10 +361,19 @@ struct SeamProbeTests {
         let c = F.motion(f.contentTops(xs)), hd = F.motion(f.headerBottoms(xs))
         print("SEAMPROBE 72 \(tag): content \(c); header \(hd); \(f.seamText(f.seams(xs)))")
         print("SEAMPROBE 72 traj \(tag): content \(f.contentTops(xs).prefix(16).map { String(format: "%.0f", $0.v) }) header \(f.headerBottoms(xs).prefix(16).map { String(format: "%.0f", $0.v) }) final \(s.peek.presentationOffset.y)")
-        // `controlNoResize` (an unanimated option change) and the header installs (`install`, `installControl`: an animated
-        // `withScalingHeader` appearing, also without a resize) are one-frame changes of the app's own making, printed only.
-        let observed: Set<Change> = [.controlNoResize, .install, .installControl]
-        guard !observed.contains(change) else { return }
+        // `controlNoResize` (an unanimated option change) is a one-frame change of the app's own making, printed only.
+        guard change != .controlNoResize else { return }
+        if change == .install || change == .installControl {
+            // Item 83 (c): the end state is the start edge, as an install without any resize; the header and the content never
+            // part. The content's ONE-FRAME step of an install (an animated install is published in the transaction's animation
+            // and the host draws its end at once: two attempts, Orchestration item 122) stays a known issue.
+            #expect(s.peek.presentationOffset.y < -250, "\(tag): the content ended at \(s.peek.presentationOffset.y), not at the start edge")
+            #expect(h.seamsWithin(xs), "\(tag): \(f.seamText(f.seams(xs)))")
+            withKnownIssue("item 83 (c) / 122: the content's one-frame step of an animated header install") {
+                #expect(c.total < 1 || c.maxStepFraction <= 0.25, "\(tag): the content stepped: \(c)")
+            }
+            return
+        }
         #expect(c.total < 1 || c.maxStepFraction <= 0.25, "\(tag): the content stepped: \(c)")
         #expect(hd.total < 1 || hd.maxStepFraction <= 0.25, "\(tag): the header stepped: \(hd)")
         #expect(h.seamsWithin(xs), "\(tag): \(f.seamText(f.seams(xs)))")
