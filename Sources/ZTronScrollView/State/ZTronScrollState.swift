@@ -960,6 +960,11 @@ public final class ZTronScrollState {
         if let c = current, h.fittingScroll == c.fittingScroll {
             if c.keepsLiftConsumed { h.keepsLiftConsumed = true }
             if c.keepsBounce { h.keepsBounce = true }
+        } else if current != nil {
+            // Item 83 (a): a changed option adopted by this commit gets the same latches `headerSpecChanged` gives it.
+            var next: HeaderMetrics? = h
+            adoptLatches(&next, old: current)
+            if let n = next { h = n }
         }
         return h
     }

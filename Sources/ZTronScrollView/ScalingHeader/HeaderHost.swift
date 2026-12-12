@@ -92,20 +92,29 @@ extension ZTronScrollState {
             $0.resolve(width: m.viewportSize.width, natural: headerNatural, vertical: scrollAxes.contains(.vertical),
                        containerHeight: container)
         }
-        // D100: `.collapse → .bounce` away from rest keeps the chain consuming the lift until the drawn content rests.
-        if let n = next, !n.fittingScroll.collapses, let old = m.header,
-           old.keepsLiftConsumed || (old.fittingScroll.collapses && !old.keepsBounce), drawnHeaderOffset() > 0.5 {
-            next?.keepsLiftConsumed = true
-        }
-        // D108: `.bounce → .collapse(…)` away from rest keeps `.bounce`'s picture and range until the drawn content rests.
-        if let n = next, n.fittingScroll.collapses, let old = m.header, old.keepsBounce || (!old.fittingScroll.collapses && !old.keepsLiftConsumed),
-           drawnHeaderOffset() > 0.5 {
-            next?.keepsBounce = true
-        }
+        adoptLatches(&next, old: m.header)
         guard next != m.header else { return }
         let oldBounds = makeZoomGeometry(m).y.bounds(at: peek.presentationZoom)
         setHeaderMetrics(next)
         if next?.fittingScroll != m.header?.fittingScroll { fittingScrollChanged(oldBounds: oldBounds) }
+    }
+
+    /// Item 83 (a), M-A1: THE one place a changed `fittingScroll` gets its drawn-picture latches, for both adoption paths (this
+    /// file's `headerSpecChanged` and the viewport commit's `resolvedHeader`). A viewport commit that adopts the new option in an
+    /// animated resize used to skip it (the header chain stopped consuming the lift at once while the content followed the old
+    /// range: 179 pt in the first frame, 176 more at the close); the latch keeps both on the old picture and
+    /// `resumeLatchedSwitch` opens them together on the clock at the resize's close.
+    func adoptLatches(_ next: inout HeaderMetrics?, old: HeaderMetrics?) {
+        // D100: `.collapse → .bounce` away from rest keeps the chain consuming the lift until the drawn content rests.
+        if let n = next, !n.fittingScroll.collapses, let old,
+           old.keepsLiftConsumed || (old.fittingScroll.collapses && !old.keepsBounce), drawnHeaderOffset() > 0.5 {
+            next?.keepsLiftConsumed = true
+        }
+        // D108: `.bounce → .collapse(…)` away from rest keeps `.bounce`'s picture and range until the drawn content rests.
+        if let n = next, n.fittingScroll.collapses, let old, old.keepsBounce || (!old.fittingScroll.collapses && !old.keepsLiftConsumed),
+           drawnHeaderOffset() > 0.5 {
+            next?.keepsBounce = true
+        }
     }
 
     /// D100: `o′` as drawn now (the open drawn-motion window's probe, else the presentation).

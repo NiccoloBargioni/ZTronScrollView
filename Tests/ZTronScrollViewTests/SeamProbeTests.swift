@@ -351,9 +351,10 @@ struct SeamProbeTests {
         case .simultaneous, .controlNoResize, .controlAnimated, .installControl: break
         }
         pump(1.6)
-        // Item 83 (b): an option change that opens the range inside a resize opens the content on every path (the forced
+        // Item 83 (a) / (b): an option change that opens the range inside a resize (also one made in the resize's own transaction:
+        // the latch of `adoptLatches`) opens the content on every path (the forced
         // path's resumed motion never ticked: the frame clock's timeline stayed paused).
-        if change == .collapseToBounce || change == .retarget {
+        if change == .collapseToBounce || change == .retarget || change == .simultaneous {
             #expect(s.peek.presentationOffset.y < -250, "\(tag): the content stayed collapsed at \(s.peek.presentationOffset.y)")
         }
         let xs = r.sampler.since(t0)
@@ -365,15 +366,6 @@ struct SeamProbeTests {
         let observed: Set<Change> = [.controlNoResize, .install, .installControl]
         guard !observed.contains(change) else { return }
         #expect(c.total < 1 || c.maxStepFraction <= 0.25, "\(tag): the content stepped: \(c)")
-        if change == .simultaneous {
-            // The content follows the resize's curve (the reach lerp); the header's frame still takes 179 pt at the first frame
-            // (item 83 (a), BLOCKER: its anchor is `.collapsed` (126 pt) for the whole resize while its lift `L` is the new
-            // geometry's at once, `HeaderLiftBase`; see Orchestration item 116).
-            withKnownIssue("item 83 (a): the header's first frame of an option change inside an animated resize") {
-                #expect(hd.total < 1 || hd.maxStepFraction <= 0.25, "\(tag): the header stepped: \(hd)")
-            }
-            return
-        }
         #expect(hd.total < 1 || hd.maxStepFraction <= 0.25, "\(tag): the header stepped: \(hd)")
         #expect(h.seamsWithin(xs), "\(tag): \(f.seamText(f.seams(xs)))")
     }
