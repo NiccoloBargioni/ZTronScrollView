@@ -10,6 +10,12 @@ checks DONE on the device (C, D21, D22, D25) · pinch overscroll rubber band (D2
 both paths; 17.5 both paths green except the known Q3 pager case) · M6 (a) + N-a done → next = step 4** · MC freeze
 blocked (user decision). **M8b/M8 designs amended 2026-10-19 per the user's three decisions (side session M8b-s0, D26): M8b-3 and
 M8-8 build from the amended SPEC S9/S10/S11 + `docs/design/M8b-refresh-header.md` §2–3 + `M8-chrome.md` §7b.**
+## RESUME HERE (2026-12-12, D100 follow-ups PAUSED at 94% weekly usage; branch `claude/d100-pause2`)
+- The orchestrator stopped run wf_3532452a-dd9 (`d100-remaining-r3`) when the account's weekly usage reached 94% (the user's rule of 2026-12-12), during `d100-cost78`. **Read `docs/progress/M8b-d100-pause2.md` first**: what finished since the 2026-12-10 pause, what is left, the rulings, and how to resume on this Mac or another one.
+- Code: `claude/d100-pause2` = the chain head 59fe225 plus the pause2 docs. Notes and memory: `claude/ztron-notes-archive`, updated at this pause. Script: `docs/progress/d100-workflow/d100-remaining-r4.js` (replays the 4 finished r3 steps).
+- Waiting for the user: D114 (item 83 (a): accept the deferral, or build the header track), and the open items the finished steps left (see the handoff).
+- The 2026-12-10 RESUME HERE entry below is superseded by this one.
+
 ## RESUME HERE (2026-12-10, D100 follow-ups PAUSED after item 68; branch `claude/d100-pause`)
 - The user paused the D100 follow-ups after item 68, to resume the following week from a new session on another computer and another account. **Read `docs/progress/M8b-d100-pause.md` first**: the finished tracks, what is left, the rulings in force, and how to resume on a new machine.
 - Code: `claude/d100-pause` = the chain head f6f4e7d (integ-7 9fe6e3a → d100-cost69 → d100-seams → d100-seams2 → d100-first-use → d100-rest-expanded) plus the pause docs. Notes and Claude memory: orphan branch `claude/ztron-notes-archive`.
@@ -1803,3 +1809,4 @@ Xcode 27.0 (27A266a), Swift 6.4, macOS 27, 8 cores / 24 GB (≤ 2 simulators at 
 | 2026-12-10 | Opus 5.5 workflow subagent (d100-rest-expanded) | item 68 built as D108 on `claude/d100-rest-expanded` (from f1c19fb): G0b (UIKit large title by content length, 27.0 / 17.5), `Rest.expanded`, `keepsBounce` (item 96), resize resume, hosted + unhosted + UI + seam rows, 0 px default-path compare; items 93-96 | `docs/progress/M8b-rest-expanded.md` |
 | 2026-12-10 | Opus 5.5 orchestrator (D100 follow-ups) | paused by the user after item 68: handoff `docs/progress/M8b-d100-pause.md`, remaining-tracks script `docs/progress/d100-workflow/d100-remaining.js`, notes and memory archived on `claude/ztron-notes-archive`; both branches pushed with the user's OK | |
 | 2026-12-12 | Sonnet 5.5 workflow subagent (d100-expanded94) | item 94 built as D113 on `claude/d100-expanded94` (from bc363f1): G0c (UIKit large title over long content, 27.0 / 17.5, with a refresh control), `.expanded` snaps over long content with UIKit's release gate, hosted + unhosted + UI rows, item 96 accepted, item 68 cost verdict waits; items 126-127 | `docs/progress/M8b-d100-expanded94.md` |
+| 2026-12-12 | Opus 5.5 orchestrator (D100 follow-ups r3) | stopped at 94% weekly usage during `d100-cost78` after 4 r3 steps (chain head 59fe225): handoff `docs/progress/M8b-d100-pause2.md`, continuation script `docs/progress/d100-workflow/d100-remaining-r4.js`, notes and memory archived on `claude/ztron-notes-archive`; both branches pushed with the user's OK of 2026-12-12 | |
