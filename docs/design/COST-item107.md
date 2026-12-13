@@ -97,13 +97,13 @@ None of these was tested. The instrument for each is the forced long n slop row 
     scripts/cost/run.sh -D c573c1b -l 27f:2,175:1 -c long,nh # the proof run of section 7 (adds one 17.5 batch, 17 pairs)
 
 Requirements: a Mac with the iOS 27.0 (and for `175`, iOS 17.5) simulator runtimes, Xcode, 8 GB free, an idle machine (nothing else
-may load it; the 1-min load must stay below 30). Wall clock: about 19 s per drag, about 55 min per batch of 18 reps with long + nh. Expect, on the same
-Mac, the forced long n slop row D > T with k/n near 27/34 and p < .01; elsewhere the cells above fluctuate as chance cells do (about
-5 of 100 at p < .05 are chance). A different Mac changes the absolute times (compare D with T only inside one run) and may move the
-size of the effect.
+may load it; the 1-min load must stay below 30). Wall clock: about 19 s per drag, about 55 min per batch of 18 reps with long + nh. What to expect: the verify's tables (`reference/vv-*.txt`) show the forced long n slop row at D > T, 27/34, p < .001; the proof run
+of section 7 (same Mac model, same method, fresh batches) did NOT reproduce it (17/33, p .50), so a run today may land anywhere between
+the two; about 5 of 100 cells are below p .05 by chance. A different Mac changes the absolute times (compare D with T only inside one
+run) and may move the size of the effect.
 
 How to read the proof: if the forced long n slop row is D > T with p < .05 in the pooled forced lane, the residual reproduces; if not,
-it was a chance or load-dependent cell and the table says by how much. Do not retake batches to chase a result.
+it did not reproduce in that run (chance, load, a smaller effect: undecided) and the table says by how much. Do not retake batches to chase a result.
 
 ### Bisecting with it
 
@@ -115,4 +115,40 @@ have the page's options need a refreshed `harness/D.patch` (README, "Refreshing 
 
 ## 7. Reproduced on
 
-(filled in below after the proof run)
+Run 2026-12-13 12:49 to 14:29 (smoke 12:48-12:56), Apple M3 Mac, 8 cores, 24 GB, macOS 27.0, Xcode 27.0 (27A266a), simulators iOS 27.0
+(24A434, iPhone-18-Pro) and iOS 17.5 (21F79, iPhone-15-Pro), Debug. Command: `scripts/cost/run.sh -D c573c1b -l 27f:2,175:1 -c long,nh`
+(T = ef9bf89, 18 reps per batch, rep 0 discarded, 4 min settle; the kit as committed at 5e00ab9; no script changed after the smoke run). Batches: 27f1 13:00-13:30 (144 runs), 27f2 13:31-14:03 (147: 3 retakes), 175 14:04-14:29 (144). Batch start / end loads 2-15, no
+batch voided, no retake of a batch. Tables: `scripts/cost/reference/proof-2026-12-13-27f.txt`, `proof-2026-12-13-175.txt` (per-run values
+in `runs.tsv.gz`, lanes `proof-2026-12-13-*`).
+
+**The forced long n slop row did not reproduce.** Pooled 27.0 forced (33 valid pairs; one pair voided at load 33): D-long vs T-long n
+slop row median 1.75 vs 1.77 ms, D > T in 17/33, p .50 (the verify: 1.86 vs 1.67, 27/34, p < .001). p95 2.14 vs 2.25.
+
+Other cells of this run (D vs T, k/n D > T, one-sided p):
+
+| lane | cell | D vs T | k/n | p |
+|---|---|---|---|---|
+| 27.0 forced | long n p95 | 5.27 vs 5.00 (+5 %) | 22/33 | .040 |
+| 27.0 forced | long n start row | median 4.14 vs 4.06 | 20/33 | .148 |
+| 27.0 forced | long n median | 0.95 vs 0.78 (+22 %) | 17/33 | .500 |
+| 27.0 forced | nh n p95 / start row / slop | 4.00 vs 3.95 / 4.05 vs 4.14 / 1.55 vs 1.53 | 18/33, 16/33, 17/33 | .36, .64, .50 |
+| 27.0 forced | long f p95 / slop | 5.36 vs 5.26 / 2.08 vs 1.93 | 13/33, 19/33 | .92, .24 |
+| 27.0 forced | nh f p95 / start row | 5.05 vs 4.79 (+5 %) / 6.71 vs 6.27 | 22/34, 20/34 | .061, .196 |
+| 17.5 | nh n start row (= slop row) | 5.24 vs 5.17 (p95 6.07 vs 5.67) | 13/17 | .025 |
+| 17.5 | nh n p95 | 5.96 vs 5.43 (+10 %) | 11/17 | .166 |
+| 17.5 | nh n median | 0.81 vs 0.85 (-5 %) | 8/17 | .685 |
+| 17.5 | long n start row | 6.11 vs 6.07 | 9/17 | .500 |
+| 17.5 | long f median | 0.65 vs 0.73 (-11 %) | 9/17 | .500 |
+| 17.5 | nh f start row | 4.45 vs 4.35 | 12/17 | .072 |
+
+Reading, plainly: of the verify's strongest cells, the forced long n slop row (27/34, p < .001) did not come back; the 17.5 no-header n start
+row did (13/17, p .025 both times, +0.07 ms here against +0.36 ms there); the forced long n p95 is again D > T by 4-5 % (22/33, p .040; the
+verify 22/34, p .061); the 17.5 medians (+34 %, +36 % in the verify) did not come back (-11 %, -5 %). Three of the 32 cells here are below
+p .05 in the direction D > T (long n p95 on forced; nh n start and slop rows on 17.5, which are the same frames there): two independent hits,
+about what chance gives for 32 cells (1.6 expected). So this run
+neither confirms nor refutes the residual: the residual, if real, is smaller than the verify's cells suggested, and the verify's strongest
+cell was probably partly chance (the strict pooled-median rule was not met in the verify either). Loads: the host load during drags reached 27-28
+here (the verify's forced lane stayed below 15), below the 30 void line but higher; this may add noise to the forced cells.
+Not retaken (no batch was voided). The kit's reproduction criterion (forced long n slop row D > T with p < .05) is therefore NOT met. A later
+diagnosis should treat the D > T sign at the first frames as unproven at the 0.1-0.4 ms level, and start with a larger sample (for example `-l 27f:4 -c long`,
+68 pairs) before attributing anything.

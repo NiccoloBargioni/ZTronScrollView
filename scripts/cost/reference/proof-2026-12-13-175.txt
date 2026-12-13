@@ -1,0 +1,22 @@
+lane proof-2026-12-13-175: 136 runs kept
+AX states seen: [('start=47', 'end=47', 'vo=0')]
+D-long vs T-long n: 17 pairs [FULL] maxload 4.2 void - drops 3 vs 4
+   med  10/17 p=0.315 0.78 vs 0.75 (+3 %) FAIL
+   p95   9/17 p=0.500 6.44 vs 6.47 (-0 %) PASS
+   stL   9/17 p=0.500 med 6.11 vs 6.07 p95 7.13 vs 6.47 FAIL
+   slop  9/17 p=0.500 med 6.11 vs 6.07 p95 7.13 vs 6.47 FAIL
+D-nh vs T-nh n: 17 pairs [FULL] maxload 3.9 void - drops 2 vs 8
+   med   8/17 p=0.685 0.81 vs 0.85 (-5 %) PASS
+   p95  11/17 p=0.166 5.96 vs 5.43 (+10 %) FAIL
+   stL  13/17 p=0.025 med 5.24 vs 5.17 p95 6.07 vs 5.67 FAIL
+   slop 13/17 p=0.025 med 5.24 vs 5.16 p95 6.07 vs 5.67 FAIL
+D-long vs T-long f: 17 pairs [FULL] maxload 4.7 void - drops 3 vs 6
+   med   9/17 p=0.500 0.65 vs 0.73 (-11 %) PASS
+   p95   7/17 p=0.834 5.77 vs 6.09 (-5 %) PASS
+   stL   9/17 p=0.500 med 5.19 vs 5.17 p95 5.30 vs 5.38 FAIL
+   slop  9/17 p=0.500 med 5.19 vs 5.17 p95 5.30 vs 5.38 FAIL
+D-nh vs T-nh f: 17 pairs [FULL] maxload 4.7 void - drops 5 vs 1
+   med  10/17 p=0.315 0.69 vs 0.68 (+1 %) FAIL
+   p95  10/17 p=0.315 6.29 vs 5.99 (+5 %) FAIL
+   stL  12/17 p=0.072 med 4.45 vs 4.35 p95 4.96 vs 5.23 FAIL
+   slop 12/17 p=0.072 med 4.45 vs 4.35 p95 4.96 vs 5.23 FAIL
