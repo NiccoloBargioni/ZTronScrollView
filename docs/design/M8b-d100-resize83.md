@@ -298,3 +298,15 @@ The design check's verdict (go: false, F1-F10) applied. What was built, per case
   seam 0), the settle-window and unfolded same-transaction branches (F4 (b), (c)), removal and swap rows, `alignmentChanged`'s track (F4 (d), F6), the lift write's track.
 - Measured on 27.0 (preferred and forced): `.install` in a resize: content step 235 pt (3.98) -> 120 pt (1.0), seam -176...0 -> 0.00, end -123 -> -302. `.installControl` unchanged (1.0).
 - S4 and S7: no content body path touched (only the viewport commit's metrics and the folded branch's commit bookkeeping); the rotation-mid-motion case was not run (not hostable).
+
+## 11. Ruling D114 (user, 2026-12-13) and the alternative kept for a reopening
+
+- Ruled: the deferral built in §10 (M-A1 alone) stays. An option change adopted inside an animated resize keeps header and
+  content on the old picture for the whole resize; both open together at the close, on the clock. The user's reason: the case
+  is extremely rare, and the minimal fix has no one-frame step and never parts header and content.
+- Kept for a reopening (not built): M-A2, the header on the presented track (§5.1), preferred variant M-A2b (an animatable `k`
+  in `HeaderLiveInput.effectData`, both paths). It needs the latch's two roles split first (the header chain vs the content's
+  `resizeReach`, design check F1), so the content opens on the transaction's curve with the header within 1 pt.
+- What a reopening must do first: spike S1 (§7) on 17.5 and 27.0, both paths; the five interleavings of design check F3; the
+  per-frame cost against the tip (the user's rule: at or below native, item 107's kit is the instrument). Open items that touch
+  it: item 120 / 121's unanimated variant (cause unproven, design check F2), item 122.
