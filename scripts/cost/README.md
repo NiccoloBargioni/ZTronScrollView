@@ -71,7 +71,8 @@ first frame after the first move of 10 pt (the "slop row"). `p=` is the one-side
 strict rule (T16 / A9 b-prime) passes a cell only when the sign test does not fail (p >= .05) and the pooled median (p95) is at or
 below T's. Void runs (load >= 30 at start or end, no markers, host stall, ...) are listed in the `void` field.
 About 100 cells are tested in the verify (3 configs x 2 speeds x 4 rows x 5 lanes or so): at p < .05 about 5 would pass by chance,
-at p < .01 about 1; the residual is the cell that is repeatedly extreme, same sign across both paths and OSes (see the doc).
+at p < .01 about 1; the residual is the rows that are repeatedly extreme in the same direction across lanes (slop and start row at n; not in every
+lane, and some cells go the other way: the doc's section 1).
 
 ## Bisecting later
 

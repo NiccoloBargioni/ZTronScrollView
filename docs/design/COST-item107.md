@@ -32,11 +32,17 @@ Not significant (kept for balance): 27.0 preferred long n start row 5.12 vs 5.09
 (+4 %, 22/34, p .061); most medians over all frames are equal within +-5 % on 27.0 (the single +16 % cell is the no-header n median
 of a 0.7 ms frame). The tables are `scripts/cost/reference/vv-27p.txt`, `vv-27f.txt`, `vv-175.txt`.
 
-Reading: the sign is D > T at the first frames of a drag (slop row and start row, n), on both paths and on both OSes, with and
-without a header. The size is 0.1 to 0.4 ms of a 16.7 ms frame in Debug. The strict A9 (b-prime) rule (sign test not failing and the
+Significant the other way (D cheaper than T: one-sided p for D > T at .95 or above): 27.0 forced no-header f median 1.14 vs 1.31 ms
+(-13 %, D > T in only 4/34); forced short f median 1.87 vs 1.92 (10/34); forced no-header n median 1.07 vs 1.13 (12/34); 27.0
+preferred short f start row 4.01 vs 4.27 (11/34) and p95 5.32 vs 5.54 (12/34). The proof run of section 7 has one such cell (forced
+no-header f median 1.01 vs 1.05, 12/34).
+
+Reading: most of the D > T cells sit at the first frames of a drag (slop row and start row, n). They occur on both paths and on both
+OSes, with and without a header, but not in every lane (27.0 preferred long n: start and slop rows 14/34 each, p .885), and some
+cells go significantly the other way (above). The size is 0.1 to 0.4 ms of a 16.7 ms frame in Debug. The strict A9 (b-prime) rule (sign test not failing and the
 pooled median or p95 at or below T's) fails on most cells, in both directions, as item 78's first read did. About 100 cells are
 tested per run: at p < .05 about five would be chance, at p < .01 about one, so a single cell proves nothing; the evidence is that
-the same rows (slop, start row, at n) repeat in the same direction across lanes. That is why the kit's proof is the forced long n
+the same rows (slop, start row, at n) repeat in the same direction across several lanes. That is why the kit's proof is the forced long n
 slop row (the strongest cell) in a fresh run, not the whole table.
 
 ## 2. How it was measured
@@ -109,13 +115,13 @@ it did not reproduce in that run (chance, load, a smaller effect: undecided) and
 
 `-D <sha>` takes any commit whose demo the harness patch applies to (the page needs `ShortContentScreen.swift` with
 `HeaderProbe(header: header)`, `-ZTronShortNoHeader` and the `-ZTronShortScroll` / `-ZTronShortFitting` / `-ZTronShortRows` launch
-arguments, and `DemoApp.init`). Run the strongest cell per candidate (`-l 27f:2 -c long`, about 30 minutes) and read the `D-long vs
+arguments, and `DemoApp.init`). Run the strongest cell per candidate (`-l 27f:2 -c long`, about 40 minutes) and read the `D-long vs
 T-long n` slop row against T in the same batch. The commits of `git log ef9bf89..afd417b -- Sources` where the demo does not yet
 have the page's options need a refreshed `harness/D.patch` (README, "Refreshing the harness").
 
 ## 7. Reproduced on
 
-Run 2026-12-13 12:49 to 14:29 (smoke 12:48-12:56), Apple M3 Mac, 8 cores, 24 GB, macOS 27.0, Xcode 27.0 (27A266a), simulators iOS 27.0
+Run 2026-12-13 12:59 to 14:29 (after the smoke run, 12:48-12:59), Apple M3 Mac, 8 cores, 24 GB, macOS 27.0, Xcode 27.0 (27A266a), simulators iOS 27.0
 (24A434, iPhone-18-Pro) and iOS 17.5 (21F79, iPhone-15-Pro), Debug. Command: `scripts/cost/run.sh -D c573c1b -l 27f:2,175:1 -c long,nh`
 (T = ef9bf89, 18 reps per batch, rep 0 discarded, 4 min settle; the kit as committed at 5e00ab9; no script changed after the smoke run). Batches: 27f1 13:00-13:30 (144 runs), 27f2 13:31-14:03 (147: 3 retakes), 175 14:04-14:29 (144). Batch start / end loads 2-15, no
 batch voided, no retake of a batch. Tables: `scripts/cost/reference/proof-2026-12-13-27f.txt`, `proof-2026-12-13-175.txt` (per-run values
