@@ -97,7 +97,7 @@ None of these was tested. The instrument for each is the forced long n slop row 
     scripts/cost/run.sh -D c573c1b -l 27f:2,175:1 -c long,nh # the proof run of section 7 (adds one 17.5 batch, 17 pairs)
 
 Requirements: a Mac with the iOS 27.0 (and for `175`, iOS 17.5) simulator runtimes, Xcode, 8 GB free, an idle machine (nothing else
-may load it; the 1-min load must stay below 30). Wall clock: about 19 s per drag, about 55 min per batch of 18 reps with long + nh. What to expect: the verify's tables (`reference/vv-*.txt`) show the forced long n slop row at D > T, 27/34, p < .001; the proof run
+may load it; the 1-min load must stay below 30). Wall clock: about 11 s per drag, about 30 min per batch of 18 reps with long + nh (settle time included). What to expect: the verify's tables (`reference/vv-*.txt`) show the forced long n slop row at D > T, 27/34, p < .001; the proof run
 of section 7 (same Mac model, same method, fresh batches) did NOT reproduce it (17/33, p .50), so a run today may land anywhere between
 the two; about 5 of 100 cells are below p .05 by chance. A different Mac changes the absolute times (compare D with T only inside one
 run) and may move the size of the effect.
@@ -121,7 +121,7 @@ Run 2026-12-13 12:49 to 14:29 (smoke 12:48-12:56), Apple M3 Mac, 8 cores, 24 GB,
 batch voided, no retake of a batch. Tables: `scripts/cost/reference/proof-2026-12-13-27f.txt`, `proof-2026-12-13-175.txt` (per-run values
 in `runs.tsv.gz`, lanes `proof-2026-12-13-*`).
 
-**The forced long n slop row did not reproduce.** Pooled 27.0 forced (33 valid pairs; one pair voided at load 33): D-long vs T-long n
+**The forced long n slop row did not reproduce.** Pooled 27.0 forced (33 valid pairs; three cells each lost one pair, voided at load 32-34: long n, nh n, long f): D-long vs T-long n
 slop row median 1.75 vs 1.77 ms, D > T in 17/33, p .50 (the verify: 1.86 vs 1.67, 27/34, p < .001). p95 2.14 vs 2.25.
 
 Other cells of this run (D vs T, k/n D > T, one-sided p):

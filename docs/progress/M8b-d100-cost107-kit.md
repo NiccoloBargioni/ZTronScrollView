@@ -15,3 +15,5 @@ Open:
 Next: 1. the user rules on item 108 and D114; 2. a later model diagnoses item 107 with `scripts/cost/run.sh -l 27f:4 -c long` as the first instrument; 3. fold only after items 106-108 are settled.
 Tests: kit checks: `bash -n` on the shell files, `python3 -m py_compile` on the Python files, `analyze.py` reproduces `reference/vv-27p.txt`, `vv-27f.txt`, `vv-175.txt` with an empty diff from the verify's raw logs (via `pool.py`) and from `reference/runs.tsv.gz`; `git apply --check` of D.patch on c573c1b and T.patch on ef9bf89 ok. Smoke run (27.0 preferred, 1 batch, 4 reps, long): ok, 16 runs. Proof run: `scripts/cost/run.sh -D c573c1b -l 27f:2,175:1 -c long,nh` 2026-12-13 12:49-14:29, three batches (144 / 147 / 144 runs), no batch voided; tables in `scripts/cost/reference/proof-2026-12-13-*.txt`.
 Usage: n/a
+
+Fix pass (d100-cost107-fix): doc section 6 wall clock corrected to about 11 s per drag, about 30 min per batch (long + nh, 18 reps); section 7 now says three cells each lost one pair (load 32-34). Docs only; kit scripts unchanged, so no smoke run or reproduction re-run was needed.
