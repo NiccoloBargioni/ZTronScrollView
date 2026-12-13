@@ -231,3 +231,10 @@ first-use 2026-11-17 22:48:50 lock released unit.lock
 2026-12-13 05:26:12 d100-integ7-verify: cost lane 175a batch 0-17 rc 0 (216 runs)
 2026-12-13 05:29:05 d100-integ7-verify: done; V=3ac6395, final c90382f (docs only); go=false (item 107 strict A9, item 108 C2 not run); notes R/d100/integ7-verify.md
 2026-12-13 05:43:38 orchestrator: r4 (wf_3f455291-761) ended: d100-cost78 no cut (afd417b docs), cost78-check go, integ7-verify go=false (c90382f; strict A9 cost rule, C2 not run), integ7-check go=false with no must-fix, so no fix round; the fold waits for the user (items 107, 108, D114; item 106 test first). integ7-check.md written from its result
+2026-12-13 12:48:43 d100-cost107-kit: kit committed (873d4d8: analyze.py reproduces vv-27p/27f/175 exactly from the raw logs and from reference/runs.tsv.gz; both harness sides git apply --check ok); smoke run 27p x1 batch, 4 reps, long, started
+2026-12-13 12:59:44 d100-cost107-kit: smoke ok (27p, 4 reps, long: builds, install, drags, logs, table; 16 runs, 12 kept, devices/worktrees/lock cleaned; ~19 s per drag); proof run 27f:2,175:1 -c long,nh -D c573c1b started
+2026-12-13 14:30:32 d100-cost107-kit: done: proof run 27f x2 + 175 x1 (long,nh) did NOT reproduce the forced long n slop row (17/33, p .50); doc, kit, docs committed on claude/d100-cost107-kit (af86d08); cleaned up
+14:50:00 d100-cost107-check: analysis diff empty (raw + extract, 3 lanes); forced batch ran OK 14:31-14:49; writing notes
+14:50 d100-cost107-fix: doc wall clock + voids fixed, docs only
+2026-12-13 15:00:15 d100-cost107-check2: go; analysis identical, smoke batch ran ok, 3 non-blocking doc notes
+2026-12-13 15:04:09 orchestrator (Opus 5.5): kit run wf_9d00b9ea-aa5 done (check2 go at 5aaf371); verified scope + numbers; doc fixes (six D < T cells, reading, bisect 40 min, proof times) = ed83dc9 on claude/d100-cost107-kit; claude/m8b-integ-7 fast-forwarded to ed83dc9; nothing pushed
