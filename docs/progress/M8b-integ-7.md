@@ -1,8 +1,14 @@
-# M8b-integ-7 handoff - 2026-12-12 - Sonnet 5.5 workflow subagent (d100-integ7-verify)
-Status: verification in progress when this file was committed; the lane results are in the side note `d100/integ7-verify.md` (notes folder) and in the final docs commit if one follows.
-Changed: docs only on top of afd417b (Orchestration.md RESUME HERE + session-log row, STATE row, this file). Library, tests and demo are the chain's.
-Decisions: none (no D-number). New findings use items 106-109.
-Open: D114 (item 83 (a) deferral), items 122 / 124 (item 83 (c)), 126-127, 78 (residual), see Orchestration.md.
-Next: read the verify result; if go, fast-forward `claude/cool-stonebraker-0015c9` to this branch (the user).
-Tests: see the side note.
+# M8b-integ-7 handoff - 2026-12-13 - Sonnet 5.5 workflow subagent (d100-integ7-verify)
+Status: verified, no regression found; go = false only for (a) the strict A9 (b-prime) cost rule (item 107: a small residual, user decides) and (b) C2 vs native not run (item 108).
+Verified tree: library / tests / demo = afd417b (tree of V 3ac6395 = f45a3601b53; this file and the Orchestration / STATE edits are the only change after the lanes). ef9bf89 (the tip) is an ancestor, so `claude/cool-stonebraker-0015c9` fast-forwards.
+Changed: docs only on top of afd417b (Orchestration.md RESUME HERE, items 106-109, session-log row; STATE row; this file).
+Decisions: none (no D-number). D114 (item 83 (a) deferral) still waits for the user.
+Gates: scripts/build.sh, check-uikit-scope (117 files, 0), test-physics (123 tests), test-arbitration (39): green.
+Hosted (unit lock, own devices): 27.0 and 17.5: 1026 tests in 99 suites (tip 935 / 91 = +91 / +8, the tracks' 91 @Test in 8 new files). Reds: item 44 x4 (known, both OS, 4 issues + 3 known issues in the suite); HeaderSlideBehindTests.anAnimatedWidthChangeAtHalfCover... (27.0, known, red in 1 of 2 alone runs); HeaderSafeAreaInsetTests.anAnimatedSafeAreaChangeMovesTheContentWithTheHeader (27.0 forced, full run only, green alone x2: item 109); FirstUseWarmTests.anAppearTimeAnimatedScrollWithTheSafeAreaRunsFromTheRestingTop (both OS in the full runs, 3 of 9 alone runs: item 106, a flaky row of this chain, absent on the tip).
+Demo UI (UI lock): 27.0 preferred 235 / 6 skipped / 0 failures; 17.5 preferred 235 / 3 failures (PagerUITests.testPagerArbitration, PanUITests.testControlsUsable: known 17.5; HeaderUITests.testAHeaderButtonWorksAtPartialHeightAndHidesAtZero: green alone x2: item 109); 27.0 forced 235 / 26 skipped / 0 failures (no exit hang). 235 = tip's 207 + 28 (29 new test functions, 1 removed). ShortCollapseUITests 18.6 and 26.5: 25 / 25, 0 failures.
+S4 / A2 vs the tip (scratch trees, never committed): CostCountScratchTests counters identical D vs tip (39 keys; content bodies 0; no header and .bounce; 27.0 and 17.5; preferred and forced). A2: D108DefaultPathUITests PNGs, bounce and no-header pages, rest / drag100 / bottom / top: byte-identical to the tip's page (the tip's page given the same demo files with the fittingScroll picker stubbed): 8 / 8 on 27.0 preferred and 8 / 8 forced.
+Cost (T16 harness, D = V's library vs T = tip in every batch, Debug, rep 0 of each boot discarded, load < 30): 27.0 preferred 2 batches, 27.0 forced 2 batches, 17.5 1 batch; configs long / short / no-header, speeds n and f. Item 107 has the numbers; the strict pooled-median rule is not met (it fails on most cells in both directions); signed results: forced n p95 +4 % (p .061), forced n slop row +0.2 ms (p < .001), item 68's short n p95 +2 % (p .001), preferred long f p95 +4 % (p .005); medians equal within +-5 %.
+Open: items 106-109 (this verify), 78 / 107 (residual; the unapplied holdsLiftLatch cut), 83 (a) D114, (c) 122 / 124, 126-127.
+Next: user: (1) accept or cut item 107 (the cut is a one-Bool change in beginIntervention; the forced-n slop row measures it); (2) decide whether C2 vs NT is needed for the fold (item 108); (3) D114; then fast-forward `claude/cool-stonebraker-0015c9` to `claude/m8b-integ-7`.
+Tests: see the lines above; logs and tables in R/d100/integ7-verify.md.
 Usage: n/a
