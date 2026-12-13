@@ -1,0 +1,86 @@
+# scripts/cost: the item 107 A/B frame-timing kit
+
+Item 107 (Orchestration.md; design doc `docs/design/COST-item107.md`): a small default-path cost residual of the D100
+fold candidate (D, `claude/m8b-integ-7` = c573c1b) against the tip (T, ef9bf89). The deterministic instruments (S4 / render
+counters, thread CPU of `track()`) show no difference, so the proof is the A/B frame-timing run itself. This folder packages it so
+that one command reproduces it. The diagnosis is deferred (user, 2026-12-13): the kit measures; it does not explain.
+
+## The one command
+
+    scripts/cost/run.sh -D c573c1b -l 27f:2 -c long,nh        # the strongest cell: 27.0 forced, long + no-header, 2 batches
+
+The proof run of 2026-12-13 was `scripts/cost/run.sh -D c573c1b -l 27f:2,175:1 -c long,nh`. Defaults: D = HEAD, T = ef9bf89,
+lane 27p, 1 batch, 18 reps per batch (rep 0 is the discarded warm-up: 17 pairs per cell and batch), configs long, short, nh.
+Run `scripts/cost/run.sh -h` for every option. Wall clock: about 25-35 min per batch with two configs (144 drags of about 11 s
+plus calibration, a 4 min settle and a 90 s gap), about 40-55 min with three; the two builds add 10-20 min (a cold Debug build of
+the demo and its UI tests). The machine must be idle: nothing else may load it (the run waits for a 1-min load below 30 and voids
+a drag at 30 or more).
+
+## What it does
+
+1. Detached scratch worktrees of D and T under the scratch dir (`-o dir`, default `${TMPDIR:-/tmp}/ztron-cost-<pid>`); the harness is
+   applied to each (`git apply --check` first; if it does not apply, the run stops and names the file to refresh).
+2. Builds the two demo apps with the repo's `scripts/build.sh` (Debug, arm64 simulator), re-bundle-ids them
+   (`dev.ztron.cost.D` / `.T`) and ad-hoc codesigns them (`build-app.sh`). One DerivedData folder per side.
+3. Per batch (`lane.sh`): waits for load < 30, creates a private device `ztron-c107-<pid>-<lane><k>` (light appearance,
+   accessibility off, read back), boots it, installs both apps, waits the settle time, takes the machine-wide demo UI lane lock
+   (`<git common dir>/ztron-ui-lane.lock`; waits for a live owner, removes a lock only when older than 4 h with a dead owner pid),
+   runs `scripts/test-demo-ui.sh -only-testing:ZTronScrollViewDemoUITests/ShortCostUITests/testCost` (`--forced` for 27f), copies
+   the apps' `tmp/busy.log`, deletes the device, releases the lock. Boots are staggered by 90 s.
+4. Pools the batches of a lane (`pool.py`: rep 0 of each boot dropped, reps renumbered +100 per batch), runs `analyze.py`, prints
+   the table, writes `out/table-<lane>.txt` / `.md`, the raw logs `out/raw/`, and `out/runs.tsv` (per-run values, same format as
+   `reference/runs.tsv.gz`).
+5. Deletes the worktrees, DerivedData, apps and devices it made (`--keep` keeps them).
+
+## Files
+
+| file | what |
+|---|---|
+| `run.sh` | entry point (options above) |
+| `lane.sh` | one batch: device, install, settle, lock, test run, log collection |
+| `lib.sh` | gate (processes < 3300, load, >= 8 GB free), mkdir locks with owner files, killtree, pause |
+| `build-app.sh` | build + re-bundle-id + codesign of one side |
+| `analyze.py` | the statistics (T16's `d100vv.py`, unchanged): windows, void rules, one-sided sign tests, pooled medians; `--dump` / `--extract` |
+| `pool.py` | pools batches (T16's `prep.py`) |
+| `mdtable.py` | the markdown tables of an `analyze.py` output |
+| `configs/cfg-i7.txt` | the six configs: `D-long`, `T-long` (30 rows, `.bounce` header), `D-short`, `T-short` (2 rows), `D-nh`, `T-nh` (30 rows, no header) |
+| `harness/D.patch`, `harness/T.patch` | demo edits per side: `DemoApp.swift` installs `D100BusyMeter` under `-ZTronD100Busy`; `ShortContentScreen.swift` drops `HeaderProbe` under `-ZTronCostNoProbe 1`; T also gets D's `-ZTronShortNoHeader` switch |
+| `harness/overlay/Demo/...` | `D100CostMeter.swift` (per-frame main-thread busy meter) and `ShortCostUITests.swift` (the scripted drags), copied into both worktrees at run time |
+| `harness/instruments/` | the deterministic instruments that found no difference (`CostCountScratchTests`: 39 render / S4 counters; `CostCpuScratchTests`: thread CPU of `track()`); copy into `Tests/ZTronScrollViewTests/` of a scratch worktree to run them with `scripts/test.sh -only-testing:`; not used by `run.sh` |
+| `reference/vv-27p.txt`, `vv-27f.txt`, `vv-175.txt` | the 2026-12-12/13 verify's tables (27.0 preferred, 27.0 forced, 17.5) |
+| `reference/runs.tsv.gz` | one line per kept run of those lanes: lane, batch, config, speed, rep, try, void, start row, slop row, drops, load, AX, the window frames |
+| `reference/proof-*` | tables of later proof runs |
+
+Nothing in this folder is compiled into the library, the demo or the tests: the harness files are copied into scratch worktrees only.
+
+## Recomputing the reference tables without the raw frames
+
+    for l in 27p 27f 175; do
+      python3 scripts/cost/analyze.py --extract scripts/cost/reference/runs.tsv.gz x $l "T-long:D-long T-short:D-short T-nh:D-nh" \
+        | diff - scripts/cost/reference/vv-$l.txt && echo "$l same"
+    done
+
+(The same output comes from the raw logs of the verify via `pool.py` + `analyze.py`; the diff is empty.)
+
+## Reading a table
+
+`D-long vs T-long n: 34 pairs [FULL] ...`: pairs = the (batch, rep) pairs where both runs are valid. Rows: `med` / `p95` = median / 95th
+percentile of the frame busy times (ms) in the pull and release windows (pooled over the pairs; the sign count k/n is over the
+per-run values, one-sided: D > T); `stL` = the start frame (the last row before the first move plus the 3 after it); `slop` = the
+first frame after the first move of 10 pt (the "slop row"). `p=` is the one-sided sign-test probability that D is not slower. The
+strict rule (T16 / A9 b-prime) passes a cell only when the sign test does not fail (p >= .05) and the pooled median (p95) is at or
+below T's. Void runs (load >= 30 at start or end, no markers, host stall, ...) are listed in the `void` field.
+About 100 cells are tested in the verify (3 configs x 2 speeds x 4 rows x 5 lanes or so): at p < .05 about 5 would pass by chance,
+at p < .01 about 1; the residual is the cell that is repeatedly extreme, same sign across both paths and OSes (see the doc).
+
+## Bisecting later
+
+`-D <sha>` takes any commit whose demo `harness/D.patch` applies to (it needs `ShortContentScreen.swift` with the
+`HeaderProbe(header: header)` line, `-ZTronShortNoHeader` and `-ZTronShortScroll` support in the page, and `DemoApp.init`). For a
+bisect run the strongest cell only: `run.sh -D <sha> -l 27f:2 -c long` (about 40 min), read the `D-long vs T-long n` `slop` row.
+Compare against T in the same batch always; absolute times drift between boots.
+
+## Refreshing the harness
+
+If `git apply --check` fails: make a worktree of the sha, redo the three small edits by hand (see `harness/D.patch`), `git diff` into
+the patch file. The overlay files are plain Swift sources; if the demo's helper API changed (`HeaderDemo.argument`), adjust them.

@@ -1,0 +1,51 @@
+#!/bin/bash
+# Item 107 cost kit: shared shell helpers (sourced by run.sh, lane.sh, build-app.sh; bash only).
+# Expects COST_LOG (a progress file) to be set by the caller; REPO from `git rev-parse --show-toplevel`.
+
+REPO="${REPO:-$(git rev-parse --show-toplevel)}"
+# The machine-wide demo UI lane lock lives in the main repository's git dir (shared by every worktree and every session).
+UILOCK="$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir)/ztron-ui-lane.lock"
+HELD=()
+
+prog() { echo "$(date '+%F %T') cost: $*" >> "${COST_LOG:-/dev/null}"; echo "$(date '+%T') cost: $*" >&2; }
+load1() { sysctl -n vm.loadavg | awk '{print $2}'; }
+# Number of processes launched by a booted simulator device (so that our own device is not counted against the limit).
+devprocs() {
+  [ -n "${1:-}" ] || { echo 0; return; }
+  local p; p=$(ps -A -o pid=,command= | awk -v U="$1" '/launchd_sim/ && index($0, U) {print $1; exit}')
+  [ -n "$p" ] || { echo 0; return; }
+  ps -A -o ppid= | awk -v P="$p" '$1==P' | wc -l
+}
+# gate [udid] [dir]: wait until the per-user process count is below 3300 (the per-user limit is 4000), the 1-min load is
+# below GATE_LOAD (default 300: a coarse "machine is not wedged" gate; the timing gate is 30, in lane.sh) and at least 8 GB
+# are free on the volume of <dir> (default $TMPDIR). Checked before every build and every boot.
+gate() {
+  local dir="${2:-${TMPDIR:-/tmp}}"
+  until [ $(( $(ps -u "$(id -u)" | wc -l) - $(devprocs "${1:-}") )) -lt 3300 ] \
+        && [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt "${GATE_LOAD:-300}" ] \
+        && [ "$(df -g "$dir" | tail -1 | awk '{print $4}')" -ge 8 ]; do sleep 60; done
+}
+# takelock <dir> <what>: mkdir lock with an owner file (label, pid, start). A lock older than 4 h whose owner pid is dead is
+# stale (removed); a live owner's lock is never broken: wait.
+takelock() {
+  local L="$1" what="$2" pid age
+  until mkdir "$L" 2>/dev/null; do
+    if [ -d "$L" ]; then
+      age=$(( $(date +%s) - $(stat -f %m "$L" 2>/dev/null || date +%s) ))
+      pid=$(grep -ao 'pid [0-9]*' "$L/owner" 2>/dev/null | head -1 | awk '{print $2}')
+      if [ "$age" -gt 14400 ] && [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
+        prog "stale lock $L (age ${age}s, owner pid $pid dead): removed"; rm -rf "$L"; continue
+      fi
+    fi
+    sleep 30
+  done
+  printf 'label %s\npid %s\nstart %s\n' "$what" "$$" "$(date '+%F %T')" > "$L/owner"
+  HELD+=("$L")
+}
+mine() { [ "$(grep -ao 'pid [0-9]*' "$1/owner" 2>/dev/null | head -1)" = "pid $$" ]; }
+droplocks() { local L; for L in "${HELD[@]:-}"; do [ -n "$L" ] && mine "$L" && rm -rf "$L"; done; HELD=(); }
+rmdev() { [ -n "${1:-}" ] || return 0; xcrun simctl shutdown "$1" >/dev/null 2>&1; xcrun simctl delete "$1" >/dev/null 2>&1; }
+# pause <s>: an until-loop wait (no bare sleep).
+pause() { local t=$((SECONDS + $1)); until [ $SECONDS -ge $t ]; do sleep 5; done; }
+# killtree <pid>: the process and all its descendants (TERM).
+killtree() { local c; for c in $(pgrep -P "$1"); do killtree "$c"; done; kill "$1" 2>/dev/null; }

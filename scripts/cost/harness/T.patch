@@ -1,0 +1,48 @@
+diff --git a/Demo/ZTronScrollViewDemo/DemoApp.swift b/Demo/ZTronScrollViewDemo/DemoApp.swift
+index 552368c..25ae3b9 100644
+--- a/Demo/ZTronScrollViewDemo/DemoApp.swift
++++ b/Demo/ZTronScrollViewDemo/DemoApp.swift
+@@ -4,6 +4,8 @@ import ZTronScrollView
+ @main
+ struct DemoApp: App {
+     init() {
++        // d100-ui2 SCRATCH: T16 cost meter (-ZTronD100Busy).
++        MainActor.assumeIsolated { D100BusyMeter.installIfAsked() }
+         // Must run before any view is created (design §10).
+         if ProcessInfo.processInfo.arguments.contains("-ZTronForceAllFallbacks") {
+             ZTronAvailability.forceAllFallbacks(true)
+diff --git a/Demo/ZTronScrollViewDemo/ShortContentScreen.swift b/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
+index 96387d6..337453b 100644
+--- a/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
++++ b/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
+@@ -76,14 +76,17 @@ struct ShortContentScreen: View {
+             VStack(spacing: 0) { ForEach(0..<rows, id: \.self) { HeaderRow(index: $0) } }
+         }
+         if zoomable { view = view.zoomRange(min: .absolute(1), max: .absolute(4)) }
+-        return view
+-            .defaultScrollAnchor(.center, for: .alignment)
++        view = view.defaultScrollAnchor(.center, for: .alignment)
++        // item 107 cost kit: `-ZTronShortNoHeader 1` is the same page without a header (as the candidate's page has since e714233).
++        if HeaderDemo.argument("-ZTronShortNoHeader", "0") != "1" {
++            view = view
+             .withScalingHeader(size: .fixed(min: 64, max: 240), pull: stretch ? .stretch : .preserve,
+                                fade: .linear(to: .black, from: 0.4), fittingContent: fitting,
+                                stretchContent: stretchContent) { header in
+                 ShortContentHeader(header: header)
+             }
+-            .refresher(style: .system) { await HeaderDemo.load() }
++        }
++        return view.refresher(style: .system) { await HeaderDemo.load() }
+     }
+ }
+ 
+@@ -101,7 +104,8 @@ struct ShortContentHeader: View {
+             .foregroundColor(.white)
+             .padding(12)
+             HeaderBox()
+-            HeaderProbe(header: header)
++            // item 107 cost kit: -ZTronCostNoProbe 1 drops the per-frame test reader (cost runs).
++            if HeaderDemo.argument("-ZTronCostNoProbe", "0") != "1" { HeaderProbe(header: header) }
+         }
+         .accessibilityIdentifier("short.header")
+     }
