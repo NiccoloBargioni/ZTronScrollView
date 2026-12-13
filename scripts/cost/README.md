@@ -11,9 +11,9 @@ that one command reproduces it. The diagnosis is deferred (user, 2026-12-13): th
 
 The proof run of 2026-12-13 was `scripts/cost/run.sh -D c573c1b -l 27f:2,175:1 -c long,nh`. Defaults: D = HEAD, T = ef9bf89,
 lane 27p, 1 batch, 18 reps per batch (rep 0 is the discarded warm-up: 17 pairs per cell and batch), configs long, short, nh.
-Run `scripts/cost/run.sh -h` for every option. Wall clock: about 25-35 min per batch with two configs (144 drags of about 11 s
-plus calibration, a 4 min settle and a 90 s gap), about 40-55 min with three; the two builds add 10-20 min (a cold Debug build of
-the demo and its UI tests). The machine must be idle: nothing else may load it (the run waits for a 1-min load below 30 and voids
+Run `scripts/cost/run.sh -h` for every option. Wall clock (measured in the smoke run): about 19 s per drag, so a batch of 18 reps with two configs (long, nh: D and T each) is 144 drags,
+about 50 min, plus the 4 min settle and 90 s gap; three configs about 70 min; the two builds add 1-20 min (a warm build took 15 s each, a cold
+one much longer). The machine must be idle: nothing else may load it (the run waits for a 1-min load below 30 and voids
 a drag at 30 or more).
 
 ## What it does

@@ -1,0 +1,118 @@
+# Item 107: the default-path cost residual of the D100 fold candidate (documented, diagnosis deferred)
+
+Status: OPEN, documented. The diagnosis is deferred to a later session with a more capable model (user ruling, 2026-12-13): nothing
+is diagnosed, bisected, profiled or changed here. This document says what the residual is, how it was measured, what was ruled out,
+what was not tested, and gives a kit (`scripts/cost/`) that reproduces it with one command.
+
+## 1. What the residual is
+
+D = `claude/m8b-integ-7` (c573c1b; library, tests and demo tree equal afd417b's = 59fe225's library). T = the tip
+`claude/cool-stonebraker-0015c9` (ef9bf89). D adds the D100 chain (fittingScroll, seams, seams2, first-use, rest-expanded,
+resize83, expanded94, cost69/78) on top of T. On the default path (no `fittingScroll` option used) D costs slightly more per frame
+at the start of a drag than T. Debug builds, one private simulator per batch, the same drags on both apps.
+
+Measured by the T16 A/B harness (section 3), one-sided sign test over D/T pairs (k = pairs in which D > T), 34 pooled pairs on
+27.0 (two batches of 17), 17 on 17.5 (one batch). "slop" = the frame of the first touch move of 10 pt or more; "start row" (stL)
+= the last frame before it plus the three after it (max busy); n = 300 pt/s drag, f = 1000 pt/s. Times are main-thread busy ms.
+
+| cell | D vs T | k/n | p |
+|---|---|---|---|
+| 27.0 forced (`-ZTronForceAllFallbacks`, the iOS 15-16 path), long (30 rows, `.bounce` header), n, slop row | median 1.86 vs 1.67 ms (p95 2.56 vs 1.84) | 27/34 | < .001 (strongest) |
+| 27.0 forced, short (2 rows, `.bounce`), n, slop row | 1.63 vs 1.55 (p95 2.47 vs 1.64) | 25/34 | .005 |
+| 27.0 preferred, short, n, p95 | 5.67 vs 5.53 (+2 %) | 26/34 | .001 |
+| 27.0 preferred, short, n, start row | 4.24 vs 4.13 | 24/34 | .012 |
+| 27.0 preferred, long, f, p95 | 5.47 vs 5.27 (+4 %) | 25/34 | .005 |
+| 27.0 preferred, no header, n, start row | +0.21 ms | 23/34 | .029 |
+| 17.5 (preferred path), long, n, start row | 7.16 vs 6.86 | 14/17 | .006 |
+| 17.5, no header, n, median | 1.01 vs 0.74 ms (+36 %) | | .025 |
+| 17.5, no header, n, start row | 5.92 vs 5.56 | 13/17 | .025 |
+| 17.5, long, f, median | 0.92 vs 0.69 ms (+34 %) | | .025 |
+
+Not significant (kept for balance): 27.0 preferred long n start row 5.12 vs 5.09 (14/34, p .885); forced long n p95 5.91 vs 5.69 ms
+(+4 %, 22/34, p .061); most medians over all frames are equal within +-5 % on 27.0 (the single +16 % cell is the no-header n median
+of a 0.7 ms frame). The tables are `scripts/cost/reference/vv-27p.txt`, `vv-27f.txt`, `vv-175.txt`.
+
+Reading: the sign is D > T at the first frames of a drag (slop row and start row, n), on both paths and on both OSes, with and
+without a header. The size is 0.1 to 0.4 ms of a 16.7 ms frame in Debug. The strict A9 (b-prime) rule (sign test not failing and the
+pooled median or p95 at or below T's) fails on most cells, in both directions, as item 78's first read did. About 100 cells are
+tested per run: at p < .05 about five would be chance, at p < .01 about one, so a single cell proves nothing; the evidence is that
+the same rows (slop, start row, at n) repeat in the same direction across lanes. That is why the kit's proof is the forced long n
+slop row (the strongest cell) in a fresh run, not the whole table.
+
+## 2. How it was measured
+
+A9 (b-prime) and the cost-round method of section 18.7 of the D76 doc (read-only; sections 5 and 7 are not touched here):
+
+- Two demo apps on one device: D and T, each re-bundle-id'd (`dev.ztron.cost.D` / `.T`) and ad-hoc codesigned, both carrying the same
+  scratch harness; T's page also gets D's `-ZTronShortNoHeader` switch (a reconstruction of D's `e714233` edit; the verify's own T edit
+  was not saved).
+- The tip is a config in every batch (D-long, T-long, D-short, T-short, D-nh, T-nh), so a pair is D and T in the same boot, minutes apart.
+  Per rep the speeds and the configs rotate; odd reps forward, even reps reversed (the order within a pair alternates).
+- One device boot per batch (iPhone-18-Pro on iOS 27.0, iPhone-15-Pro on iOS 17.5), light appearance, accessibility off, settle
+  of 4 minutes after the install, rep 0 of each boot discarded (the warm-up), so rep 1 starts at least 5 minutes after the boot.
+- A UI test (`ShortCostUITests/testCost`) launches the app per run, waits 2 s, and drags in SpringBoard's coordinate space (no query
+  into the app around the drag): a 0.05 s press at 85 % of the scroller's height, 310 pt up at 300 or 1000 pt/s, 0.3 s hold, lift.
+- A scratch meter in the app (`D100BusyMeter`: run-loop observers from after-waiting to before-waiting, closed by a CADisplayLink; a
+  swizzled `sendEvent` stamps down / slop / up) records the main-thread busy time per display frame; the log is read back from the app's
+  `tmp/busy.log`. `HeaderProbe` (a per-frame test reader) is dropped (`-ZTronCostNoProbe 1`).
+- Windows: pull = [slop, slop + D + 20 ms], release = [up, up + D + 20 ms] (D = 1 s at n, 0.3 s at f). Void: 1-min load >= 30 at the
+  start or end of a drag (the test retakes up to 3 times), no markers, meter lead < 0.3 s, no row within 0.1 s of the slop, a host stall.
+  Load must be below 30 at a batch's start and end.
+- Statistics (`analyze.py`): per cell the one-sided sign test over the (batch, rep) pairs; the pooled median / p95 over every window
+  frame; the strict rule above. Batches are pooled (rep numbers +100 per batch). 17 valid pairs per cell and batch: two batches on 27.0
+  (34), one on 17.5 (17).
+
+## 3. What was excluded, and how
+
+- Render and S4 counters: 39 keys identical D vs T on 27.0 and 17.5, no header and `.bounce` header, preferred and forced (content
+  bodies 0): `CostCountScratchTests` (`scripts/cost/harness/instruments/`).
+- Thread CPU of `track()` (the state-side per-frame work): D vs T differ by 0-3 us over 6 interleaved rounds (`CostCpuScratchTests`).
+  An earlier read of +24 to 39 us/frame did not hold up. The candidate cut from d100-cost78 (`storage.holdsLiftLatch` Bool instead of
+  `beginIntervention`'s snapshot copy) is unsupported and was not applied.
+- The no-header config shows it too (27.0 preferred n start row, 17.5 n median and start row): the residual is default-path work
+  outside the header code.
+- Pixels: A2 PNGs (bounce and no header; rest, drag100, bottom, top) byte-identical to the tip's page, 8/8 preferred and 8/8 forced.
+- The cause is unattributed.
+
+## 4. Not run
+
+27.0 Release builds; a second 17.5 batch (the verify ran one); C2 against native (item 108: the cost-round harness does not apply to
+this demo); real iOS 15/16 (the forced path on 27.0 stands in for it); any profiler (Time Profiler / xctrace) and any bisect.
+
+## 5. Candidate causes (named by the tracks' notes; all untested)
+
+- seams2's `CompletionObserver` on every OS (it carried the transaction hook only on 17+ with completions before) in
+  `Render/ContentTransform.swift`.
+- Item 84's `awaitsFirstSample` / `drawnTargetOffset` reads (`TransformHost`, `HeaderFrameModifier`, `HeaderBackdropTail`, `HeaderLift`).
+- Item 85's `ambientToken` / `contentTransactionSeen` in `ZTronScrollState`.
+- (`holdsLiftLatch`: unsupported, see section 3.)
+
+None of these was tested. The instrument for each is the forced long n slop row of the kit. A bisect is `git log ef9bf89..afd417b -- Sources`.
+
+## 6. The kit
+
+`scripts/cost/` (README.md there has every option):
+
+    scripts/cost/run.sh -D c573c1b -l 27f:2 -c long,nh      # the strongest cell: 27.0 forced, long + no-header, 2 batches (34 pairs)
+    scripts/cost/run.sh -D c573c1b -l 27f:2,175:1 -c long,nh # the proof run of section 7 (adds one 17.5 batch, 17 pairs)
+
+Requirements: a Mac with the iOS 27.0 (and for `175`, iOS 17.5) simulator runtimes, Xcode, 8 GB free, an idle machine (nothing else
+may load it; the 1-min load must stay below 30). Wall clock: about 19 s per drag, about 55 min per batch of 18 reps with long + nh. Expect, on the same
+Mac, the forced long n slop row D > T with k/n near 27/34 and p < .01; elsewhere the cells above fluctuate as chance cells do (about
+5 of 100 at p < .05 are chance). A different Mac changes the absolute times (compare D with T only inside one run) and may move the
+size of the effect.
+
+How to read the proof: if the forced long n slop row is D > T with p < .05 in the pooled forced lane, the residual reproduces; if not,
+it was a chance or load-dependent cell and the table says by how much. Do not retake batches to chase a result.
+
+### Bisecting with it
+
+`-D <sha>` takes any commit whose demo the harness patch applies to (the page needs `ShortContentScreen.swift` with
+`HeaderProbe(header: header)`, `-ZTronShortNoHeader` and the `-ZTronShortScroll` / `-ZTronShortFitting` / `-ZTronShortRows` launch
+arguments, and `DemoApp.init`). Run the strongest cell per candidate (`-l 27f:2 -c long`, about 30 minutes) and read the `D-long vs
+T-long n` slop row against T in the same batch. The commits of `git log ef9bf89..afd417b -- Sources` where the demo does not yet
+have the page's options need a refreshed `harness/D.patch` (README, "Refreshing the harness").
+
+## 7. Reproduced on
+
+(filled in below after the proof run)
