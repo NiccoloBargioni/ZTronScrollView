@@ -1,0 +1,111 @@
+↳ Testing Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+✘ Test anAppearTimeAnimatedScrollWithTheSafeAreaRunsFromTheRestingTop(path:appear:) recorded an issue with 2 arguments path → preferred, appear → header false setContentOffset at FirstUseWarmTests.swift:157:9: Expectation failed: curve.maxStepFraction <= bound && curve.movesIn500 >= 20 && zip(xs, xs.dropFirst()).allSatisfy { $1.v - $0.v <= 0.5 }
+↳ preferred header false setContentOffset: 59.0 -> -600.0 (change 659.0, range 659.0): 53 moving samples, 30 moving frames in 0.5 s, max step 65.91 pt, per frame 0.100 of the change, longest interval 1.0 frames (worst at 0.118 s: -83.1 -> -149.0 over 1 frames): 59.0 59.0 53.1 31.4 -1.2 -40.4 -83.1 -149.0; around the worst step: 0.031:53.1 0.051:31.4 0.068:-1.2 0.081:-40.4 0.103:-83.1 0.118:-149.0 0.131:-170.7 0.148:-212.9 0.164:-252.9 0.185:-290.3 0.201:-324.9 0.214:-356.6
+↳ curve.maxStepFraction <= bound && curve.movesIn500 >= 20 && zip(xs, xs.dropFirst()).allSatisfy { $1.v - $0.v <= 0.5 } → false
+↳   curve.maxStepFraction <= bound && curve.movesIn500 >= 20 → false
+↳   zip(xs, xs.dropFirst()).allSatisfy { $1.v - $0.v <= 0.5 } → <not evaluated>
+✘ Test anAppearTimeAnimatedScrollWithTheSafeAreaRunsFromTheRestingTop(path:appear:) with 8 test cases failed after 535.915 seconds with 1 issue.
+↳ /// Item 64 (header-first-use): the idiom with the safe area, under a scaling header and without one. `onAppear` runs
+↳ /// before the viewport's first report; the first layout re-based the presentation to the start edge (the start edge
+↳ /// stays the start edge, D90) and wrote it into the target too, unanimated: a `scroll(to:)` was dropped (27.0, both
+↳ /// paths: the content at rest, top 302 under the header and 62 without, at every frame; idle at 0.6 s), and an
+↳ /// animated `setContentOffset`'s spring jumped at its first tick from the resting top to its pre-layout origin (302 pt
+↳ /// under the header, which jumped to collapsed). Now the first layout starts it: drawn from the resting top at the first
+↳ /// frame (no jump), on the app's curve to 600 (the linear 1.2 s, the clock's spring), the header collapsing on the
+↳ /// content's top (the seam held), and no content body or header builder run while it moves.
+↳ forcedFallback markerSystem top away: the indicator keeps its layer ([])
+↳ open item 20 / D80: 15–16 keep a headerless custom indicator ungrouped (blend modes), no layer off the screen
+↳ m.count == 1 → false
+↳   m.count → 0
+↳ forcedFallback markerSystem bottom away: the indicator keeps its layer ([])
+↳ open item 20 / D80: 15–16 keep a headerless custom indicator ungrouped (blend modes), no layer off the screen
+↳ m.count == 1 → false
+↳   m.count → 0
+↳ forcedFallback markerSystem leading away: the indicator keeps its layer ([])
+↳ open item 20 / D80: 15–16 keep a headerless custom indicator ungrouped (blend modes), no layer off the screen
+↳ m.count == 1 → false
+↳   m.count → 0
+↳ forcedFallback markerSystem trailing away: the indicator keeps its layer ([])
+↳ open item 20 / D80: 15–16 keep a headerless custom indicator ungrouped (blend modes), no layer off the screen
+↳ m.count == 1 → false
+↳   m.count → 0
+↳ forcedFallback markerDefault top away: the indicator keeps its layer ([])
+↳ open item 20 / D80: 15–16 keep a headerless custom indicator ungrouped (blend modes), no layer off the screen
+↳ m.count == 1 → false
+↳   m.count → 0
+↳ forcedFallback markerDefault bottom away: the indicator keeps its layer ([])
+↳ open item 20 / D80: 15–16 keep a headerless custom indicator ungrouped (blend modes), no layer off the screen
+↳ m.count == 1 → false
+↳   m.count → 0
+↳ forcedFallback markerDefault leading away: the indicator keeps its layer ([])
+↳ open item 20 / D80: 15–16 keep a headerless custom indicator ungrouped (blend modes), no layer off the screen
+↳ m.count == 1 → false
+↳   m.count → 0
+↳ forcedFallback markerDefault trailing away: the indicator keeps its layer ([])
+↳ open item 20 / D80: 15–16 keep a headerless custom indicator ungrouped (blend modes), no layer off the screen
+↳ m.count == 1 → false
+↳   m.count → 0
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → preferred, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+↳ preferred q 0.5 relaxed true: laid out at the new R's live height 145.0625 at once: [160.66666666666666, 160.33333333333331, 160.0, 159.66666666666666, 159.33333333333331, 158.66666666666666, 158.33333333333331, 157.66666666666666, 157.0, 156.33333333333331, 155.33333333333331, 154.66666666666666, 153.66666666666666, 152.66666666666666, 152.0, 151.0, 150.33333333333331, 149.33333333333331, 148.66666666666666, 148.0, 147.33333333333331, 146.66666666666666, 146.33333333333331, 146.0, 145.66666666666666, 145.33333333333331, 145.0]
+↳ !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+↳   !atNew.isEmpty → true
+↳   atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → preferred, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+↳ preferred q 0.5 relaxed false: laid out at the new R's live height 129.625 at once: [114.33333333333333, 114.66666666666666, 115.0, 115.33333333333333, 116.0, 116.33333333333333, 117.0, 117.66666666666666, 118.66666666666666, 119.33333333333333, 120.0, 121.0, 122.0, 122.66666666666666, 123.66666666666666, 124.66666666666666, 125.33333333333333, 126.0, 126.66666666666666, 127.33333333333333, 128.0, 128.33333333333331, 128.66666666666666, 129.0, 129.33333333333331, 129.66666666666666]
+↳ !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+↳   !atNew.isEmpty → true
+↳   atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → forcedFallback, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+↳ forcedFallback q 0.5 relaxed true: laid out at the new R's live height 145.0625 at once: [160.5, 160.46709555387497, 160.36651247739792, 160.1955418586731, 159.95181339979172, 159.63348680734634, 159.23936957120895, 158.76931446790695, 158.22433733940125, 157.6070734858513, 156.92196905612946, 156.17556077241898, 155.37654954195023, 154.5357710123062, 153.66596001386642, 152.78125, 151.89653998613358, 151.0267289876938, 150.18595045804977, 149.38693922758102, 148.64053094387054, 147.9554265141487, 147.33816266059875, 146.79318553209305, 146.32313042879105, 145.92901319265366, 145.610686600
+↳ !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+↳   !atNew.isEmpty → true
+↳   atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → forcedFallback, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+↳ forcedFallback q 0.5 relaxed false: laid out at the new R's live height 129.625 at once: [114.1875, 114.22040444612503, 114.32098752260208, 114.4919581413269, 114.73568660020828, 115.05401319265366, 115.44813042879105, 115.91818553209305, 116.46316266059874, 117.08042651414871, 117.76553094387054, 118.51193922758102, 119.31095045804977, 120.15172898769379, 121.02153998613358, 121.90625, 122.79096001386642, 123.66077101230621, 124.50154954195023, 125.30056077241898, 126.04696905612946, 126.73207348585129, 127.34933733940125, 127.89431446790695, 128.36436957120895, 128.75848680734634, 129.07
+↳ !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+↳   !atNew.isEmpty → true
+↳   atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) with 4 test cases failed after 50.676 seconds with 4 issues.
+↳ /// A runtime overflow change on a limited `.fit` header (`.capped(0.25)` ↔ `.uncapped` in an app animation, at rest and
+↳ /// half collapsed): the state resolves the new `R` from its stored natural height in the spec change, and the header
+↳ /// is laid out at the new `R`'s live height at once, on both paths (the 15 box reports the natural height unlimited,
+↳ /// as 16+'s ideal-size query; with a limited report the relaxed `R` waited for the box's next report and was adopted
+↳ /// as a content change, the drawn collapse kept, then animated back: 160.9 → 145.1 pt on 15, 145.0 at once on 16+).
+✘ Suite HeaderFallbackSlotTests failed after 1728.922 seconds with 4 issues.
+↳ /// D78 (open item 15 (b), M8b-s8 s5; design `docs/design/M8b-s8-i15b-15path-resize.md`): the 15–16 header resolves its
+↳ /// frame from its own slot. `HeaderSlotReader`'s cold `GeometryReader` gives `HeaderFallbackFrame` the slot's `W × H` in
+↳ /// the layout pass of an app-animated resize (U0), so the header is laid out at its final `R(W, H)` there and the
+↳ /// unanimated viewport commit (U1) re-sets nothing, as 16+'s `HeaderSlotLayout` (before D78 the 15 path read `R` from the
+↳ /// committed metrics: a limited `R`, `.fixed` under a limit and `.fit` inside the band landed at U1, up to 115 pt in one
+↳ /// frame on the forced lane). Both OS paths: 16+ is the reference. A hosted layout log (`HeaderReviewD16Tests.LogProbe`)
+↳ /// records every size the header content is laid out at: a layout at the new width (or after a height change) with a
+↳ /// stale height is the landing.
+✘ Suite FirstUseWarmTests failed after 1885.409 seconds with 1 issue.
+↳ /// `FirstUseWarm` (fold review F1): an app's animated change made in its own appear action lands in the same update as the
+↳ /// warm-up's zero-duration transaction. The warm-up must not draw it: an ambient `withAnimation` `scroll(to:)` from the
+↳ /// app's `onAppear` (the "scroll to the initial item" idiom) runs its whole duration on both paths. Before the fix the
+↳ /// warm-up re-ran the content's drawing leaf (`TransformHost`) in its own transaction: the content jumped to the target
+↳ /// and the phase was `.idle` at the first sample. Item 64 (header-first-use): under a scaling header, and with the safe area
+↳ /// (automatic insets), the same idiom was dropped (rows below).
+↳ preferred install: the content stepped: 359.5 -> 479.5 (change 120.0, range 120.0): 1 moving samples, 1 moving frames in 0.5 s, max step 120.00 pt, per frame 1.000 of the change, longest interval 1.0 frames (worst at 0.326 s: 359.5 -> 479.5 over 1 frames)
+↳ item 83 (c) / 122: the content's one-frame step of an animated header install
+↳ c.total < 1 || c.maxStepFraction <= 0.25 → false
+↳   c.total < 1 → false
+↳   c.maxStepFraction <= 0.25 → false
+↳ preferred installControl: the content stepped: 359.5 -> 479.5 (change 120.0, range 120.0): 1 moving samples, 1 moving frames in 0.5 s, max step 120.00 pt, per frame 1.000 of the change, longest interval 1.0 frames (worst at 0.029 s: 359.5 -> 479.5 over 1 frames)
+↳ item 83 (c) / 122: the content's one-frame step of an animated header install
+↳ c.total < 1 || c.maxStepFraction <= 0.25 → false
+↳   c.total < 1 → false
+↳   c.maxStepFraction <= 0.25 → false
+↳ forcedFallback install: the content stepped: 359.5 -> 479.5 (change 120.0, range 120.0): 1 moving samples, 1 moving frames in 0.5 s, max step 120.00 pt, per frame 1.000 of the change, longest interval 1.0 frames (worst at 0.325 s: 359.5 -> 479.5 over 1 frames)
+↳ item 83 (c) / 122: the content's one-frame step of an animated header install
+↳ c.total < 1 || c.maxStepFraction <= 0.25 → false
+↳   c.total < 1 → false
+↳   c.maxStepFraction <= 0.25 → false
+↳ forcedFallback installControl: the content stepped: 359.5 -> 479.5 (change 120.0, range 120.0): 1 moving samples, 1 moving frames in 0.5 s, max step 120.00 pt, per frame 1.000 of the change, longest interval 1.0 frames (worst at 0.024 s: 359.5 -> 479.5 over 1 frames)
+↳ item 83 (c) / 122: the content's one-frame step of an animated header install
+↳ c.total < 1 || c.maxStepFraction <= 0.25 → false
+↳   c.total < 1 → false
+↳   c.maxStepFraction <= 0.25 → false
+✘ Test run with 1026 tests in 99 suites failed after 2500.199 seconds with 17 issues (including 12 known issues).

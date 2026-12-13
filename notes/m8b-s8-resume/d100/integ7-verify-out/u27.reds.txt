@@ -1,0 +1,150 @@
+↳ Testing Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+✘ Test anAnimatedSafeAreaChangeMovesTheContentWithTheHeader(path:) recorded an issue with 1 argument path → forcedFallback at HeaderSafeAreaInsetTests.swift:95:9: Expectation failed: r.drawn.count > 30
+↳ forcedFallback: drawn [-256.5, -256.4446392059326, -255.71561479568481, -254.18038988113403, -253.77483987808228, -253.34690237045288, -248.79329824447632, -243.68072175979614, -238.48589086532593, -234.33336639404297, -233.65648412704468, -231.84034252166748, -230.0155463218689, -228.72765684127808, -224.67280054092407, -220.1189103126526, -219.1479975382487, -219.0]
+↳ r.drawn.count > 30 → false
+↳   r.drawn.count → 18
+✘ Test anAnimatedSafeAreaChangeMovesTheContentWithTheHeader(path:) with 2 test cases failed after 148.006 seconds with 1 issue.
+✘ Suite HeaderSafeAreaInsetTests failed after 384.441 seconds with 1 issue.
+↳ /// Core check of M8b-s6 (header slot between the safe areas): an app-animated safe-area change (`withAnimation` around a
+↳ /// `.safeAreaInset(edge: .bottom)`) under an engaged `.capped` limit. SwiftUI animates the header's slot in the app's
+↳ /// transaction, so the header's height follows the change from layout; the state learns of it after that pass, outside
+↳ /// the transaction. The content's inset and offset were written unanimated: the content jumped to the new rest in one
+↳ /// frame while the header animated (seam lab: 75 pt, closing over the animation). They are now written in the turn's
+↳ /// animation (`ZTronScrollState.applyViewport`, inset-only branch), so the transform draws them with the header's curve.
+✘ Test anAnimatedWidthChangeAtHalfCoverKeepsTheParallax(path:) recorded an issue with 1 argument path → preferred at HeaderSlideBehindTests.swift:184:9: Expectation failed: counts.bodies == bodies
+↳ preferred: no content body (1)
+↳ counts.bodies == bodies → false
+↳   counts.bodies → 2
+↳   bodies → 1
+✘ Test anAppearTimeAnimatedScrollWithTheSafeAreaRunsFromTheRestingTop(path:appear:) recorded an issue with 2 arguments path → forcedFallback, appear → header false setContentOffset at FirstUseWarmTests.swift:157:9: Expectation failed: curve.maxStepFraction <= bound && curve.movesIn500 >= 20 && zip(xs, xs.dropFirst()).allSatisfy { $1.v - $0.v <= 0.5 }
+↳ forcedFallback header false setContentOffset: 62.0 -> -600.0 (change 662.0, range 662.0): 53 moving samples, 30 moving frames in 0.5 s, max step 66.21 pt, per frame 0.100 of the change, longest interval 1.0 frames (worst at 0.115 s: -82.2 -> -148.4 over 1 frames): 62.0 62.0 55.6 33.3 0.3 -39.3 -82.2 -148.4; around the worst step: 0.031:55.6 0.048:33.3 0.065:0.3 0.082:-39.3 0.103:-82.2 0.115:-148.4 0.132:-170.2 0.148:-212.5 0.170:-252.7 0.184:-307.9 0.198:-324.8 0.215:-356.5
+↳ curve.maxStepFraction <= bound && curve.movesIn500 >= 20 && zip(xs, xs.dropFirst()).allSatisfy { $1.v - $0.v <= 0.5 } → false
+↳   curve.maxStepFraction <= bound && curve.movesIn500 >= 20 → false
+↳   zip(xs, xs.dropFirst()).allSatisfy { $1.v - $0.v <= 0.5 } → <not evaluated>
+✘ Test anAnimatedWidthChangeAtHalfCoverKeepsTheParallax(path:) with 2 test cases failed after 81.413 seconds with 1 issue.
+↳ /// Half covered, the app animates the scroll view's width (402 → 241: `R` 226 → 136): every layout is the aspect height
+↳ /// at its width (`R(W)`, never a compressed height), and on every sampled frame the drawn header top is `top0 − k · c`
+↳ /// with `c = top0 + R_drawn − content top` (the parallax interpolates with the drawn size), laterally aligned with the
+↳ /// content; the progress is kept (S7) and the end state is exact. No content body; one builder run (the parent rebuild).
+✘ Test anAppearTimeAnimatedScrollWithTheSafeAreaRunsFromTheRestingTop(path:appear:) with 8 test cases failed after 524.987 seconds with 1 issue.
+↳ /// Item 64 (header-first-use): the idiom with the safe area, under a scaling header and without one. `onAppear` runs
+↳ /// before the viewport's first report; the first layout re-based the presentation to the start edge (the start edge
+↳ /// stays the start edge, D90) and wrote it into the target too, unanimated: a `scroll(to:)` was dropped (27.0, both
+↳ /// paths: the content at rest, top 302 under the header and 62 without, at every frame; idle at 0.6 s), and an
+↳ /// animated `setContentOffset`'s spring jumped at its first tick from the resting top to its pre-layout origin (302 pt
+↳ /// under the header, which jumped to collapsed). Now the first layout starts it: drawn from the resting top at the first
+↳ /// frame (no jump), on the app's curve to 600 (the linear 1.2 s, the clock's spring), the header collapsing on the
+↳ /// content's top (the seam held), and no content body or header builder run while it moves.
+↳ forcedFallback markerSystem top away: the indicator keeps its layer ([])
+↳ open item 20 / D80: 15–16 keep a headerless custom indicator ungrouped (blend modes), no layer off the screen
+↳ m.count == 1 → false
+↳   m.count → 0
+↳ forcedFallback markerSystem bottom away: the indicator keeps its layer ([])
+↳ open item 20 / D80: 15–16 keep a headerless custom indicator ungrouped (blend modes), no layer off the screen
+↳ m.count == 1 → false
+↳   m.count → 0
+↳ forcedFallback markerSystem leading away: the indicator keeps its layer ([])
+↳ open item 20 / D80: 15–16 keep a headerless custom indicator ungrouped (blend modes), no layer off the screen
+↳ m.count == 1 → false
+↳   m.count → 0
+↳ forcedFallback markerSystem trailing away: the indicator keeps its layer ([])
+↳ open item 20 / D80: 15–16 keep a headerless custom indicator ungrouped (blend modes), no layer off the screen
+↳ m.count == 1 → false
+↳   m.count → 0
+↳ forcedFallback markerDefault top away: the indicator keeps its layer ([])
+↳ open item 20 / D80: 15–16 keep a headerless custom indicator ungrouped (blend modes), no layer off the screen
+↳ m.count == 1 → false
+↳   m.count → 0
+↳ forcedFallback markerDefault bottom away: the indicator keeps its layer ([])
+↳ open item 20 / D80: 15–16 keep a headerless custom indicator ungrouped (blend modes), no layer off the screen
+↳ m.count == 1 → false
+↳   m.count → 0
+↳ forcedFallback markerDefault leading away: the indicator keeps its layer ([])
+↳ open item 20 / D80: 15–16 keep a headerless custom indicator ungrouped (blend modes), no layer off the screen
+↳ m.count == 1 → false
+↳   m.count → 0
+↳ forcedFallback markerDefault trailing away: the indicator keeps its layer ([])
+↳ open item 20 / D80: 15–16 keep a headerless custom indicator ungrouped (blend modes), no layer off the screen
+↳ m.count == 1 → false
+↳   m.count → 0
+✘ Suite HeaderSlideBehindTests failed after 957.207 seconds with 1 issue.
+↳ /// D68 (`collapse: .slideBehind(parallax:backdrop:)`): the header keeps its resting height `R(W, H)`, is drawn BEHIND the
+↳ /// content (the container's `.background` slot) and moves up by `k · p · R` (16+ `HeaderSlotLayout` placement, 15 / forced
+↳ /// `HeaderTranslation`, both from the layout's own `R`), so the content slides over it. Drawn frames are read from
+↳ /// marker-coloured layers (`HeaderStretchScaleTests.frames`), presented ones mid-animation. The hit-testing of the uncovered
+↳ /// band and VoiceOver's order need a live app: `HeaderUITests.testSlideBehind…`.
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → preferred, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+↳ preferred q 0.5 relaxed true: laid out at the new R's live height 145.0625 at once: [161.0, 160.66666666666666, 160.33333333333331, 160.0, 159.66666666666666, 159.0, 158.66666666666666, 158.0, 157.33333333333331, 156.33333333333331, 155.66666666666666, 154.66666666666666, 154.0, 153.0, 152.0, 151.33333333333331, 150.33333333333331, 149.33333333333331, 148.66666666666666, 148.0, 147.33333333333331, 147.0, 146.33333333333331, 146.0, 145.66666666666666, 145.33333333333331, 145.0]
+↳ !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+↳   !atNew.isEmpty → true
+↳   atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → preferred, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+↳ preferred q 0.5 relaxed false: laid out at the new R's live height 129.25 at once: [113.33333333333333, 113.66666666666666, 114.0, 114.33333333333333, 114.66666666666666, 115.33333333333333, 115.66666666666666, 116.33333333333333, 117.0, 118.0, 118.66666666666666, 119.66666666666666, 120.33333333333333, 121.33333333333333, 122.33333333333333, 123.0, 124.0, 124.66666666666666, 125.66666666666666, 126.33333333333333, 127.0, 127.33333333333333, 128.0, 128.33333333333331, 128.66666666666666, 129.0, 129.33333333333331]
+↳ !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+↳   !atNew.isEmpty → true
+↳   atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → forcedFallback, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+↳ forcedFallback q 0.5 relaxed true: laid out at the new R's live height 145.0625 at once: [160.875, 160.84129625558853, 160.73826986551285, 160.56314611434937, 160.31349712610245, 159.98743790388107, 159.58374696969986, 159.10227352380753, 158.54405808448792, 157.91179996728897, 157.2100533246994, 156.44551366567612, 155.62709325551987, 154.765890955925, 153.87495094537735, 152.96875, 152.06254905462265, 151.171609044075, 150.31040674448013, 149.49198633432388, 148.7274466753006, 148.02570003271103, 147.39344191551208, 146.83522647619247, 146.35375303030014, 145.95006209611893, 145.62400287
+↳ !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+↳   !atNew.isEmpty → true
+↳   atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) recorded an issue with 2 arguments path → forcedFallback, progress → 0.5 at HeaderFallbackSlotTests.swift:533:13: Expectation failed: !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 }
+↳ forcedFallback q 0.5 relaxed false: laid out at the new R's live height 129.25 at once: [113.4375, 113.47120374441147, 113.57423013448715, 113.74935388565063, 113.99900287389755, 114.32506209611894, 114.72875303030014, 115.21022647619247, 115.76844191551208, 116.40070003271103, 117.1024466753006, 117.86698633432387, 118.68540674448013, 119.54660904407501, 120.43754905462265, 121.34375, 122.24995094537735, 123.14089095592499, 124.00209325551987, 124.82051366567612, 125.5850533246994, 126.28679996728897, 126.91905808448792, 127.47727352380753, 127.95874696969986, 128.36243790388107, 128.6884
+↳ !atNew.isEmpty && atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+↳   !atNew.isEmpty → true
+↳   atNew.allSatisfy { abs($0 - end) < 0.5 } → false
+​✘ Test aRuntimeOverflowChangeFollowsTheSameSequence(path:progress:) with 4 test cases failed after 45.865 seconds with 4 issues.
+↳ /// A runtime overflow change on a limited `.fit` header (`.capped(0.25)` ↔ `.uncapped` in an app animation, at rest and
+↳ /// half collapsed): the state resolves the new `R` from its stored natural height in the spec change, and the header
+↳ /// is laid out at the new `R`'s live height at once, on both paths (the 15 box reports the natural height unlimited,
+↳ /// as 16+'s ideal-size query; with a limited report the relaxed `R` waited for the box's next report and was adopted
+↳ /// as a content change, the drawn collapse kept, then animated back: 160.9 → 145.1 pt on 15, 145.0 at once on 16+).
+↳ forcedFallback keepTextSize narrow true: header bottom vs content top, worst 90.45833333333337; start 0.00,62.00 402.00x286.00 end 80.33,62.00 241.33x195.67; frames 0.00,62.00 294.67x195.67 | 0.00,348.12 402.00x8.00; 0.00,62.00 294.67x195.67 | 0.00,348.12 402.00x8.00; 2.68,62.00 294.67x195.67 | 2.68,345.11 396.64x8.00; 5.36,62.00 294.67x195.67 | 5.36,342.10 391.29x8.00; 10.71,62.00 294.67x195.67 | 10.71,336.08 380.58x8.00; 13.39,62.00 294.67x195.67 | 13.39,333.06 375.22x8.00; 16.07,62.00 294.67x195.67 | 16.07,330.05 369.87x8.00; 18.74,62.00 294.67x195.67 | 18.74,327.04 364.51x8.00; 21.42,6
+↳ open item 43
+↳ seam < 1 → false
+↳   seam → 90.45833333333337
+↳   1 → 1.0
+↳ forcedFallback keepTextSize narrow true: header sides vs content sides, worst 107.33333333333331; start 0.00,62.00 402.00x286.00 end 80.33,62.00 241.33x195.67; frames 0.00,62.00 294.67x195.67 | 0.00,348.12 402.00x8.00; 0.00,62.00 294.67x195.67 | 0.00,348.12 402.00x8.00; 2.68,62.00 294.67x195.67 | 2.68,345.11 396.64x8.00; 5.36,62.00 294.67x195.67 | 5.36,342.10 391.29x8.00; 10.71,62.00 294.67x195.67 | 10.71,336.08 380.58x8.00; 13.39,62.00 294.67x195.67 | 13.39,333.06 375.22x8.00; 16.07,62.00 294.67x195.67 | 16.07,330.05 369.87x8.00; 18.74,62.00 294.67x195.67 | 18.74,327.04 364.51x8.00; 21.42
+↳ open item 43
+↳ lateral < 1 → false
+↳   lateral → 107.33333333333331
+↳   1 → 1.0
+↳ forcedFallback keepTextSize narrow true: the header's height moved 90.33333333333337 of 90.33333333333337 in one frame; start 0.00,62.00 402.00x286.00 end 80.33,62.00 241.33x195.67; frames 0.00,62.00 294.67x195.67 | 0.00,348.12 402.00x8.00; 0.00,62.00 294.67x195.67 | 0.00,348.12 402.00x8.00; 2.68,62.00 294.67x195.67 | 2.68,345.11 396.64x8.00; 5.36,62.00 294.67x195.67 | 5.36,342.10 391.29x8.00; 10.71,62.00 294.67x195.67 | 10.71,336.08 380.58x8.00; 13.39,62.00 294.67x195.67 | 13.39,333.06 375.22x8.00; 16.07,62.00 294.67x195.67 | 16.07,330.05 369.87x8.00; 18.74,62.00 294.67x195.67 | 18.74,327
+↳ open item 43
+↳ change < 1 || step < 0.5 * change → false
+↳   change < 1 → false
+↳   step < 0.5 * change → false
+✘ Suite HeaderFallbackSlotTests failed after 1722.515 seconds with 7 issues (including 3 known issues).
+↳ /// D78 (open item 15 (b), M8b-s8 s5; design `docs/design/M8b-s8-i15b-15path-resize.md`): the 15–16 header resolves its
+↳ /// frame from its own slot. `HeaderSlotReader`'s cold `GeometryReader` gives `HeaderFallbackFrame` the slot's `W × H` in
+↳ /// the layout pass of an app-animated resize (U0), so the header is laid out at its final `R(W, H)` there and the
+↳ /// unanimated viewport commit (U1) re-sets nothing, as 16+'s `HeaderSlotLayout` (before D78 the 15 path read `R` from the
+↳ /// committed metrics: a limited `R`, `.fixed` under a limit and `.fit` inside the band landed at U1, up to 115 pt in one
+↳ /// frame on the forced lane). Both OS paths: 16+ is the reference. A hosted layout log (`HeaderReviewD16Tests.LogProbe`)
+↳ /// records every size the header content is laid out at: a layout at the new width (or after a height change) with a
+↳ /// stale height is the landing.
+✘ Suite FirstUseWarmTests failed after 1899.027 seconds with 1 issue.
+↳ /// `FirstUseWarm` (fold review F1): an app's animated change made in its own appear action lands in the same update as the
+↳ /// warm-up's zero-duration transaction. The warm-up must not draw it: an ambient `withAnimation` `scroll(to:)` from the
+↳ /// app's `onAppear` (the "scroll to the initial item" idiom) runs its whole duration on both paths. Before the fix the
+↳ /// warm-up re-ran the content's drawing leaf (`TransformHost`) in its own transaction: the content jumped to the target
+↳ /// and the phase was `.idle` at the first sample. Item 64 (header-first-use): under a scaling header, and with the safe area
+↳ /// (automatic insets), the same idiom was dropped (rows below).
+↳ preferred install: the content stepped: 361.0 -> 481.0 (change 120.0, range 120.0): 1 moving samples, 1 moving frames in 0.5 s, max step 120.00 pt, per frame 1.000 of the change, longest interval 1.0 frames (worst at 0.314 s: 361.0 -> 481.0 over 1 frames)
+↳ item 83 (c) / 122: the content's one-frame step of an animated header install
+↳ c.total < 1 || c.maxStepFraction <= 0.25 → false
+↳   c.total < 1 → false
+↳   c.maxStepFraction <= 0.25 → false
+↳ preferred installControl: the content stepped: 361.0 -> 481.0 (change 120.0, range 120.0): 1 moving samples, 1 moving frames in 0.5 s, max step 120.00 pt, per frame 1.000 of the change, longest interval 1.0 frames (worst at 0.029 s: 361.0 -> 481.0 over 1 frames)
+↳ item 83 (c) / 122: the content's one-frame step of an animated header install
+↳ c.total < 1 || c.maxStepFraction <= 0.25 → false
+↳   c.total < 1 → false
+↳   c.maxStepFraction <= 0.25 → false
+↳ forcedFallback install: the content stepped: 361.0 -> 481.0 (change 120.0, range 120.0): 1 moving samples, 1 moving frames in 0.5 s, max step 120.00 pt, per frame 1.000 of the change, longest interval 2.0 frames (worst at 0.318 s: 361.0 -> 481.0 over 1 frames)
+↳ item 83 (c) / 122: the content's one-frame step of an animated header install
+↳ c.total < 1 || c.maxStepFraction <= 0.25 → false
+↳   c.total < 1 → false
+↳   c.maxStepFraction <= 0.25 → false
+↳ forcedFallback installControl: the content stepped: 361.0 -> 481.0 (change 120.0, range 120.0): 1 moving samples, 1 moving frames in 0.5 s, max step 120.00 pt, per frame 1.000 of the change, longest interval 1.0 frames (worst at 0.030 s: 361.0 -> 481.0 over 1 frames)
+↳ item 83 (c) / 122: the content's one-frame step of an animated header install

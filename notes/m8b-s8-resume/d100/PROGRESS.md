@@ -218,3 +218,16 @@ first-use 2026-11-17 22:48:50 lock released unit.lock
 2026-12-12 14:58:05 d100-cost78: cost lane 27p batch 18-35 rc 70 (0 runs)
 2026-12-12 15:33:11 d100-cost78: cost lane 27f batch 0-17 rc 0 (144 runs)
 2026-12-12 16:06:10 d100-cost78: cost lane 27f batch 18-35 rc 0 (144 runs)
+2026-12-12 17:24:17 orchestrator: r4 started as wf_3f455291-761 on the first Mac (fresh weekly budget, 0%); script /private/tmp/claude-501/s/610825590339/scratchpad/d100/d100-remaining-r4.js (= pause2's r4 + a SAME MAC paragraph in the cost78 prompt: reuse the interrupted batches in s12/c78out read-only); scratch /private/tmp/claude-501/s/610825590339/scratchpad/s13; caffeinate pid 73088
+2026-12-12 18:03:28 d100-cost78: cost lane 27p batch 18-35 rc 0 (145 runs)
+2026-12-12 18:03:50 d100-cost78: done, no cut; pooled 35 pairs per lane, nothing significant but forced n start row +0.17ms
+2026-12-12 18:57:03 d100-cost78-check: cost lane chk27f batch 0-17 rc 0 (74 runs)
+2026-12-12 19:03:35 d100-integ7-verify: started; V=3ac6395 (afd417b + docs), tree f45a3601; ff of 9fe6e3a ok, tip ancestor ok; gates green (build, scope 117 files/0, physics 123, arbitration 39); hosted u27/u175 and UI ui27p/ui175/ui27f chains started; cost apps building (cD/cT scratch worktrees)
+2026-12-13 00:05:02 d100-integ7-verify: hosted 27.0 1026/99 (7 unknown issues: FirstUseWarm, HeaderSafeAreaInset, item44 x4... see notes), 17.5 1026/99; ui27p 235/6 skip/0 fail; ui175 235 3 fails (2 known + HeaderUITests.testAHeaderButtonWorksAtPartialHeightAndHidesAtZero, rerun queued); ui27f 235/26 skip/0 fail; S4 counters D==T both OS both paths; cost chain started
+2026-12-13 02:24:40 d100-integ7-verify: cost lane 27p1 batch 0-17 rc 0 (219 runs)
+2026-12-13 03:22:11 d100-integ7-verify: cost lane 27p2 batch 0-17 rc 0 (216 runs)
+2026-12-13 04:06:18 d100-integ7-verify: cost lane 27f1 batch 0-17 rc 0 (216 runs)
+2026-12-13 04:50:35 d100-integ7-verify: cost lane 27f2 batch 0-17 rc 0 (216 runs)
+2026-12-13 05:26:12 d100-integ7-verify: cost lane 175a batch 0-17 rc 0 (216 runs)
+2026-12-13 05:29:05 d100-integ7-verify: done; V=3ac6395, final c90382f (docs only); go=false (item 107 strict A9, item 108 C2 not run); notes R/d100/integ7-verify.md
+2026-12-13 05:43:38 orchestrator: r4 (wf_3f455291-761) ended: d100-cost78 no cut (afd417b docs), cost78-check go, integ7-verify go=false (c90382f; strict A9 cost rule, C2 not run), integ7-check go=false with no must-fix, so no fix round; the fold waits for the user (items 107, 108, D114; item 106 test first). integ7-check.md written from its result

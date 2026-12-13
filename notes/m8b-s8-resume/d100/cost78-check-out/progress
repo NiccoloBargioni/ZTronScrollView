@@ -1,0 +1,18 @@
+df 50
+build D 18:06:02
+count D rc 0
+build T 18:08:28
+count T rc 0
+cpu D r1 rc 0 load { 22.90 91.44 70.06 }
+cpu T r1 rc 0 load { 10.04 63.47 61.83 }
+cpu D r2 rc 0 load { 7.05 44.34 54.43 }
+cpu T r2 rc 0 load { 17.04 34.52 49.05 }
+cpu D r3 rc 0 load { 9.25 25.22 43.25 }
+cpu T r3 rc 0 load { 16.82 22.08 39.48 }
+cpu D r4 rc 0 load { 5.27 16.35 34.95 }
+cpu T r4 rc 0 load { 3.52 12.27 30.81 }
+cpu D r5 rc 0 load { 3.99 9.47 27.07 }
+cpu T r5 rc 0 load { 4.30 8.54 24.44 }
+cpu D r6 rc 0 load { 4.23 6.97 21.63 }
+cpu T r6 rc 0 load { 4.05 5.96 19.22 }
+DONE

@@ -1,0 +1,32 @@
+lane 27f: 408 runs kept
+AX states seen: [('start=3', 'end=70', 'vo=0')]
+D-long vs T-long n: 34 pairs [FULL] maxload 15.0 void - drops 36 vs 37
+   med  13/34 p=0.939 1.22 vs 1.19 (+2 %) FAIL
+   p95  22/34 p=0.061 5.91 vs 5.69 (+4 %) FAIL
+   stL  19/34 p=0.304 med 4.76 vs 4.70 p95 5.27 vs 5.11 FAIL
+   slop 27/34 p=0.000 med 1.86 vs 1.67 p95 2.56 vs 1.84 FAIL
+D-short vs T-short n: 34 pairs [FULL] maxload 7.3 void - drops 37 vs 35
+   med  13/34 p=0.939 3.13 vs 3.45 (-9 %) PASS
+   p95  21/34 p=0.115 5.92 vs 5.75 (+3 %) FAIL
+   stL  15/34 p=0.804 med 3.91 vs 3.87 p95 4.15 vs 4.15 FAIL
+   slop 25/34 p=0.005 med 1.63 vs 1.55 p95 2.47 vs 1.64 FAIL
+D-nh vs T-nh n: 34 pairs [FULL] maxload 15.0 void - drops 35 vs 34
+   med  12/34 p=0.971 1.07 vs 1.13 (-5 %) PASS
+   p95  14/34 p=0.885 4.39 vs 4.50 (-2 %) PASS
+   stL  15/34 p=0.804 med 4.60 vs 4.70 p95 4.94 vs 5.01 PASS
+   slop 18/34 p=0.432 med 2.01 vs 1.87 p95 2.33 vs 2.29 FAIL
+D-long vs T-long f: 34 pairs [FULL] maxload 9.5 void - drops 35 vs 38
+   med  15/34 p=0.804 1.23 vs 1.37 (-11 %) PASS
+   p95  18/34 p=0.432 6.50 vs 6.30 (+3 %) FAIL
+   stL  18/34 p=0.432 med 7.72 vs 7.74 p95 8.27 vs 8.42 PASS
+   slop 17/34 p=0.568 med 1.99 vs 1.97 p95 6.81 vs 6.58 FAIL
+D-short vs T-short f: 34 pairs [FULL] maxload 11.2 void - drops 38 vs 37
+   med  10/34 p=0.995 1.87 vs 1.92 (-2 %) PASS
+   p95  19/34 p=0.304 6.09 vs 6.38 (-5 %) PASS
+   stL  20/34 p=0.196 med 7.38 vs 7.20 p95 7.80 vs 8.16 FAIL
+   slop 22/34 p=0.061 med 2.39 vs 1.71 p95 5.79 vs 5.88 FAIL
+D-nh vs T-nh f: 34 pairs [FULL] maxload 7.8 void - drops 34 vs 35
+   med   4/34 p=1.000 1.14 vs 1.31 (-13 %) PASS
+   p95  16/34 p=0.696 6.27 vs 5.97 (+5 %) FAIL
+   stL  17/34 p=0.568 med 7.94 vs 7.94 p95 8.87 vs 8.70 FAIL
+   slop 22/34 p=0.061 med 2.02 vs 1.81 p95 6.66 vs 6.21 FAIL
