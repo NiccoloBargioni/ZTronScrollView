@@ -26,8 +26,10 @@ final class NestedScrollArbiter: ScrollArbiter {
     /// Every registered participant's frame, also while the reference holds `.null` for it.
     private var frames: [ScrollArbitrationToken: CGRect] = [:]
     /// Every registered participant, weakly (the control claim's axis walk reads their coordinators).
-    private struct WeakParticipant { weak var value: (any ScrollArbitrationParticipant)? }
+    private struct WeakParticipant { weak var value: (any ScrollArbitrationParticipant)?; let order: Int }
     private var participants: [ScrollArbitrationToken: WeakParticipant] = [:]
+    /// Registrations so far; a participant's `order` is its number, so the latest registered is the topmost.
+    private var nextOrder = 0
     /// Participants that declined the active sequence: the reference holds `.null` for them until it ends.
     private var declined: Set<ScrollArbitrationToken> = []
     /// The container took a swipe decided for a participant that declined it afterwards.
@@ -65,7 +67,8 @@ final class NestedScrollArbiter: ScrollArbiter {
         let token = reference.register(participant, frame: frame)
         tokens.insert(token)
         frames[token] = frame
-        participants[token] = WeakParticipant(value: participant)
+        nextOrder += 1
+        participants[token] = WeakParticipant(value: participant, order: nextOrder)
         return token
     }
 
@@ -85,16 +88,18 @@ final class NestedScrollArbiter: ScrollArbiter {
     }
 
     /// The registered inner `ZTronScrollView` with the smallest frame containing `point` (this arbiter's content space), with
-    /// that frame; declined ones included. Read by the control claim's axis walk at a touch-down (item 47, D101), never per
-    /// frame; other participants (public registrations) are skipped.
+    /// that frame; declined ones included. On equal areas the latest registered wins. Read by the control claim's axis walk
+    /// at a touch-down (item 47, D101), never per frame; other participants (public registrations) are skipped.
     func inner(at point: CGPoint) -> (coordinator: PanCoordinator, frame: CGRect)? {
-        var best: (coordinator: PanCoordinator, frame: CGRect)?
+        var best: (coordinator: PanCoordinator, frame: CGRect, key: (CGFloat, Int))?
         for (token, frame) in frames where frame.contains(point) {
-            guard let coordinator = (participants[token]?.value as? ArbitrationParticipant)?.coordinator else { continue }
-            if let best, best.frame.width * best.frame.height <= frame.width * frame.height { continue }
-            best = (coordinator, frame)
+            guard let entry = participants[token],
+                  let coordinator = (entry.value as? ArbitrationParticipant)?.coordinator else { continue }
+            let key = (frame.width * frame.height, -entry.order)
+            if let best, best.key < key { continue }
+            best = (coordinator, frame, key)
         }
-        return best
+        return best.map { ($0.coordinator, $0.frame) }
     }
 
     func owner(ofDragFrom start: CGPoint, translation: CGSize, touchCount: Int,

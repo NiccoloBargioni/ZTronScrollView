@@ -534,6 +534,53 @@ import Testing
         #expect(d.translationCorrection == .zero)
     }
 
+    /// A pan that begins without the observer's touch-down starts uncorrected: the correction an earlier late-begun pan
+    /// left (and its recognition sample) does not carry over.
+    @Test func aStaleCorrectionDoesNotCarryIntoABeganWithoutATouchDown() {
+        var c = live()
+        #expect(c.shouldBegin(Mover.carousel.input, location: Self.recognized, velocity: .zero, time: 1).begins)
+        _ = c.handleSamples(stateRaw: Raw.began, translation: .zero, velocity: .zero, location: Self.lateBegan, time: 2)
+        #expect(c.translationCorrection == CGSize(width: -58, height: -6))
+        #expect(c.handleSamples(stateRaw: Raw.ended, translation: CGSize(width: 0, height: -2), velocity: .zero,
+                                location: CGPoint(x: 32, y: 82), time: 3)
+                == [.dragEnded(translation: CGSize(width: -58, height: -8), time: 3, fallbackVelocity: .zero)])
+        c.sequenceEnded()
+        #expect(c.handleSamples(stateRaw: Raw.began, translation: CGSize(width: 3, height: 0), velocity: .zero,
+                                location: CGPoint(x: 113, y: 50), time: 5)
+                == [.dragChanged(translation: CGSize(width: 3, height: 0), startLocation: CGPoint(x: 110, y: 50), time: 5,
+                                 direction: CGSize(width: 3, height: 0))])
+        #expect(c.translationCorrection == .zero)
+        #expect(c.handleSamples(stateRaw: Raw.changed, translation: CGSize(width: 6, height: 0), velocity: .zero,
+                                location: CGPoint(x: 116, y: 50), time: 6)
+                == [.dragChanged(translation: CGSize(width: 6, height: 0), startLocation: CGPoint(x: 110, y: 50), time: 6,
+                                 direction: CGSize(width: 6, height: 0))])
+    }
+
+    /// The observer's lift precedes the pan's own `.ended`: `sequenceEnded` keeps the correction for it.
+    @Test func sequenceEndedKeepsTheCorrectionForThePansOwnEnded() {
+        var c = live()
+        #expect(c.shouldBegin(Mover.carousel.input, location: Self.recognized, velocity: .zero, time: 1).begins)
+        _ = c.handleSamples(stateRaw: Raw.began, translation: .zero, velocity: .zero, location: Self.lateBegan, time: 2)
+        c.sequenceEnded()
+        #expect(c.translationCorrection == CGSize(width: -58, height: -6))
+        let v = CGVector(dx: -1264, dy: -400)
+        #expect(c.handleSamples(stateRaw: Raw.ended, translation: CGSize(width: 0, height: -2), velocity: v,
+                                location: CGPoint(x: 32, y: 82), time: 4)
+                == [.dragEnded(translation: CGSize(width: -58, height: -8), time: 4, fallbackVelocity: v)])
+    }
+
+    /// A recognition sample left by an earlier sequence is not replayed into a pan that begins without a touch-down.
+    @Test func aStaleRecognitionDoesNotLeakIntoANewPanWithoutATouchDown() {
+        var c = live()
+        #expect(c.shouldBegin(Mover.carousel.input, location: Self.recognized, velocity: .zero, time: 1).begins)
+        c.sequenceEnded()
+        #expect(c.handleSamples(stateRaw: Raw.began, translation: .zero, velocity: .zero, location: Self.lateBegan, time: 2).count == 1)
+        #expect(c.translationCorrection == .zero)
+        #expect(c.touchDown(at: Self.start, touchCount: 1) == [.cancelled])                      // closes the dangling pan
+        #expect(c.handleSamples(stateRaw: Raw.began, translation: .zero, velocity: .zero, location: Self.lateBegan, time: 3)
+                == [dc(CGSize(width: -58, height: -6), 3, CGSize(width: -68, height: -16))])
+    }
+
     @Test func firstTranslationSubtractsTheHysteresisPerAxis() {
         #expect(Core.firstTranslation(displacement: CGSize(width: -41.5, height: 7)) == CGSize(width: -31.5, height: 0))
         #expect(Core.firstTranslation(displacement: CGSize(width: 4, height: -25)) == CGSize(width: 0, height: -15))

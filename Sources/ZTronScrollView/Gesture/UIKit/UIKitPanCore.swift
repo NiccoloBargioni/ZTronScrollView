@@ -186,18 +186,22 @@ struct UIKitPanCore: Sendable {
     /// The recognizer's action as the shell forwards it: `handle`, preceded at a late `.began` by the recognition sample
     /// (`shouldBegin`'s location and time, with UIKit's usual translation there) so the drag and the velocity tracker
     /// keep the motion UIKit dropped. A `.began` is late when UIKit's translation differs from `firstTranslation` of
-    /// the finger's displacement by more than the hysteresis; the difference then corrects every later sample.
+    /// the finger's displacement by more than the hysteresis; the difference then corrects every later sample. A `.began`
+    /// without the observer's touch-down starts uncorrected: a correction left by an earlier late-begun pan never carries over.
     mutating func handleSamples(stateRaw: Int, translation: CGSize, velocity: CGVector, location: CGPoint,
                                 time: TimeInterval) -> [PanEvent] {
         var events: [PanEvent] = []
-        if stateRaw == RawState.began, !sawSecondFinger, let start = startLocation {
-            let expected = Self.firstTranslation(displacement: CGSize(width: location.x - start.x, height: location.y - start.y))
-            let gap = CGSize(width: expected.width - translation.width, height: expected.height - translation.height)
-            translationCorrection = hypot(gap.width, gap.height) > Self.hysteresis ? gap : .zero
-            if translationCorrection != .zero, let r = recognition, r.time < time {
-                let d = CGSize(width: r.location.x - start.x, height: r.location.y - start.y)
-                events.append(.dragChanged(translation: Self.firstTranslation(displacement: d), startLocation: start,
-                                           time: r.time, direction: d))
+        if stateRaw == RawState.began {
+            translationCorrection = .zero
+            if !sawSecondFinger, let start = startLocation {
+                let expected = Self.firstTranslation(displacement: CGSize(width: location.x - start.x, height: location.y - start.y))
+                let gap = CGSize(width: expected.width - translation.width, height: expected.height - translation.height)
+                translationCorrection = hypot(gap.width, gap.height) > Self.hysteresis ? gap : .zero
+                if translationCorrection != .zero, let r = recognition, r.time < time {
+                    let d = CGSize(width: r.location.x - start.x, height: r.location.y - start.y)
+                    events.append(.dragChanged(translation: Self.firstTranslation(displacement: d), startLocation: start,
+                                               time: r.time, direction: d))
+                }
             }
             recognition = nil
         }

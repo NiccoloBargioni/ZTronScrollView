@@ -409,9 +409,10 @@ struct ControlClaimShellTests {
         _ = outer.nestedArbiter.register(panel, frame: CGRect(x: 0, y: 350, width: 300, height: 100))
         #expect(outer.nestedArbiter.inner(at: CGPoint(x: 50, y: 400)) == nil)
         #expect(!outer.scrollsHorizontally(under: CGPoint(x: 50, y: 400)))
-        let twin = ArbitrationParticipant(arbiter: outer.nestedArbiter, coordinator: carousel)   // the middle's area: either wins
+        let twin = ArbitrationParticipant(arbiter: outer.nestedArbiter, coordinator: carousel)   // the middle's area: the later registration wins
         twin.register(frame: CGRect(x: 0, y: 100, width: 300, height: 200))
         #expect(outer.nestedArbiter.inner(at: CGPoint(x: 50, y: 120))?.frame == CGRect(x: 0, y: 100, width: 300, height: 200))
+        #expect(outer.nestedArbiter.inner(at: CGPoint(x: 50, y: 120))?.coordinator === carousel)
         twin.unregister()
         c.unregister()
         #expect(!outer.scrollsHorizontally(under: CGPoint(x: 50, y: 170)))
@@ -419,6 +420,85 @@ struct ControlClaimShellTests {
         #expect(wide.scrollsHorizontally(under: CGPoint(x: 50, y: 50)))             // the view itself
         wide.settings.isScrollEnabled = false
         #expect(!wide.scrollsHorizontally(under: CGPoint(x: 50, y: 50)))            // disabled: takes no drag
+    }
+
+    private func innerCoordinator(_ axes: Axis.Set) -> PanCoordinator {
+        let s = makeState(.preferred)
+        let content = axes == .horizontal ? CGSize(width: 900, height: 100) : CGSize(width: 300, height: 600)
+        s.setMetrics(ScrollMetrics(viewportSize: CGSize(width: 300, height: 100), contentSize: content, displayScale: 2))
+        return PanCoordinator(state: s, axes: axes)
+    }
+
+    private func outerCoordinator() -> PanCoordinator {
+        let s = makeState(.preferred)
+        s.setMetrics(ScrollMetrics(viewportSize: CGSize(width: 300, height: 500), contentSize: CGSize(width: 300, height: 2000),
+                                   displayScale: 2))
+        return PanCoordinator(state: s, axes: .vertical)
+    }
+
+    /// Equal areas under a point: the latest registered (the topmost view) wins, whatever the dictionary's order.
+    @Test func equalAreaOverlapPicksTheLastRegistered() {
+        let frame = CGRect(x: 0, y: 0, width: 100, height: 100)
+        for _ in 0..<20 {
+            let arbiter = NestedScrollArbiter()
+            let a = innerCoordinator(.vertical), b = innerCoordinator(.vertical)
+            let pa = ArbitrationParticipant(arbiter: arbiter, coordinator: a)
+            let pb = ArbitrationParticipant(arbiter: arbiter, coordinator: b)
+            pa.register(frame: frame)
+            pb.register(frame: frame)
+            #expect(arbiter.inner(at: CGPoint(x: 5, y: 5))?.coordinator === b)
+            let swapped = NestedScrollArbiter()
+            let pb2 = ArbitrationParticipant(arbiter: swapped, coordinator: b)
+            let pa2 = ArbitrationParticipant(arbiter: swapped, coordinator: a)
+            pb2.register(frame: frame)
+            pa2.register(frame: frame)
+            #expect(swapped.inner(at: CGPoint(x: 5, y: 5))?.coordinator === a)
+            withExtendedLifetime((pa, pb, pa2, pb2)) {}
+        }
+    }
+
+    @Test func aSmallerAreaStillBeatsALaterLargerOne() {
+        let arbiter = NestedScrollArbiter()
+        let small = innerCoordinator(.vertical), large = innerCoordinator(.vertical)
+        let ps = ArbitrationParticipant(arbiter: arbiter, coordinator: small)
+        let pl = ArbitrationParticipant(arbiter: arbiter, coordinator: large)
+        ps.register(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+        pl.register(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        #expect(arbiter.inner(at: CGPoint(x: 5, y: 5))?.coordinator === small)
+        withExtendedLifetime((ps, pl)) {}
+    }
+
+    @Test func updatingAFrameKeepsItsRegistrationOrder() {
+        let arbiter = NestedScrollArbiter()
+        let a = innerCoordinator(.vertical), b = innerCoordinator(.vertical)
+        let pa = ArbitrationParticipant(arbiter: arbiter, coordinator: a)
+        let pb = ArbitrationParticipant(arbiter: arbiter, coordinator: b)
+        pa.register(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        pb.register(frame: CGRect(x: 200, y: 0, width: 100, height: 100))
+        pa.update(frame: CGRect(x: 200, y: 0, width: 100, height: 100))
+        #expect(arbiter.inner(at: CGPoint(x: 205, y: 5))?.coordinator === b)
+        pb.unregister()
+        pb.register(frame: CGRect(x: 200, y: 0, width: 100, height: 100))
+        pa.update(frame: CGRect(x: 200, y: 0, width: 100, height: 100))
+        #expect(arbiter.inner(at: CGPoint(x: 205, y: 5))?.coordinator === b)
+        withExtendedLifetime((pa, pb)) {}
+    }
+
+    /// The claim drops the topmost of two equal overlapping inners, and the axis walk reads the same one.
+    @Test func theControlClaimDropsTheTopmostEqualTwin() {
+        let outer = outerCoordinator()
+        let below = innerCoordinator(.vertical), top = innerCoordinator(.horizontal)
+        let frame = CGRect(x: 0, y: 100, width: 300, height: 100)
+        let belowParticipant = ArbitrationParticipant(arbiter: outer.nestedArbiter, coordinator: below)
+        belowParticipant.register(frame: frame)
+        let topParticipant = ArbitrationParticipant(arbiter: outer.nestedArbiter, coordinator: top)
+        topParticipant.register(frame: frame)
+        for _ in 0..<5 { #expect(outer.scrollsHorizontally(under: CGPoint(x: 50, y: 150))) }
+        outer.controlClaimed(under: CGPoint(x: 50, y: 150))
+        #expect(top.declinedForControl)
+        #expect(!below.declinedForControl)
+        outer.controlClaimEnded()
+        withExtendedLifetime((belowParticipant, topParticipant)) {}
     }
 
     private static func anchors(in view: UIView) -> [ControlClaimAnchorView] {
