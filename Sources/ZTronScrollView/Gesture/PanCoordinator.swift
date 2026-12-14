@@ -80,6 +80,8 @@ final class PanCoordinator: ObservableObject {
     /// The views the active claim marked, from this one inward (`controlClaimed(under:)`).
     private var controlChain: [WeakCoordinator] = []
     private struct WeakCoordinator { weak var value: PanCoordinator? }
+    /// The sheet proxy's sequence in flight (`proxyBegin` … `proxyWillEnd` / `proxyCancel`), nil outside one.
+    private var proxySequence: ProxySequence?
     #if DEBUG
     var effectsLog: [PanEffect] = []
     var pinchLog: [PinchEffect] = []
@@ -119,6 +121,7 @@ final class PanCoordinator: ObservableObject {
     }
 
     var isSequenceActive: Bool {
+        if proxySequence != nil { return true }
         if case .idle = session.phase { return false }
         return true
     }
@@ -380,14 +383,18 @@ final class PanCoordinator: ObservableObject {
             isHandlingHeldRelease = false
         }
         switch session.phase {
-        case .idle, .released:
-            caughtUndecided = false; panContinuedFromPinch = false
-            // Container role: the sequence is over (last finger up, or the DragGesture ended / cancelled).
-            nestedArbiter.endSequence()
-            // Participant role toward a nested container: close a sequence it began at our ask (see the arbiter).
-            (participant?.arbiter as? NestedScrollArbiter)?.participantSequenceEnded()
+        case .idle, .released: sequenceFinished()
         default: break
         }
+    }
+
+    /// The sequence is over (last finger up, or the drag ended / cancelled).
+    private func sequenceFinished() {
+        caughtUndecided = false; panContinuedFromPinch = false
+        // Container role: the sequence is over.
+        nestedArbiter.endSequence()
+        // Participant role toward a nested container: close a sequence it began at our ask (see the arbiter).
+        (participant?.arbiter as? NestedScrollArbiter)?.participantSequenceEnded()
     }
 
     /// The window probe (`UIKitTouchObserverRecognizer`) at a sequence's first finger down: `onPicker` = its hit view sits
@@ -439,6 +446,7 @@ final class PanCoordinator: ObservableObject {
     /// The system cancelled the gesture (or the view went away) while a sequence is active.
     func cancelIfActive() {
         guard isSequenceActive else { return }
+        if proxySequence != nil { proxyCancel(); return }
         handle(.cancelled)
     }
 
@@ -506,23 +514,13 @@ final class PanCoordinator: ObservableObject {
                 }
                 state.writeDragOffset(p)
             case .release where isPinching || state.isZoomBouncing || pinchOwnedPan:
-                // Combined release: the pinch decides where the content goes; the pan just ends.
-                pinchOwnedPan = false
-                if pendingBegin { pendingBegin = false; state.beginDragging() }
-                state.endDragWithoutDeceleration()
-                refresh?.sequenceEnded(isScrollEnabled: env.isScrollEnabled)
+                endPanOwnedByPinch(env: env)
             case let .release(r) where panContinuedFromPinch && !r.zeroVelocity && heldRelease == nil
                 && !isHandlingHeldRelease:
                 // After a hand-off the DragGesture's end may be the second finger landing, not a lift (D29): hold it.
                 heldRelease = (r, env)
             case let .release(r):
-                if pendingBegin { pendingBegin = false; state.beginDragging() }
-                let release = releaseSettings()
-                // The refresh hold opens (or its reset closes) BEFORE the release reads the bounds: an over-pulled release
-                // springs to the hold position, a late reset springs back to rest.
-                let boundsChanged = refresh?.lift(isScrollEnabled: env.isScrollEnabled, cancelled: r.zeroVelocity) ?? false
-                state.endDrag(r, tracker: tracker, env: boundsChanged ? peekEnvironment() : env, settings: release)
-                if boundsChanged { refresh?.finishRelease() }
+                performRelease(r, tracker: tracker, env: env)
             case .endSequence:
                 pendingBegin = false; pinchOwnedPan = false; state.endTracking()
                 refresh?.sequenceEnded(isScrollEnabled: env.isScrollEnabled)
@@ -539,13 +537,7 @@ final class PanCoordinator: ObservableObject {
                 // Participant role first (our container's arbiter), then container role: an inner under the touch
                 // that follows the swipe makes us ignore the sequence (three levels: each view talks to its nearest
                 // container; OR-ing an inner's answer into our own `canFollow` is phase 2).
-                var owner = participant?.owner(startLocation: start, translation: translation, touchCount: touchCount)
-                    ?? .participant
-                if owner == .participant, env.isContainer,
-                   nestedArbiter.containerOwner(ofDragFrom: nestedStart(start), translation: translation,
-                                                touchCount: touchCount) == .participant {
-                    owner = .container
-                }
+                let owner = decideOwner(start: start, translation: translation, touchCount: touchCount, env: env)
                 caughtUndecided = false
                 if owner == .container { state.catchLocksContent = false }
                 queue.insert(contentsOf: session.decided(owner, env: env), at: 0)
@@ -553,10 +545,161 @@ final class PanCoordinator: ObservableObject {
         }
     }
 
+    /// The owner of a drag from `start` (viewport space), from our side: `.participant` = we drag. Participant role first
+    /// (our container's arbiter), then container role: an inner under the touch that follows the swipe makes us ignore it.
+    private func decideOwner(start: CGPoint, translation: CGSize, touchCount: Int, env: PanEnvironment) -> ScrollOwner {
+        var owner = participant?.owner(startLocation: start, translation: translation, touchCount: touchCount) ?? .participant
+        if owner == .participant, env.isContainer,
+           nestedArbiter.containerOwner(ofDragFrom: nestedStart(start), translation: translation,
+                                        touchCount: touchCount) == .participant {
+            owner = .container
+        }
+        return owner
+    }
+
+    /// Combined release: the pinch decides where the content goes; the pan just ends.
+    private func endPanOwnedByPinch(env: PanEnvironment) {
+        pinchOwnedPan = false
+        if pendingBegin { pendingBegin = false; state.beginDragging() }
+        state.endDragWithoutDeceleration()
+        refresh?.sequenceEnded(isScrollEnabled: env.isScrollEnabled)
+    }
+
+    /// The release of a drag: the refresh hold, then `endDrag` from `tracker` (the sheet proxy's entries pass an empty one,
+    /// so the request's `fallbackVelocity` is the velocity).
+    private func performRelease(_ r: ReleaseRequest, tracker: PointVelocityTracker, env: PanEnvironment) {
+        if pendingBegin { pendingBegin = false; state.beginDragging() }
+        let release = releaseSettings()
+        // The refresh hold opens (or its reset closes) BEFORE the release reads the bounds: an over-pulled release
+        // springs to the hold position, a late reset springs back to rest.
+        let boundsChanged = refresh?.lift(isScrollEnabled: env.isScrollEnabled, cancelled: r.zeroVelocity) ?? false
+        state.endDrag(r, tracker: tracker, env: boundsChanged ? peekEnvironment() : env, settings: release)
+        if boundsChanged { refresh?.finishRelease() }
+    }
+
     /// A `didScroll` flush (the end of `deliverPending`): the refresh engines sample the offset, at most once per frame.
     private func refreshFlush() {
         guard let refresh, refresh.isActive else { return }
         refresh.sample(isScrollEnabled: state.isScrollEnabled && settings.isScrollEnabled && nativeScrollEnabled)
+    }
+
+    // MARK: Sheet proxy entries (SHEET-parity §14.2 step 4)
+
+    /// One drag of the sheet's proxy `UIScrollView` (D87): UIKit owns the offset while the finger is down and the entries
+    /// carry it into the state, so the session's translation maths is not used. Value types only.
+    private struct ProxySequence {
+        /// Our offset when the drag began (after a catch's `interrupt()`).
+        var dragStart: CGPoint
+        var caughtAt: TimeInterval?
+        var caughtVelocity: CGVector
+        /// The last offset written (ours, through the header's room).
+        var current: CGPoint
+        /// The sequence belongs to somebody else (the container took the swipe): nothing is written and nothing releases.
+        var ignored: Bool
+    }
+
+    /// The proxy's pan began (`willBeginDragging`, or the tracking start of a touch that caught our motion). Returns false when
+    /// this view takes no part in the sequence: yielding to the sheet, a control or picker owns the drag, a touch we cannot scroll
+    /// with, or the container took the swipe; later entries of the sequence then do nothing. `previous` and `current` are the
+    /// proxy's phase before and now: a catch is `SheetProxySync.catches` over them, the only owner of a catch on this path.
+    /// `location` is the touch in viewport space and `direction` the pan's translation.
+    @discardableResult
+    func proxyBegin(previous: SheetProxyPhase, current: SheetProxyPhase, location: CGPoint, direction: CGSize,
+                    touchCount: Int) -> Bool {
+        guard !yieldsToSheet, !declinedForControl else { return false }
+        proxyCancel()   // a sequence whose end never came
+        guard !pickerAbsorbsUIKitPan(direction: direction) else { return false }
+        // The touch-down stamps and the new-sequence resets of `handle(.touchDown)`.
+        sequenceUsesUIKitPan = dragPath.usesUIKitPan
+        pinchOwnedPan = false; panContinuedFromPinch = false; heldRelease = nil
+        let env = peekEnvironment()
+        guard env.isScrollEnabled, !env.axes.isEmpty, touchCount < 2 else { return false }
+        if env.isContainer { nestedArbiter.beginSequence() }
+        var caughtAt: TimeInterval?
+        var caughtVelocity = CGVector.zero
+        if SheetProxySync.catches(from: previous, to: current, isOurMotionRunning: env.isMovingWithoutFinger) {
+            #if DEBUG
+            ZTronRenderCounters.increment("pan.catch")
+            #endif
+            state.interrupt()
+            state.catchLocksContent = true
+            caughtAt = state.now()
+            caughtVelocity = state.lastInterruptedVelocity
+        }
+        var ignored = false
+        if env.arbitrates {
+            let owner = decideOwner(start: location, translation: direction, touchCount: touchCount, env: env)
+            if owner == .container {
+                state.catchLocksContent = false
+                ignored = true
+            }
+        }
+        if !ignored { state.beginTracking() }
+        let start = state.peek.presentationOffset
+        proxySequence = ProxySequence(dragStart: start, caughtAt: caughtAt, caughtVelocity: caughtVelocity, current: start,
+                                      ignored: ignored)
+        pendingBegin = !ignored
+        return !ignored
+    }
+
+    /// An accepted `didScroll` of the proxy (UIKit owns the offset): `offset` is the proxy's, taken to ours through the header's
+    /// room. `willBeginDragging` waits for the first real movement, as on the SwiftUI path. A pinch (or its bounce) owns the offset.
+    func proxyDidScroll(offset: CGPoint, room: SheetHeaderRoom?) {
+        guard var sequence = proxySequence, !sequence.ignored else { return }
+        let p = SheetProxySync.ourOffset(fromProxy: offset, room: room)
+        sequence.current = p
+        proxySequence = sequence
+        if isPinching || state.isZoomBouncing || pinchOwnedPan { return }
+        if pendingBegin, hypot(p.x - state.peek.presentationOffset.x, p.y - state.peek.presentationOffset.y) > 0.01 {
+            pendingBegin = false
+            state.beginDragging()
+        }
+        state.writeDragOffset(p)
+    }
+
+    /// `willEndDragging`: the release is ours (R2). `uikitVelocity` is its velocity (pt/ms, content direction), `panVelocity` the
+    /// pan's own (pt/s, finger direction: the spring-back seed), `offset` the proxy's offset, `sheetMoved` the sheet's move
+    /// during the drag (the content was held: no fling). With a room the origin is the banded one, `ourOffset(fromProxy:)`.
+    /// The state's own release then speaks the delegate's `willEndDragging`, `didEndDragging` and `willBeginDecelerating`.
+    func proxyWillEnd(uikitVelocity: CGPoint, panVelocity: CGVector, offset: CGPoint, sheetMoved: Bool, room: SheetHeaderRoom?) {
+        guard let sequence = proxySequence else { return }
+        proxySequence = nil
+        guard !sequence.ignored else { sequenceFinished(); return }
+        let env = environment()
+        if isPinching || state.isZoomBouncing || pinchOwnedPan {
+            endPanOwnedByPinch(env: env)
+        } else {
+            let origin = SheetProxySync.ourOffset(fromProxy: offset, room: room)
+            state.writeDragOffset(origin)
+            let request = SheetRelease.request(origin: origin, dragStart: sequence.dragStart, liftTime: state.now(),
+                                               uikitVelocity: uikitVelocity, panVelocity: panVelocity, sheetMoved: sheetMoved,
+                                               caughtAt: sequence.caughtAt, caughtVelocity: sequence.caughtVelocity)
+            performRelease(request, tracker: PointVelocityTracker(), env: env)
+        }
+        sequenceFinished()
+    }
+
+    /// The sequence was cancelled (the proxy's pan failed or was cancelled, the view went away, `cancelForSheetYield`): a
+    /// release without velocity from where the drag stands, as a cancelled touch on the SwiftUI path. A caught motion that never
+    /// became a drag settles from where the catch stopped it (D60's `.settle`).
+    func proxyCancel() {
+        guard let sequence = proxySequence else { return }
+        proxySequence = nil
+        guard !sequence.ignored else { sequenceFinished(); return }
+        let env = environment()
+        if isPinching || state.isZoomBouncing || pinchOwnedPan {
+            endPanOwnedByPinch(env: env)
+        } else if pendingBegin, sequence.caughtAt != nil {
+            pendingBegin = false
+            let p = env.presentationOffset
+            state.endDrag(ReleaseRequest(origin: p, dragStart: p, liftTime: .nan, zeroVelocity: true), tracker: PointVelocityTracker(),
+                          env: env, settings: releaseSettings(), notifiesDrag: false)
+        } else {
+            let request = ReleaseRequest(origin: sequence.current, dragStart: sequence.dragStart, liftTime: .nan,
+                                         caughtAt: sequence.caughtAt, caughtVelocity: sequence.caughtVelocity, zeroVelocity: true)
+            performRelease(request, tracker: PointVelocityTracker(), env: env)
+        }
+        sequenceFinished()
     }
 
     // MARK: Pinch
