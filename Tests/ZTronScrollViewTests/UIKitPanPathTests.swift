@@ -13,6 +13,7 @@ import ZTronScrollPhysics
 struct UIKitPanPathTests {
     static func input(_ change: (inout ZTronDragPathInput) -> Void = { _ in }) -> ZTronDragPathInput {
         var i = ZTronDragPathInput()
+        i.sheet.gateOpen = true
         i.sheet.scenarios = [.inSheet, .inNativeScrollView]
         i.nativePageSupported = true
         i.inNativeVerticalScrollView = true

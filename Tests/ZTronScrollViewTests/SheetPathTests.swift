@@ -7,6 +7,7 @@ import Testing
 @Suite struct SheetPathTests {
     static func input(_ change: (inout SheetPathInput) -> Void = { _ in }) -> SheetPathInput {
         var i = SheetPathInput()
+        i.gateOpen = true
         i.attribution = .sheet
         change(&i)
         return i

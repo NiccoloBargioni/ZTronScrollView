@@ -21,6 +21,7 @@ struct SheetGateTests {
 
     @Test func theGateIsOffByDefault() {
         #expect(!SheetProxyGate.isLive, "no test or shipped run passes -ZTronSheetProxy on")
+        #expect(!SheetPathInput().gateOpen, "a constructor that forgets the gate must not bypass it")
     }
 
     static func selected(live: Bool, attribution: SheetAttribution.Outcome, scenarios: ZTronUIKitPan = [.inSheet]) -> ZTronDragPath {

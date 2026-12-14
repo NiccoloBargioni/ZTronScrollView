@@ -1,0 +1,297 @@
+#if canImport(UIKit) && os(iOS)
+import SwiftUI
+import Testing
+import UIKit
+import ZTronScrollPhysics
+@testable import ZTronScrollView
+
+// S3 step 2 (design docs/design/SHEET-parity.md §14.2): the proxy view and its delegate on a real `UIWindow`, driven directly (the
+// D60 U3 shell-test precedent). The decisions are `SheetProxyCoreTests`'; these tests pin what the shell reads from UIKit and what
+// it applies: the constants, the pan's gate and order, the diff-only writes, the delegate mapping and the teardown.
+
+/// A touch whose location (in any view) and timestamp the test sets.
+final class ProxyTouch: UITouch {
+    var at = CGPoint.zero
+    var time: TimeInterval = 1
+    override func location(in view: UIView?) -> CGPoint { at }
+    override var timestamp: TimeInterval { time }
+}
+
+@MainActor
+@Suite(.serialized)
+struct SheetProxyViewTests {
+    /// A window with a host view, and a proxy at (20, 100) of 200 x 300 in the host's coordinates.
+    @MainActor struct Rig {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
+        let shell: SheetProxyShell
+        var proxy: SheetProxyView { shell.view }
+
+        init(attach: Bool = true) {
+            shell = SheetProxyShell()
+            window.addSubview(host)
+            if attach {
+                host.insertSubview(shell.view, at: 0)
+                shell.view.frame = CGRect(x: 20, y: 100, width: 200, height: 300)
+            }
+        }
+
+        static func geometry(_ change: (inout SheetMirrorInput) -> Void = { _ in }) -> SheetProxyGeometry {
+            var i = SheetMirrorInput()
+            i.viewport = CGSize(width: 200, height: 300)
+            i.boundsY = AxisBounds(min: 0, max: 500)
+            i.scrollsHorizontally = false
+            change(&i)
+            return SheetProxyMirror.geometry(i)
+        }
+
+        func touch(_ p: CGPoint, time: TimeInterval = 1) -> ProxyTouch {
+            let t = ProxyTouch()
+            t.at = p
+            t.time = time
+            return t
+        }
+    }
+
+    // MARK: Constants and placement
+
+    @Test func theConstantsOfTheShell() {
+        let rig = Rig(), p = rig.proxy
+        #expect(p.contentInsetAdjustmentBehavior == .never && !p.scrollsToTop)
+        #expect(!p.showsHorizontalScrollIndicator && !p.showsVerticalScrollIndicator)
+        #expect(p.backgroundColor == .clear && !p.isOpaque)
+        #expect(!p.isAccessibilityElement && p.accessibilityElementsHidden)
+        #expect(p.canCancelContentTouches && p.delegate === rig.shell)
+        #expect(p.touchesShouldCancel(in: UIView()) && p.touchesShouldCancel(in: UISlider()))
+        #expect(p.hitTest(CGPoint(x: 50, y: 50), with: nil) == nil)
+    }
+
+    /// The proxy is never a touch target, so a pan left on it never begins: it must live on a host.
+    @Test func thePanMustLiveOnAHost() {
+        var rig = Rig()
+        let pan = rig.proxy.panGestureRecognizer
+        rig.window.layoutIfNeeded()
+        #expect(pan.view === rig.proxy)
+        let inside = CGPoint(x: 120, y: 250)
+        #expect(rig.host.hitTest(inside, with: nil) === rig.host && rig.host.gestureRecognizers?.contains(pan) != true)
+        rig.proxy.movePan(to: rig.host)
+        #expect(pan.view === rig.host && rig.host.gestureRecognizers?.contains(pan) == true)
+        rig.proxy.restorePan()
+        #expect(pan.view === rig.proxy && rig.host.gestureRecognizers?.contains(pan) != true)
+        rig.proxy.restorePan()                                                    // already home: nothing moves
+        #expect(pan.view === rig.proxy)
+        rig = Rig(attach: false)
+        #expect(rig.proxy.superview == nil)
+    }
+
+    // MARK: The pan's gate
+
+    @Test func theViewportFilterIsScopedToThePan() {
+        let rig = Rig(), p = rig.proxy, pan = p.panGestureRecognizer
+        #expect(p.gestureRecognizer(pan, shouldReceive: rig.touch(CGPoint(x: 100, y: 150), time: 3)))
+        #expect(p.gate.acceptedTouchDown == 3)
+        #expect(!p.gestureRecognizer(pan, shouldReceive: rig.touch(CGPoint(x: 300, y: 150), time: 4)))
+        #expect(p.gate.acceptedTouchDown == nil)
+        // Any other recognizer UIKit delegates to the proxy is neither filtered nor allowed to disturb the gate.
+        _ = p.gestureRecognizer(pan, shouldReceive: rig.touch(CGPoint(x: 100, y: 150), time: 5))
+        let pinch = UIPinchGestureRecognizer()
+        #expect(p.gestureRecognizer(pinch, shouldReceive: rig.touch(CGPoint(x: 900, y: 900), time: 6)))
+        #expect(p.gate.acceptedTouchDown == 5)
+        #expect(p.receive(touchDownAt: 7, location: CGPoint(x: 900, y: 900), isFirstTouch: false))   // later touches follow the first
+    }
+
+    @Test func shouldBeginRunsTheGateThenTheAttributionThenUIKitThenThePushGate() {
+        let rig = Rig(), p = rig.proxy, pan = p.panGestureRecognizer
+        p.apply(SheetProxyWrite(geometry: Rig.geometry(), offset: nil), supportsPerAxisBounce: true)
+        var log: [String] = []
+        p.reattribute = { log.append("attribute"); return true }
+        p.pushGate = { log.append("push \(Int($0.x)),\(Int($0.y))") }
+        // No touch received: the gate says no, and nothing after it runs.
+        #expect(!p.gestureRecognizerShouldBegin(pan) && log.isEmpty)
+        // A received touch, a stale attribution: no, and the push gate is not asked.
+        p.reattribute = { log.append("attribute"); return false }
+        _ = p.receive(touchDownAt: 1, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        #expect(!p.gestureRecognizerShouldBegin(pan) && log == ["attribute"] && p.gate.acceptedTouchDown == nil)
+        // All yes: the push gate is asked once, with the pan's translation.
+        log = []
+        p.reattribute = { log.append("attribute"); return true }
+        _ = p.receive(touchDownAt: 1, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        #expect(p.gestureRecognizerShouldBegin(pan) && log == ["attribute", "push 0,0"])
+        // No hooks: accepted as is. Another recognizer is UIKit's alone.
+        p.reattribute = nil
+        p.pushGate = nil
+        _ = p.receive(touchDownAt: 1, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        #expect(p.gestureRecognizerShouldBegin(pan))
+        #expect(p.gestureRecognizerShouldBegin(UITapGestureRecognizer()) == p.gestureRecognizerShouldBegin(UITapGestureRecognizer()))
+    }
+
+    @Test func theMarkSourceNeedsAMarkForThatTouch() {
+        let rig = Rig(), p = rig.proxy, pan = p.panGestureRecognizer
+        p.apply(SheetProxyWrite(geometry: Rig.geometry(), offset: nil), supportsPerAxisBounce: true)
+        p.markSource = SheetMarkSource.source(osMajor: 18)
+        _ = p.receive(touchDownAt: 5, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        #expect(!p.gestureRecognizerShouldBegin(pan))
+        _ = p.receive(touchDownAt: 5, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        p.mark(touchDownAt: 5.00001)
+        #expect(p.gestureRecognizerShouldBegin(pan))
+        p.markSource = SheetMarkSource.source(osMajor: 17)
+        #expect(p.markSource == .none)
+    }
+
+    @Test func thePansStatesReachTheHookAndEndTheGate() {
+        let rig = Rig(), p = rig.proxy
+        let pan = ScriptedPan()
+        var states: [UIGestureRecognizer.State] = []
+        p.onPanState = { states.append($0) }
+        for s in [UIGestureRecognizer.State.began, .changed, .ended, .cancelled] {
+            _ = p.receive(touchDownAt: 1, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+            pan.scriptedState = s
+            p.panFired(pan)
+            #expect(p.gate.acceptedTouchDown == (s == .began || s == .changed ? 1 : nil))
+        }
+        #expect(states == [.began, .changed, .ended, .cancelled])
+        p.onPanState = nil
+        p.panFired(pan)
+    }
+
+    // MARK: Geometry
+
+    /// Only what `SheetProxySync.write` marks is applied, and a second identical request is empty: nothing UIKit adjusts or
+    /// clamps is touched, so no `didScroll` and no offset change follow it.
+    @Test(arguments: [true, false]) func aWriteAppliesTheMarkedFieldsAndANoOpWritesNothing(perAxis: Bool) {
+        let rig = Rig(), p = rig.proxy
+        var scrolls = 0
+        rig.shell.isAnimatingRefreshInset = true
+        rig.shell.onDidScroll = { _ in scrolls += 1 }
+        let wanted = SheetProxyView.comparable(Rig.geometry { $0.bouncesX = true; $0.bouncesY = false; $0.scrollsHorizontally = true },
+                                               supportsPerAxisBounce: perAxis)
+        let w1 = SheetProxySync.write(wanted: wanted, ourOffset: CGPoint(x: 0, y: 40), current: p.geometry(supportsPerAxisBounce: perAxis),
+                                      proxyOffset: p.contentOffset, phase: rig.shell.view.phase(isAnimatingRefreshInset: false))
+        #expect(w1.geometry != nil && w1.offset == CGPoint(x: 0, y: 40))
+        p.apply(w1, supportsPerAxisBounce: perAxis)
+        #expect(p.geometry(supportsPerAxisBounce: perAxis) == wanted, "\(p.geometry(supportsPerAxisBounce: perAxis)) vs \(wanted)")
+        #expect(p.contentOffset == CGPoint(x: 0, y: 40))
+        #expect(p.bounds.size == CGSize(width: 200, height: 300) && p.panGestureRecognizer.maximumNumberOfTouches > 1)
+        let w2 = SheetProxySync.write(wanted: wanted, ourOffset: CGPoint(x: 0, y: 40), current: p.geometry(supportsPerAxisBounce: perAxis),
+                                      proxyOffset: p.contentOffset, phase: SheetProxyPhase())
+        #expect(w2.isEmpty)
+        scrolls = 0
+        p.apply(w2, supportsPerAxisBounce: perAxis)
+        #expect(scrolls == 0 && p.contentOffset == CGPoint(x: 0, y: 40))
+        // One touch while zoom is on, UIKit's own count after it.
+        let zoomed = SheetProxyView.comparable(Rig.geometry { $0.isZoomEnabled = true }, supportsPerAxisBounce: perAxis)
+        p.apply(SheetProxyWrite(geometry: zoomed, offset: nil), supportsPerAxisBounce: perAxis)
+        #expect(p.panGestureRecognizer.maximumNumberOfTouches == 1 && p.geometry(supportsPerAxisBounce: perAxis).maximumTouches == 1)
+        p.apply(SheetProxyWrite(geometry: wanted, offset: nil), supportsPerAxisBounce: perAxis)
+        #expect(p.geometry(supportsPerAxisBounce: perAxis).maximumTouches == nil)
+    }
+
+    @Test func theComparableGeometryFollowsTheOS() {
+        var g = Rig.geometry()
+        g.bounces = true
+        g.bouncesHorizontally = false
+        g.bouncesVertically = true
+        #expect(SheetProxyView.comparable(g, supportsPerAxisBounce: true) == g)
+        let flat = SheetProxyView.comparable(g, supportsPerAxisBounce: false)
+        #expect(flat.bouncesHorizontally && flat.bouncesVertically)
+        g.bounces = false
+        let off = SheetProxyView.comparable(g, supportsPerAxisBounce: false)
+        #expect(!off.bouncesHorizontally && !off.bouncesVertically)
+    }
+
+    @Test func aWriteOnlyResizesWhenTheSizeDiffers() {
+        let rig = Rig(), p = rig.proxy
+        let g = Rig.geometry()
+        p.apply(SheetProxyWrite(geometry: g, offset: nil), supportsPerAxisBounce: true)
+        #expect(p.frame == CGRect(x: 20, y: 100, width: 200, height: 300))
+        var taller = g
+        taller.size.height = 340
+        p.apply(SheetProxyWrite(geometry: taller, offset: nil), supportsPerAxisBounce: true)
+        #expect(p.frame == CGRect(x: 20, y: 100, width: 200, height: 340))
+    }
+
+    // MARK: The delegate
+
+    @Test func theDelegateMapsUIKitsCallsToTheCore() {
+        let rig = Rig(), s = rig.shell, p = rig.proxy
+        p.apply(SheetProxyWrite(geometry: Rig.geometry(), offset: CGPoint(x: 0, y: 25)), supportsPerAxisBounce: true)
+        var log: [String] = []
+        s.onBeginDragging = { log.append("begin") }
+        s.onDidScroll = { log.append("scroll \(Int($0.y))") }
+        s.onWillEndDragging = { log.append("end \($0.y) \(Int($1.y))") }
+        s.onDidEndDragging = { log.append("did \($0)") }
+        s.scrollViewWillBeginDragging(p)
+        // Our own write's `didScroll` comes while UIKit does not own the offset: dropped.
+        s.scrollViewDidScroll(p)
+        #expect(log == ["begin"] && !s.phase.ownsOffset)
+        s.isAnimatingRefreshInset = true
+        s.scrollViewDidScroll(p)
+        #expect(log == ["begin", "scroll 25"] && s.phase.ownsOffset)
+        var target = CGPoint(x: 9, y: 9)
+        s.scrollViewWillEndDragging(p, withVelocity: CGPoint(x: 0, y: 1.5), targetContentOffset: &target)
+        #expect(target == p.contentOffset && log.last == "end 1.5 25")
+        s.scrollViewDidEndDragging(p, willDecelerate: false)
+        #expect(log.last == "did false")
+        // Without hooks the calls are safe.
+        s.teardown()
+        target = CGPoint(x: 9, y: 9)
+        s.scrollViewWillBeginDragging(p)
+        s.scrollViewDidScroll(p)
+        s.scrollViewWillEndDragging(p, withVelocity: .zero, targetContentOffset: &target)
+        s.scrollViewDidEndDragging(p, willDecelerate: true)
+        #expect(log.count == 4 && target == p.contentOffset)
+    }
+
+    @Test func thePhaseReadsUIKitsStateAndTheRefreshControl() {
+        let rig = Rig(), p = rig.proxy
+        #expect(p.phase(isAnimatingRefreshInset: false) == SheetProxyPhase())
+        #expect(p.phase(isAnimatingRefreshInset: true).isAnimatingRefreshInset)
+        let rc = UIRefreshControl()
+        p.refreshControl = rc
+        #expect(!rig.shell.phase.isRefreshing)
+        rc.beginRefreshing()
+        #expect(rig.shell.phase.isRefreshing)
+    }
+
+    // MARK: Teardown
+
+    @Test func teardownLeavesNothingInTheSheetsViews() {
+        let rig = Rig(), s = rig.shell, p = rig.proxy
+        p.movePan(to: rig.host)
+        let pan = p.panGestureRecognizer
+        p.reattribute = { true }
+        p.pushGate = { _ in }
+        p.onPanState = { _ in }
+        s.teardown()
+        #expect(pan.view === p && rig.host.gestureRecognizers?.contains(pan) != true)
+        #expect(p.superview == nil && p.delegate == nil && p.reattribute == nil && p.pushGate == nil && p.onPanState == nil)
+        #expect(rig.host.subviews == [])
+        s.teardown()                                                              // idempotent
+    }
+
+    /// Released without `teardown()`: the shell's deinit is the net.
+    @Test func aShellReleasedWithoutTeardownLeavesNoPanOnTheHost() {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
+        var shell: SheetProxyShell? = SheetProxyShell()
+        weak var weakProxy = shell?.view
+        host.addSubview(shell!.view)
+        shell!.view.movePan(to: host)
+        #expect(host.gestureRecognizers?.count == 1)
+        shell = nil
+        #expect(weakProxy == nil || weakProxy?.superview == nil)
+        #expect(host.gestureRecognizers?.isEmpty ?? true)
+    }
+
+    /// A proxy released alone while its pan sits on a host (no shell, no superview holding it): the pan would aim at a freed view.
+    @Test func aProxyReleasedAloneLeavesNoPanOnTheHost() {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
+        var proxy: SheetProxyView? = SheetProxyView(frame: .zero)
+        weak var weakProxy = proxy
+        proxy!.movePan(to: host)
+        #expect(host.gestureRecognizers?.count == 1)
+        proxy = nil
+        #expect(weakProxy == nil)
+        #expect(host.gestureRecognizers?.isEmpty ?? true)
+    }
+}
+#endif

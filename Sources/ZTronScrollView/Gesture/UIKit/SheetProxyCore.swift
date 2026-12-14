@@ -52,8 +52,8 @@ enum SheetProxyGate {
 
 struct SheetPathInput: Equatable, Sendable {
     /// `SheetProxyGate.isLive`, passed in by the adapter. While false a sheet keeps today's path (the yield still wins).
-    /// Defaults to true so the core's own tests state the rule, not the switch.
-    var gateOpen = true
+    /// Defaults to false so a constructor that forgets to fill it cannot bypass the switch; the core's own tests set it.
+    var gateOpen = false
     /// `ztronScrollYieldsToSheet(true)`, live.
     var yieldsToSheet = false
     /// The view's latched `ztronScrollUIKitPan(_:)` set.
