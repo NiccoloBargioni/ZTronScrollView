@@ -113,16 +113,20 @@ struct SheetMirrorInput: Equatable, Sendable {
     var isScrollEnabled = true
     var isDirectionalLockEnabled = false
     var isZoomEnabled = false
+    /// D94: a scaling header swallows the sheet's drag (`SheetHeaderRoom.applies`). The top inset grows by
+    /// `SheetHeaderRoom.length`, so the sheet never finds the proxy at its top edge.
+    var headerRoom = false
 }
 
 enum SheetProxyMirror {
     /// The proxy geometry whose UIKit bounds equal ours (`SheetProxyMirror.bounds(of:)` returns the input's bounds,
-    /// minus the refresher's hold). Per axis: the start inset is `-min`, the content length `max(0, max + viewport)`,
-    /// and the end inset takes the rest (negative only when the insets exceed the viewport). An axis the view does not
-    /// scroll gets the viewport's length and no inset, so UIKit cannot move it.
+    /// minus the refresher's hold, with the header's room above them). Per axis: the start inset is `-min`, the content
+    /// length `max(0, max + viewport)`, and the end inset takes the rest (negative only when the insets exceed the
+    /// viewport). An axis the view does not scroll gets the viewport's length and no inset, so UIKit cannot move it.
     static func geometry(_ i: SheetMirrorInput) -> SheetProxyGeometry {
         let x = axis(i.boundsX, viewport: i.viewport.width, enabled: i.scrollsHorizontally, hold: 0)
-        let y = axis(i.boundsY, viewport: i.viewport.height, enabled: i.scrollsVertically, hold: i.refresherHoldTop)
+        var y = axis(i.boundsY, viewport: i.viewport.height, enabled: i.scrollsVertically, hold: i.refresherHoldTop)
+        if i.headerRoom && i.scrollsVertically { y.start += SheetHeaderRoom.length }
         let bx = i.scrollsHorizontally && i.bouncesX
         let by = i.scrollsVertically && i.bouncesY
         var g = SheetProxyGeometry()
@@ -199,18 +203,26 @@ enum SheetProxySync {
     /// back through `didScroll` and are dropped here (S1's probe took every `didScroll`).
     static func acceptsDidScroll(_ p: SheetProxyPhase) -> Bool { p.ownsOffset }
 
+    /// The offset an accepted `didScroll` writes to us: the proxy's, through the header's room when there is one.
+    static func ourOffset(fromProxy p: CGPoint, room: SheetHeaderRoom?) -> CGPoint {
+        guard let room else { return p }
+        return CGPoint(x: p.x, y: room.ours(fromProxy: p.y))
+    }
+
     /// What to write to the proxy, given what it holds now. Nothing while UIKit owns the offset. While the refresh control
     /// refreshes the inset stays the control's and our offset is not written (the control holds it); size, bounces
-    /// and the other fields still follow, so content that grows during a refresh can be reached.
+    /// and the other fields still follow, so content that grows during a refresh can be reached. With the header's room
+    /// our offset is written in the proxy's terms (`SheetHeaderRoom.proxy(fromOurs:)`).
     static func write(wanted: SheetProxyGeometry, ourOffset: CGPoint, current: SheetProxyGeometry,
-                      proxyOffset: CGPoint, phase: SheetProxyPhase) -> SheetProxyWrite {
+                      proxyOffset: CGPoint, phase: SheetProxyPhase, room: SheetHeaderRoom? = nil) -> SheetProxyWrite {
         guard !phase.ownsOffset else { return SheetProxyWrite() }
         var g = wanted
         if phase.isRefreshing { g.contentInset = current.contentInset }
         var w = SheetProxyWrite()
         if g != current { w.geometry = g }
-        let moved = abs(ourOffset.x - proxyOffset.x) > offsetTolerance || abs(ourOffset.y - proxyOffset.y) > offsetTolerance
-        if moved && !phase.isRefreshing { w.offset = ourOffset }
+        let target = room.map { CGPoint(x: ourOffset.x, y: $0.proxy(fromOurs: ourOffset.y)) } ?? ourOffset
+        let moved = abs(target.x - proxyOffset.x) > offsetTolerance || abs(target.y - proxyOffset.y) > offsetTolerance
+        if moved && !phase.isRefreshing { w.offset = target }
         return w
     }
 
@@ -220,6 +232,67 @@ enum SheetProxySync {
     static func catches(from old: SheetProxyPhase, to new: SheetProxyPhase, isOurMotionRunning: Bool) -> Bool {
         !old.isTracking && new.isTracking && isOurMotionRunning
     }
+}
+
+// MARK: - The header's room (D94)
+
+/// A scaling header that swallows the sheet's drag (`ztronScrollHeaderSwallowsSheetDrag`, on by default) keeps the proxy
+/// away from its top edge. The proxy's top inset grows by `length` (`SheetMirrorInput.headerRoom`), so the sheet never
+/// finds it at the top and never takes a drag that starts on the content; that is one rule on every OS, because UIKit
+/// leaves a drag to a scroll view that is not at its edge. Past our top edge the proxy moves 1:1 with the finger, and we
+/// show what our own pan shows there: the rubber band's displacement (`PanSession.offset`). Our offset goes back through
+/// the band's inverse, so an R2 spring-back, a programmatic scroll or a catch leave the proxy where the finger left it.
+struct SheetHeaderRoom: Equatable, Sendable {
+    /// Longer than any drag: the finger never takes the proxy to its top edge.
+    static let length: CGFloat = 10_000
+
+    /// Our top edge, `boundsY.min` (the proxy's would be `edge - length`).
+    var edge: CGFloat
+    var band: RubberBand
+    /// Our offset from which the header is collapsed: `edge` plus the header's collapse distance (resting minus minimum
+    /// height). A header that cannot collapse is collapsed at the edge.
+    var collapsed: CGFloat
+
+    /// `viewport` and `coefficient`: our pan's band on the vertical axis (`PanSession.rubberBandCoefficient`).
+    init(edge: CGFloat, viewport: CGFloat, collapseDistance: CGFloat = 0, coefficient: CGFloat = 0.55) {
+        self.edge = edge
+        band = RubberBand(dimension: viewport, coefficient: coefficient)
+        collapsed = edge + Swift.max(0, collapseDistance)
+    }
+
+    /// Whether a view gets the room: a scaling header that swallows, on a vertical axis that scrolls and bounces, without
+    /// a refresher (its refresh control owns the pull, §5 item 11, and already keeps it from the sheet).
+    static func applies(hasHeader: Bool, swallows: Bool, scrollsVertically: Bool, bouncesY: Bool,
+                        hasRefresher: Bool) -> Bool {
+        hasHeader && swallows && scrollsVertically && bouncesY && !hasRefresher
+    }
+
+    /// The proxy's offset as ours: unchanged at or below the edge, banded past it.
+    func ours(fromProxy y: CGFloat) -> CGFloat {
+        y >= edge ? y : edge + band.displacement(forOverscroll: y - edge)
+    }
+
+    /// Ours as the proxy's offset: the inverse of `ours(fromProxy:)`.
+    func proxy(fromOurs y: CGFloat) -> CGFloat {
+        y >= edge ? y : edge + band.overscroll(forDisplacement: y - edge)
+    }
+
+    /// D94 as the user amended it (2026-11-08): with the header collapsed, a push up expands a sheet that can still
+    /// expand, as a `ScrollView` at its top does. The shell asks in the proxy pan's `gestureRecognizerShouldBegin`, where
+    /// the direction is known and UIKit's sheet has not looked yet. `translation`: the pan's, so a push up is negative and
+    /// mostly vertical. A pull never opens the gate, collapsed or not; neither does a push with the header still open.
+    func opensPushGate(proxyY: CGFloat, translation: CGPoint, sheetCanExpand: Bool) -> Bool {
+        sheetCanExpand && translation.y < 0 && -translation.y >= abs(translation.x)
+            && ours(fromProxy: proxyY) >= collapsed - Self.collapsedTolerance
+    }
+
+    /// Half a point: an offset that rounding left just short of the collapse point still counts as collapsed.
+    static let collapsedTolerance: CGFloat = 0.5
+
+    /// The proxy's top inset while the push gate is open: its top edge where it stands, so the sheet finds it at its top.
+    /// The gate stays open while UIKit owns the offset, because `SheetProxySync.write` writes nothing then; the first idle
+    /// write brings the room back.
+    static func pushGateTopInset(proxyY: CGFloat) -> CGFloat { -proxyY }
 }
 
 // MARK: - Release: R2 (§5 item 5)

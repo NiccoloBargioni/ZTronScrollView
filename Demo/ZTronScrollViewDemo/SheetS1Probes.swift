@@ -56,6 +56,8 @@ enum S1Args {
     static var idleInset: Bool { args.contains("-ZTronSheetIdleInset") }
     /// `-ZTronSheetProxyCancel`: the proxy's `touchesShouldCancel(in:)` answers true (controls, K2-K9).
     static var proxyCancel: Bool { args.contains("-ZTronSheetProxyCancel") }
+    /// `-ZTronSheetEvents` (DIAG, header first layout): the library's DEBUG event log before the first probe reset, in the readout.
+    static var events: Bool { args.contains("-ZTronSheetEvents") }
 }
 
 /// What the window scene shows, with no view of ours: the key window's presented controllers.
@@ -672,16 +674,19 @@ final class SheetReleaseR2: NSObject {
     }
 
     func release(_ p: SheetProxyProbe, _ s: UIScrollView, velocity v: CGPoint, target t: UnsafeMutablePointer<CGPoint>) {
-        guard S1Args.release == "r2", p.state != nil else { return }
+        // HDRSHEET-s1: the header's room needs R2 (UIKit would decelerate inside the room, not spring back).
+        guard S1Args.release == "r2" || p.room != nil, p.state != nil else { return }
         releases += 1
         var vy = v.y * 1000
         let held = sheetMoved || abs(SheetProbe.shared.sheetTop - topAtBegin) > 1
         if held { vy = 0; zeroed += 1 }
         lastV = vy
-        let minY = -s.adjustedContentInset.top
+        // HDRSHEET-s1: with the room, our top edge and our (banded) offset, not the proxy's.
+        let minY = p.room?.edge ?? -s.adjustedContentInset.top
         let maxY = max(minY, s.contentSize.height - s.bounds.height + s.adjustedContentInset.bottom)
         let raw = held ? 0 : -s.panGestureRecognizer.velocity(in: s).y
-        let ctx = ReleaseContext(origin: s.contentOffset.y, velocity: vy, bounds: AxisBounds(min: minY, max: maxY), rubberBandVelocity: raw)
+        let ctx = ReleaseContext(origin: p.ours(fromProxy: s.contentOffset.y), velocity: vy,
+                                 bounds: AxisBounds(min: minY, max: maxY), rubberBandVelocity: raw)
         let m = ReleaseSolver.resolve(ctx, at: CACurrentMediaTime())
         motion = m
         owner = p

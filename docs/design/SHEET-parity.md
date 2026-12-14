@@ -345,7 +345,7 @@ Measured along the way:
 | Controls (K1–K16) | A vertical drag that starts on a Slider's track, a Stepper, a color well or a text field scrolls (on 17.5 and 18.5 the Slider's thumb too). Taps, a horizontal Slider drag, wheel and date pickers (D84) and the keyboard rows act on the control | K2 (17.5, 18.5), K3, K5, K8 and K9 leave the drag to the control. K13 scrolls 260 pt against 128 on 18.5, and 118 against 250 on 27.0, where the Button fires too | `touchesShouldCancel(in:)` answers true (`-ZTronSheetProxyCancel`), as SwiftUI's own scroll view does | K3, K5, K8 and K9 = on 17.5, 18.5 and 27.0; K13 and K16 = on 17.5 and 18.5. Open (§5 item 8): K2 on 17.5 and 18.5, K13 and K16 on 27.0. K15 is a layout difference: under the keyboard our viewport shrinks, while SwiftUI's `ScrollView` keeps its frame and insets its content, so the relative drag point lands on another row |
 | Nesting (G1–G8: zz, nz, zn) | Same axis: the inner scrolls, and a drag down at its top moves the sheet. Across the axis: the outer scrolls, or the sheet moves | zz: G4, G7, G8. nz: G2, G5, G7, G8. zn: G4, G7, G8. The same on 17.5, 18.5 and 27.0 | The inner proxy inside the outer proxy, with no `require(toFail:)` link (`-ZTronSheetNestTree tree0`) | zz: G1–G8 = on 17.5, 18.5 and 27.0. nz: G1 (SwiftUI's outer scrolls instead of our inner) and G4 (the sheet moves at medium) still differ. zn: G4 (the sheet moves at medium) still differs. The rest = on all three OSes (§5 item 7) |
 | Zoom (Z1–Z6) | None (compared with ours) | Pinch, double tap and a vertical pan when zoomed work; a horizontal pan when zoomed does not (Z3) | None | A probe artifact: it mirrors the content's own width × zoom (148 pt in a 402 pt viewport). S3 mirrors our zoomed scroll extent |
-| Scaling header (H1–H4) | A 240 pt block stands in for the header: H1 dismisses, H2 scrolls, H3 moves the large-only sheet, H4 scrolls | = by movement on 18.5 and 27.0. On 17.5, H1 and H3 differ because the header starts collapsed (offset 0; its rest is −240) | None | None needed. Our own view starts collapsed in a 17.5 sheet too, without the proxy (H1 C 0..−240): the library's own first layout, not the route. A follow-up outside S1 |
+| Scaling header (H1–H4) | A 240 pt block stands in for the header: H1 dismisses, H2 scrolls, H3 moves the large-only sheet, H4 scrolls | = by movement on 18.5 and 27.0. On 17.5, H1 and H3 differ because the header starts collapsed (offset 0; its rest is −240) | None | None needed. Our own view started collapsed in a 17.5 sheet too, without the proxy (H1 C 0..−240): the library's own first layout, not the route. Fixed by D90 (FIRSTLAYOUT-s2): 17.5 first reports a 72 × 0 viewport, and the header's inset recorded there now keeps the start edge; with the proxy H1–H4 = by movement on 17.5 too |
 | Pushed screen (Q1–Q4) | Q1 scrolls, Q2's edge swipe pops, Q3 dismisses, Q4 scrolls | = (Q1 by movement: our offsets include the navigation bar's inset, D56) | None | Q2 = on 17.5, 18.5 and 27.0: both pop |
 | Overlays (O1–O6) | A drag that starts on an overlay drawn above the view does not scroll it | O1 and O4 scroll | A touch-down mark from our viewport; the proxy's pan begins only after it (§5 item 9) | `repr` (18+): O1–O6 and A1, B1, C1, C4 = on 18.5 and 27.0. On 17.5 no mark works: `repr` needs 18, and SwiftUI gesture marks claim the touch (§5 item 9) |
 | Flicks (F1–F3; A2, B1, B3, C4, D1, D2, M1) | Measured in §2 | = | R2 (`-ZTronSheetRelease r2`) | R1 and R2 are equal on all ten on 17.5, 18.5 and 27.0. Our solver lands where UIKit's deceleration does (F1: 571 against 572 pt) |
@@ -407,7 +407,8 @@ All UIKit code lives in `Sources/ZTronScrollView/Gesture/UIKit/`, wrapped in `#i
    - `.never` inset adjustment, `scrollsToTop = false`, hidden from accessibility;
    - bounds = the viewport;
    - `contentSize` = our zoomed scroll extent, the frame our own pan scrolls (not the content's size × zoom: Z3);
-   - `contentInset` = our adjusted inset: headers, navigation bars, a refresher while it refreshes;
+   - `contentInset` = our adjusted inset: headers, navigation bars, a refresher while it refreshes; plus the header's room while a
+     scaling header swallows the drag (§13, D94);
    - bounce flags per axis from our bounce behaviour;
    - one touch at most while zoom is enabled, because our pinch owns two-finger pans.
 3. **Route (S1: the hit route, item 10).** No UIKit view sits inside SwiftUI's content:
@@ -441,7 +442,7 @@ All UIKit code lives in `Sources/ZTronScrollView/Gesture/UIKit/`, wrapped in `#i
    while its refresh control refreshes. That covers programmatic scrolls, S7 resizes, zoom and the refresher's inset. In the other
    direction, `scrollViewDidScroll` writes our offset only while the proxy tracks, drags or decelerates. S1's probe broke both rules: it
    rewrote the inset every frame, which cost R1's pull (§3 (d) on S1's rows), and it took any `didScroll`. The scaling header's
-   collapsed start on 17.5 is not a sync bug: our own view starts collapsed in a 17.5 sheet without the proxy too.
+   collapsed start on 17.5 was not a sync bug: our own view started collapsed in a 17.5 sheet without the proxy too (fixed by D90).
 7. **Nesting (S1: the tree route).** Each nested ZTron view has its own proxy, placed where UIKit nests scroll views: the inner proxy is
    a subview of the outer proxy, framed in the outer's content coordinates, so it moves with the outer's offset. There is no failure
    link. UIKit fails the inner's pan at its top edge for a drag down and across its axis, and the sheet treats a scroll view inside the
@@ -608,7 +609,7 @@ fixture line per token checks the gate itself.
 |---|---|---|
 | S1 spike (Opus) | §5's uncovered rows on 17.5, 18.5 and 27.0; R1 against R2; the occlusion route; the 17.x pager route (§5 item 10); native baselines for the new rows | 4–5 (done: SHEET-s5) |
 | S2 core (Sonnet builder) | detector decision and attribution (§5 item 1), path selection, mirroring, the sync rules (item 6) and R2's release (item 5), the nested placement (item 7), the cancel and mark rules (items 8, 9), the refresher's ownership (item 11); unit suites | 2.5–3.5 |
-| S3 shell + wiring (Sonnet builder, Opus review) | the hit route's reporter, scene walk, host placement and re-validation (item 3); the proxy, nested proxies inside the outer one, the `repr` mark, the refresh-control bridge, adapter switch, `PanCoordinator` / `ReleasePipeline` hooks, DEBUG counters; shell tests; §5's open rows: K2 (17.x, 18.x), K13 and K16 (27.0), nz G1 / G4 and zn G4 (item 7), the mark on ≤ 17 (item 9), the refresh trigger at large (item 11) | 4.5–6.5 |
+| S3 shell + wiring (Sonnet builder, Opus review) | the hit route's reporter, scene walk, host placement and re-validation (item 3); the proxy, nested proxies inside the outer one, the `repr` mark, the refresh-control bridge, adapter switch, `PanCoordinator` / `ReleasePipeline` hooks, DEBUG counters, the header's room (§13); shell tests; §5's open rows: K2 (17.x, 18.x), K13 and K16 (27.0), nz G1 / G4 and zn G4 (item 7), the mark on ≤ 17 (item 9), the refresh trigger at large (item 11) | 4.5–6.5 |
 | S4 demo + UI matrix (Sonnet; lanes by test-runner) | the parity suite as a contract on 6 runtimes, S1's 47 rows and P6–P8 with native baselines per runtime, regression lanes, coverage and scope gates | 5–6 |
 | S5 docs (clerk) | SPEC S2 / S12 / S14, CLAUDE.md, Orchestration (item 10, D36 text), parity rows, D60's S rows | 0.5–1 |
 
@@ -639,3 +640,87 @@ turn as the first layout. Here it blocked nothing: the non-native variants ran w
    (items 3, 10), R2 (item 5), the idle sync (item 6), the tree route (item 7), `touchesShouldCancel` true (item 8), the `repr` mark from
    18 (item 9) and the refresh control owning the pull (item 11). **"Accept them" (D89, SHEET-s5).** The open rows go to S3: K2 on
    17.x / 18.x, K13 / K16 on 27.0, nz G1 / G4, zn G4, the mark on ≤ 17, and the refresh trigger at large.
+
+## 13. The scaling header's drag in a sheet (D94, HDRSHEET-s1, 2026-11-08)
+
+**The user's call.** Without the proxy, our header stretched in H1 and H3 where native lets the sheet take the drag, and on 18.5 H3 and H4
+shared the drag (D46). The user (2026-11-08): "Let's try to make it a viewmodifier: default header swallows the drag. Must be consistent
+across all devices." So a scaling header is the one place where (d) does not copy `ScrollView` by default. A header has no native
+counterpart, and its pull is the feature.
+
+**The user's amendment** (2026-11-08, after the first build kept every push in the content): "I would say if the header is collapsed
+then pushing up expands sheet". So a push up that starts with the header collapsed expands a sheet that can still expand, as a
+`ScrollView` at its top does. A push up with the header still open collapses it, and a pull never moves the sheet.
+
+**API.** `View.ztronScrollHeaderSwallowsSheetDrag(_ swallows: Bool = true)` is environment-backed and propagating. The default is `true`.
+- `true`: a drag that starts on the content of a view with a scaling header never moves, expands or dismisses the sheet. A pull past the
+  top grows the header (`.stretch`) or opens the gap (`.preserve`) as outside a sheet. A push up at a smaller detent collapses the header
+  first. A push up that starts with the header collapsed expands the sheet, as `ScrollView` does from its top (the push gate, below).
+  Never a pull: the sheet never moves down or dismisses. The grabber and the sheet's own areas still move the sheet.
+- `false`: the sheet takes the drag as with SwiftUI's `ScrollView`, which is (d)'s native behaviour.
+- It is ignored by a view without a header, by one whose vertical axis does not bounce, and by one with a refresher, whose control
+  owns the pull (§5 item 11) and already keeps it from the sheet.
+- `ztronScrollYieldsToSheet(true)` wins over it.
+
+**Why on (d) only.** Being the same on every OS needs (d). On today's path, 17.x and 26+ already keep the drag in the content (D36),
+but 18.x shares it with the sheet (D46). The pure-SwiftUI fix for 18.x, an exclusive pan, costs `TabView` pagers and was refused (D74).
+With (d) on by default in sheets (D87), the shipping configuration is consistent. A view that opts out of (d) (`ztronScrollUIKitPan`
+without `.inSheet`) keeps D36 / D46 as documented.
+
+**Mechanism: the header's room** (`SheetHeaderRoom` in `Gesture/UIKit/SheetProxyCore.swift`).
+- `SheetMirrorInput.headerRoom` grows the proxy's top inset by `SheetHeaderRoom.length` (10 000 pt). The sheet only takes a drag from
+  a scroll view that is at its top edge. The proxy now never is: the finger cannot travel 10 000 pt. This is the rule (d) already
+  measured as native in H4 (content not at the top: the content scrolls), on every OS.
+- Past our top edge (`boundsY.min`) the proxy moves 1:1 with the finger. `SheetHeaderRoom.ours(fromProxy:)` shows what our own pan
+  shows there: the rubber band of the travel past the edge (`PanSession.offset`, viewport length, c = 0.55). So the stretch in a
+  sheet equals the stretch outside one.
+- `SheetHeaderRoom.proxy(fromOurs:)`, the band's inverse, goes back. `SheetProxySync.write(…, room:)` writes our offset in the proxy's
+  terms, so an R2 spring-back, a programmatic scroll and a catch leave the proxy where the finger would have.
+  `SheetProxySync.ourOffset(fromProxy:room:)` maps an accepted `didScroll`.
+- The room needs R2 (§5 item 5). Under R1 UIKit would decelerate inside the room and never spring back. R2 is (d)'s release (D89).
+  The release's origin and bounds are ours: the banded offset and `boundsY.min`.
+
+**Mechanism: the push gate** (the user's amendment).
+- `SheetHeaderRoom.collapsed` is our offset from which the header is collapsed: `edge` plus `collapseDistance`, the header's resting
+  minus its minimum height. A header that cannot collapse counts as collapsed at the edge, so a push from rest expands the sheet,
+  as native.
+- `opensPushGate(proxyY:translation:sheetCanExpand:)` is true for a pan that meets all three conditions:
+  - it begins upward (a negative translation, mostly vertical);
+  - our offset is at or past `collapsed`, with half a point of tolerance;
+  - the sheet is not at its largest detent.
+- The shell asks in the proxy pan's `gestureRecognizerShouldBegin`. The direction is known there, and the pan's `.began`, where UIKit's
+  sheet decides, has not fired yet. On yes it sets the proxy's top inset to `pushGateTopInset(proxyY:)`, which is `-proxyY`. That puts
+  the proxy at its top edge exactly where it stands. The sheet then expands as for a `ScrollView` at its top, and UIKit holds the proxy
+  (and so our offset) still while the sheet moves.
+- `SheetProxySync.write` writes nothing while UIKit owns the offset, so the gate stays open for the whole pan. The first idle write
+  brings the room back, and the offset, which is past our edge, does not move.
+
+**For S3.**
+- Read `\.ztronHeaderSwallowsSheetDrag` with the other latched values.
+- Set `SheetMirrorInput.headerRoom` from `SheetHeaderRoom.applies(hasHeader:swallows:scrollsVertically:bouncesY:hasRefresher:)`.
+- Build `SheetHeaderRoom(edge: boundsY.min, viewport: viewport.height, collapseDistance: restingHeight - minHeight,
+  coefficient: PanSession.rubberBandCoefficient)`, with the heights from `ZTronScrollState.headerGeometry`. Pass it to
+  `ourOffset(fromProxy:room:)` and `write(…, room:)`.
+- Give `SheetRelease.request` our banded origin.
+- In the proxy pan's `gestureRecognizerShouldBegin`, once the touch gate allows the pan, check
+  `room.opensPushGate(proxyY: proxy.contentOffset.y, translation: pan.translation(in: proxy), sheetCanExpand: !atLargest)`. The
+  detector supplies `atLargest`: the selected detent is the largest, or the sheet has a single detent. On yes, set
+  `proxy.contentInset.top = SheetHeaderRoom.pushGateTopInset(proxyY:)`. Nothing else: `write` restores the room at rest.
+
+The demo proxy (`SheetProxyProbe.room` and `gatePush`) does all of this today; it forces R2 when the room is on.
+
+**SPEC text for S5** (S12, "Inside a bottom sheet", after D87's paragraph): "A view with a scaling header keeps a drag that starts on its
+content by default: the header stretches or collapses, and the sheet does not move or dismiss. Once the header is collapsed, a push
+up expands the sheet as `ScrollView` does from its top (`ztronScrollHeaderSwallowsSheetDrag(_:)`, default `true`; `false` hands every
+drag to the sheet as `ScrollView` does)." In S10, one line pointing to it.
+
+**Measured.** The demo proxy, `SheetRowsUITests` H1–H7 and strict W1–W5, on 17.5, 18.5 and 27.0: see `docs/progress/HDRSHEET-s1.md`.
+
+**Open.**
+- Not measured under the gate:
+  - A push long enough to expand the sheet and then scroll, in one drag. UIKit hands the rest of the drag to the scroll view at large
+    (Y1), and from the gate's edge the content should follow.
+  - A push that opens the gate and then reverses. The sheet follows the finger down, as native, possibly below its starting detent.
+  - `prefersScrollingExpandsWhenScrolledToEdge == false`: the gate opens, the sheet stays, and the proxy scrolls from the gate's edge.
+- A header with a refresher: the control's pull (§5 item 11), unmeasured with a header.
+- 18.0, 18.6, 26.x, and 15/16 (M1 lane) are not run.

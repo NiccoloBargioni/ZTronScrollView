@@ -75,6 +75,8 @@ M8-8 build from the amended SPEC S9/S10/S11 + `docs/design/M8b-refresh-header.md
 | UIKit pan U1 + U2 (UIKITPAN-s1 / s2) | done, not wired | 34d1868 + 82a420a (`claude/keen-lichterman-cfa1e6`, `claude/upbeat-mendeleev-3a9d67`, INTEG-s2): D60, open item 14, design at 9e6d448 (C2 = option (b)); `UIKitPanCore`, `.declined` / `.settle` / revive / F1 and `NestedScrollArbiter.participantDeclined` are unused until U3 |
 | Content gate keeps a focused field (DBG-s2 + DBG-s3b) | done | a4b1338 (`claude/ecstatic-ramanujan-bd7af2`, INTEG-s1): D72, `docs/progress/DBG-s3b.md`, open item 25 |
 | 18.x sheet drag sharing (DBG-s7) | characterized | c00071e (`claude/suspicious-elbakyan-3d1622`, INTEG-s1): D46, open item 10; the fix proposal SHEET-s3 (its own "D47", plan row 16) was REFUSED by the user on 2026-11-02 (D74): parity with `ScrollView` in sheets without touching `TabView`; evaluation SHEET-s4 |
+| First layout: insets before it (FIRSTLAYOUT-s2) | done (branch, not merged) | `docs/progress/FIRSTLAYOUT-s2.md`, D90: the 17.5 sheet's collapsed scaling header (a 72 × 0 first viewport recorded the inset without the start-edge rule); `PreLayoutInsetTests` (6 × 2 paths), `SheetRowsUITests` H5 / H6 strict; unit 828 on 17.5 and 27.0 (27.0's one red, a load flake, green alone); H1–H6 green on 17.5 / 18.5 / 27.0 (ours, proxy, native) |
+| Header in a sheet: who takes the drag (HDRSHEET-s1) | built on (d)'s core (branch, not merged); live with S3 | `docs/progress/HDRSHEET-s1.md`, design SHEET-parity §13, D94: `ztronScrollHeaderSwallowsSheetDrag(_:)` (default: the header swallows); `SheetHeaderRoom` in `SheetProxyCore`; `SheetHeaderRoomTests`; demo proxy + `SheetRowsUITests` H7, W1–W5 strict; the push gate (user amendment: a collapsed header's push up expands the sheet); with the proxy on 17.5 / 18.5 / 27.0: swallow 12/12 (H1–H7, W1–W5), sheet's way 8/8 + W4–W5 2/2 (= native) |
 | M7 (c) … M10 | todo | M7 session 3 (transitions, R1 first), M8-2…7, M9, M10: SPEC O4 l.970–990 |
 
 Test totals (wave-2 code tip 88548e7, 2026-11-03, INTEG-s2): `ZTronScrollViewTests` **798** green on 27.0, 17.5 and 18.5, 797/798 on 26.5 (a ChromeLeaf load flake, 3/3 alone), 0 feedback-loop warnings · physics 119 · arbitration 39 · demo UI: see `docs/progress/INTEG-s2.md` (per-lane totals, the flakes re-run alone).
@@ -529,10 +531,21 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   `repr` mark from 18, R2 (R1 = R2 measured), and the refresh control owning the pull with an idle-only inset. Open for S3: K2 (17.x /
   18.x), K13 / K16 (27.0), nz G1 / G4, zn G4, the mark on ≤ 17, the refresh trigger at large. Estimate now ≈ 16.5–22 points. The user
   accepted the recommendations as D89 (below); next: S2 core.
+  FIRSTLAYOUT-s2 (done 2026-11-08, branch `claude/practical-maxwell-f7f562`, unmerged; handoff `docs/progress/FIRSTLAYOUT-s2.md`): S1's
+  follow-up outside D87 is fixed in the library (D90, below). On 17.5 our scaling header no longer opens collapsed in a sheet: H5 / H6
+  (strict) open at rest, and with the proxy H1–H4 equal native by movement on 17.5 too.
   SHEET-s6 (S2 core, done 2026-11-08, branch `claude/sheet-s2-core` from 9c32495, unmerged; handoff `docs/progress/SHEET-s6.md`): the
   pure, UIKit-free core in `Gesture/UIKit/` (`SheetDetector`, `SheetProxyCore`, `SheetRefreshBridge`, `ZTronUIKitPanOptIn`) with four unit
   suites at 100 % lines; `ReleaseRequest.springBackVelocity`; the scope gate moves `UIScrollView` to SCOPED (§7 C1). Decisions as D91
   (below); next: S3, the shell.
+  HDRSHEET-s1 (done 2026-11-08, branch `claude/practical-maxwell-f7f562` with S2 core merged in at e918626, unmerged; handoff
+  `docs/progress/HDRSHEET-s1.md`, design `docs/design/SHEET-parity.md` §13): the user asked for a view modifier where the scaling header
+  swallows a sheet's drag by default, the same on every OS. Built as D94 (below) on (d)'s core and measured with the demo proxy on
+  17.5 / 18.5 / 27.0. The default swallows the same way on all three: the sheet stays put and the header stretches to 339–352 or
+  collapses to 64. `false` equals native on every row. Without the proxy 18.5 still shares the drag (D46). The user then amended
+  D94: with the header collapsed, a push up expands the sheet (the push gate). With the demo proxy the gate works the same on 17.5 / 18.5 / 27.0. A push up from a collapsed header
+  expands the sheet to large while the content holds (W4), and a pull still leaves the sheet in place (W5). Swallow passed 12/12
+  on each OS, and the sheet's way is unchanged (= native). Next: S3 wires both (design §13 "For S3").
 - D84 (user, 2026-11-03) D40 is ACCEPTED, for parity with native. Requirement (user): a `DatePicker` or wheel `Picker` inside a scroll view must
   be able to collect the user's input, otherwise it is inert, so a drag that starts on one is absorbed by the control and never scrolls the
   content, exactly as in a native `ScrollView`, on every OS and in every topology. D40's two remaining cases are therefore required fixes,
@@ -563,6 +576,11 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   design §8 (S16 untouched). If S1 finds no library-side route around SwiftUI 17.x's large-only pager sheet (design §5 item 10), a Fable
   5.1 agent at max effort searches for a fix, UIKit, reflection and introspection included. iOS 15/16 at merge: open. Build: design §10
   (S1 Opus spike → S2 core → S3 shell → S4 UI matrix → S5 docs), ≈ 13.5–18 points.
+- D88 (user, 2026-11-07 / 11-08, PICKER-s2) The picker fix for items 37–39 ships as the opt-in `ztronScrollPickersAbsorbDrags(_:)`, default off
+  ("we gate the UIKit recognizer behind a view modifier defaults as off"); while on, the D31 recognizer runs probe-only on 17+, one per
+  tree (outermost view; nested views join its hub), and asks only whether the hit view is a wheel. SPEC S2 / S3 / S11 / S12 / S14 text
+  drafted on `claude/picker-hitview-spike` ("Yes, draft it", 2026-11-08) and accepted ("looks right", 2026-11-08). Default on is a later call; D84's
+  requirement stays open on the default path.
 - D89 (user, 2026-11-08, SHEET-s5) S1's recommendations in `docs/design/SHEET-parity.md` §5 are the basis for S2 (the user, asked
   "Accept S1's recommendations as the basis for S2?": "Accept them"):
   - the hit route on every OS: the proxy sits in the UIKit view where the sheet's root hit-tests the viewport, and SHEET-s4's
@@ -575,6 +593,12 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   - the proxy's refresh control owns the pull and its inset (item 11).
   The open rows go to S3: K2 (17.x / 18.x), K13 / K16 (27.0), nz G1 / G4, zn G4, the mark on ≤ 17, and the refresh trigger at large.
   D87's Fable search is not triggered, because S1 found the hit route. Build: design §10, ≈ 16.5–22 points.
+- D90 (2026-11-08, FIRSTLAYOUT-s2) An inset recorded before the first layout keeps the start edge. This is SPEC S7's first-layout rule,
+  applied where the inset is recorded: `applyViewport`'s pre-layout branch moves an axis at the start edge with the new insets
+  (`ResizeMath.startEdge`; no clamp, no anchor, since nothing is laid out yet). Why: a 17.5 sheet first reports a 72 × 0 viewport. The
+  scaling header's 240 pt inset was recorded there with the offset left at 0, and the first real layout then kept 0, so the header
+  opened collapsed. The same fix covers a `contentInset` set before the view appears and the header's `onAppear` before the first
+  viewport. Tests: `PreLayoutInsetTests`, `SheetRowsUITests` H5 / H6 (strict).
 - D91 (SHEET-s6, 2026-11-08; D90 = FIRSTLAYOUT-s2) S2's readings of `docs/design/SHEET-parity.md` §4 / §5, for S3 to build on:
   the opt-out is §4's first shape, public `ZTronUIKitPan` with `.standard = [.inSheet]` and `ztronScrollUIKitPan(_:)` (the set names every
   scenario, so S5's SPEC text shows `[.inSheet, .inNativeScrollView]` once U3 adds N); the hit route's window source is
@@ -583,6 +607,20 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   refreshes the idle sync writes neither the inset nor the offset but still the size, and UIKit also owns the offset during the control's
   inset animation; the touch-down mark matches the pan's touch by its touch-down time; a nested proxy's frame is rewritten only while the
   outer is idle.
+- D94 (user request 2026-11-08, HDRSHEET-s1; renumbered from D92, which REFDELAY-s1 took first along with D93; the messages of 3107636 and 50b78de still say D92) In a sheet a scaling header swallows the drag by default:
+  `View.ztronScrollHeaderSwallowsSheetDrag(_ swallows: Bool = true)` (environment, propagating). `true`: a drag that starts on the
+  content never moves the sheet down or dismisses it; the pull stretches the header as outside a sheet, and a push up collapses the
+  header first. Amended by the user the same day: "if the header is collapsed then pushing up expands sheet". A push up that starts
+  with the header collapsed expands a sheet that can still expand, as `ScrollView` does from its top. This is the push gate:
+  `SheetHeaderRoom.opensPushGate`, asked in the proxy pan's `shouldBegin`, puts the proxy's top edge where it stands, and the room
+  returns at rest. `false`: the sheet takes it as
+  with `ScrollView` ((d)'s native behaviour). It is ignored without a header, without vertical bounce, or with a refresher (whose control
+  owns the pull); `ztronScrollYieldsToSheet(true)` wins. Mechanism, on (d) only: the proxy's top inset grows by `SheetHeaderRoom.length`
+  (10 000 pt), so the sheet never finds it at its top edge, and past our edge our offset is our pan's rubber band of the proxy's
+  travel (`SheetHeaderRoom`, `SheetProxySync.ourOffset(fromProxy:room:)` / `write(…, room:)`); it needs R2 (D89). Why only on (d): on
+  today's path 18.x shares the drag (D46) and its pure-SwiftUI fix was refused (D74), so being the same on every OS needs the proxy,
+  which D87 turns on in sheets. S3 wires it (design §13 "For S3"); S5 adds the SPEC text (§13). Open: a header with a refresher; a push that
+  expands and then scrolls in one drag; 18.0 / 18.6 / 26.x, 15/16.
 - D101 (user, 2026-11-16, UIKITPAN-s5, open item 47; D100 = the header backdrop work) Option B2 with the opt-out, verbatim
   "Ok B2 with opt out": below D60's N (iOS 15–25, or an SDK older than 26) the outermost `ZTronScrollView` whose latched
   `ztronScrollUIKitPan` set holds `.inNativeScrollView` builds the control claim (`Gesture/UIKit/ControlClaimCore.swift` +
