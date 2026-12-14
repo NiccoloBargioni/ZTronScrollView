@@ -325,15 +325,19 @@ struct ViewWindowIdentity: Equatable {
         #if DEBUG
         ZTronRenderCounters.increment("claim.route.action")
         #endif
-        if appeared, recognizer.view == nil,
+        if appeared, recognizer.view == nil || isDropped,
            ControlClaimCore.rechecks(frame: frame, offscreenBounds: offscreenWindow?.bounds) { scheduleCheck() }
     }
 
     /// The leaf's `undoManager`, at its appearance and at each change (a sheet's root content gets it one update late).
     func noteIdentity(_ identity: UndoManager?) {
         finder.identity = identity
-        if appeared, recognizer.view == nil { scheduleCheck() }
+        if appeared, recognizer.view == nil || isDropped { scheduleCheck() }
     }
+
+    /// The proxy was placed and dropped (a dismissing presentation, an unresolved frame) while the claim stayed installed: its
+    /// hops are asked for again at the leaf's reports, with the claim's own throttle, until it is placed again.
+    private var isDropped: Bool { placement != nil && placement?.isPlaced == false }
 
     func appear(owner: any ControlClaimOwner, identity: UndoManager?) {
         recognizer.owner = owner
@@ -379,7 +383,7 @@ struct ViewWindowIdentity: Equatable {
     func check() {
         checkPending = false
         let claimPending = recognizer.view == nil
-        guard appeared, !usesAnchor, claimPending || placement?.isPlaced == true else { return }
+        guard appeared, !usesAnchor, claimPending || placement != nil else { return }
         let walked = walk()
         placement?.update(walked.attribution)
         guard claimPending else { return }

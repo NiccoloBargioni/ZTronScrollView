@@ -240,22 +240,17 @@ extension SheetHeaderRoomTests {
     }
 
     @Test func aSheetCanExpandWhenItsSelectedDetentIsNotTheLargest() {
-        func d(_ id: String, _ rank: Int) -> SheetDetentInfo { SheetDetentInfo(id: id, rank: rank) }
-        let large = d("large", SheetDetentInfo.largeRank), medium = d("medium", SheetDetentInfo.mediumRank)
-        let custom = d("custom", SheetDetentInfo.customRank)
+        func d(_ id: String) -> SheetDetentInfo { SheetDetentInfo(id: id) }
+        let medium = d("medium"), large = d("large"), c1 = d("c1"), c2 = d("c2")
+        // `detents` runs smallest to largest (SDK header): the index is the whole ranking.
         #expect(SheetExpansion.canExpand(prefersExpands: true, detents: [medium, large], selectedID: "medium"))
         #expect(!SheetExpansion.canExpand(prefersExpands: true, detents: [medium, large], selectedID: "large"))
-        #expect(SheetExpansion.canExpand(prefersExpands: true, detents: [large, medium], selectedID: nil), "none selected: the smallest")
-        #expect(SheetExpansion.canExpand(prefersExpands: true, detents: [large, custom, medium], selectedID: "custom"))
-        // `detents` runs smallest to largest (SDK header): equal ranks are ordered by index, in both array orders.
-        let c1 = d("c1", SheetDetentInfo.customRank), c2 = d("c2", SheetDetentInfo.customRank)
+        #expect(SheetExpansion.canExpand(prefersExpands: true, detents: [medium, large], selectedID: nil), "none selected: the smallest")
         #expect(SheetExpansion.canExpand(prefersExpands: true, detents: [c1, c2], selectedID: "c1"))
         #expect(!SheetExpansion.canExpand(prefersExpands: true, detents: [c1, c2], selectedID: "c2"), "the last custom detent is the largest")
-        #expect(SheetExpansion.canExpand(prefersExpands: true, detents: [c2, c1], selectedID: "c2"))
-        #expect(!SheetExpansion.canExpand(prefersExpands: true, detents: [c2, c1], selectedID: "c1"))
-        #expect(SheetExpansion.canExpand(prefersExpands: true, detents: [c1, c2], selectedID: nil), "none selected: the first")
-        #expect(SheetExpansion.canExpand(prefersExpands: true, detents: [c1, c2, large], selectedID: "c2"), "large stays the largest")
-        #expect(!SheetExpansion.canExpand(prefersExpands: true, detents: [c1, c2, medium], selectedID: "medium"), "medium ranks above a custom detent")
+        #expect(!SheetExpansion.canExpand(prefersExpands: true, detents: [medium, c2], selectedID: "c2"), "a custom detent taller than medium")
+        #expect(SheetExpansion.canExpand(prefersExpands: true, detents: [medium, c2], selectedID: "medium"))
+        #expect(SheetExpansion.canExpand(prefersExpands: true, detents: [c1, c2, large], selectedID: "c2"))
         #expect(!SheetExpansion.canExpand(prefersExpands: false, detents: [medium, large], selectedID: "medium"))
         #expect(!SheetExpansion.canExpand(prefersExpands: true, detents: [medium], selectedID: "medium"), "one detent is the largest")
         #expect(!SheetExpansion.canExpand(prefersExpands: true, detents: [], selectedID: nil), "none read (iOS 15): the largest")

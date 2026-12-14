@@ -76,18 +76,10 @@ enum SheetSceneWalk {
     static func canExpand(_ sheet: UISheetPresentationController, supportsDetentIdentifiers: Bool) -> Bool {
         var detents: [SheetDetentInfo] = []
         if supportsDetentIdentifiers, #available(iOS 16, *) {
-            detents = sheet.detents.map { SheetDetentInfo(id: $0.identifier.rawValue, rank: rank(of: $0.identifier)) }
+            detents = sheet.detents.map { SheetDetentInfo(id: $0.identifier.rawValue) }
         }
         return SheetExpansion.canExpand(prefersExpands: sheet.prefersScrollingExpandsWhenScrolledToEdge, detents: detents,
                                         selectedID: sheet.selectedDetentIdentifier?.rawValue)
-    }
-
-    private static func rank(of id: UISheetPresentationController.Detent.Identifier) -> Int {
-        switch id {
-        case .large: return SheetDetentInfo.largeRank
-        case .medium: return SheetDetentInfo.mediumRank
-        default: return SheetDetentInfo.customRank
-        }
     }
 
     /// The node's root view hit-tests the point into one of its descendants.

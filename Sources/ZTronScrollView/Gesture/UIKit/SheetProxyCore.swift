@@ -351,17 +351,11 @@ struct SheetHeaderRoom: Equatable, Sendable {
 
 // MARK: - The push gate's "can the sheet still expand" (D94)
 
-/// One detent of the sheet, as the gate ranks it: UIKit's `large` is the biggest, `medium` the next, anything else (a custom
-/// detent, whose height cannot be read from outside) the smallest. Equal ranks are ordered by the array's order:
-/// `UISheetPresentationController.detents` is documented "in order from smallest to largest height" (SDK header), so of two
-/// custom detents the later one is the larger.
+/// One detent of the sheet. `UISheetPresentationController.detents` is documented "in order from smallest to largest height"
+/// (SDK header), so the array's index is the whole ranking: a custom detent may be taller than `.medium`, and nothing outside
+/// UIKit can read a custom detent's height. SwiftUI's order for `[.medium, .height(700)]` is an open row (§14.3, M9b).
 struct SheetDetentInfo: Equatable, Sendable {
     var id: String
-    var rank: Int
-
-    static let largeRank = 2
-    static let mediumRank = 1
-    static let customRank = 0
 }
 
 enum SheetExpansion {
@@ -370,9 +364,8 @@ enum SheetExpansion {
     /// is always large, SwiftUI has no detents), count as the largest.
     static func canExpand(prefersExpands: Bool, detents: [SheetDetentInfo], selectedID: String?) -> Bool {
         guard prefersExpands, detents.count > 1 else { return false }
-        // Rank first, the array's index on a tie (the array runs smallest to largest).
-        let ordered = detents.enumerated().sorted { ($0.element.rank, $0.offset) < ($1.element.rank, $1.offset) }.map(\.element)
-        return (selectedID ?? ordered.first!.id) != ordered.last!.id
+        // The array runs smallest to largest: the selected detent (the first while none is selected) is not the last one.
+        return (selectedID ?? detents[0].id) != detents[detents.count - 1].id
     }
 }
 

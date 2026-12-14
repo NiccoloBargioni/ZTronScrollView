@@ -22,12 +22,13 @@ final class SheetProxyView: UIScrollView, UIGestureRecognizerDelegate {
     /// Re-attribution (§5 item 1): false declines the drag, because the proxy's host or sheet is stale. Step 5 fills it.
     var reattribute: (() -> Bool)?
     /// The push gate (D94), asked with the pan's translation once the drag is accepted and before UIKit's sheet looks. It
-    /// opens the gate by writing the top inset; it never vetoes the drag. A drag that a later recognizer vetoes or that fails
-    /// after this leaves the gate open, so `closePushGate` runs at the pan's end states, at the next sequence's first touch and
-    /// at teardown, besides the idle write that restores the room (`SheetProxySync.write`). Step 3 fills it.
+    /// opens the gate by writing the top inset; it never vetoes the drag. A drag that a later recognizer vetoes leaves the gate
+    /// open, so `closePushGate` runs at the pan's `.ended` and `.cancelled`, in our own `shouldBegin` veto, at the next
+    /// sequence's first touch and at teardown, besides the idle write that restores the room (`SheetProxySync.write`). UIKit
+    /// never delivers `.failed` to a target-action. Step 3 fills it.
     var pushGate: ((CGPoint) -> Void)?
-    /// Rewrites the top inset from the room when the gate is open. Called at a sequence's first touch, at `.ended`, `.cancelled`
-    /// and `.failed` of the pan, and by teardown (the shell fills it).
+    /// Rewrites the top inset from the room when the gate is open. Called at a sequence's first touch, at `.ended` and `.cancelled`
+    /// of the pan, in `shouldBegin`'s veto, and by teardown (the shell fills it).
     var closePushGate: (() -> Void)?
     /// Runs first at each sequence's first touch, before the gate reads `touch.location(in:)`: the placement puts the proxy's frame on
     /// the viewport as the leaf last reported it (a stored frame per touch-down, not a conversion per frame of motion).
@@ -56,7 +57,8 @@ final class SheetProxyView: UIScrollView, UIGestureRecognizerDelegate {
 
     /// Safety net for a proxy released while its pan still sits on a host: UIKit keeps the target unretained, so the host would
     /// keep a recognizer aimed at a freed object. `SheetProxyShell.teardown` is the normal path. A last release off the main
-    /// thread removes them on the main queue, through the stamp that holds the pan (`movePan`): `self` is not captured.
+    /// thread removes them on the main queue, through the stamp that holds the pan (`movePan`): `self` is not captured. Releases
+    /// are on the main thread in practice (the placement and the shell are `@MainActor`); the off-main hop is best effort.
     deinit {
         let stamp = stamp
         Self.onMain { stamp.detach() }
@@ -97,11 +99,13 @@ final class SheetProxyView: UIScrollView, UIGestureRecognizerDelegate {
     func mark(touchDownAt time: TimeInterval) { gate.mark(touchDownAt: time) }
 
     /// Order (§14.2): the gate, then re-attribution, then UIKit's own answer (scroll enabled, axes), then the push gate. A
-    /// veto ends the sequence's gate state.
+    /// veto ends the sequence's gate state and closes the push gate: UIKit never delivers `.failed` to a target-action, so a
+    /// failed pan is observable only here (and at the next sequence's first touch, `touchStamped`).
     override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
         guard g === panGestureRecognizer else { return super.gestureRecognizerShouldBegin(g) }
         guard gate.shouldBegin(source: markSource), reattribute?() ?? true, super.gestureRecognizerShouldBegin(g) else {
             gate.sequenceEnded()
+            closePushGate?()
             return false
         }
         pushGate?(panGestureRecognizer.translation(in: self))
@@ -109,7 +113,7 @@ final class SheetProxyView: UIScrollView, UIGestureRecognizerDelegate {
     }
 
     @objc func panFired(_ g: UIPanGestureRecognizer) {
-        if g.state == .ended || g.state == .cancelled || g.state == .failed {
+        if g.state == .ended || g.state == .cancelled {
             gate.sequenceEnded()
             closePushGate?()
         }

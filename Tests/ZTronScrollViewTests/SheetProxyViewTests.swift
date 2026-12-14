@@ -107,12 +107,14 @@ struct SheetProxyViewTests {
         #expect(p.gate.acceptedTouchDown == nil, "the earlier touch is outside the frame")
         // A touch-less call and a stamp without a proxy are inert.
         stamp.touchesBegan([], with: UIEvent())
+        #expect(p.gate.acceptedTouchDown == nil)
         stamp.onFirstTouch = nil
-        stamp.touchesBegan([rig.touch(.zero)], with: UIEvent())
+        stamp.touchesBegan([rig.touch(CGPoint(x: 100, y: 150), time: 6)], with: UIEvent())
+        #expect(p.gate.acceptedTouchDown == nil, "no hook: the gate hears nothing")
         // A pinch beside the pan: UIKit's answer for it, and the pan's gate is not disturbed by it.
         _ = p.receive(touchDownAt: 5, location: CGPoint(x: 100, y: 150), isFirstTouch: true)
         let pinch = UIPinchGestureRecognizer()
-        #expect(p.gestureRecognizerShouldBegin(pinch) == p.gestureRecognizerShouldBegin(pinch))
+        #expect(p.gestureRecognizerShouldBegin(pinch), "UIKit's own answer for a pinch")
         #expect(p.gate.acceptedTouchDown == 5)
         #expect(p.receive(touchDownAt: 7, location: CGPoint(x: 900, y: 900), isFirstTouch: false))   // later touches follow the first
     }
@@ -186,13 +188,13 @@ struct SheetProxyViewTests {
         p.onPanState = { states.append($0) }
         var closed = 0
         p.closePushGate = { closed += 1 }
-        for s in [UIGestureRecognizer.State.began, .changed, .ended, .cancelled, .failed] {
+        for s in [UIGestureRecognizer.State.began, .changed, .ended, .cancelled] {
             _ = p.receive(touchDownAt: 1, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
             pan.scriptedState = s
             p.panFired(pan)
             #expect(p.gate.acceptedTouchDown == (s == .began || s == .changed ? 1 : nil))
         }
-        #expect(states == [.began, .changed, .ended, .cancelled, .failed] && closed == 3, "the gate closes at every end state")
+        #expect(states == [.began, .changed, .ended, .cancelled] && closed == 2, "the gate closes at the target-action's end states")
         p.onPanState = nil
         p.closePushGate = nil
         p.panFired(pan)
@@ -409,7 +411,7 @@ struct SheetProxyViewTests {
         #expect(p.contentInset.top == 240 + SheetHeaderRoom.length, "a zero translation is no push")
     }
 
-    /// Hook-level: a drag that failed after `shouldBegin` returned true leaves the gate open; `closePushGate` restores the room.
+    /// Hook-level: a drag that ended after `shouldBegin` returned true leaves the gate open; `closePushGate` restores the room.
     @Test func closingThePushGateRestoresTheRoomsInsetOnlyWhenItDiffers() {
         let rig = Rig(), s = rig.shell, p = rig.proxy
         s.closePushGate()                                            // no sync yet: nothing to restore
@@ -423,12 +425,28 @@ struct SheetProxyViewTests {
         s.openPushGate(translation: CGPoint(x: 0, y: -20))
         #expect(p.contentInset.top == 64)
         let pan = ScriptedPan()
-        pan.scriptedState = .failed
+        pan.scriptedState = .ended
         p.panFired(pan)                                              // the pan's end state closes it
         #expect(p.contentInset.top == 240 + SheetHeaderRoom.length && p.contentOffset.y == -64)
         s.openPushGate(translation: CGPoint(x: 0, y: -20))
         s.teardown()                                                 // teardown closes it too
         #expect(p.contentInset.top == 240 + SheetHeaderRoom.length)
+    }
+
+    /// UIKit never reports `.failed` to a target-action: a drag the later checks veto closes the gate in `shouldBegin` itself.
+    @Test func aVetoedDragClosesThePushGateInShouldBegin() {
+        let rig = Rig(), s = rig.shell, p = rig.proxy
+        let node = FakeSheetNode("sheet", .sheet)
+        node.canExpand = true
+        s.sheetNode = node
+        let room = Self.collapsedRoom
+        s.sync(Self.mirror(room: room), ourOffset: CGPoint(x: 0, y: -64), room: room, supportsPerAxisBounce: true)
+        s.openPushGate(translation: CGPoint(x: 0, y: -20))
+        #expect(p.contentInset.top == 64)
+        p.reattribute = { false }
+        _ = p.receive(touchDownAt: 1, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        #expect(!p.gestureRecognizerShouldBegin(p.panGestureRecognizer))
+        #expect(p.contentInset.top == 240 + SheetHeaderRoom.length && p.contentOffset.y == -64 && p.gate.acceptedTouchDown == nil)
     }
 
     @Test func theRoomsBandUsesTheEnvironmentsRubberBandCoefficient() throws {

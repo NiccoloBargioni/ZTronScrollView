@@ -145,6 +145,30 @@ struct SheetProxyPlacementTests {
         #expect(route.recognizer.view === rig.scene.window, "the claim decided once and stays")
     }
 
+    /// A placement dropped after the claim installed is placed again by the leaf's next report (or identity), without an appearance.
+    @Test func aDroppedPlacementIsPlacedAgainAtTheNextReportOrIdentity() {
+        let rig = Rig()
+        let route = placed()
+        rig.scene.sheet.dismissing = true
+        route.appear(owner: FakeClaimOwner(), identity: nil)
+        pump(0.05)
+        #expect(route.placement?.isPlaced == false && route.recognizer.view === rig.scene.window)
+        route.note(Self.frame)                                              // still dismissing: checked, still dropped
+        pump(0.05)
+        #expect(route.placement?.isPlaced == false)
+        rig.scene.sheet.dismissing = false
+        route.note(Self.frame)
+        pump(0.05)
+        #expect(route.placement?.isPlaced == true && route.placement?.host === rig.content)
+        rig.scene.sheet.dismissing = true
+        route.appear(owner: FakeClaimOwner(), identity: nil)
+        pump(0.05)
+        rig.scene.sheet.dismissing = false
+        route.noteIdentity(nil)
+        pump(0.05)
+        #expect(route.placement?.isPlaced == true)
+    }
+
     @Test func anUnresolvableFrameDropsTheProxy() {
         let rig = Rig()
         let route = placed()

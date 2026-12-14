@@ -169,9 +169,16 @@ final class PanCoordinator: ObservableObject {
         let inner = nestedArbiter.inner(at: p)
         chain.append(WeakCoordinator(value: self))
         declinedForControl = true
-        switch session.phase {
-        case .awaitingDecision, .ignored, .dragging: handle(.cancelled)
-        case .idle, .touching, .released: handle(.declined)
+        if proxySequence != nil {
+            // The sheet proxy's drag (no session phase): it ends like a cancelled touch, a caught motion settles. The proxy's
+            // later entries find no sequence. `declinedForControl` is cleared where the normal path's claim ends, by
+            // `controlClaimEnded()` (a proxy sequence has no `.dragEnded` sample to clear it).
+            proxyCancel()
+        } else {
+            switch session.phase {
+            case .awaitingDecision, .ignored, .dragging: handle(.cancelled)
+            case .idle, .touching, .released: handle(.declined)
+            }
         }
         guard let inner else { return }
         inner.coordinator.yieldToControl(under: CGPoint(x: p.x - inner.frame.minX, y: p.y - inner.frame.minY), chain: &chain)
@@ -596,6 +603,9 @@ final class PanCoordinator: ObservableObject {
         var current: CGPoint
         /// The sequence belongs to somebody else (the container took the swipe): nothing is written and nothing releases.
         var ignored: Bool
+        /// The owner ask a begin without a heading (a catch at touch-down: the translation is zero) deferred to the first real
+        /// movement, as the normal path asks at its first recognition sample.
+        var ownerAsk: (start: CGPoint, touchCount: Int)?
     }
 
     /// The proxy's pan began (`willBeginDragging`, or the tracking start of a touch that caught our motion). Returns false when
@@ -623,23 +633,52 @@ final class PanCoordinator: ObservableObject {
             #endif
             state.interrupt()
             state.catchLocksContent = true
+            caughtUndecided = true   // `isMovingWithoutFinger` stays true for the participant until the owner decision
             caughtAt = state.now()
             caughtVelocity = state.lastInterruptedVelocity
         }
         var ignored = false
+        var ownerAsk: (start: CGPoint, touchCount: Int)?
         if env.arbitrates {
-            let owner = decideOwner(start: location, translation: direction, touchCount: touchCount, env: env)
-            if owner == .container {
-                state.catchLocksContent = false
-                ignored = true
+            if hypot(direction.width, direction.height) > 0.01 {
+                ignored = decideProxyOwner(start: location, translation: direction, touchCount: touchCount)
+            } else {
+                ownerAsk = (location, touchCount)   // no heading yet: the first real movement asks
             }
         }
         if !ignored { state.beginTracking() }
         let start = state.peek.presentationOffset
         proxySequence = ProxySequence(dragStart: start, caughtAt: caughtAt, caughtVelocity: caughtVelocity, current: start,
-                                      ignored: ignored)
+                                      ignored: ignored, ownerAsk: ownerAsk)
         pendingBegin = !ignored
         return !ignored
+    }
+
+    /// The owner ask of the proxy's sequence, with the `.askOwner` bookkeeping of the normal path. True = the container took it.
+    private func decideProxyOwner(start: CGPoint, translation: CGSize, touchCount: Int) -> Bool {
+        let owner = decideOwner(start: start, translation: translation, touchCount: touchCount, env: peekEnvironment())
+        caughtUndecided = false
+        guard owner == .container else { return false }
+        state.catchLocksContent = false
+        return true
+    }
+
+    /// The deferred ask, once the proxy's offset `p` moved off the drag's start: the heading is the finger's, opposite to the
+    /// content's. A container's answer ends our tracking (the sequence is then ignored).
+    private func resolveProxyOwner(_ sequence: inout ProxySequence, at p: CGPoint) {
+        guard let ask = sequence.ownerAsk, hypot(p.x - sequence.dragStart.x, p.y - sequence.dragStart.y) > 0.01 else { return }
+        sequence.ownerAsk = nil
+        let heading = CGSize(width: sequence.dragStart.x - p.x, height: sequence.dragStart.y - p.y)
+        guard decideProxyOwner(start: ask.start, translation: heading, touchCount: ask.touchCount) else { return }
+        sequence.ignored = true
+        pendingBegin = false
+        state.endTracking()
+    }
+
+    /// An ignored sequence is over: nothing released, so the refresh engines hear of the end here.
+    private func proxyIgnoredEnded() {
+        refresh?.sequenceEnded(isScrollEnabled: peekEnvironment().isScrollEnabled)
+        sequenceFinished()
     }
 
     /// An accepted `didScroll` of the proxy (UIKit owns the offset): `offset` is the proxy's, taken to ours through the header's
@@ -650,6 +689,9 @@ final class PanCoordinator: ObservableObject {
         sequence.current = p
         proxySequence = sequence
         if isPinching || state.isZoomBouncing || pinchOwnedPan { return }
+        resolveProxyOwner(&sequence, at: p)
+        proxySequence = sequence
+        if sequence.ignored { return }
         if pendingBegin, hypot(p.x - state.peek.presentationOffset.x, p.y - state.peek.presentationOffset.y) > 0.01 {
             pendingBegin = false
             state.beginDragging()
@@ -662,14 +704,15 @@ final class PanCoordinator: ObservableObject {
     /// during the drag (the content was held: no fling). With a room the origin is the banded one, `ourOffset(fromProxy:)`.
     /// The state's own release then speaks the delegate's `willEndDragging`, `didEndDragging` and `willBeginDecelerating`.
     func proxyWillEnd(uikitVelocity: CGPoint, panVelocity: CGVector, offset: CGPoint, sheetMoved: Bool, room: SheetHeaderRoom?) {
-        guard let sequence = proxySequence else { return }
+        guard var sequence = proxySequence else { return }
         proxySequence = nil
-        guard !sequence.ignored else { sequenceFinished(); return }
+        let origin = SheetProxySync.ourOffset(fromProxy: offset, room: room)
+        resolveProxyOwner(&sequence, at: origin)
+        guard !sequence.ignored else { proxyIgnoredEnded(); return }
         let env = environment()
         if isPinching || state.isZoomBouncing || pinchOwnedPan {
             endPanOwnedByPinch(env: env)
         } else {
-            let origin = SheetProxySync.ourOffset(fromProxy: offset, room: room)
             state.writeDragOffset(origin)
             let request = SheetRelease.request(origin: origin, dragStart: sequence.dragStart, liftTime: state.now(),
                                                uikitVelocity: uikitVelocity, panVelocity: panVelocity, sheetMoved: sheetMoved,
@@ -685,7 +728,7 @@ final class PanCoordinator: ObservableObject {
     func proxyCancel() {
         guard let sequence = proxySequence else { return }
         proxySequence = nil
-        guard !sequence.ignored else { sequenceFinished(); return }
+        guard !sequence.ignored else { proxyIgnoredEnded(); return }
         let env = environment()
         if isPinching || state.isZoomBouncing || pinchOwnedPan {
             endPanOwnedByPinch(env: env)
@@ -694,6 +737,7 @@ final class PanCoordinator: ObservableObject {
             let p = env.presentationOffset
             state.endDrag(ReleaseRequest(origin: p, dragStart: p, liftTime: .nan, zeroVelocity: true), tracker: PointVelocityTracker(),
                           env: env, settings: releaseSettings(), notifiesDrag: false)
+            refresh?.sequenceEnded(isScrollEnabled: env.isScrollEnabled)   // no release ran: `lift` never told the engines
         } else {
             let request = ReleaseRequest(origin: sequence.current, dragStart: sequence.dragStart, liftTime: .nan,
                                          caughtAt: sequence.caughtAt, caughtVelocity: sequence.caughtVelocity, zeroVelocity: true)

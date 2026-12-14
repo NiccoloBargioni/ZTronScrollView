@@ -922,6 +922,7 @@ checked the draft against both (a correctness lens and a completeness lens). The
 | M8 | Per-axis bounce on 15.0–17.3 | M1 Mac lane only | Native per axis | `supportsPerAxisBounce`'s fallback |
 | M9 | D94's open items | A push that expands and then scrolls; a push and reverse; `prefersScrollingExpandsWhenScrolledToEdge == false`; a header with a refresher | Native rows | Push gate and room edge cases |
 | M10 | A sheet presented from a sheet | Attribution with and without the mark (D91: top-down is unconfirmed on ≤ 17) | Native | The walk's rule |
+| M9b | The detent order SwiftUI passes for `[.medium, .height(700)]` | Read `UISheetPresentationController.detents` in the sheet's presentation, for `[.medium, .height(700)]` and the reverse order, on each lane | The SDK header: smallest to largest | `SheetExpansion.canExpand` ranks by array index alone; a SwiftUI order that is not by height needs a rank from the presented heights |
 
 18.0 and 18.6 rows run on this Mac (their runtimes are installed). iOS 15/16 rows need the M1 Mac lane. §12 Q5 (merge with 15/16
 unverified) is asked at merge time.

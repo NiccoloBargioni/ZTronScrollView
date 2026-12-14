@@ -277,6 +277,122 @@ struct SheetProxyEntriesTests {
         g.outer.coord.proxyCancel()
     }
 
+    // MARK: Review fixes (S3 steps 2-5)
+
+    /// A catch at touch-down has no heading (zero translation): the catch stays, the owner ask waits for the first real movement
+    /// and asks with its heading. Until then the participant reads the view as moving (`caughtUndecided`).
+    @Test func aCatchAtTouchDownAsksTheOwnerAtTheFirstMovementWithItsHeading() {
+        let arbitration = ArbitrationTests()
+        let r = arbitration.make(.preferred, offset: CGPoint(x: 0, y: 300))
+        r.coord.participant!.register(frame: CGRect(x: 0, y: 0, width: 100, height: 200))
+        let t = r.state.now()
+        r.state.beginDeceleration(x: .rest(position: 0), y: .spring(CriticalSpring(origin: 300, target: 500), start: t), at: t)
+        let at = CGPoint(x: 50, y: 100)
+        #expect(r.coord.proxyBegin(previous: SheetProxyPhase(), current: Self.tracking, location: at, direction: .zero, touchCount: 1))
+        func asks() -> [CGSize] {
+            r.arbiter.log.compactMap { if case let .owner(_, _, _, translation, _, _, _, _, decided, _) = $0, decided { return translation } else { return nil } }
+        }
+        #expect(r.coord.caughtUndecided && r.coord.participant!.isMovingWithoutFinger && !r.state.isDecelerating, "caught, not decided")
+        #expect(asks().isEmpty, "no ask without a heading")
+        let from = r.state.peek.presentationOffset
+        r.coord.proxyDidScroll(offset: from, room: nil)
+        #expect(asks().isEmpty && r.coord.caughtUndecided, "no movement yet")
+        r.coord.proxyDidScroll(offset: CGPoint(x: from.x, y: from.y + 30), room: nil)
+        #expect(asks() == [CGSize(width: 0, height: -30)], "the finger's heading, opposite to the content's: \(asks())")
+        #expect(!r.coord.caughtUndecided && r.coord.participant!.isMovingWithoutFinger == false)
+        r.coord.proxyDidScroll(offset: CGPoint(x: from.x, y: from.y + 60), room: nil)
+        #expect(asks().count == 1, "asked once")
+        r.coord.proxyCancel()
+        #expect(!r.coord.isSequenceActive)
+
+        // A catch that never moves is never asked, and its end clears the sticky flag.
+        let t2 = r.state.now()
+        r.state.beginDeceleration(x: .rest(position: 0), y: .spring(CriticalSpring(origin: 300, target: 500), start: t2), at: t2)
+        #expect(r.coord.proxyBegin(previous: SheetProxyPhase(), current: Self.tracking, location: at, direction: .zero, touchCount: 1))
+        #expect(r.coord.caughtUndecided)
+        r.coord.proxyCancel()
+        #expect(!r.coord.caughtUndecided && asks().count == 1)
+    }
+
+    /// The same deferral where the container takes the swipe: tracking ends, nothing is written and nothing releases.
+    @Test func aDeferredAskTheContainerWinsEndsTheTrackingAndTheRefreshEnginesHearOfIt() {
+        for resolvedAtEnd in [false, true] {
+            let reg = ArbitrationRegistrationTests()
+            let h = reg.make(.preferred, follows: [.left])
+            let c = h.outer.coord
+            let refresh = RefreshCoordinator(state: h.outer.state)
+            refresh.setSpecs([.trailing: RefresherSpec(action: { _ in })])
+            c.refresh = refresh
+            let before = h.outer.state.peek.presentationOffset
+            #expect(c.proxyBegin(previous: SheetProxyPhase(), current: Self.tracking, location: reg.start, direction: .zero, touchCount: 1))
+            #expect(h.outer.state.isTracking)
+            refresh.begin(.trailing, runAction: false)                  // waits for the finger
+            #expect(refresh.engines[.trailing]?.phase == .idle)
+            let moved = CGPoint(x: before.x + 80, y: before.y)
+            if !resolvedAtEnd { c.proxyDidScroll(offset: moved, room: nil) }
+            #expect(resolvedAtEnd ? h.outer.state.isTracking : !h.outer.state.isTracking, "the container's answer ends the tracking")
+            c.proxyWillEnd(uikitVelocity: CGPoint(x: 1, y: 0), panVelocity: .zero, offset: moved, sheetMoved: false, room: nil)
+            #expect(!c.isSequenceActive && !h.outer.state.isTracking && !h.outer.state.catchLocksContent && !c.caughtUndecided)
+            #expect(h.outer.state.peek.presentationOffset == before && h.outer.delegate.log.isEmpty)
+            #expect(refresh.engines[.trailing]?.phase != .idle, "the deferred begin ran at the sequence's end (resolvedAtEnd \(resolvedAtEnd))")
+        }
+    }
+
+    /// A caught touch that settles without a release still ends the refresh engines' sequence; an ignored cancel does too.
+    @Test func aSettleAndAnIgnoredCancelTellTheRefreshEngines() {
+        let rig = RefreshRig(.preferred)
+        let t = rig.now
+        rig.state.beginDeceleration(x: .rest(position: 0), y: .spring(CriticalSpring(origin: -rig.aci.top, target: 200), start: t), at: t)
+        rig.tick(3)
+        #expect(rig.pan.proxyBegin(previous: SheetProxyPhase(), current: Self.tracking, location: Self.start, direction: .zero, touchCount: 1))
+        rig.refresh.begin(.top, runAction: false)
+        #expect(rig.engine().phase == .idle && rig.state.isTracking)
+        rig.pan.proxyCancel()
+        #expect(!rig.state.isTracking && rig.engine().phase != .idle, "the settle ended the sequence for the engines")
+
+        let reg = ArbitrationRegistrationTests()
+        let h = reg.make(.preferred, follows: [.left])
+        let refresh = RefreshCoordinator(state: h.outer.state)
+        refresh.setSpecs([.trailing: RefresherSpec(action: { _ in })])
+        h.outer.coord.refresh = refresh
+        #expect(!h.outer.coord.proxyBegin(previous: SheetProxyPhase(), current: Self.tracking, location: reg.start,
+                                          direction: CGSize(width: -60, height: 0), touchCount: 1))
+        h.outer.coord.proxyCancel()
+        #expect(!h.outer.coord.isSequenceActive)
+    }
+
+    /// A control claim that lands after the proxy's drag began ends it like a cancelled touch (a caught motion settles); the
+    /// proxy's later entries find nothing, and the claim's end lets the view take drags again.
+    @Test func aControlClaimAfterTheBeginEndsTheProxySequence() {
+        let r = make()
+        begin(r)
+        drag(r, to: 1100, end: false)
+        r.coord.controlClaimed(under: Self.start)
+        #expect(r.coord.declinedForControl && !r.coord.isSequenceActive && !r.state.isTracking)
+        #expect(r.delegate.log.contains("didEndDragging(false)") && r.delegate.seenVelocity == .zero)
+        let log = r.delegate.log, offset = r.offset
+        r.coord.proxyDidScroll(offset: CGPoint(x: 500, y: 1300), room: nil)
+        r.coord.proxyWillEnd(uikitVelocity: CGPoint(x: 0, y: 2), panVelocity: .zero, offset: CGPoint(x: 500, y: 1300), sheetMoved: false,
+                             room: nil)
+        #expect(r.delegate.log == log && r.offset == offset, "the claimed drag is the control's")
+        #expect(!begin(r), "and so is a begin of the same claim")
+        r.coord.controlClaimEnded()
+        #expect(!r.coord.declinedForControl && begin(r))
+        r.coord.proxyCancel()
+
+        // A caught motion that never dragged settles.
+        let c = make()
+        let t = c.clock.t
+        c.state.beginDeceleration(x: .rest(position: 500), y: .spring(CriticalSpring(origin: 1000, target: 1300), start: t), at: t)
+        c.tick(3)
+        c.delegate.log.removeAll()
+        begin(c)
+        c.coord.controlClaimed(under: Self.start)
+        c.tick(120)
+        #expect(!c.state.isTracking && !c.state.catchLocksContent && !c.coord.caughtUndecided && !c.delegate.log.contains("willBeginDragging"))
+        c.coord.controlClaimEnded()
+    }
+
     // MARK: Pinch
 
     @Test func aPinchOwnedPanAndAZoomBounceStartNoRelease() {
