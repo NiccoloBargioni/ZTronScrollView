@@ -318,7 +318,7 @@ struct SheetHeaderRoom: Equatable, Sendable {
         guard let header, applies(hasHeader: true, swallows: swallows, scrollsVertically: e.axes.contains(.vertical),
                                   bouncesY: e.bouncesY, hasRefresher: hasRefresher) else { return nil }
         return SheetHeaderRoom(edge: e.boundsY.min, viewport: e.viewport.height,
-                               collapseDistance: header.restingHeight - header.minHeight)
+                               collapseDistance: header.restingHeight - header.minHeight, coefficient: e.rubberBandCoefficient)
     }
 
     /// The proxy's offset as ours: unchanged at or below the edge, banded past it.
@@ -352,7 +352,9 @@ struct SheetHeaderRoom: Equatable, Sendable {
 // MARK: - The push gate's "can the sheet still expand" (D94)
 
 /// One detent of the sheet, as the gate ranks it: UIKit's `large` is the biggest, `medium` the next, anything else (a custom
-/// detent, whose height cannot be read from outside) the smallest.
+/// detent, whose height cannot be read from outside) the smallest. Equal ranks are ordered by the array's order:
+/// `UISheetPresentationController.detents` is documented "in order from smallest to largest height" (SDK header), so of two
+/// custom detents the later one is the larger.
 struct SheetDetentInfo: Equatable, Sendable {
     var id: String
     var rank: Int
@@ -368,9 +370,9 @@ enum SheetExpansion {
     /// is always large, SwiftUI has no detents), count as the largest.
     static func canExpand(prefersExpands: Bool, detents: [SheetDetentInfo], selectedID: String?) -> Bool {
         guard prefersExpands, detents.count > 1 else { return false }
-        let largest = detents.max { $0.rank < $1.rank }!.id
-        let smallest = detents.min { $0.rank < $1.rank }!.id
-        return (selectedID ?? smallest) != largest
+        // Rank first, the array's index on a tie (the array runs smallest to largest).
+        let ordered = detents.enumerated().sorted { ($0.element.rank, $0.offset) < ($1.element.rank, $1.offset) }.map(\.element)
+        return (selectedID ?? ordered.first!.id) != ordered.last!.id
     }
 }
 

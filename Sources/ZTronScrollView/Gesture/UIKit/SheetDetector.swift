@@ -40,7 +40,9 @@ enum SheetPresentationKind: Equatable, Sendable {
     }
 }
 
-/// What the shell's adapter exposes of one view controller. The names avoid UIKit's own (`parent`,
+/// What the shell's adapter exposes of one view controller. A node must be the presented root (the controller passed to
+/// `present(_:animated:)`, whose `presentationController` is the sheet), never a child of it: `sheetNodeCanExpand` and
+/// `sheetNodePresentation` read the node's own presentation. The names avoid UIKit's own (`parent`,
 /// `presentedViewController`, `isBeingDismissed`), so `UIViewController` can conform in an extension.
 @MainActor
 protocol SheetPresentationNode: AnyObject {

@@ -43,6 +43,7 @@ if [ "$run" = 1 ]; then
           -only-testing:ZTronScrollViewTests/ControlClaimRouteTests   # D102: route A in sheets, the scene walk
           -only-testing:ZTronScrollViewTests/SheetHeaderRoomTests   # D94: the header's room
           -only-testing:ZTronScrollViewTests/SheetGateTests   # S3 step 1: the gate, the latch, the attribution box
+          -only-testing:ZTronScrollViewTests/SheetYieldTests   # S3: the yield rows
           -only-testing:ZTronScrollViewTests/SheetProxyViewTests)   # S3 step 2: the proxy view and its delegate
   ZS_DEST="$dest" scripts/test.sh -derivedDataPath "$out/dd-unit" -enableCodeCoverage YES "${suites[@]}" || { echo "unit run failed"; exit 1; }
   scripts/test-demo-ui.sh "$dest" -derivedDataPath "$out/dd-ui" -enableCodeCoverage YES \

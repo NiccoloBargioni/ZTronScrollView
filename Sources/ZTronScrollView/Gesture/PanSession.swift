@@ -47,6 +47,8 @@ struct PanEnvironment: Equatable {
     /// The recognizer's translation already excludes its hysteresis (the UIKit pan, F1): the recognition sample moves the
     /// content by its whole length. Read once per sequence, at touch-down.
     var translationExcludesHysteresis = false
+    /// The pan's rubber band `c` (`PanSession.rubberBandCoefficient`): the sheet proxy's header room bands the same way.
+    var rubberBandCoefficient: CGFloat = 0.55
 }
 
 enum PanEffect: Equatable {

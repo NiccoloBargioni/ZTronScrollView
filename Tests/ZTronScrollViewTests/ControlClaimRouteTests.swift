@@ -130,11 +130,23 @@ struct ControlClaimRouteTests {
         #expect(!rig.sheet.sheetNodeCanExpand)
         sheet.selectedDetentIdentifier = nil
         #expect(rig.sheet.sheetNodeCanExpand, "none selected: the smallest")
+        // A node is the presented root: a child controller of the sheet is not one.
+        let child = UIViewController()
+        rig.sheet.addChild(child)
+        #expect(!child.sheetNodeCanExpand, "UIKit reports the sheet for a child's presentation, but only the presented root answers")
         sheet.detents = [.large()]
         #expect(!rig.sheet.sheetNodeCanExpand, "one detent is the largest")
         sheet.detents = [.custom(identifier: .init("ztron.custom")) { _ in 100 }, .large()]
         sheet.selectedDetentIdentifier = .init("ztron.custom")
         #expect(rig.sheet.sheetNodeCanExpand, "a custom detent ranks below the large one")
+        // Two custom detents (the header's order: smallest to largest): the last one is the largest.
+        sheet.detents = [.custom(identifier: .init("ztron.a")) { _ in 100 }, .custom(identifier: .init("ztron.b")) { _ in 300 }]
+        sheet.selectedDetentIdentifier = .init("ztron.a")
+        #expect(rig.sheet.sheetNodeCanExpand)
+        sheet.selectedDetentIdentifier = .init("ztron.b")
+        #expect(!rig.sheet.sheetNodeCanExpand)
+        sheet.detents = [.custom(identifier: .init("ztron.custom")) { _ in 100 }, .large()]
+        sheet.selectedDetentIdentifier = .init("ztron.custom")
         sheet.prefersScrollingExpandsWhenScrolledToEdge = false
         #expect(!rig.sheet.sheetNodeCanExpand)
         // iOS 15 reads no detent identifiers: the sheet counts as the largest.

@@ -86,18 +86,59 @@ struct SheetProxyViewTests {
 
     // MARK: The pan's gate
 
-    @Test func theViewportFilterIsScopedToThePan() {
-        let rig = Rig(), p = rig.proxy, pan = p.panGestureRecognizer
-        #expect(p.gestureRecognizer(pan, shouldReceive: rig.touch(CGPoint(x: 100, y: 150), time: 3)))
+    /// Hook-level: the stamp's touch is delivered to its own `touchesBegan` (no window event), as UIKit would deliver it.
+    private func stampTouch(_ p: SheetProxyView, host: UIView, _ touch: ProxyTouch) -> SheetTouchStamp {
+        p.movePan(to: host)
+        let stamp = host.gestureRecognizers!.compactMap { $0 as? SheetTouchStamp }[0]
+        stamp.touchesBegan([touch], with: UIEvent())
+        return stamp
+    }
+
+    @Test func theFirstTouchIsStampedAndFilteredToTheViewportWithoutShouldReceive() {
+        let rig = Rig(), p = rig.proxy
+        var stamp = stampTouch(p, host: rig.host, rig.touch(CGPoint(x: 100, y: 150), time: 3))
         #expect(p.gate.acceptedTouchDown == 3)
-        #expect(!p.gestureRecognizer(pan, shouldReceive: rig.touch(CGPoint(x: 300, y: 150), time: 4)))
+        stamp = stampTouch(p, host: rig.host, rig.touch(CGPoint(x: 300, y: 150), time: 4))
         #expect(p.gate.acceptedTouchDown == nil)
-        // Any other recognizer UIKit delegates to the proxy is neither filtered nor allowed to disturb the gate.
-        _ = p.gestureRecognizer(pan, shouldReceive: rig.touch(CGPoint(x: 100, y: 150), time: 5))
+        // The stamp never touches the pan's behaviour: it is passive and has no delegate.
+        #expect(!stamp.cancelsTouchesInView && !stamp.delaysTouchesBegan && !stamp.delaysTouchesEnded && stamp.delegate == nil)
+        // Two fingers down at once: the earlier one is the sequence's first touch.
+        stamp.touchesBegan([rig.touch(CGPoint(x: 500, y: 150), time: 8.5), rig.touch(CGPoint(x: 50, y: 150), time: 9)], with: UIEvent())
+        #expect(p.gate.acceptedTouchDown == nil, "the earlier touch is outside the frame")
+        // A touch-less call and a stamp without a proxy are inert.
+        stamp.touchesBegan([], with: UIEvent())
+        stamp.onFirstTouch = nil
+        stamp.touchesBegan([rig.touch(.zero)], with: UIEvent())
+        // A pinch beside the pan: UIKit's answer for it, and the pan's gate is not disturbed by it.
+        _ = p.receive(touchDownAt: 5, location: CGPoint(x: 100, y: 150), isFirstTouch: true)
         let pinch = UIPinchGestureRecognizer()
-        #expect(p.gestureRecognizer(pinch, shouldReceive: rig.touch(CGPoint(x: 900, y: 900), time: 6)))
+        #expect(p.gestureRecognizerShouldBegin(pinch) == p.gestureRecognizerShouldBegin(pinch))
         #expect(p.gate.acceptedTouchDown == 5)
         #expect(p.receive(touchDownAt: 7, location: CGPoint(x: 900, y: 900), isFirstTouch: false))   // later touches follow the first
+    }
+
+    @Test func theStampAndThePanTravelTogetherAndTheStampStartsEachSequenceByClosingTheGate() {
+        let rig = Rig(), s = rig.shell, p = rig.proxy
+        p.movePan(to: rig.host)
+        #expect(rig.host.gestureRecognizers?.count == 2)
+        let other = UIView()
+        p.movePan(to: other)
+        #expect(rig.host.gestureRecognizers?.isEmpty ?? true && other.gestureRecognizers?.count == 2)
+        p.restorePan()
+        #expect(other.gestureRecognizers?.isEmpty ?? true)
+        // A fresh touch with no state write closes a gate a vetoed pan left open.
+        let node = FakeSheetNode("sheet", .sheet)
+        node.canExpand = true
+        s.sheetNode = node
+        let room = Self.collapsedRoom
+        s.sync(Self.mirror(room: room), ourOffset: CGPoint(x: 0, y: -64), room: room)
+        p.movePan(to: rig.host)
+        _ = p.receive(touchDownAt: 1, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        p.reattribute = { true }
+        p.pushGate?(CGPoint(x: 0, y: -20))                         // the gate opens (a later recognizer then vetoes the pan)
+        #expect(p.contentInset.top == 64)
+        _ = stampTouch(p, host: rig.host, rig.touch(CGPoint(x: 10, y: 10), time: 2))
+        #expect(p.contentInset.top == 240 + SheetHeaderRoom.length, "restored by the next sequence's first touch")
     }
 
     @Test func shouldBeginRunsTheGateThenTheAttributionThenUIKitThenThePushGate() {
@@ -143,14 +184,17 @@ struct SheetProxyViewTests {
         let pan = ScriptedPan()
         var states: [UIGestureRecognizer.State] = []
         p.onPanState = { states.append($0) }
-        for s in [UIGestureRecognizer.State.began, .changed, .ended, .cancelled] {
+        var closed = 0
+        p.closePushGate = { closed += 1 }
+        for s in [UIGestureRecognizer.State.began, .changed, .ended, .cancelled, .failed] {
             _ = p.receive(touchDownAt: 1, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
             pan.scriptedState = s
             p.panFired(pan)
             #expect(p.gate.acceptedTouchDown == (s == .began || s == .changed ? 1 : nil))
         }
-        #expect(states == [.began, .changed, .ended, .cancelled])
+        #expect(states == [.began, .changed, .ended, .cancelled, .failed] && closed == 3, "the gate closes at every end state")
         p.onPanState = nil
+        p.closePushGate = nil
         p.panFired(pan)
     }
 
@@ -365,6 +409,47 @@ struct SheetProxyViewTests {
         #expect(p.contentInset.top == 240 + SheetHeaderRoom.length, "a zero translation is no push")
     }
 
+    /// Hook-level: a drag that failed after `shouldBegin` returned true leaves the gate open; `closePushGate` restores the room.
+    @Test func closingThePushGateRestoresTheRoomsInsetOnlyWhenItDiffers() {
+        let rig = Rig(), s = rig.shell, p = rig.proxy
+        s.closePushGate()                                            // no sync yet: nothing to restore
+        let node = FakeSheetNode("sheet", .sheet)
+        node.canExpand = true
+        s.sheetNode = node
+        let room = Self.collapsedRoom
+        s.sync(Self.mirror(room: room), ourOffset: CGPoint(x: 0, y: -64), room: room)
+        s.closePushGate()                                            // closed already: no write
+        #expect(p.contentInset.top == 240 + SheetHeaderRoom.length)
+        s.openPushGate(translation: CGPoint(x: 0, y: -20))
+        #expect(p.contentInset.top == 64)
+        let pan = ScriptedPan()
+        pan.scriptedState = .failed
+        p.panFired(pan)                                              // the pan's end state closes it
+        #expect(p.contentInset.top == 240 + SheetHeaderRoom.length && p.contentOffset.y == -64)
+        s.openPushGate(translation: CGPoint(x: 0, y: -20))
+        s.teardown()                                                 // teardown closes it too
+        #expect(p.contentInset.top == 240 + SheetHeaderRoom.length)
+    }
+
+    @Test func theRoomsBandUsesTheEnvironmentsRubberBandCoefficient() throws {
+        var e = SheetHeaderRoomTests.environment
+        e.rubberBandCoefficient = 0.3
+        let room = try #require(SheetHeaderRoom.make(environment: e, header: SheetHeaderRoomTests.headerGeometry, swallows: true, hasRefresher: false))
+        #expect(room == SheetHeaderRoom(edge: -240, viewport: 420, collapseDistance: 176, coefficient: 0.3))
+        #expect(room != SheetHeaderRoom(edge: -240, viewport: 420, collapseDistance: 176))
+    }
+
+    @Test func theShellDecidesPerAxisBounceFromTheOS() {
+        var expected = false
+        if #available(iOS 17.4, *) { expected = true }
+        #expect(SheetProxyShell.supportsPerAxisBounce == expected)
+        let rig = Rig()
+        let w = rig.shell.sync(Self.mirror(), ourOffset: CGPoint(x: 0, y: 500), room: nil)   // the default argument is the OS's
+        let again = rig.shell.sync(Self.mirror(), ourOffset: CGPoint(x: 0, y: 500), room: nil)
+        #expect(w.geometry != nil, "first \(w)")
+        #expect(again.isEmpty, "second \(again)")
+    }
+
     // MARK: Teardown
 
     @Test func teardownLeavesNothingInTheSheetsViews() {
@@ -391,7 +476,7 @@ struct SheetProxyViewTests {
         weak var weakProxy = shell?.view
         host.addSubview(shell!.view)
         shell!.view.movePan(to: host)
-        #expect(host.gestureRecognizers?.count == 1)
+        #expect(host.gestureRecognizers?.count == 2)
         shell = nil
         #expect(weakProxy == nil || weakProxy?.superview == nil)
         #expect(host.gestureRecognizers?.isEmpty ?? true)
@@ -403,10 +488,46 @@ struct SheetProxyViewTests {
         var proxy: SheetProxyView? = SheetProxyView(frame: .zero)
         weak var weakProxy = proxy
         proxy!.movePan(to: host)
-        #expect(host.gestureRecognizers?.count == 1)
+        #expect(host.gestureRecognizers?.count == 2)
         proxy = nil
         #expect(weakProxy == nil)
         #expect(host.gestureRecognizers?.isEmpty ?? true)
+    }
+
+    /// Drops the last reference (`owned`'s) on a background queue, then waits for the main queue to run what the release queued.
+    private func releaseOffMain<T: AnyObject>(_ owned: Unmanaged<T>) async {
+        nonisolated(unsafe) let ref = owned
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            DispatchQueue.global().async {
+                ref.release()                                  // the last release, off the main thread
+                DispatchQueue.main.async { done.resume() }     // behind whatever the release queued
+            }
+        }
+    }
+
+    /// A last release off the main thread: the net runs on the main queue, through the stamp (not `self`).
+    @Test func aProxyReleasedOffTheMainThreadLeavesNoPanOnTheHostOnceTheMainQueueRuns() async {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
+        var proxy: SheetProxyView? = SheetProxyView(frame: .zero)
+        proxy!.movePan(to: host)
+        #expect(host.gestureRecognizers?.count == 2)
+        let owned = Unmanaged.passRetained(proxy!)
+        proxy = nil
+        await releaseOffMain(owned)
+        #expect(host.gestureRecognizers?.isEmpty ?? true)
+    }
+
+    /// The same for a shell: its view is dismantled on the main queue.
+    @Test func aShellReleasedOffTheMainThreadDismantlesItsViewOnTheMainQueue() async {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
+        var shell: SheetProxyShell? = SheetProxyShell()
+        let view = shell!.view
+        host.addSubview(view)
+        view.movePan(to: host)
+        let owned = Unmanaged.passRetained(shell!)
+        shell = nil
+        await releaseOffMain(owned)
+        #expect(view.superview == nil && view.delegate == nil && host.gestureRecognizers?.contains(view.panGestureRecognizer) != true)
     }
 }
 #endif

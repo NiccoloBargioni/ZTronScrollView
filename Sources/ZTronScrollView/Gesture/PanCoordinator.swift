@@ -241,6 +241,7 @@ final class PanCoordinator: ObservableObject {
         env.isContainer = nestedArbiter.hasParticipants && env.isScrollEnabled && !env.axes.isEmpty
         // F1: UIKit's translation excludes its hysteresis; the session latches this at the touch-down.
         env.translationExcludesHysteresis = dragPath.usesUIKitPan
+        env.rubberBandCoefficient = session.rubberBandCoefficient
         return env
     }
 
