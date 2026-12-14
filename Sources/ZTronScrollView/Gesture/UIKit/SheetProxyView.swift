@@ -29,6 +29,9 @@ final class SheetProxyView: UIScrollView, UIGestureRecognizerDelegate {
     /// Rewrites the top inset from the room when the gate is open. Called at a sequence's first touch, at `.ended`, `.cancelled`
     /// and `.failed` of the pan, and by teardown (the shell fills it).
     var closePushGate: (() -> Void)?
+    /// Runs first at each sequence's first touch, before the gate reads `touch.location(in:)`: the placement puts the proxy's frame on
+    /// the viewport as the leaf last reported it (a stored frame per touch-down, not a conversion per frame of motion).
+    var beforeFirstTouch: (() -> Void)?
     /// The pan's target action, for every state it reports (`SheetMoveWatch` samples, step 4).
     var onPanState: ((UIGestureRecognizer.State) -> Void)?
     /// UIKit's own `maximumNumberOfTouches`, restored when zoom is off.
@@ -48,6 +51,7 @@ final class SheetProxyView: UIScrollView, UIGestureRecognizerDelegate {
         panGestureRecognizer.addTarget(self, action: #selector(panFired(_:)))
         stamp.proxy = self
         stamp.onFirstTouch = { [weak self] time, point in self?.touchStamped(at: time, in: point) }
+        stamp.beforeFirstTouch = { [weak self] in self?.beforeFirstTouch?() }
     }
 
     /// Safety net for a proxy released while its pan still sits on a host: UIKit keeps the target unretained, so the host would
@@ -214,6 +218,8 @@ final class SheetTouchStamp: UIGestureRecognizer {
         view?.removeGestureRecognizer(self)
     }
     var onFirstTouch: ((TimeInterval, CGPoint) -> Void)?
+    /// Called before the first touch's place in the proxy is read.
+    var beforeFirstTouch: (() -> Void)?
 
     override init(target: Any?, action: Selector?) {
         super.init(target: target, action: action)
@@ -226,6 +232,7 @@ final class SheetTouchStamp: UIGestureRecognizer {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         for first in touches.sorted(by: { $0.timestamp < $1.timestamp }).prefix(1) {
+            beforeFirstTouch?()
             onFirstTouch?(first.timestamp, first.location(in: proxy))
         }
         state = .failed
@@ -356,6 +363,7 @@ final class SheetProxyShell: NSObject, UIScrollViewDelegate {
         view.pushGate = nil
         view.closePushGate = nil
         view.onPanState = nil
+        view.beforeFirstTouch = nil
     }
 }
 #endif

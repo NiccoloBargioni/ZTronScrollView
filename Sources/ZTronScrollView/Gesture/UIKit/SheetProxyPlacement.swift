@@ -1,0 +1,116 @@
+#if canImport(UIKit) && os(iOS)
+import UIKit
+
+// D87's proxy placement (design docs/design/SHEET-parity.md §5 item 3, build plan §14.2 step 5). It extends route A's leaf and
+// check (`ControlClaimRoute`, D102 / D103): the one scene walk of each hop serves the control claim and the proxy, and the
+// leaf's stored frame is the viewport. After the walk attributes the view to a sheet, the placement hit-tests the sheet's root
+// view at the viewport's centre, walks up to the deepest view that holds the viewport (`ControlClaimRoute.tip`), inserts the
+// proxy there at index 0 with interaction off, and moves the proxy's pan to the sheet's root view, where its viewport filter
+// (`SheetTouchGate`) keeps it to touches that start in the proxy. Every UIKit action runs one main-queue hop out of SwiftUI's
+// update (the route's hop); nothing here is called from a body. Public UIKit only. The route builds a placement only while
+// `SheetProxyGate.isLive`, so with the gate off nothing is created and nothing changes.
+
+@MainActor
+final class SheetProxyPlacement {
+    /// The proxy's shell while the view is attributed to a sheet; nil otherwise.
+    private(set) var shell: SheetProxyShell?
+    /// The attribution the proxy was placed under (`.sheet`); `.unresolved` while none is placed.
+    private(set) var attribution = SheetAttribution.unresolved
+    /// The view the proxy sits in (the deepest view that held the viewport at the last placement).
+    private(set) weak var host: UIView?
+
+    /// The viewport's frame in window space: the leaf's last report.
+    var viewport: () -> CGRect = { .zero }
+    /// A fresh attribution (a scene walk now), read at a touch-down; nil when none resolves.
+    var resolve: () -> SheetAttribution? = { nil }
+    /// A touch-down found the placement stale: a hop checks again.
+    var onStale: () -> Void = {}
+    /// Called with the shell when one is built and with nil when it is dropped (the owner wires its entries to the shell, step 6).
+    var onChange: ((SheetProxyShell?) -> Void)?
+
+    var isPlaced: Bool { shell != nil }
+
+    /// The hop's result. A sheet that is not being dismissed, whose root view holds the viewport: place the proxy (build it, or
+    /// move it to the new host); anything else (`.dismissing`, `.outside`, `.unresolved`, nothing resolved, or no host found)
+    /// drops it. Idempotent: the same sheet and host change nothing.
+    func update(_ new: SheetAttribution?) {
+        let frame = viewport()
+        guard let new, new.outcome == .sheet, let node = new.node,
+              let sheetView = (node as? UIViewController)?.viewIfLoaded,
+              let hit = SheetSceneWalk.hitView(of: node, at: CGPoint(x: frame.midX, y: frame.midY)),
+              let host = ControlClaimRoute.tip(above: hit, frame: frame) else {
+            drop()
+            return
+        }
+        let shell = self.shell ?? build()
+        let proxy = shell.view
+        shell.sheetNode = node
+        if proxy.superview !== host {
+            host.insertSubview(proxy, at: 0)
+            #if DEBUG
+            ZTronRenderCounters.increment("uikit.sheet.place.moved")
+            #endif
+        }
+        if proxy.panGestureRecognizer.view !== sheetView { proxy.movePan(to: sheetView) }
+        self.host = host
+        attribution = new
+        refreshFrame()
+    }
+
+    /// The proxy's frame on the viewport, in its host's coordinates (the size is the idle sync's too: the viewport).
+    func refreshFrame() {
+        guard let proxy = shell?.view, let host = proxy.superview else { return }
+        let frame = host.convert(viewport(), from: nil)
+        if proxy.frame != frame { proxy.frame = frame }
+    }
+
+    /// The proxy and its pan out of the sheet's views, and the shell gone. Nothing of ours stays.
+    func drop() {
+        guard let shell else { return }
+        shell.teardown()
+        self.shell = nil
+        host = nil
+        attribution = .unresolved
+        #if DEBUG
+        ZTronRenderCounters.increment("uikit.sheet.place.dropped")
+        #endif
+        onChange?(nil)
+    }
+
+    private func build() -> SheetProxyShell {
+        let shell = SheetProxyShell()
+        shell.view.isUserInteractionEnabled = false
+        shell.view.reattribute = { [weak self] in self?.revalidate() ?? false }
+        shell.view.beforeFirstTouch = { [weak self] in self?.refreshFrame() }
+        self.shell = shell
+        #if DEBUG
+        ZTronRenderCounters.increment("uikit.sheet.made")
+        #endif
+        onChange?(shell)
+        return shell
+    }
+
+    /// The pan's re-attribution at a touch-down (§5 item 1): a fresh scene walk (the event loop, not a SwiftUI update). A host
+    /// that left its window, or an attribution that changed (`SheetDetector.needsRebuild`: dismissing, no longer a sheet, another
+    /// sheet) declines the drag and asks for a hop that places or drops the proxy.
+    private func revalidate() -> Bool {
+        let stale = host?.window == nil || SheetDetector.needsRebuild(from: attribution, to: resolve() ?? .unresolved)
+        if stale {
+            #if DEBUG
+            ZTronRenderCounters.increment("uikit.sheet.place.stale")
+            #endif
+            onStale()
+        }
+        return !stale
+    }
+}
+
+extension SheetSceneWalk {
+    /// `SheetPathInput.sceneSource` (§14.2 step 5): what the scene walk reads windows from. `candidateScenes` is nil exactly in
+    /// an app extension that has seen no window, and then the hit route is unavailable (the view keeps today's path).
+    static func sceneSource(inExtension: Bool = isAppExtension,
+                            scenes: @MainActor () -> [ControlClaimCore.SceneWindows<UIWindow>]? = ViewWindowFinder.sceneSource) -> SheetSceneSource {
+        SheetSceneSource.choose(isAppExtension: inExtension, hasObservedKeyWindow: scenes() != nil)
+    }
+}
+#endif

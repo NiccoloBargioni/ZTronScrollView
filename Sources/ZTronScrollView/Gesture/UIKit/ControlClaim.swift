@@ -303,11 +303,19 @@ struct ViewWindowIdentity: Equatable {
     /// reports only store it (`ControlClaimCore.rechecks`).
     private weak var offscreenWindow: UIWindow?
 
+    /// D87's proxy placement (S3 step 5), built only while `SheetProxyGate.isLive`: the same leaf, the same walk and the same
+    /// hop serve it. With the gate off the route is what it was.
+    let placement: SheetProxyPlacement?
+
     init() {
         #if DEBUG
         ZTronRenderCounters.increment("claim.made")
         #endif
+        placement = SheetProxyGate.isLive ? SheetProxyPlacement() : nil
         finder.onRecheck = { [weak self] in self?.scheduleCheck() }
+        placement?.viewport = { [weak self] in self?.global ?? .zero }
+        placement?.resolve = { [weak self] in self?.walk().attribution }
+        placement?.onStale = { [weak self] in self?.scheduleCheck() }
     }
 
     /// The leaf's report, in each frame in which an ancestor moves: one stored frame, and a check while the view is unplaced
@@ -337,6 +345,7 @@ struct ViewWindowIdentity: Equatable {
     func disappear() {
         appeared = false
         recognizer.install(on: nil)
+        placement?.drop()
     }
 
     /// A run-loop hop (as `HeaderMeasure`): out of SwiftUI's update, in every mode (a scroll's tracking mode too), and one that a
@@ -347,34 +356,40 @@ struct ViewWindowIdentity: Equatable {
         RunLoop.main.perform(inModes: [.common]) { [weak self] in MainActor.assumeIsolated { self?.check() } }
     }
 
-    /// The hop: the view's windows (§10.2), then the frame's centre hit-tested into their presentation chains (D89, §10.1).
+    /// One scene walk: the view's windows (§10.2), then the frame's centre hit-tested into their presentation chains (D89,
+    /// §10.1). `attribution` is nil while the view waits or its frame is not resolvable. Serves the claim's decision and the
+    /// proxy's placement alike.
+    private func walk() -> (decision: ControlClaimCore.SheetCheck, attribution: SheetAttribution?, window: UIWindow?) {
+        offscreenWindow = nil
+        let found = finder.placement()
+        guard case let .windows(windows) = found else {
+            return (found == .anchor ? .anchor : .wait, nil, nil)
+        }
+        let resolvable = ControlClaimCore.isResolvable(frame: global, windowBounds: windows[0].bounds)
+        if !resolvable { offscreenWindow = windows[0] }
+        let centre = CGPoint(x: global.midX, y: global.midY)
+        let attribution = resolvable ? SheetSceneWalk.attribute(windowPoint: centre, windows: windows) : nil
+        let decision = ControlClaimCore.sheetCheck(resolvable: resolvable, outcome: attribution?.outcome,
+                                                   sheetBelow: attribution?.sheetBelow == true)
+        return (decision, attribution, (attribution?.node as? UIViewController)?.viewIfLoaded?.window)
+    }
+
+    /// The hop. The claim decides once (until its recognizer leaves); a placed proxy is checked again at each hop that asks
+    /// (an appearance's, a stale touch-down's).
     func check() {
         checkPending = false
-        guard appeared, !usesAnchor, recognizer.view == nil else { return }
-        var decision = ControlClaimCore.SheetCheck.wait
-        var window: UIWindow?
-        offscreenWindow = nil
-        switch finder.placement() {
-        case .wait:
-            break
-        case .anchor:
-            decision = .anchor
-        case let .windows(windows):
-            let resolvable = ControlClaimCore.isResolvable(frame: global, windowBounds: windows[0].bounds)
-            if !resolvable { offscreenWindow = windows[0] }
-            let centre = CGPoint(x: global.midX, y: global.midY)
-            let attribution = resolvable ? SheetSceneWalk.attribute(windowPoint: centre, windows: windows) : nil
-            decision = ControlClaimCore.sheetCheck(resolvable: resolvable, outcome: attribution?.outcome,
-                                                   sheetBelow: attribution?.sheetBelow == true)
-            window = (attribution?.node as? UIViewController)?.viewIfLoaded?.window
-        }
-        switch decision {
+        let claimPending = recognizer.view == nil
+        guard appeared, !usesAnchor, claimPending || placement?.isPlaced == true else { return }
+        let walked = walk()
+        placement?.update(walked.attribution)
+        guard claimPending else { return }
+        switch walked.decision {
         case .wait:
             #if DEBUG
             ZTronRenderCounters.increment("claim.route.wait")
             #endif
         case .sheet:
-            recognizer.install(on: window)
+            recognizer.install(on: walked.window)
             #if DEBUG
             ZTronRenderCounters.increment("claim.route.sheet")
             #endif
@@ -392,9 +407,12 @@ struct ViewWindowIdentity: Equatable {
 
     /// The deepest superview of the hit view whose bounds hold the viewport's visible part (S1's walk, from the touch).
     /// `convert(_:to:)` and the superview walk are read for this check only (SPEC S2, D102).
-    func tip(above hit: UIView?) -> UIView? {
+    func tip(above hit: UIView?) -> UIView? { Self.tip(above: hit, frame: global) }
+
+    /// The same walk for a given viewport frame: the proxy's placement starts it from the hit view of the sheet's root view.
+    static func tip(above hit: UIView?, frame: CGRect) -> UIView? {
         guard let window = hit?.window,
-              let visible = ControlClaimCore.visiblePart(frame: global, windowBounds: window.bounds) else { return nil }
+              let visible = ControlClaimCore.visiblePart(frame: frame, windowBounds: window.bounds) else { return nil }
         var view = hit
         while let v = view, v !== window {
             if v.convert(v.bounds, to: nil).contains(visible) { return v }

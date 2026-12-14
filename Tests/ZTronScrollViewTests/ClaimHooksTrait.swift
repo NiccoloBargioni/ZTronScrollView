@@ -9,7 +9,7 @@ import Testing
 // can flip the hooks in between (18.5, D103: `ControlClaimRouteTests` set `.sheetCheck` between `ControlClaimShellTests`'
 // `.anchor` and its body, which then built route A's leaf instead of the anchor).
 //
-// `.claimHooks` runs the suites that carry it one at a time, and after each one puts the hooks back: no override, no
+// `.claimHooks` runs the suites that carry it one at a time, and after each one puts the hooks back: no override, the sheet proxy's gate off, no
 // candidate window (the unit tests' process has no `UIApplication`, so the library's own scene source would trap), an empty
 // registry.
 
@@ -54,6 +54,7 @@ struct ClaimHooksTrait: SuiteTrait, TestScoping {
 
     @MainActor static func restore() {
         ControlClaimRoutePolicy.override = nil
+        SheetProxyGate.isLive = false
         ZTronWindowRootPolicy.override = nil
         ViewWindowFinder.sceneSource = { [] }
         ZTronWindowRegistry.reset()

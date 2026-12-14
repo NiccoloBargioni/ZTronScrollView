@@ -92,8 +92,13 @@ enum SheetSceneWalk {
 
     /// The node's root view hit-tests the point into one of its descendants.
     static func hitTests(_ node: any SheetPresentationNode, at point: CGPoint) -> Bool {
-        guard let view = (node as? UIViewController)?.viewIfLoaded, let window = view.window else { return false }
-        return view.hitTest(view.convert(point, from: window), with: nil) != nil
+        hitView(of: node, at: point) != nil
+    }
+
+    /// The descendant of the node's root view that the window point hits (the proxy's placement starts its walk there), or nil.
+    static func hitView(of node: any SheetPresentationNode, at point: CGPoint) -> UIView? {
+        guard let view = (node as? UIViewController)?.viewIfLoaded, let window = view.window else { return nil }
+        return view.hitTest(view.convert(point, from: window), with: nil)
     }
 }
 
