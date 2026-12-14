@@ -48,6 +48,22 @@ enum SheetProxyGate {
         return false
         #endif
     }()
+
+    /// `-ZTronSheetProxyRoute representable`: the lanes' comparison with the 18+ fallback route (design §5 item 3). The adapter passes
+    /// it as `SheetPathInput.prefersRepresentableRoute`. The fallback's placement is not built (step 10), so a view that asks for it
+    /// keeps today's path.
+    static func prefersRepresentableRoute(arguments: [String]) -> Bool {
+        guard let i = arguments.firstIndex(of: "-ZTronSheetProxyRoute"), i + 1 < arguments.count else { return false }
+        return arguments[i + 1] == "representable"
+    }
+
+    nonisolated(unsafe) static var prefersRepresentable: Bool = {
+        #if DEBUG
+        return prefersRepresentableRoute(arguments: ProcessInfo.processInfo.arguments)
+        #else
+        return false
+        #endif
+    }()
 }
 
 struct SheetPathInput: Equatable, Sendable {

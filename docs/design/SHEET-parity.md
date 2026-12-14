@@ -864,6 +864,13 @@ checked the draft against both (a correctness lens and a completeness lens). The
      of the update, and nothing built outside a sheet.
    - UI after this step: placement counters only. The drag rows need step 6.
 6. **The adapter switch** (`PanGestureAdapter`, `GestureAttach`), behind `isLive`.
+   - **The hit route on every OS (D89, user decision, 2026-12-14).** Route A's leaf exists today only where
+     `ControlClaimRoutePolicy.route == .sheetCheck` (17.x). While `isLive` and the view opted into `.inSheet`, the proxy builds the
+     leaf and the scene walk on every OS (18+ and 15-16 too): one `SheetProxyBinding` per view owns the view's `ControlClaimRoute`, and
+     on 17.x with the claim built the claim's host shares that route, so one walk per appearance serves both. The claim's own route
+     policy (anchor outside 17.x) and `ZTronWindowRootPolicy` do not change, and D102 / D103's extension rules hold (an extension
+     without scenes gets `sceneSource == .unavailable`: no proxy, unless E3's opt-in). This widens nothing: it adds a second consumer
+     of the same leaf. Below `geometryChange` (iOS 15, `-ZTronForceAllFallbacks`) the leaf reports through a preference.
    - Fill `attribution`, `sceneSource` and `prefersRepresentableRoute`. The last comes from a DEBUG argument, as `ControlClaim.swift:462-480`
      does.
    - A new `proxy` flag: on 18+ `on = !yields && !uikitPan && !proxy`.

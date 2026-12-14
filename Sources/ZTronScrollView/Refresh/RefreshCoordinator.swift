@@ -143,6 +143,8 @@ final class RefreshCoordinator: ObservableObject {
     /// when a refresh control is set (`alwaysBounceVertical`): axis-wide, not per edge.
     var bouncesVertical: Bool { specs[.top] != nil || specs[.bottom] != nil }
     var bouncesHorizontal: Bool { specs[.leading] != nil || specs[.trailing] != nil }
+    /// A top refresher exists: in a sheet its pull belongs to the proxy's refresh control (`SheetHeaderRoom.applies`).
+    var hasTopRefresher: Bool { specs[.top] != nil }
 
     /// The pan has something to tell the engines: a finger is down, or an edge is past `.idle`.
     var isActive: Bool {

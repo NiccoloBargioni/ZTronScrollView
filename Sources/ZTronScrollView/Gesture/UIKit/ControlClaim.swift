@@ -306,16 +306,33 @@ struct ViewWindowIdentity: Equatable {
     /// D87's proxy placement (S3 step 5), built only while `SheetProxyGate.isLive`: the same leaf, the same walk and the same
     /// hop serve it. With the gate off the route is what it was.
     let placement: SheetProxyPlacement?
+    /// The route serves the control claim (the default: the claim installs its recognizer at the first `.sheet` decision). False on
+    /// the proxy's own route (S3 step 6, D89: the hit route on every OS): the leaf and the walk serve the placement alone, and
+    /// the claim's recognizer is never installed. The claim's host sets it back when it shares the route (`ControlClaimSheetHost`).
+    private(set) var claims: Bool
+    /// The view lies in no sheet (the walk said `.outside`, with no sheet below it): nothing is checked again until the next
+    /// appearance, so a view outside every sheet costs no walk per frame report.
+    private var settledOutside = false
 
-    init() {
+    init(placesProxy: Bool = SheetProxyGate.isLive, claims: Bool = true) {
+        self.claims = claims
         #if DEBUG
-        ZTronRenderCounters.increment("claim.made")
+        if claims { ZTronRenderCounters.increment("claim.made") }
         #endif
-        placement = SheetProxyGate.isLive ? SheetProxyPlacement() : nil
+        placement = placesProxy ? SheetProxyPlacement() : nil
         finder.onRecheck = { [weak self] in self?.scheduleCheck() }
         placement?.viewport = { [weak self] in self?.global ?? .zero }
         placement?.resolve = { [weak self] in self?.walk().attribution }
         placement?.onStale = { [weak self] in self?.scheduleCheck() }
+    }
+
+    /// The control claim joins this (the proxy's) route: it decides on the same walks from now on (`ControlClaimSheetHost`).
+    func joinClaim() {
+        guard !claims else { return }
+        claims = true
+        #if DEBUG
+        ZTronRenderCounters.increment("claim.made")
+        #endif
     }
 
     /// The leaf's report, in each frame in which an ancestor moves: one stored frame, and a check while the view is unplaced
@@ -325,31 +342,36 @@ struct ViewWindowIdentity: Equatable {
         #if DEBUG
         ZTronRenderCounters.increment("claim.route.action")
         #endif
-        if appeared, recognizer.view == nil || isDropped,
+        if appeared, isUnplaced,
            ControlClaimCore.rechecks(frame: frame, offscreenBounds: offscreenWindow?.bounds) { scheduleCheck() }
     }
 
     /// The leaf's `undoManager`, at its appearance and at each change (a sheet's root content gets it one update late).
     func noteIdentity(_ identity: UndoManager?) {
         finder.identity = identity
-        if appeared, recognizer.view == nil || isDropped { scheduleCheck() }
+        if appeared, isUnplaced { scheduleCheck() }
     }
 
-    /// The proxy was placed and dropped (a dismissing presentation, an unresolved frame) while the claim stayed installed: its
-    /// hops are asked for again at the leaf's reports, with the claim's own throttle, until it is placed again.
-    private var isDropped: Bool { placement != nil && placement?.isPlaced == false }
+    /// Something the leaf's reports must still resolve: the claim has not decided (its recognizer is not installed), or the proxy
+    /// was placed and dropped (a dismissing presentation, an unresolved frame) while the claim stayed installed. Its hops are asked
+    /// for again at the leaf's reports, with the claim's own throttle, until it is placed again; a view outside every sheet is
+    /// settled and asks no more.
+    private var isUnplaced: Bool { claimPending || isDropped }
+    private var claimPending: Bool { claims && recognizer.view == nil }
+    private var isDropped: Bool { placement != nil && placement?.isPlaced == false && !settledOutside }
 
     func appear(owner: any ControlClaimOwner, identity: UndoManager?) {
         recognizer.owner = owner
         finder.identity = identity
         appeared = true
+        settledOutside = false
         scheduleCheck()
     }
 
     func disappear() {
         appeared = false
         recognizer.install(on: nil)
-        placement?.drop()
+        placement?.disappear()
     }
 
     /// A run-loop hop (as `HeaderMeasure`): out of SwiftUI's update, in every mode (a scroll's tracking mode too), and one that a
@@ -382,10 +404,11 @@ struct ViewWindowIdentity: Equatable {
     /// (an appearance's, a stale touch-down's).
     func check() {
         checkPending = false
-        let claimPending = recognizer.view == nil
+        let claimPending = self.claimPending
         guard appeared, !usesAnchor, claimPending || placement != nil else { return }
         let walked = walk()
         placement?.update(walked.attribution)
+        settledOutside = walked.attribution?.outcome == .outside && walked.attribution?.sheetBelow == false
         guard claimPending else { return }
         switch walked.decision {
         case .wait:
@@ -450,9 +473,12 @@ struct ControlClaimSheetHost: View {
     let owner: any ControlClaimOwner
     @StateObject private var route: ControlClaimRoute
 
-    init(owner: any ControlClaimOwner) {
+    /// `shared`: the proxy's route (`SheetProxyBinding.route`, D89: one scene walk serves both). The claim then decides on it too,
+    /// and its leaf is the proxy's leaf. Without one the claim has a route of its own, with no placement.
+    init(owner: any ControlClaimOwner, shared: ControlClaimRoute? = nil) {
         self.owner = owner
-        _route = StateObject(wrappedValue: ControlClaimRoute())
+        shared?.joinClaim()
+        _route = StateObject(wrappedValue: shared ?? ControlClaimRoute(placesProxy: false))
     }
 
     var body: some View {
@@ -469,10 +495,12 @@ struct ControlClaimSheetHost: View {
 @available(iOS 16.0, *)
 struct ControlClaimHost: View {
     let owner: any ControlClaimOwner
+    /// The proxy's route, when the view has one (`SheetProxyBinding.route`).
+    var shared: ControlClaimRoute?
 
     var body: some View {
         if ControlClaimRoutePolicy.route == .sheetCheck {
-            ControlClaimSheetHost(owner: owner)
+            ControlClaimSheetHost(owner: owner, shared: shared)
         } else {
             ControlClaimAnchor(owner: owner)
         }

@@ -35,6 +35,12 @@ final class SheetProxyView: UIScrollView, UIGestureRecognizerDelegate {
     var beforeFirstTouch: (() -> Void)?
     /// The pan's target action, for every state it reports (`SheetMoveWatch` samples, step 4).
     var onPanState: ((UIGestureRecognizer.State) -> Void)?
+    /// A sequence's first touch went down inside the proxy's frame (the gate accepted it), before the pan decides anything: its place
+    /// in viewport space. The owner's catch at touch-down (step 6) starts here.
+    var onTouchDown: ((CGPoint) -> Void)?
+    /// The sequence's last finger lifted or the touches were cancelled, while the stamp was still undecided (a tap, or a pan that
+    /// never began). Never called for a sequence whose pan began: UIKit fails the stamp then, and the pan reports the end.
+    var onTouchEnd: (() -> Void)?
     /// UIKit's own `maximumNumberOfTouches`, restored when zoom is off.
     private static let defaultMaximumTouches = UIScrollView(frame: .zero).panGestureRecognizer.maximumNumberOfTouches
 
@@ -53,6 +59,7 @@ final class SheetProxyView: UIScrollView, UIGestureRecognizerDelegate {
         stamp.proxy = self
         stamp.onFirstTouch = { [weak self] time, point in self?.touchStamped(at: time, in: point) }
         stamp.beforeFirstTouch = { [weak self] in self?.beforeFirstTouch?() }
+        stamp.onEnd = { [weak self] in self?.onTouchEnd?() }
     }
 
     /// Safety net for a proxy released while its pan still sits on a host: UIKit keeps the target unretained, so the host would
@@ -88,7 +95,10 @@ final class SheetProxyView: UIScrollView, UIGestureRecognizerDelegate {
     /// first touch instead; `touch.location(in: self)` is in the proxy's bounds whichever view the pan lives on.
     private func touchStamped(at time: TimeInterval, in point: CGPoint) {
         closePushGate?()
-        _ = receive(touchDownAt: time, location: point, isFirstTouch: true)
+        // `point` is in the proxy's bounds, whose origin is the content offset: the viewport-space point subtracts it.
+        if receive(touchDownAt: time, location: point, isFirstTouch: true) {
+            onTouchDown?(CGPoint(x: point.x - bounds.minX, y: point.y - bounds.minY))
+        }
     }
 
     func receive(touchDownAt time: TimeInterval, location: CGPoint, isFirstTouch: Bool) -> Bool {
@@ -205,16 +215,20 @@ final class SheetProxyView: UIScrollView, UIGestureRecognizerDelegate {
     }
 }
 
-/// A passive recognizer that reports the first touch of each sequence (its timestamp and its place in the proxy) and fails at
-/// once: it never begins, never delays or cancels a touch, and needs no delegate. It exists because the proxy cannot answer
-/// `shouldReceive` for its pan (see `SheetProxyView.touchStamped`). Both recognizers get the same touch from the same event, so
-/// the timestamps match the mark's (`SheetTouchGate.timeTolerance`). A failed recognizer gets no further touches of its
-/// sequence, so only the first one is reported; the pan's own later touches follow the first one's answer.
+/// A passive recognizer that reports the first touch of each sequence (its timestamp and its place in the proxy) and the end of a
+/// sequence the pan never took. It never begins, never delays or cancels a touch, and needs no delegate. It exists because the
+/// proxy cannot answer `shouldReceive` for its pan (see `SheetProxyView.touchStamped`), and because a touch that only lands (a tap
+/// on a moving sheet's content, a finger that lifts before the pan's 10 pt) has no pan state to say it ended. Both recognizers get
+/// the same touch from the same event, so the timestamps match the mark's (`SheetTouchGate.timeTolerance`). It stays `.possible`
+/// until the last finger lifts and then fails: a pan that begins makes UIKit fail it (the pan reports its own end), and it blocks
+/// nothing, because nothing requires its failure. Only the first touch of a sequence is reported.
 final class SheetTouchStamp: UIGestureRecognizer {
     /// The view the reported point is in.
     weak var proxy: UIView?
     /// The proxy's pan, once it has been put on a host: the proxy's `deinit` cannot read it, so the stamp keeps it to take both off.
     var pan: UIPanGestureRecognizer?
+    /// This sequence's first touch was reported.
+    private var started = false
 
     /// Both recognizers off their host (the proxy's `deinit` net).
     func detach() {
@@ -224,6 +238,8 @@ final class SheetTouchStamp: UIGestureRecognizer {
     var onFirstTouch: ((TimeInterval, CGPoint) -> Void)?
     /// Called before the first touch's place in the proxy is read.
     var beforeFirstTouch: (() -> Void)?
+    /// The last finger lifted, or the touches were cancelled, before the pan began.
+    var onEnd: (() -> Void)?
 
     override init(target: Any?, action: Selector?) {
         super.init(target: target, action: action)
@@ -234,12 +250,30 @@ final class SheetTouchStamp: UIGestureRecognizer {
 
     convenience init() { self.init(target: nil, action: nil) }
 
+    override func reset() {
+        super.reset()
+        started = false
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard !started else { return }
+        started = true
         for first in touches.sorted(by: { $0.timestamp < $1.timestamp }).prefix(1) {
             beforeFirstTouch?()
             onFirstTouch?(first.timestamp, first.location(in: proxy))
         }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard !(event.allTouches ?? []).contains(where: { $0.phase != .ended && $0.phase != .cancelled }) else { return }
+        finish()
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { finish() }
+
+    private func finish() {
         state = .failed
+        onEnd?()
     }
 }
 
@@ -367,6 +401,8 @@ final class SheetProxyShell: NSObject, UIScrollViewDelegate {
         view.pushGate = nil
         view.closePushGate = nil
         view.onPanState = nil
+        view.onTouchDown = nil
+        view.onTouchEnd = nil
         view.beforeFirstTouch = nil
     }
 }

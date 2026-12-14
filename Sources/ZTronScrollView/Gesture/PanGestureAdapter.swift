@@ -77,11 +77,17 @@ struct PanGestureAdapter: ViewModifier {
         pathInput.sheet.osMajor = ZTronDragPathSelector.osMajor
         pathInput.sheet.gateOpen = SheetProxyGate.isLive
         pathInput.sheet.attribution = dragPath.sheetAttribution
+        fillSheetRoute(&pathInput)
         dragPath.latchHeaderSwallows(headerSwallows)
         pathInput.nativePageSupported = ZTronDragPathSelector.nativePageSupported
         pathInput.inNativeVerticalScrollView = dragPath.inNativeVerticalScrollView
         let path = ZTronDragPathSelector.select(pathInput)
         coordinator.dragPath = path
+        // D87 (S3 step 6): the proxy's route, for a view that may take the sheet path (the gate, `.inSheet`, the hit route). One per
+        // view; its leaf is built once, so the structure never flips (S4). Nil everywhere else: nothing is created.
+        let proxyRoute = sheetRoute(wanted: SheetProxyGate.isLive && scenarios.contains(.inSheet)
+                                        && SheetPathSelector.route(pathInput.sheet) == .hit)
+        let onProxy = path.usesSheetProxy
         // D60 N: the UIKit pan and the D31 observer replace SwiftUI's pan and observer (both stay attached, disabled).
         let onUIKitPan = path.usesUIKitPan
         // Constant per view: the opt-in is latched and the OS / SDK gate is static, so this branch never flips.
@@ -111,7 +117,7 @@ struct PanGestureAdapter: ViewModifier {
             .modifier(ArbitrationRegistration(coordinator: coordinator, policy: nestedPolicy))
             .modifier(GatedGestureAttach(mode: mode, pan: pan(send: send),
                                          observer: uikit ? nil : observerGestureBox(send: send), arming: arming, gated: gated,
-                                         yields: yields, uikitPan: onUIKitPan))
+                                         yields: yields, uikitPan: onUIKitPan, proxy: onProxy))
             .modifier(PinchGestureAttach(pinch: PinchGestureAdapter.gesture(coordinator: coordinator, observer: observer),
                                          doubleTap: tap, yields: yields))
             .modifier(CatchArmingProbe(state: gated ? coordinator.state : nil, arming: arming, observer: observer))
@@ -120,8 +126,10 @@ struct PanGestureAdapter: ViewModifier {
                                           reportsPickers: reportsPickers, coordinator: coordinator, catchState: observer,
                                           anchorForm: latchesNativePage, panShell: panShell(latches: latchesNativePage,
                                                                                           active: onUIKitPan)))
-            .modifier(ControlClaimAttach(enabled: claimsControls, owner: coordinator))
+            .modifier(ControlClaimAttach(enabled: claimsControls, owner: coordinator, shared: proxyRoute))
+            .modifier(SheetProxyAttach(route: proxyRoute, owner: coordinator, claimOwnsLeaf: claimOwnsLeaf(claimsControls)))
             .onChangeCompat(of: yields) { yielding in
+                syncSheetProxy()
                 // The masked gestures are cancelled by SwiftUI without `onEnded`: forget what they left behind, then end
                 // a sequence in flight like a cancelled touch.
                 guard yielding else { return }
@@ -132,6 +140,22 @@ struct PanGestureAdapter: ViewModifier {
     }
 
     #if canImport(UIKit) && os(iOS)
+    /// The proxy's route inputs of the path selector (S3 step 6): the scene source (an app extension without a window has none) and
+    /// the DEBUG fallback-route preference. Read per body, cheap: neither reads a scene in an app.
+    private func fillSheetRoute(_ input: inout ZTronDragPathInput) {
+        input.sheet.sceneSource = SheetSceneWalk.sceneSource()
+        input.sheet.prefersRepresentableRoute = SheetProxyGate.prefersRepresentable
+    }
+
+    private func sheetRoute(wanted: Bool) -> ControlClaimRoute? {
+        wanted ? dragPath.sheetBinding(for: coordinator).route : nil
+    }
+
+    /// On 17.x the control claim's host builds route A's leaf (D102), and the proxy shares its route.
+    private func claimOwnsLeaf(_ claims: Bool) -> Bool { claims && ControlClaimRoutePolicy.route == .sheetCheck }
+
+    private func syncSheetProxy() { dragPath.syncSheetProxy() }
+
     /// The view's shell while the D31 observer must feed it (N holds), else nil.
     private func panShell(latches: Bool, active: Bool) -> UIKitPanShell? {
         latches && active ? dragPath.shell(for: coordinator) : nil
@@ -145,6 +169,10 @@ struct PanGestureAdapter: ViewModifier {
         return UIKitPanAttach(shell: shell, state: dragPath, isActive: active)
     }
     #else
+    private func fillSheetRoute(_ input: inout ZTronDragPathInput) {}
+    private func sheetRoute(wanted: Bool) -> Never? { nil }
+    private func claimOwnsLeaf(_ claims: Bool) -> Bool { false }
+    private func syncSheetProxy() {}
     private func panShell(latches: Bool, active: Bool) -> Never? { nil }
     private func uikitPanAttach(latches: Bool, active: Bool, cones path: ZTronDragPath,
                                 input: ZTronDragPathInput) -> EmptyModifier { EmptyModifier() }
@@ -205,13 +233,16 @@ struct GestureAttach<P: Gesture>: ViewModifier {
     /// D60 N: the UIKit pan and the D31 observer carry the drag; SwiftUI's pan and observer stay attached, disabled
     /// (iOS 26+ only, so only the 18+ arm reads it).
     var uikitPan = false
+    /// D87 (S3 step 6): the sheet's proxy carries the drag, so SwiftUI's pan and observer stay attached, disabled, as for `uikitPan`.
+    /// The observer's catch is the proxy's (`SheetProxySync.catches`), and below 28 its centroid is the pinch's own estimate.
+    var proxy = false
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(iOS 18, *) {
             // Named so a pager's UIKit pan can run alongside (SPEC S12, S16). `isEnabled: false` is `.subviews`.
             let n = scrollArbitrationGestureName
-            let on = !yields && !uikitPan
+            let on = !yields && !uikitPan && !proxy
             switch (mode, observer) {
             case (.simultaneous, let observer?):
                 // Armed gating (`observerEnabled`) holds on 18.x too: the observer that is not `SpatialEventGesture`
@@ -226,7 +257,7 @@ struct GestureAttach<P: Gesture>: ViewModifier {
                 content.simultaneousGesture(pan, name: n, isEnabled: on)
             }
         } else {
-            let mask: GestureMask = yields ? .subviews : .all
+            let mask: GestureMask = yields || proxy ? .subviews : .all
             switch (mode, observer) {
             case (.simultaneous, let observer?):
                 content.simultaneousGesture(observer, including: observerEnabled ? mask : .subviews)
@@ -308,10 +339,11 @@ struct GatedGestureAttach<P: Gesture>: ViewModifier {
     let gated: Bool
     var yields = false
     var uikitPan = false
+    var proxy = false
 
     func body(content: Content) -> some View {
         content.modifier(GestureAttach(mode: mode, pan: pan, observer: observer,
-                                       observerEnabled: !gated || arming.isArmed, yields: yields, uikitPan: uikitPan))
+                                       observerEnabled: !gated || arming.isArmed, yields: yields, uikitPan: uikitPan, proxy: proxy))
     }
 }
 
@@ -322,12 +354,45 @@ struct ControlClaimAttach: ViewModifier {
     let enabled: Bool
     /// The outermost opted-in view's coordinator: the claim's axis walk and its drop rule (`controlClaimed(under:)`).
     let owner: PanCoordinator
+    /// The proxy's route when the view has one (S3 step 6): on 17.x the claim decides on it, so one scene walk serves both.
+    #if canImport(UIKit) && os(iOS)
+    var shared: ControlClaimRoute? = nil
+    #else
+    var shared: Never? = nil
+    #endif
 
     @ViewBuilder
     func body(content: Content) -> some View {
         #if canImport(UIKit) && os(iOS)
         if enabled {
-            content.background(ControlClaimBackground(owner: owner))
+            content.background(ControlClaimBackground(owner: owner, shared: shared))
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
+
+/// D87's proxy leaf (S3 step 6, D89: the hit route on every OS). A pure SwiftUI leaf in the viewport's background reports the frame and
+/// the window identity to the view's route; the placement then runs one run-loop hop out of the update. On 17.x with the claim built,
+/// the claim's host owns the leaf (`claimOwnsLeaf`) and the route is shared, so there is one leaf and one walk. Elsewhere this is
+/// the only leaf. `route` is nil outside the proxy's scope (gate off, no `.inSheet`, the fallback route): the content passes through.
+struct SheetProxyAttach: ViewModifier {
+    #if canImport(UIKit) && os(iOS)
+    let route: ControlClaimRoute?
+    #else
+    let route: Never?
+    #endif
+    let owner: PanCoordinator
+    let claimOwnsLeaf: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if canImport(UIKit) && os(iOS)
+        if let route, !claimOwnsLeaf {
+            content.background(SheetProxyBackground(route: route, owner: owner).allowsHitTesting(false))
         } else {
             content
         }
@@ -338,14 +403,31 @@ struct ControlClaimAttach: ViewModifier {
 }
 
 #if canImport(UIKit) && os(iOS)
+/// The leaf's reporter: `onGeometryChange` (back-deployed to 16) where `ZTronCapability.geometryChange` holds, else a preference
+/// reader (iOS 15, `-ZTronForceAllFallbacks`). The availability fallback lives here, outside `Gesture/UIKit/`, whose coverage gate
+/// cannot run iOS 15.
+struct SheetProxyBackground: View {
+    let route: ControlClaimRoute
+    let owner: PanCoordinator
+
+    var body: some View {
+        if #available(iOS 16.0, *), ZTronAvailability.isAvailable(.geometryChange) {
+            ControlClaimRouteLeaf(owner: owner, route: route)
+        } else {
+            SheetProxyFrameLeaf(owner: owner, route: route)
+        }
+    }
+}
+
 /// The claim's background: from iOS 16 the host, which runs route A's sheet check on 17.x (D102); the anchor on iOS 15. The
 /// availability fallback lives here, outside `Gesture/UIKit/`, whose coverage gate cannot run iOS 15.
 struct ControlClaimBackground: View {
     let owner: PanCoordinator
+    var shared: ControlClaimRoute?
 
     var body: some View {
         if #available(iOS 16.0, *) {
-            ControlClaimHost(owner: owner).allowsHitTesting(false)
+            ControlClaimHost(owner: owner, shared: shared).allowsHitTesting(false)
         } else {
             ControlClaimAnchor(owner: owner).allowsHitTesting(false)
         }

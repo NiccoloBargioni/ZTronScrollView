@@ -59,6 +59,9 @@ public final class ZTronScrollState {
     /// A `didScroll` flush happened (the end of `deliverPending`, ≤ 1 per frame while a finger or a motion writes): the
     /// pan hands it to the refresh engine as a sample.
     var onFlush: (() -> Void)?
+    /// D87's idle sync (SHEET-parity §14.2 step 6): the outermost batch ended, so an offset, size, inset or zoom write is in the
+    /// storage. Set only while a sheet proxy is placed; nil (one test per batch) on every other path, and it never wakes the clock.
+    var onBatchEnd: (() -> Void)?
     /// `setRefreshHold(_:followsOffset: true)` runs the inset-only path with this hold instead of the stored one.
     private var holdOverride: EdgeInsets?
     /// The `onZTronScrollReachEdge` registrations, evaluated at every flush and metrics change (M8b).
@@ -262,6 +265,7 @@ public final class ZTronScrollState {
         batchStart = nil
         if moved { didScrollPending = true }
         if !deferScroll { deliverPending() }
+        onBatchEnd?()
     }
 
     /// Delegate notifications collected by batches, in UIKit order: didScroll, then the end-of-motion callbacks.

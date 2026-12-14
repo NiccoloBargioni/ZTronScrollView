@@ -1,0 +1,198 @@
+#if canImport(UIKit) && os(iOS)
+import SwiftUI
+import UIKit
+
+// D87's wiring between the placed proxy and the view that owns it (design docs/design/SHEET-parity.md §14.2 step 6). One binding
+// per `ZTronScrollView` whose gate is live and that opted into `.inSheet`; `ZTronDragPathState` holds it. It owns the view's
+// route A (`ControlClaimRoute`, the proxy's own, or shared with the control claim where both exist: one scene walk per hop), and
+// when the placement builds a shell it connects the shell's callbacks to `PanCoordinator`'s proxy entries (value types only), and
+// the state's writes to the shell's idle sync. Nothing here runs per frame on the default path: the state's `onBatchEnd` is set
+// only while a proxy is placed, and the touch hooks run per touch, not per frame. Public UIKit only.
+
+@MainActor
+final class SheetProxyBinding {
+    /// The route: the leaf's frame store, the one scene walk and the placement.
+    let route: ControlClaimRoute
+    private weak var coordinator: PanCoordinator?
+    private weak var pathState: ZTronDragPathState?
+    /// The sheet's top edge during one drag (the move watch's samples).
+    private var watch = SheetMoveWatch()
+    /// The touch's place in viewport space at the sequence's touch-down.
+    private var touchStart = CGPoint.zero
+    /// The proxy's pan began (`willBeginDragging`) in this sequence: its end is the pan's, not the touch's.
+    private var panBegan = false
+
+    init(coordinator: PanCoordinator, pathState: ZTronDragPathState) {
+        self.coordinator = coordinator
+        self.pathState = pathState
+        route = ControlClaimRoute(placesProxy: true, claims: false)
+        // `placesProxy: true` builds the placement.
+        route.placement!.onChange = { [weak self] shell in self?.shellChanged(shell) }
+        route.placement!.onOutcome = { [weak pathState] outcome in pathState?.setSheetAttribution(outcome) }
+    }
+
+    private var shell: SheetProxyShell? { route.placement?.shell }
+
+    // MARK: The shell appears and goes
+
+    private func shellChanged(_ shell: SheetProxyShell?) {
+        guard let coordinator else { return }
+        guard let shell else {
+            // The sequence in flight ends like a cancelled touch, and nothing of ours syncs any more.
+            coordinator.proxyCancel()
+            coordinator.state.onBatchEnd = nil
+            panBegan = false
+            return
+        }
+        shell.view.onTouchDown = { [weak self] point in self?.touchDown(at: point) }
+        shell.view.onTouchEnd = { [weak self] in self?.touchEnded() }
+        shell.view.onPanState = { [weak self] state in self?.panState(state) }
+        shell.onBeginDragging = { [weak self] in self?.beginDragging() }
+        shell.onDidScroll = { [weak self] offset in self?.didScroll(offset) }
+        shell.onWillEndDragging = { [weak self] velocity, offset in self?.willEnd(velocity: velocity, offset: offset) }
+        coordinator.state.onBatchEnd = { [weak self] in self?.sync() }
+        sync()
+    }
+
+    // MARK: Idle sync (§14.2 step 3, 6)
+
+    /// The proxy follows our geometry and offset: from each outermost batch of the state's writes (offset, size, inset and zoom, our
+    /// own motion's clock ticks included), and when the view's yield flips. It never forces a clock on, and it writes nothing while
+    /// UIKit owns the offset (`SheetProxySync.write`): a drag costs one phase read per batch.
+    func sync() {
+        guard let coordinator, let shell, !shell.phase.ownsOffset else { return }
+        let env = coordinator.peekEnvironment()
+        let room = SheetHeaderRoom.make(environment: env, header: coordinator.state.peekGeometry().header,
+                                        swallows: pathState?.latchedHeaderSwallows ?? true,
+                                        hasRefresher: coordinator.refresh?.hasTopRefresher ?? false)
+        var mirror = SheetMirrorInput(environment: env, isZoomEnabled: coordinator.state.isZoomEnabled, room: room)
+        // A view that yields to the sheet leaves every drag to it: the proxy's pan cannot begin.
+        if coordinator.yieldsToSheet { mirror.isScrollEnabled = false }
+        shell.sync(mirror, ourOffset: env.presentationOffset, room: room)
+    }
+
+    // MARK: The drag (UIKit's calls into `PanCoordinator`'s entries)
+
+    /// The proxy's phase before the touch: the current one, not tracking. A catch is `SheetProxySync.catches` over it.
+    private func phases(_ shell: SheetProxyShell) -> (before: SheetProxyPhase, now: SheetProxyPhase) {
+        var before = shell.phase
+        before.isTracking = false
+        var now = before
+        now.isTracking = true
+        return (before, now)
+    }
+
+    /// A sequence's first touch landed in the proxy. While our own motion runs it is a catch, and the sequence begins here
+    /// (the pan has not decided anything yet): our motion stops where it is, as UIKit stops its own deceleration at touch-down.
+    private func touchDown(at point: CGPoint) {
+        panBegan = false
+        touchStart = point
+        guard let coordinator, let shell else { return }
+        let (before, now) = phases(shell)
+        guard SheetProxySync.catches(from: before, to: now,
+                                     isOurMotionRunning: coordinator.peekEnvironment().isMovingWithoutFinger) else { return }
+        coordinator.proxyBegin(previous: before, current: now, location: point, direction: .zero, touchCount: 1)
+    }
+
+    /// The last finger lifted before the pan began (a tap, or a drag under the 10 pt): a caught motion settles. A sequence whose pan
+    /// began ends through the pan's `willEndDragging`.
+    private func touchEnded() {
+        guard !panBegan else { return }
+        coordinator?.proxyCancel()
+    }
+
+    /// `willBeginDragging`: the pan decided. A catch at touch-down already began the sequence; otherwise it begins here, with the
+    /// pan's translation as its heading.
+    private func beginDragging() {
+        panBegan = true
+        guard let coordinator, let shell else { return }
+        watch.begin(top: sheetTop())
+        guard !coordinator.isSequenceActive else { return }
+        let pan = shell.view.panGestureRecognizer
+        let translation = pan.translation(in: shell.view)
+        let (before, _) = phases(shell)
+        coordinator.proxyBegin(previous: before, current: shell.phase, location: touchStart,
+                               direction: CGSize(width: translation.x, height: translation.y), touchCount: pan.numberOfTouches)
+    }
+
+    private func didScroll(_ offset: CGPoint) {
+        watch.note(top: sheetTop())
+        coordinator?.proxyDidScroll(offset: offset, room: shell?.room)
+    }
+
+    /// `willEndDragging`: one more sample of the sheet's edge, then the release (R2) with the pan's own velocity as the spring-back
+    /// seed and the sheet's move as the "no fling" rule.
+    private func willEnd(velocity: CGPoint, offset: CGPoint) {
+        guard let coordinator, let shell else { return }
+        watch.note(top: sheetTop())
+        let pan = shell.view.panGestureRecognizer.velocity(in: shell.view)
+        panBegan = false
+        coordinator.proxyWillEnd(uikitVelocity: velocity, panVelocity: CGVector(dx: pan.x, dy: pan.y), offset: offset,
+                                 sheetMoved: watch.moved, room: shell.room)
+    }
+
+    /// The pan's states, from its target action: the sheet's edge while it moves, and a cancelled pan ends the sequence.
+    private func panState(_ state: UIGestureRecognizer.State) {
+        switch state {
+        case .changed:
+            watch.note(top: sheetTop())
+        case .cancelled:
+            panBegan = false
+            coordinator?.proxyCancel()
+        default:
+            break
+        }
+    }
+
+    /// The sheet's presented view's top edge in window space (the move watch's sample, S1's probe).
+    private func sheetTop() -> CGFloat {
+        ((shell?.sheetNode as? UIViewController)?.viewIfLoaded).map { $0.convert(CGPoint.zero, to: nil).y } ?? 0
+    }
+}
+
+extension ZTronDragPathState {
+    /// The view's binding, made at its first use (only views whose gate is live and that opted into `.inSheet` make one).
+    @MainActor
+    func sheetBinding(for coordinator: PanCoordinator) -> SheetProxyBinding {
+        if let binding = sheetProxy as? SheetProxyBinding { return binding }
+        let binding = SheetProxyBinding(coordinator: coordinator, pathState: self)
+        sheetProxy = binding
+        return binding
+    }
+
+    /// The idle sync after an input the state's batches do not carry (the yield flipping).
+    @MainActor
+    func syncSheetProxy() { (sheetProxy as? SheetProxyBinding)?.sync() }
+}
+
+// MARK: - The leaf where the geometry reporter's fallback is needed
+
+/// Route A's leaf on a runtime without `onGeometryChange` (`ZTronCapability.geometryChange`: iOS 15, or `-ZTronForceAllFallbacks`):
+/// the viewport's `.global` frame through a preference. Pure SwiftUI, so the content holds no UIKit view. The preference follows
+/// layout, not a pure transform of an ancestor: the placement refreshes the proxy's frame from the stored report at each touch-down
+/// (`SheetProxyPlacement.refreshFrame`), and the sheet moves the whole content, so a stale report is one the layout already corrected.
+struct SheetProxyFrameLeaf: View {
+    let owner: any ControlClaimOwner
+    /// Owned by the binding; the leaf never observes it.
+    let route: ControlClaimRoute
+    @Environment(\.undoManager) private var undoManager
+
+    var body: some View {
+        Color.clear
+            .background(GeometryReader { proxy in
+                Color.clear.preference(key: SheetProxyFrameKey.self, value: proxy.frame(in: .global))
+            })
+            .onPreferenceChange(SheetProxyFrameKey.self) { frame in
+                MainActor.assumeIsolated { route.note(frame) }
+            }
+            .onAppear { route.appear(owner: owner, identity: undoManager) }
+            .onDisappear { route.disappear() }
+            .onChangeCompat(of: ViewWindowIdentity(undoManager)) { route.noteIdentity($0.manager) }
+    }
+}
+
+struct SheetProxyFrameKey: PreferenceKey {
+    static var defaultValue: CGRect { .zero }
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) { value = nextValue() }
+}
+#endif

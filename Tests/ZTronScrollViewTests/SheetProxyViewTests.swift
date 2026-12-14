@@ -13,8 +13,16 @@ import ZTronScrollPhysics
 final class ProxyTouch: UITouch {
     var at = CGPoint.zero
     var time: TimeInterval = 1
+    var phaseValue = UITouch.Phase.began
     override func location(in view: UIView?) -> CGPoint { at }
     override var timestamp: TimeInterval { time }
+    override var phase: UITouch.Phase { phaseValue }
+}
+
+/// An event that reports the touches the test says are down.
+final class ProxyEvent: UIEvent {
+    var down: Set<UITouch>?
+    override var allTouches: Set<UITouch>? { down }
 }
 
 @MainActor
@@ -90,6 +98,7 @@ struct SheetProxyViewTests {
     private func stampTouch(_ p: SheetProxyView, host: UIView, _ touch: ProxyTouch) -> SheetTouchStamp {
         p.movePan(to: host)
         let stamp = host.gestureRecognizers!.compactMap { $0 as? SheetTouchStamp }[0]
+        stamp.reset()                                                           // UIKit resets it between sequences
         stamp.touchesBegan([touch], with: UIEvent())
         return stamp
     }
@@ -103,12 +112,15 @@ struct SheetProxyViewTests {
         // The stamp never touches the pan's behaviour: it is passive and has no delegate.
         #expect(!stamp.cancelsTouchesInView && !stamp.delaysTouchesBegan && !stamp.delaysTouchesEnded && stamp.delegate == nil)
         // Two fingers down at once: the earlier one is the sequence's first touch.
+        stamp.reset()
         stamp.touchesBegan([rig.touch(CGPoint(x: 500, y: 150), time: 8.5), rig.touch(CGPoint(x: 50, y: 150), time: 9)], with: UIEvent())
         #expect(p.gate.acceptedTouchDown == nil, "the earlier touch is outside the frame")
         // A touch-less call and a stamp without a proxy are inert.
+        stamp.reset()
         stamp.touchesBegan([], with: UIEvent())
         #expect(p.gate.acceptedTouchDown == nil)
         stamp.onFirstTouch = nil
+        stamp.reset()
         stamp.touchesBegan([rig.touch(CGPoint(x: 100, y: 150), time: 6)], with: UIEvent())
         #expect(p.gate.acceptedTouchDown == nil, "no hook: the gate hears nothing")
         // A pinch beside the pan: UIKit's answer for it, and the pan's gate is not disturbed by it.
@@ -468,6 +480,56 @@ struct SheetProxyViewTests {
         #expect(again.isEmpty, "second \(again)")
     }
 
+    // MARK: The stamp reports the touch down and the end of a sequence the pan never took (step 6)
+
+    @Test func theTouchDownHookGetsTheViewportPointOfAnAcceptedTouchOnly() {
+        let rig = Rig(), p = rig.proxy
+        var points: [CGPoint] = []
+        p.onTouchDown = { points.append($0) }
+        _ = stampTouch(p, host: rig.host, rig.touch(CGPoint(x: 100, y: 150), time: 3))
+        #expect(points == [CGPoint(x: 100, y: 150)])
+        p.setContentOffset(CGPoint(x: 0, y: 40), animated: false)           // the bounds' origin is the content offset
+        _ = stampTouch(p, host: rig.host, rig.touch(CGPoint(x: 100, y: 150), time: 4))
+        #expect(points.last == CGPoint(x: 100, y: 110))
+        _ = stampTouch(p, host: rig.host, rig.touch(CGPoint(x: 900, y: 150), time: 5))
+        #expect(points.count == 2, "a touch outside the proxy is nobody's")
+    }
+
+    @Test func theStampStaysUndecidedUntilTheLastFingerLiftsAndThenReportsTheEnd() {
+        let rig = Rig(), p = rig.proxy
+        var ends = 0
+        p.onTouchEnd = { ends += 1 }
+        let stamp = stampTouch(p, host: rig.host, rig.touch(CGPoint(x: 100, y: 150)))
+        #expect(stamp.state == .possible, "no pan state to wait for: it stays undecided and blocks nothing")
+        // A second finger's touch-down is not a new sequence.
+        let first = rig.touch(CGPoint(x: 100, y: 150), time: 1), second = rig.touch(CGPoint(x: 120, y: 150), time: 2)
+        stamp.touchesBegan([second], with: UIEvent())
+        #expect(p.gate.acceptedTouchDown == 1 && ends == 0)
+        // One finger lifts while another is still down: not yet.
+        let event = ProxyEvent()
+        first.phaseValue = .ended
+        second.phaseValue = .moved
+        event.down = [first, second]
+        stamp.touchesEnded([first], with: event)
+        #expect(ends == 0 && stamp.state == .possible)
+        // The last one lifts.
+        second.phaseValue = .ended
+        stamp.touchesEnded([second], with: event)
+        #expect(ends == 1)
+        // An event that lists no touches (nothing down): the end too. A cancel ends at once.
+        let again = stampTouch(p, host: rig.host, rig.touch(CGPoint(x: 100, y: 150)))
+        again.touchesEnded([], with: UIEvent())
+        #expect(ends == 2)
+        let third = stampTouch(p, host: rig.host, rig.touch(CGPoint(x: 100, y: 150)))
+        third.touchesCancelled([], with: UIEvent())
+        #expect(ends == 3)
+        // A stamp whose proxy is gone has no hook to call.
+        p.onTouchEnd = nil
+        let last = stampTouch(p, host: rig.host, rig.touch(CGPoint(x: 100, y: 150)))
+        last.touchesCancelled([], with: UIEvent())
+        #expect(ends == 3)
+    }
+
     // MARK: Teardown
 
     @Test func teardownLeavesNothingInTheSheetsViews() {
@@ -477,12 +539,15 @@ struct SheetProxyViewTests {
         p.reattribute = { true }
         p.pushGate = { _ in }
         p.onPanState = { _ in }
+        p.onTouchDown = { _ in }
+        p.onTouchEnd = {}
         s.sheetNode = FakeSheetNode("sheet")
         s.sync(Self.mirror(room: Self.collapsedRoom), ourOffset: .zero, room: Self.collapsedRoom, supportsPerAxisBounce: true)
         s.teardown()
         #expect(s.sheetNode == nil && s.room == nil)
         #expect(pan.view === p && rig.host.gestureRecognizers?.contains(pan) != true)
-        #expect(p.superview == nil && p.delegate == nil && p.reattribute == nil && p.pushGate == nil && p.onPanState == nil)
+        #expect(p.superview == nil && p.delegate == nil && p.reattribute == nil && p.pushGate == nil && p.onPanState == nil
+                && p.onTouchDown == nil && p.onTouchEnd == nil)
         #expect(rig.host.subviews == [])
         s.teardown()                                                              // idempotent
     }

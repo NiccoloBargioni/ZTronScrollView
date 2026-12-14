@@ -19,6 +19,13 @@ enum ZTronDragPath: Equatable, Sendable {
 
     /// The UIKit pan and its D31 observer are live.
     var usesUIKitPan: Bool { self == .uikitPan }
+
+    /// D87's proxy is the drag source (S3 step 6): SwiftUI's pan and observer are disabled, and the sheet proxy's entries
+    /// (`PanCoordinator.proxyBegin` …) carry the drag. The D31 observer on 15-16 still feeds the pinch.
+    var usesSheetProxy: Bool {
+        if case .sheetProxy = self { return true }
+        return false
+    }
 }
 
 struct ZTronDragPathInput: Equatable, Sendable {
@@ -81,6 +88,9 @@ final class ZTronDragPathState: ObservableObject, @unchecked Sendable {
     private(set) var inNativeVerticalScrollView = false
     /// The view's `UIKitPanShell` once it latched N (UIKit type, kept opaque here; `shell(for:)` makes it).
     var uikitShell: AnyObject?
+    /// The view's `SheetProxyBinding` (S3 step 6; UIKit type, kept opaque here; `sheetBinding(for:)` makes it, only while the
+    /// proxy's gate is live and the view opted into `.inSheet`).
+    var sheetProxy: AnyObject?
     #if DEBUG
     private var loggedChange = false
     #endif

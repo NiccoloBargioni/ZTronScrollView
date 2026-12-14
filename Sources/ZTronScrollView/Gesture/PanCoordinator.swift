@@ -292,6 +292,11 @@ final class PanCoordinator: ObservableObject {
         if yieldsToSheet {
             guard case .cancelled = incoming else { return }
         }
+        if dragPath.usesSheetProxy {
+            // D87 (S3 step 6): the proxy's entries carry the drag. An observer's pan sample (D31 on 15-16) must not run the
+            // session beside them; only the picker's decline reaches the nested arbiter.
+            guard case .declined = incoming else { return }
+        }
         if pickerAbsorbs(incoming) || controlOwns(incoming) { return }
         var event = incoming
         #if DEBUG

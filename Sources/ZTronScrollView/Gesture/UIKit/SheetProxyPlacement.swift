@@ -27,6 +27,10 @@ final class SheetProxyPlacement {
     var onStale: () -> Void = {}
     /// Called with the shell when one is built and with nil when it is dropped (the owner wires its entries to the shell, step 6).
     var onChange: ((SheetProxyShell?) -> Void)?
+    /// What the path selector may read after each hop (S3 step 6, `ZTronDragPathState.setSheetAttribution`): `.sheet` only while the
+    /// proxy is placed, so a view never turns SwiftUI's pan off without a proxy to take the drag; a sheet whose proxy could not be
+    /// placed reads `.unresolved`, any other outcome as the walk found it.
+    var onOutcome: ((SheetAttribution.Outcome) -> Void)?
 
     var isPlaced: Bool { shell != nil }
 
@@ -40,6 +44,7 @@ final class SheetProxyPlacement {
               let hit = SheetSceneWalk.hitView(of: node, at: CGPoint(x: frame.midX, y: frame.midY)),
               let host = ControlClaimRoute.tip(above: hit, frame: frame) else {
             drop()
+            onOutcome?(Self.publishedOutcome(of: new, placed: false))
             return
         }
         let shell = self.shell ?? build()
@@ -55,6 +60,14 @@ final class SheetProxyPlacement {
         self.host = host
         attribution = new
         refreshFrame()
+        onOutcome?(Self.publishedOutcome(of: new, placed: true))
+    }
+
+    /// The outcome the path selector reads (see `onOutcome`).
+    static func publishedOutcome(of attribution: SheetAttribution?, placed: Bool) -> SheetAttribution.Outcome {
+        if placed { return .sheet }
+        guard let outcome = attribution?.outcome, outcome != .sheet else { return .unresolved }
+        return outcome
     }
 
     /// The proxy's frame on the viewport, in its host's coordinates (the size is the idle sync's too: the viewport).
@@ -75,6 +88,12 @@ final class SheetProxyPlacement {
         ZTronRenderCounters.increment("uikit.sheet.place.dropped")
         #endif
         onChange?(nil)
+    }
+
+    /// The view disappeared: the proxy is dropped and the path selector reads nothing resolved.
+    func disappear() {
+        drop()
+        onOutcome?(.unresolved)
     }
 
     private func build() -> SheetProxyShell {
@@ -110,7 +129,7 @@ extension SheetSceneWalk {
     /// an app extension that has seen no window, and then the hit route is unavailable (the view keeps today's path).
     static func sceneSource(inExtension: Bool = isAppExtension,
                             scenes: @MainActor () -> [ControlClaimCore.SceneWindows<UIWindow>]? = ViewWindowFinder.sceneSource) -> SheetSceneSource {
-        SheetSceneSource.choose(isAppExtension: inExtension, hasObservedKeyWindow: scenes() != nil)
+        SheetSceneSource.choose(isAppExtension: inExtension, hasObservedKeyWindow: inExtension && scenes() != nil)
     }
 }
 #endif

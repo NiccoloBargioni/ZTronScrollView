@@ -8,8 +8,10 @@ import ZTronScrollPhysics
 /// S3 step 1 (design docs/design/SHEET-parity.md §14.2): the switch, the header latch, the published attribution box, and
 /// the proof that a flip re-runs the adapter only. The gate is process-wide, so the suite is serialized and restores it.
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .claimHooks)
 struct SheetGateTests {
+    init() { ViewWindowFinder.sceneSource = { [] } }
+
     // MARK: The switch
 
     @Test func theLaunchArgumentTurnsTheGateOn() {
