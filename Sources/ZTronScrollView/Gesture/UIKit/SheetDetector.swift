@@ -51,6 +51,9 @@ protocol SheetPresentationNode: AnyObject {
     var sheetNodePresentation: SheetPresentationKind { get }
     /// `isBeingDismissed`, interactive dismissals included while they run.
     var sheetNodeIsBeingDismissed: Bool { get }
+    /// The sheet can still expand when scrolling reaches its edge (`SheetExpansion.canExpand`, the push gate's question):
+    /// false for a controller that is not a sheet.
+    var sheetNodeCanExpand: Bool { get }
 }
 
 /// Where a view belongs. A view takes the proxy path only when `outcome == .sheet`.

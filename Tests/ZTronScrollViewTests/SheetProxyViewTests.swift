@@ -253,6 +253,118 @@ struct SheetProxyViewTests {
         #expect(rig.shell.phase.isRefreshing)
     }
 
+    // MARK: Idle sync (§14.2 step 3)
+
+    static let collapsedRoom = SheetHeaderRoom(edge: -240, viewport: 420, collapseDistance: 176)
+
+    /// The header list's mirror (`SheetHeaderRoomTests.environment`): 402 x 420, 240 pt header inset, 3100 pt to scroll.
+    static func mirror(_ change: (inout PanEnvironment) -> Void = { _ in }, zoom: Bool = false,
+                       room: SheetHeaderRoom? = nil, hold: CGFloat = 0) -> SheetMirrorInput {
+        var e = SheetHeaderRoomTests.environment
+        e.isScrollEnabled = true
+        change(&e)
+        return SheetMirrorInput(environment: e, refresherHoldTop: hold, isZoomEnabled: zoom, room: room)
+    }
+
+    @Test(arguments: [true, false]) func theIdleSyncMirrorsOurGeometryAndOffset(perAxis: Bool) {
+        let rig = Rig(), s = rig.shell, p = rig.proxy
+        var scrolls = 0
+        s.onDidScroll = { _ in scrolls += 1 }
+        let w1 = s.sync(Self.mirror(), ourOffset: CGPoint(x: 0, y: 500), room: nil, supportsPerAxisBounce: perAxis)
+        #expect(w1.geometry != nil && w1.offset == CGPoint(x: 0, y: 500))
+        #expect(p.bounds.size == CGSize(width: 402, height: 420) && p.contentInset.top == 240)
+        #expect(p.contentSize == CGSize(width: 402, height: 3100 + 420) && p.contentOffset == CGPoint(x: 0, y: 500))
+        #expect(p.isScrollEnabled && s.room == nil)
+        // Our own write's `didScroll` came while UIKit did not own the offset: dropped. A second sync writes nothing.
+        #expect(scrolls == 0)
+        let w2 = s.sync(Self.mirror(), ourOffset: CGPoint(x: 0, y: 500), room: nil, supportsPerAxisBounce: perAxis)
+        #expect(w2.isEmpty && scrolls == 0 && p.contentOffset == CGPoint(x: 0, y: 500))
+        // Zoom 2x: a bounds-based content size and one touch.
+        _ = s.sync(Self.mirror({ $0.boundsY = AxisBounds(min: -480, max: 6000) }, zoom: true), ourOffset: CGPoint(x: 0, y: 500),
+                   room: nil, supportsPerAxisBounce: perAxis)
+        #expect(p.contentSize.height == 6420 && p.contentInset.top == 480 && p.panGestureRecognizer.maximumNumberOfTouches == 1)
+    }
+
+    @Test func noWriteWhileUIKitOwnsTheOffsetAndOnlyTheSizeWhileRefreshing() {
+        let rig = Rig(), s = rig.shell, p = rig.proxy
+        _ = s.sync(Self.mirror(), ourOffset: CGPoint(x: 0, y: 500), room: nil, supportsPerAxisBounce: true)
+        // UIKit animates the refresh inset: nothing at all is written.
+        s.isAnimatingRefreshInset = true
+        let held = s.sync(Self.mirror({ $0.boundsY = AxisBounds(min: -100, max: 900) }), ourOffset: CGPoint(x: 0, y: 40),
+                          room: nil, supportsPerAxisBounce: true)
+        #expect(held.isEmpty && p.contentOffset == CGPoint(x: 0, y: 500) && p.contentInset.top == 240)
+        s.isAnimatingRefreshInset = false
+        // Refreshing: the control holds the inset and the offset; the rest follows (content that grows can be reached).
+        let rc = UIRefreshControl()
+        p.refreshControl = rc
+        rc.beginRefreshing()
+        let inset = p.contentInset, offset = p.contentOffset
+        let grown = s.sync(Self.mirror({ $0.boundsY = AxisBounds(min: -100, max: 9000) }), ourOffset: CGPoint(x: 0, y: 40),
+                           room: nil, supportsPerAxisBounce: true)
+        #expect(grown.geometry != nil && grown.offset == nil)
+        #expect(p.contentInset == inset && p.contentOffset == offset && p.contentSize.height == 9420)
+    }
+
+    @Test func theRoomRaisesTheTopInsetAndOurOffsetIsTheBandsOfTheProxys() {
+        let rig = Rig(), s = rig.shell, p = rig.proxy
+        _ = s.sync(Self.mirror(room: Self.collapsedRoom), ourOffset: CGPoint(x: 0, y: -64), room: Self.collapsedRoom, supportsPerAxisBounce: true)
+        #expect(p.contentInset.top == 240 + SheetHeaderRoom.length && p.contentOffset.y == -64 && s.room == Self.collapsedRoom)
+        // Past our top edge the proxy moves 1:1 and our offset is the band's displacement; syncing it back leaves the proxy.
+        let ours = Self.collapsedRoom.ours(fromProxy: -300)
+        #expect(ours > -300 && ours < -240)
+        let w = s.sync(Self.mirror(room: Self.collapsedRoom), ourOffset: CGPoint(x: 0, y: ours), room: Self.collapsedRoom, supportsPerAxisBounce: true)
+        #expect(abs(p.contentOffset.y + 300) < 0.01 && w.geometry == nil)
+        // The mirror's room flag follows the room argument, not the input's.
+        s.sync(Self.mirror(room: Self.collapsedRoom), ourOffset: CGPoint(x: 0, y: -64), room: nil, supportsPerAxisBounce: true)
+        #expect(p.contentInset.top == 240 && s.room == nil)
+    }
+
+    @Test func thePushGateWritesOnlyTheTopInsetAndTheNextIdleWriteRestoresTheRoom() {
+        let rig = Rig(), s = rig.shell, p = rig.proxy
+        let node = FakeSheetNode("sheet", .sheet)
+        node.canExpand = true
+        s.sheetNode = node
+        let room = Self.collapsedRoom
+        s.sync(Self.mirror(room: room), ourOffset: CGPoint(x: 0, y: -64), room: room, supportsPerAxisBounce: true)
+        let size = p.contentSize, offset = p.contentOffset, left = p.contentInset.left, bottom = p.contentInset.bottom
+        // The installed hook is the shell's: a push up with the header collapsed opens the gate.
+        p.pushGate?(CGPoint(x: 0, y: -20))
+        #expect(p.contentInset.top == 64 && p.contentOffset == offset && p.contentSize == size)
+        #expect(p.contentInset.left == left && p.contentInset.bottom == bottom)
+        // The drag failed (a veto): the next idle write restores the room and leaves the offset.
+        let w = s.sync(Self.mirror(room: room), ourOffset: CGPoint(x: 0, y: -64), room: room, supportsPerAxisBounce: true)
+        #expect(w.geometry != nil && p.contentInset.top == 240 + SheetHeaderRoom.length && p.contentOffset == offset)
+        // A pull, a push with the header open, a sheet that cannot expand, no room and no sheet keep the room.
+        s.openPushGate(translation: CGPoint(x: 0, y: 20))
+        #expect(p.contentInset.top == 240 + SheetHeaderRoom.length)
+        node.canExpand = false
+        s.openPushGate(translation: CGPoint(x: 0, y: -20))
+        #expect(p.contentInset.top == 240 + SheetHeaderRoom.length)
+        s.sheetNode = nil
+        s.openPushGate(translation: CGPoint(x: 0, y: -20))
+        #expect(p.contentInset.top == 240 + SheetHeaderRoom.length)
+        node.canExpand = true
+        s.sheetNode = node
+        s.sync(Self.mirror(room: room), ourOffset: CGPoint(x: 0, y: -240), room: room, supportsPerAxisBounce: true)
+        s.openPushGate(translation: CGPoint(x: 0, y: -20))
+        #expect(p.contentInset.top == 240 + SheetHeaderRoom.length, "the header is still open")
+        s.sync(Self.mirror(), ourOffset: CGPoint(x: 0, y: -64), room: nil, supportsPerAxisBounce: true)
+        s.openPushGate(translation: CGPoint(x: 0, y: -20))
+        #expect(p.contentInset.top == 240, "no room, no gate")
+    }
+
+    /// The gate is asked from `gestureRecognizerShouldBegin`, with the pan's own translation (zero here: no gate).
+    @Test func shouldBeginAsksTheInstalledPushGate() {
+        let rig = Rig(), s = rig.shell, p = rig.proxy
+        let node = FakeSheetNode("sheet", .sheet)
+        node.canExpand = true
+        s.sheetNode = node
+        s.sync(Self.mirror(room: Self.collapsedRoom), ourOffset: CGPoint(x: 0, y: -64), room: Self.collapsedRoom, supportsPerAxisBounce: true)
+        _ = p.receive(touchDownAt: 1, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        #expect(p.gestureRecognizerShouldBegin(p.panGestureRecognizer))
+        #expect(p.contentInset.top == 240 + SheetHeaderRoom.length, "a zero translation is no push")
+    }
+
     // MARK: Teardown
 
     @Test func teardownLeavesNothingInTheSheetsViews() {
@@ -262,7 +374,10 @@ struct SheetProxyViewTests {
         p.reattribute = { true }
         p.pushGate = { _ in }
         p.onPanState = { _ in }
+        s.sheetNode = FakeSheetNode("sheet")
+        s.sync(Self.mirror(room: Self.collapsedRoom), ourOffset: .zero, room: Self.collapsedRoom, supportsPerAxisBounce: true)
         s.teardown()
+        #expect(s.sheetNode == nil && s.room == nil)
         #expect(pan.view === p && rig.host.gestureRecognizers?.contains(pan) != true)
         #expect(p.superview == nil && p.delegate == nil && p.reattribute == nil && p.pushGate == nil && p.onPanState == nil)
         #expect(rig.host.subviews == [])

@@ -116,6 +116,39 @@ struct ControlClaimRouteTests {
         #expect(cover.sheet.sheetNodePresentation == .other)
     }
 
+    /// D94's push gate asks the sheet's public detents (S3 step 3): the selected one against the largest.
+    @Test func aControllerAnswersWhetherItsSheetCanExpand() throws {
+        let rig = SceneRig.sheet()
+        let sheet = try #require(rig.sheet.controller as? UISheetPresentationController)
+        #expect(!rig.root.sheetNodeCanExpand, "not presented")
+        sheet.prefersScrollingExpandsWhenScrolledToEdge = true
+        guard #available(iOS 16, *) else { return }
+        sheet.detents = [.medium(), .large()]
+        sheet.selectedDetentIdentifier = .medium
+        #expect(rig.sheet.sheetNodeCanExpand)
+        sheet.selectedDetentIdentifier = .large
+        #expect(!rig.sheet.sheetNodeCanExpand)
+        sheet.selectedDetentIdentifier = nil
+        #expect(rig.sheet.sheetNodeCanExpand, "none selected: the smallest")
+        sheet.detents = [.large()]
+        #expect(!rig.sheet.sheetNodeCanExpand, "one detent is the largest")
+        sheet.detents = [.custom(identifier: .init("ztron.custom")) { _ in 100 }, .large()]
+        sheet.selectedDetentIdentifier = .init("ztron.custom")
+        #expect(rig.sheet.sheetNodeCanExpand, "a custom detent ranks below the large one")
+        sheet.prefersScrollingExpandsWhenScrolledToEdge = false
+        #expect(!rig.sheet.sheetNodeCanExpand)
+        // iOS 15 reads no detent identifiers: the sheet counts as the largest.
+        sheet.prefersScrollingExpandsWhenScrolledToEdge = true
+        #expect(!SheetSceneWalk.canExpand(sheet, supportsDetentIdentifiers: false))
+        #expect(SheetSceneWalk.canExpand(sheet, supportsDetentIdentifiers: true))
+        // A popover's adapted sheet and a cover.
+        let popover = SceneRig { UIPopoverPresentationController(presentedViewController: $0, presenting: $1) }
+        _ = popover.sheet.sheetNodeCanExpand
+        let cover = SceneRig { UIPresentationController(presentedViewController: $0, presenting: $1) }
+        #expect(!cover.sheet.sheetNodeCanExpand)
+        #expect(SheetSceneWalk.sheet(of: nil) == nil && SheetSceneWalk.sheet(of: sheet) === sheet)
+    }
+
     @Test func theWalkHitTestsTheCentreTopDown() {
         let rig = SceneRig.sheet()
         let inSheet = SheetSceneWalk.attribute(windowPoint: CGPoint(x: 200, y: 600), windows: [rig.window])

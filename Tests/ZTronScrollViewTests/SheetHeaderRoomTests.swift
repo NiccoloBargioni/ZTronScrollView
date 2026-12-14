@@ -184,3 +184,71 @@ struct SheetHeaderRoomTests {
         unhost(w)
     }
 }
+
+// S3 step 3 (design docs/design/SHEET-parity.md §14.2): the idle sync's inputs from `PanCoordinator`'s environment, the room's
+// construction, and the push gate's "can the sheet still expand".
+extension SheetHeaderRoomTests {
+    /// A 402 × 420 vertical list with a 240 pt header at its top: `peekEnvironment()`'s numbers.
+    static var environment: PanEnvironment {
+        var e = PanEnvironment()
+        e.axes = .vertical
+        e.viewport = CGSize(width: 402, height: 420)
+        e.boundsX = AxisBounds(min: 0, max: 0)
+        e.boundsY = AxisBounds(min: -240, max: 3100)
+        e.bouncesX = false
+        e.bouncesY = true
+        e.isScrollEnabled = false
+        e.isDirectionalLockEnabled = true
+        return e
+    }
+    static let headerGeometry = ZTronHeaderGeometry(progress: 0, height: 240, stretch: 0, minHeight: 64, restingHeight: 240, width: 402)
+
+    @Test func theMirrorInputIsTheEnvironmentsBoundsNotTheContentTimesZoom() {
+        let e = Self.environment
+        let plain = SheetMirrorInput(environment: e, isZoomEnabled: false, room: nil)
+        #expect(plain.viewport == e.viewport && plain.boundsX == e.boundsX && plain.boundsY == e.boundsY)
+        #expect(!plain.scrollsHorizontally && plain.scrollsVertically && !plain.bouncesX && plain.bouncesY)
+        #expect(!plain.isScrollEnabled && plain.isDirectionalLockEnabled && !plain.isZoomEnabled && !plain.headerRoom)
+        #expect(plain.refresherHoldTop == 0)
+        let both = SheetMirrorInput(environment: PanEnvironment(), refresherHoldTop: 60, isZoomEnabled: true, room: Self.room)
+        #expect(both.scrollsHorizontally && both.scrollsVertically && both.refresherHoldTop == 60 && both.isZoomEnabled && both.headerRoom)
+        // Zoom 2x: the environment's bounds are at the presentation zoom, and the proxy holds them with one touch.
+        var zoomed = e
+        zoomed.boundsY = AxisBounds(min: -480, max: 6000)
+        let g = SheetProxyMirror.geometry(SheetMirrorInput(environment: zoomed, isZoomEnabled: true, room: nil))
+        #expect(g.contentSize.height == 6000 + 420 && g.contentInset.top == 480 && g.maximumTouches == 1)
+    }
+
+    @Test func theRoomComesFromTheEnvironmentAndTheHeader() throws {
+        let e = Self.environment
+        let room = try #require(SheetHeaderRoom.make(environment: e, header: Self.headerGeometry, swallows: true, hasRefresher: false))
+        #expect(room.edge == -240 && room.collapsed == -240 + 176)
+        #expect(room == SheetHeaderRoom(edge: -240, viewport: 420, collapseDistance: 176))
+        // A header that cannot collapse is collapsed at the edge.
+        var fixed = Self.headerGeometry
+        fixed.minHeight = fixed.restingHeight + 10
+        #expect(SheetHeaderRoom.make(environment: e, header: fixed, swallows: true, hasRefresher: false)?.collapsed == -240)
+        #expect(SheetHeaderRoom.make(environment: e, header: nil, swallows: true, hasRefresher: false) == nil)
+        #expect(SheetHeaderRoom.make(environment: e, header: Self.headerGeometry, swallows: false, hasRefresher: false) == nil)
+        #expect(SheetHeaderRoom.make(environment: e, header: Self.headerGeometry, swallows: true, hasRefresher: true) == nil)
+        var horizontal = e
+        horizontal.axes = .horizontal
+        #expect(SheetHeaderRoom.make(environment: horizontal, header: Self.headerGeometry, swallows: true, hasRefresher: false) == nil)
+        var stiff = e
+        stiff.bouncesY = false
+        #expect(SheetHeaderRoom.make(environment: stiff, header: Self.headerGeometry, swallows: true, hasRefresher: false) == nil)
+    }
+
+    @Test func aSheetCanExpandWhenItsSelectedDetentIsNotTheLargest() {
+        func d(_ id: String, _ rank: Int) -> SheetDetentInfo { SheetDetentInfo(id: id, rank: rank) }
+        let large = d("large", SheetDetentInfo.largeRank), medium = d("medium", SheetDetentInfo.mediumRank)
+        let custom = d("custom", SheetDetentInfo.customRank)
+        #expect(SheetExpansion.canExpand(prefersExpands: true, detents: [medium, large], selectedID: "medium"))
+        #expect(!SheetExpansion.canExpand(prefersExpands: true, detents: [medium, large], selectedID: "large"))
+        #expect(SheetExpansion.canExpand(prefersExpands: true, detents: [large, medium], selectedID: nil), "none selected: the smallest")
+        #expect(SheetExpansion.canExpand(prefersExpands: true, detents: [large, custom, medium], selectedID: "custom"))
+        #expect(!SheetExpansion.canExpand(prefersExpands: false, detents: [medium, large], selectedID: "medium"))
+        #expect(!SheetExpansion.canExpand(prefersExpands: true, detents: [medium], selectedID: "medium"), "one detent is the largest")
+        #expect(!SheetExpansion.canExpand(prefersExpands: true, detents: [], selectedID: nil), "none read (iOS 15): the largest")
+    }
+}

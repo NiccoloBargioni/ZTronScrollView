@@ -19,6 +19,12 @@ extension UIViewController: SheetPresentationNode {
                                      compactWidth: viewIfLoaded?.window?.traitCollection.horizontalSizeClass == .compact)
     }
     var sheetNodeIsBeingDismissed: Bool { isBeingDismissed }
+    /// The push gate's question, from the sheet's public detents (`SheetSceneWalk.canExpand`). A controller that is not presented
+    /// as a sheet, or an adapted popover whose sheet UIKit does not answer, cannot.
+    var sheetNodeCanExpand: Bool {
+        guard presentingViewController != nil, let sheet = SheetSceneWalk.sheet(of: presentationController) else { return false }
+        return SheetSceneWalk.canExpand(sheet, supportsDetentIdentifiers: true)
+    }
 }
 
 @MainActor
@@ -57,6 +63,31 @@ enum SheetSceneWalk {
     /// SwiftUI's update (27.0 aborts on a hosting-view hit test inside it).
     static func attribute(windowPoint point: CGPoint, windows: [UIWindow]) -> SheetAttribution {
         SheetDetector.attribute(roots: windows.compactMap(\.rootViewController)) { hitTests($0, at: point) }
+    }
+
+    /// A presentation's sheet controller: its own, or the one an adapted popover answers (public `adaptiveSheetPresentationController`).
+    static func sheet(of presentation: UIPresentationController?) -> UISheetPresentationController? {
+        (presentation as? UISheetPresentationController) ?? (presentation as? UIPopoverPresentationController)?.adaptiveSheetPresentationController
+    }
+
+    /// D94's `sheetCanExpand`: `SheetExpansion` over the sheet's detents, selection and `prefersScrollingExpandsWhenScrolledToEdge`.
+    /// Detent identifiers are 16+ (iOS 15 reads none, so the sheet counts as the largest); `supportsDetentIdentifiers` is the
+    /// caller's, so both branches run on every lane.
+    static func canExpand(_ sheet: UISheetPresentationController, supportsDetentIdentifiers: Bool) -> Bool {
+        var detents: [SheetDetentInfo] = []
+        if supportsDetentIdentifiers, #available(iOS 16, *) {
+            detents = sheet.detents.map { SheetDetentInfo(id: $0.identifier.rawValue, rank: rank(of: $0.identifier)) }
+        }
+        return SheetExpansion.canExpand(prefersExpands: sheet.prefersScrollingExpandsWhenScrolledToEdge, detents: detents,
+                                        selectedID: sheet.selectedDetentIdentifier?.rawValue)
+    }
+
+    private static func rank(of id: UISheetPresentationController.Detent.Identifier) -> Int {
+        switch id {
+        case .large: return SheetDetentInfo.largeRank
+        case .medium: return SheetDetentInfo.mediumRank
+        default: return SheetDetentInfo.customRank
+        }
     }
 
     /// The node's root view hit-tests the point into one of its descendants.

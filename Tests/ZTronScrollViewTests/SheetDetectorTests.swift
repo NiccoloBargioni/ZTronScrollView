@@ -21,6 +21,8 @@ final class FakeSheetNode: SheetPresentationNode {
     var sheetNodeParent: (any SheetPresentationNode)? { parent }
     var sheetNodePresentation: SheetPresentationKind { kind }
     var sheetNodeIsBeingDismissed: Bool { dismissing }
+    var canExpand = false
+    var sheetNodeCanExpand: Bool { canExpand }
 
     /// `self` presents `node`; returns `node`.
     @discardableResult func present(_ node: FakeSheetNode) -> FakeSheetNode {

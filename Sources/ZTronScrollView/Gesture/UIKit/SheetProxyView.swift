@@ -185,18 +185,55 @@ final class SheetProxyShell: NSObject, UIScrollViewDelegate {
     /// (R2).
     var onWillEndDragging: ((_ velocity: CGPoint, _ offset: CGPoint) -> Void)?
     var onDidEndDragging: ((_ willDecelerate: Bool) -> Void)?
+    /// The sheet's presented controller (step 5 sets it), for the push gate's `sheetNodeCanExpand`. Without one the sheet cannot expand.
+    weak var sheetNode: (any SheetPresentationNode)?
+    /// The header's room as the last idle sync set it (D94): the push gate's edge. Nil without a room.
+    private(set) var room: SheetHeaderRoom?
 
     init(view: SheetProxyView = SheetProxyView(frame: .zero)) {
         self.view = view
         super.init()
         view.configure()
         view.delegate = self
+        view.pushGate = { [weak self] translation in self?.openPushGate(translation: translation) }
     }
 
     /// The owner calls `teardown()` at dismantle; this is the net for an owner that forgot.
     deinit { MainActor.assumeIsolated { teardown() } }
 
     var phase: SheetProxyPhase { view.phase(isAnimatingRefreshInset: isAnimatingRefreshInset) }
+
+    // MARK: Idle sync and the push gate (§14.2 step 3)
+
+    /// The idle write: the proxy follows our geometry and offset, only while UIKit does not own the offset
+    /// (`SheetProxySync.write`: no write while tracking, dragging, decelerating or animating the refresh inset, and none of the
+    /// offset or the inset while refreshing). `mirror` is built from `PanCoordinator.peekEnvironment()` (`SheetMirrorInput.init(environment:…)`);
+    /// `room` decides its `headerRoom` here, so the two cannot disagree. The write's `didScroll` comes while UIKit does not own the
+    /// offset, and `scrollViewDidScroll` drops it. `supportsPerAxisBounce`: the OS has per-axis bounce (17.4+), decided by the
+    /// caller so that both branches run on every lane. Returns what was written.
+    @discardableResult
+    func sync(_ mirror: SheetMirrorInput, ourOffset: CGPoint, room: SheetHeaderRoom?, supportsPerAxisBounce: Bool) -> SheetProxyWrite {
+        self.room = room
+        var input = mirror
+        input.headerRoom = room != nil
+        let wanted = SheetProxyView.comparable(SheetProxyMirror.geometry(input), supportsPerAxisBounce: supportsPerAxisBounce)
+        let write = SheetProxySync.write(wanted: wanted, ourOffset: ourOffset,
+                                         current: view.geometry(supportsPerAxisBounce: supportsPerAxisBounce),
+                                         proxyOffset: view.contentOffset, phase: phase, room: room)
+        view.apply(write, supportsPerAxisBounce: supportsPerAxisBounce)
+        return write
+    }
+
+    /// D94's push gate, asked from the pan's `shouldBegin` with the pan's translation: with the header collapsed, a push up on a
+    /// sheet that can still expand moves the proxy's top edge to where the proxy stands, so UIKit's sheet finds it at its top and
+    /// expands. It writes only `contentInset.top`; the next idle `sync` restores the room (it writes the wanted inset whenever it
+    /// differs). A drag that fails after this leaves the gate open until that write, because target actions never report `.failed`.
+    func openPushGate(translation: CGPoint) {
+        guard let room else { return }
+        let y = view.contentOffset.y
+        guard room.opensPushGate(proxyY: y, translation: translation, sheetCanExpand: sheetNode?.sheetNodeCanExpand ?? false) else { return }
+        view.contentInset.top = SheetHeaderRoom.pushGateTopInset(proxyY: y)
+    }
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { onBeginDragging?() }
 
@@ -228,6 +265,8 @@ final class SheetProxyShell: NSObject, UIScrollViewDelegate {
         onDidScroll = nil
         onWillEndDragging = nil
         onDidEndDragging = nil
+        sheetNode = nil
+        room = nil
     }
 }
 #endif

@@ -140,6 +140,28 @@ struct SheetMirrorInput: Equatable, Sendable {
     var headerRoom = false
 }
 
+extension SheetMirrorInput {
+    /// `PanCoordinator.peekEnvironment()` as the mirror's input (§14.2 step 3). The bounds are the environment's, at the
+    /// presentation zoom: never the content's size times the zoom (S1's Z3), so a zoomed view gets a bounds-based content
+    /// size and, with zoom on, one touch. `refresherHoldTop`: our refresher's hold, inside `boundsY.min`. `room`: the header's
+    /// room (`SheetHeaderRoom.make`), whose presence is the mirror's `headerRoom`.
+    init(environment e: PanEnvironment, refresherHoldTop: CGFloat = 0, isZoomEnabled: Bool, room: SheetHeaderRoom?) {
+        self.init()
+        viewport = e.viewport
+        boundsX = e.boundsX
+        boundsY = e.boundsY
+        scrollsHorizontally = e.axes.contains(.horizontal)
+        scrollsVertically = e.axes.contains(.vertical)
+        bouncesX = e.bouncesX
+        bouncesY = e.bouncesY
+        self.refresherHoldTop = refresherHoldTop
+        isScrollEnabled = e.isScrollEnabled
+        isDirectionalLockEnabled = e.isDirectionalLockEnabled
+        self.isZoomEnabled = isZoomEnabled
+        headerRoom = room != nil
+    }
+}
+
 enum SheetProxyMirror {
     /// The proxy geometry whose UIKit bounds equal ours (`SheetProxyMirror.bounds(of:)` returns the input's bounds,
     /// minus the refresher's hold, with the header's room above them). Per axis: the start inset is `-min`, the content
@@ -289,6 +311,16 @@ struct SheetHeaderRoom: Equatable, Sendable {
         hasHeader && swallows && scrollsVertically && bouncesY && !hasRefresher
     }
 
+    /// The room a view gets, if any (D94, §14.2 step 3): `applies`, then the edge at our top bound and the header's collapse
+    /// distance (resting minus minimum height; a header that cannot collapse is collapsed at the edge). `header` is
+    /// `ZTronScrollState.headerGeometry`: nil without a scaling header.
+    static func make(environment e: PanEnvironment, header: ZTronHeaderGeometry?, swallows: Bool, hasRefresher: Bool) -> SheetHeaderRoom? {
+        guard let header, applies(hasHeader: true, swallows: swallows, scrollsVertically: e.axes.contains(.vertical),
+                                  bouncesY: e.bouncesY, hasRefresher: hasRefresher) else { return nil }
+        return SheetHeaderRoom(edge: e.boundsY.min, viewport: e.viewport.height,
+                               collapseDistance: header.restingHeight - header.minHeight)
+    }
+
     /// The proxy's offset as ours: unchanged at or below the edge, banded past it.
     func ours(fromProxy y: CGFloat) -> CGFloat {
         y >= edge ? y : edge + band.displacement(forOverscroll: y - edge)
@@ -315,6 +347,31 @@ struct SheetHeaderRoom: Equatable, Sendable {
     /// The gate stays open while UIKit owns the offset, because `SheetProxySync.write` writes nothing then; the first idle
     /// write brings the room back.
     static func pushGateTopInset(proxyY: CGFloat) -> CGFloat { -proxyY }
+}
+
+// MARK: - The push gate's "can the sheet still expand" (D94)
+
+/// One detent of the sheet, as the gate ranks it: UIKit's `large` is the biggest, `medium` the next, anything else (a custom
+/// detent, whose height cannot be read from outside) the smallest.
+struct SheetDetentInfo: Equatable, Sendable {
+    var id: String
+    var rank: Int
+
+    static let largeRank = 2
+    static let mediumRank = 1
+    static let customRank = 0
+}
+
+enum SheetExpansion {
+    /// A sheet that can still expand when its content is pushed up at the edge: it prefers scrolling to expand, and its
+    /// selected detent (the smallest while none is selected) is not the largest. One detent, and none read (iOS 15: the sheet
+    /// is always large, SwiftUI has no detents), count as the largest.
+    static func canExpand(prefersExpands: Bool, detents: [SheetDetentInfo], selectedID: String?) -> Bool {
+        guard prefersExpands, detents.count > 1 else { return false }
+        let largest = detents.max { $0.rank < $1.rank }!.id
+        let smallest = detents.min { $0.rank < $1.rank }!.id
+        return (selectedID ?? smallest) != largest
+    }
 }
 
 // MARK: - Release: R2 (§5 item 5)
