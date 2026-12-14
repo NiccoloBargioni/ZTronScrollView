@@ -13,7 +13,8 @@ Designs: docs/design/. Handoffs and state: docs/progress/.
 
 ## Non-negotiables
 - Library imports only SwiftUI, Combine, Observation (gated), Foundation and ScrollArbitration (SPEC S16). No AppKit, CADisplayLink, reflection or private API. UIKit and `*Representable` only in `Sources/ZTronScrollView/Gesture/UIKit/`
-  under SPEC S2's exceptions (D31's touch observer, D88's picker probe, D60's opt-in pan), and in demo probes and samplers.
+  under SPEC S2's exceptions (D31's touch observer, D88's picker probe, D60's opt-in pan, D101's control claim, D87's sheet drag
+  source), and in demo probes and samplers.
 - ScrollArbitration's public API is frozen at 1.0.0 after MC (SPEC S16). Never change it from this repo.
 - iOS 15 minimum. Every newer API is behind `if #available`, with a fallback that keeps the same API and behavior.
 - Scrolling, zooming, refreshing and header collapse never re-evaluate content bodies; offset/zoom are render-time transforms only (SPEC S4).

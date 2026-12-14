@@ -53,7 +53,8 @@ Requirements:
     - UIKit code lives **only** in `Sources/ZTronScrollView/Gesture/UIKit/`, wrapped in `#if canImport(UIKit) && os(iOS)`, and runs only under
       `if #unavailable(iOS 17)` (or the DEBUG launch argument `-ZTronForceUIKitObserver`, which exists so the 17.5 / 27.0 simulators can run it).
     - Allowed there: one passive `UIGestureRecognizer` subclass that never leaves `.possible` (cancels nothing, delays nothing, simultaneous with
-      everything) and the zero-size `UIViewRepresentable` that installs it on the window. Still forbidden everywhere: `UIScrollView`,
+      everything) and the zero-size `UIViewRepresentable` that installs it on the window. Still forbidden everywhere: `UIScrollView` (except
+      D87's sheet drag source below),
       `UIHostingController`, introspection, superview/class walks that identify SwiftUI internals, private API.
     - That directory has a **100 % line-coverage gate** and a **scope gate** (S14 §5). iOS 17 stays pure SwiftUI with the S3 fallbacks and
       their documented divergences; iOS 28+ keeps `SpatialEventGesture`. **Amendments D34 / D37 (2026-10-20 / 21): 28+, not 18+** — the observer's
@@ -99,7 +100,7 @@ Requirements:
     - **Gates.** 100 % kind-0 regions, lines and functions over the lane union (`scripts/coverage-uikit.sh`), plus the widened scope
       gate (`scripts/check-uikit-scope.sh`).
     - **Still forbidden:**
-      - `UIScrollView` and `UIHostingController`;
+      - `UIScrollView` (except D87's sheet drag source below) and `UIHostingController`;
       - matching recognizers by their class or a private name, and matching any view by a private class name;
       - superview and class walks other than D88's;
       - private API.
@@ -172,6 +173,38 @@ Requirements:
         with no frame and no attribution: a pure SwiftUI leaf (`undoManager`, appearance), one run-loop hop, then the recognizer
         on the one window found. When several remain, the anchor, once. It runs nothing per frame.
       - The scope gate's pattern is unchanged; the coverage gate covers `PickerProbeRoute.swift` and `ZTronWindowRoot.swift`.
+  - **Amendment 2026-11-08 (user, D87 "(d)", with S1's recommendations accepted as D89; text applied 2026-12-14 with S3): the sheet
+    drag source, every OS, in sheets only.** Design `docs/design/SHEET-parity.md` §4, §5 and §14 (the S3 build plan).
+    - **Scope.** A `ZTronScrollView`, whatever its axis, that D89's attribution (D102's scene walk above) finds in a sheet: a presented
+      controller whose `presentationController` is a `UISheetPresentationController`, or an adapted popover's sheet while it is in
+      effect. Its latched `ztronScrollUIKitPan` set must hold `.inSheet`, as the default set does, and `ztronScrollYieldsToSheet(true)` wins.
+      Outside sheets none of it is built, and the view's only reporter is route A's pure SwiftUI leaf.
+    - **Allowed in `Sources/ZTronScrollView/Gesture/UIKit/`:**
+      - one invisible `UIScrollView` subclass per such view as its drag source:
+        - clear, with no indicators, hidden from accessibility, and `hitTest` returning nil;
+        - no subviews except the drag sources of the `ZTronScrollView`s nested in it, framed in its content coordinates;
+        - it never renders, lays out or hosts content. While the finger is down its offset becomes our render-time offset (S4);
+          otherwise it follows ours. Our release pipeline owns the fling (R2);
+      - its placement by the hit route, one run-loop hop after the reporter's frame and never inside SwiftUI's update:
+        - the sheet's root view is hit-tested at the viewport's centre, then a superview walk (allowed for this placement only)
+          finds the deepest view whose bounds hold the viewport, and the drag source is inserted there at index 0 with interaction off;
+        - its pan moves to the presented controller's root view, or for a view inside SwiftUI's `ScrollView` to the deepest hit view
+          that holds the viewport. The pan is filtered to touches that start in the viewport, and it moves back when the view leaves;
+        - no UIKit view sits inside SwiftUI's content (the 17.x pager-sheet trap, D102);
+      - its public `UIScrollViewDelegate` and `UIGestureRecognizerDelegate` callbacks and `touchesShouldCancel(in:)`;
+      - for D94's push gate, the presented sheet's public `detents`, `selectedDetentIdentifier` and
+        `prefersScrollingExpandsWhenScrolledToEdge`;
+      - a clear `UIRefreshControl` on the drag source while the view has a top refresher, whose pull decides between the sheet and the
+        content as natively;
+      - from iOS 18, one mark recognizer per view through `UIGestureRecognizerRepresentable` on the viewport. It records the
+        touch-down time and fails at once, cancels and delays nothing, and is simultaneous with everything. The drag source's pan
+        takes only a touch with a matching mark, so a drag that starts on an overlay is left alone.
+    - **Gates.** 100 % kind-0 regions, lines and functions (`scripts/coverage-uikit.sh`), the scope gate (`UIScrollView`,
+      `UIRefreshControl` and `UISheetPresentationController` only in that directory), and the DEBUG counter `uikit.sheet.made` at 0
+      outside sheets.
+    - **Still forbidden:** `UIHostingController`, matching recognizers or views by class or private name, other superview or class
+      walks, KVC, private API.
+    - **Until S3's contract rows pass** (design §14.2 step 11), an internal switch keeps this path off, and S12's D36 text applies.
 - **Minimum deployment:** iOS/iPadOS 15.0, the lowest Xcode 27 accepts.
   - Every newer API sits behind `if #available` / `@available`.
   - Each gated API has a fallback that keeps the same public API and behavior.
@@ -1268,7 +1301,7 @@ For each item, state how it was verified (counters, `Self._printChanges()`, the 
 - **Pinch:** focal error ≤ 0.5 pt on 18+; report the fallback error. Amendment 2026-10-20 (user): the same ≤ 0.5 pt target on 15–16 with the UIKit touch observer; the 17 estimate's error is reported.
 - **UIKit touch observer gates** (Amendment 2026-10-20 (user)), both run by the test-runner at every milestone end and before any commit that touches `Sources/ZTronScrollView/Gesture/UIKit/`; a failure blocks the commit:
   - **Coverage gate** — `scripts/coverage-uikit.sh`: **100 % line coverage** of every file under `Sources/ZTronScrollView/Gesture/UIKit/`, measured on the `ZS_DEST` simulator (Debug, `-enableCodeCoverage YES`, `-resultBundlePath`) as the union of two runs: the package unit tests and the demo UI tests launched with `-ZTronForceUIKitObserver` (with and without `-ZTronForceAllFallbacks`); `xcrun xccov view --report --json` / `--archive --file` filtered to that directory; exits 1 below 100 % and prints every uncovered line. Lines executed only by a direct call of an override with an empty touch set count for coverage but not for behavior (the design says which lines those are and how their behavior is proven instead).
-  - **Scope gate** — `scripts/check-uikit-scope.sh`: `import UIKit` (and `UIKit.`-qualified names, `UIViewRepresentable`) appear only under that directory; every file there that imports UIKit starts with `#if canImport(UIKit) && os(iOS)`; `UIScrollView`, `UIHostingController`, `NSClassFromString`, `value(forKey`, `Mirror(` appear nowhere in `Sources/` or `Packages/`; exits 1 otherwise.
+  - **Scope gate** — `scripts/check-uikit-scope.sh`: `import UIKit` (and `UIKit.`-qualified names, `UIViewRepresentable`) appear only under that directory; every file there that imports UIKit starts with `#if canImport(UIKit) && os(iOS)`; `UIHostingController`, `NSClassFromString`, `value(forKey`, `Mirror(` appear nowhere in `Sources/` or `Packages/`, and `UIScrollView` (D87's sheet drag source) only in that directory; exits 1 otherwise.
 - **Wheel pickers** (Amendment 2026-11-08 (user, D88)): with the modifier on app-wide (`scripts/test-demo-ui.sh --picker`, which builds the demo with
   `ZTRON_DEMO_PICKERS_ABSORB`), the wheel rows of `UIKitControlsUITests` are strict (y = 0 in the plain, nested and pager topologies, as native) and the whole
   demo UI suite shows no failure beyond the default lane's, on 17.5, 18.x, 26.x and 27.0, plus `--uikit --picker` for the 15–16 shape (real 15.0 / 16.0 on

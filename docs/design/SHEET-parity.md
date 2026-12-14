@@ -784,6 +784,14 @@ checked the draft against both (a correctness lens and a completeness lens). The
      - The user reviews the wording.
    - M0: build the library with `APPLICATION_EXTENSION_API_ONLY=YES`. `UIApplication.shared` at `SheetSceneWalk.swift:41` is already on
      this branch (D102). If the build breaks, D91's rule applies: the notification and registry source everywhere.
+   - **Done 2026-12-14.**
+     - S2's text is applied (SPEC S2 "the sheet drag source", D31's and D60's "Still forbidden" lines, S14's scope-gate line).
+       `CLAUDE.md` names D101's claim and D87's drag source.
+     - M0: with `APPLICATION_EXTENSION_API_ONLY=YES` set on the package, the build fails at `SheetSceneWalk.swift:41` ("'shared' is
+       unavailable in application extensions"). Xcode does not set that flag on a Swift package that an extension links: Xcode 13
+       beta 3 did, and the change was reverted. So an app extension that adds this package builds.
+     - D91's switch to the notification source is therefore not taken. The setting only matters to a project that compiles the
+       sources into its own extension-safe framework. That is a user call: the open note in Orchestration item 98.
 1. **Seams and gates.**
    - Add `SheetProxyGate.isLive`.
    - Latch `\.ztronHeaderSwallowsSheetDrag` in `ZTronDragPathState`, beside the control-drag latch (first body wins).
