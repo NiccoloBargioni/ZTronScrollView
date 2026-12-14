@@ -21,7 +21,9 @@ SCOPED = re.compile(r"import\s+UIKit|UIKit\.|UIViewRepresentable|UIScrollView|UI
                     # D60 (UIKIT-pan §6): SwiftUI re-exports UIKit, so UIKit's type names count without the import.
                     r"|\bUI(?:View|Window|Touch|GestureRecognizer\w*|PanGestureRecognizer|Control|Slider|Switch|Responder)\b"
                     # D102 (item 47 route A): the scene walk and the popover adaptation.
-                    r"|\bUI(?:Application|Scene|WindowScene|PopoverPresentationController)\b")
+                    r"|\bUI(?:Application|Scene|WindowScene|PopoverPresentationController)\b"
+                    # D87 (S3): the proxy's refresh control, insets and the touch events its shell reads.
+                    r"|\bUI(?:RefreshControl|EdgeInsets|Event)\b")
 FORBIDDEN = re.compile(r"UIHostingController|NSClassFromString|value\(forKey|Mirror\(")
 
 # The gate's own check: (fixture code line, expected class). "none" = neither pattern.
@@ -51,6 +53,10 @@ FIXTURES = [
     ("let s = scene as? UIWindowScene", "scoped"),
     ("let a: UIScene.ActivationState = .foregroundActive", "scoped"),
     ("controller is UIPopoverPresentationController", "scoped"),
+    ("let r = UIRefreshControl()", "scoped"),
+    ("var i: UIEdgeInsets = .zero", "scoped"),
+    ("func f(_ e: UIEvent?) {}", "scoped"),
+    ("var insets = SheetProxyInsets()", "none"),
     ("var shell: UIKitPanShell?", "none"),
     ("UIKitTouchObserverAnchor(coordinator: c)", "none"),
     ("let presentedViewController = node", "none"),

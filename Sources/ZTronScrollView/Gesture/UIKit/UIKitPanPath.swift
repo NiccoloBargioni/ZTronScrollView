@@ -9,7 +9,8 @@ import Foundation
 enum ZTronDragPath: Equatable, Sendable {
     /// `ztronScrollYieldsToSheet(true)`: inert to drags (SHEET-s2).
     case yielding
-    /// D87's proxy `UIScrollView`. Until SHEET S3 builds the shell this runs today's SwiftUI path unchanged (D95).
+    /// D87's proxy `UIScrollView`. Until SHEET S3 builds the shell this runs today's SwiftUI path unchanged (D95), and
+    /// `SheetProxyGate.isLive` keeps the selector from returning it at all.
     case sheetProxy(SheetProxyRoute)
     /// D60's N: the UIKit pan and the D31 observer, SwiftUI's pan and observer disabled.
     case uikitPan
@@ -109,6 +110,29 @@ final class ZTronDragPathState: ObservableObject, @unchecked Sendable {
             return environment
         }
         return latchedControlDrags
+    }
+
+    private(set) var latchedHeaderSwallows: Bool?
+
+    /// `ztronScrollHeaderSwallowsSheetDrag(_:)`, latched at the view's first body beside the control-drag option (D94: read
+    /// once per view when it enters a sheet; the first body wins).
+    @MainActor @discardableResult func latchHeaderSwallows(_ environment: Bool) -> Bool {
+        guard let latchedHeaderSwallows else {
+            latchedHeaderSwallows = environment
+            return environment
+        }
+        return latchedHeaderSwallows
+    }
+
+    /// The sheet attribution's outcome for the path selector (D87, step 1's published box). Written by the scene walk once
+    /// the shell resolves it (step 5); read by the adapter's body only.
+    private(set) var sheetAttribution = SheetAttribution.Outcome.unresolved
+
+    /// Publishes only on a flip, so only the adapter's body re-runs and never the content's (C-8).
+    func setSheetAttribution(_ value: SheetAttribution.Outcome) {
+        guard value != sheetAttribution else { return }
+        objectWillChange.send()
+        sheetAttribution = value
     }
 
     /// The detector leaf's report; publishes only on a flip.

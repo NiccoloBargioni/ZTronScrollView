@@ -31,7 +31,29 @@ enum SheetProxyRoute: Equatable, Sendable {
     static let representableMinimumOS = 18
 }
 
+/// The one switch of D87's shell (design §14.1): off until step 11's contract rows pass, so every commit before the flip
+/// leaves the shipped behaviour as it is. A DEBUG launch argument turns it on for lanes. Internal; tests flip it in a
+/// serialized suite and restore it.
+enum SheetProxyGate {
+    /// `-ZTronSheetProxy on`.
+    static func launchValue(arguments: [String]) -> Bool {
+        guard let i = arguments.firstIndex(of: "-ZTronSheetProxy"), i + 1 < arguments.count else { return false }
+        return arguments[i + 1] == "on"
+    }
+
+    nonisolated(unsafe) static var isLive: Bool = {
+        #if DEBUG
+        return launchValue(arguments: ProcessInfo.processInfo.arguments)
+        #else
+        return false
+        #endif
+    }()
+}
+
 struct SheetPathInput: Equatable, Sendable {
+    /// `SheetProxyGate.isLive`, passed in by the adapter. While false a sheet keeps today's path (the yield still wins).
+    /// Defaults to true so the core's own tests state the rule, not the switch.
+    var gateOpen = true
     /// `ztronScrollYieldsToSheet(true)`, live.
     var yieldsToSheet = false
     /// The view's latched `ztronScrollUIKitPan(_:)` set.
@@ -51,11 +73,11 @@ enum SheetPathSelector {
         i.prefersRepresentableRoute && i.osMajor >= SheetProxyRoute.representableMinimumOS ? .representable : .hit
     }
 
-    /// First match wins: the yield, then the opt-out, then the sheet; everything else keeps today's path. The hit route
+    /// First match wins: the yield, then the gate and the opt-out, then the sheet; everything else keeps today's path. The hit route
     /// needs a window source; the representable route finds its window through its own view.
     static func select(_ i: SheetPathInput) -> SheetDragPath {
         if i.yieldsToSheet { return .yielding }
-        guard i.scenarios.contains(.inSheet) else { return .today }
+        guard i.gateOpen, i.scenarios.contains(.inSheet) else { return .today }
         let route = route(i)
         if route == .hit && i.sceneSource == .unavailable { return .today }
         return i.attribution == .sheet ? .proxy(route) : .today

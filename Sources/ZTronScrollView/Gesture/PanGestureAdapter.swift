@@ -39,7 +39,9 @@ struct PanGestureAdapter: ViewModifier {
     /// `ztronScrollUIKitPan(_:controlDrags:)`'s option for the control claim (item 47), latched with the set.
     @Environment(\.ztronControlDrags) private var controlDrags
     /// The latch and the N detector's answer; publishes only when the detector flips (D95: S2's selector decides first).
-    @StateObject private var dragPath = ZTronDragPathState()
+    @StateObject private var dragPath: ZTronDragPathState
+    /// `View.ztronScrollHeaderSwallowsSheetDrag(_:)`, latched at the first body (D94; read by the sheet drag source only).
+    @Environment(\.ztronHeaderSwallowsSheetDrag) private var headerSwallows
     @State private var observer = CatchObserverState()
     /// Fallback observer gating (iOS < 28, D34, D37): the zero-distance drag steals touches from UIKit-backed controls, so
     /// it is attached only while the content moves without a finger, or while a touch it saw is still down.
@@ -47,7 +49,9 @@ struct PanGestureAdapter: ViewModifier {
     @GestureState private var panActive: Bool
 
     init(coordinator: PanCoordinator, axes: Axis.Set, doubleTap: DoubleTapZoom? = nil,
-         nestedPolicy: ZTronNestedScrollPolicy? = nil) {
+         nestedPolicy: ZTronNestedScrollPolicy? = nil, pathState: ZTronDragPathState? = nil) {
+        // `pathState` is the tests' seam to the published attribution box; the app never passes one.
+        _dragPath = StateObject(wrappedValue: pathState ?? ZTronDragPathState())
         self.coordinator = coordinator
         self.axes = axes
         self.doubleTap = doubleTap
@@ -71,6 +75,9 @@ struct PanGestureAdapter: ViewModifier {
         pathInput.sheet.yieldsToSheet = yields
         pathInput.sheet.scenarios = scenarios
         pathInput.sheet.osMajor = ZTronDragPathSelector.osMajor
+        pathInput.sheet.gateOpen = SheetProxyGate.isLive
+        pathInput.sheet.attribution = dragPath.sheetAttribution
+        dragPath.latchHeaderSwallows(headerSwallows)
         pathInput.nativePageSupported = ZTronDragPathSelector.nativePageSupported
         pathInput.inNativeVerticalScrollView = dragPath.inNativeVerticalScrollView
         let path = ZTronDragPathSelector.select(pathInput)
