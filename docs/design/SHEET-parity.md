@@ -609,7 +609,7 @@ fixture line per token checks the gate itself.
 |---|---|---|
 | S1 spike (Opus) | §5's uncovered rows on 17.5, 18.5 and 27.0; R1 against R2; the occlusion route; the 17.x pager route (§5 item 10); native baselines for the new rows | 4–5 (done: SHEET-s5) |
 | S2 core (Sonnet builder) | detector decision and attribution (§5 item 1), path selection, mirroring, the sync rules (item 6) and R2's release (item 5), the nested placement (item 7), the cancel and mark rules (items 8, 9), the refresher's ownership (item 11); unit suites | 2.5–3.5 |
-| S3 shell + wiring (Sonnet builder, Opus review) | the hit route's reporter, scene walk, host placement and re-validation (item 3); the proxy, nested proxies inside the outer one, the `repr` mark, the refresh-control bridge, adapter switch, `PanCoordinator` / `ReleasePipeline` hooks, DEBUG counters, the header's room (§13); shell tests; §5's open rows: K2 (17.x, 18.x), K13 and K16 (27.0), nz G1 / G4 and zn G4 (item 7), the mark on ≤ 17 (item 9), the refresh trigger at large (item 11) | 4.5–6.5 |
+| S3 shell + wiring (Sonnet builder, Opus review) | the hit route's reporter, scene walk, host placement and re-validation (item 3); the proxy, nested proxies inside the outer one, the `repr` mark, the refresh-control bridge, adapter switch, `PanCoordinator` / `ReleasePipeline` hooks, DEBUG counters, the header's room (§13); shell tests; §5's open rows: K2 (17.x, 18.x), K13 and K16 (27.0), nz G1 / G4 and zn G4 (item 7), the mark on ≤ 17 (item 9), the refresh trigger at large (item 11) | 4.5–6.5; re-planned at about 8–10 (§14.6) |
 | S4 demo + UI matrix (Sonnet; lanes by test-runner) | the parity suite as a contract on 6 runtimes, S1's 47 rows and P6–P8 with native baselines per runtime, regression lanes, coverage and scope gates | 5–6 |
 | S5 docs (clerk) | SPEC S2 / S12 / S14, CLAUDE.md, Orchestration (item 10, D36 text), parity rows, D60's S rows | 0.5–1 |
 
@@ -724,3 +724,219 @@ drag to the sheet as `ScrollView` does)." In S10, one line pointing to it.
   - `prefersScrollingExpandsWhenScrolledToEdge == false`: the gate opens, the sheet stays, and the proxy scrolls from the gate's edge.
 - A header with a refresher: the control's pull (§5 item 11), unmeasured with a header.
 - 18.0, 18.6, 26.x, and 15/16 (M1 lane) are not run.
+
+## 14. S3 build plan (D87's shell and wiring; UIKITPAN-s5, 2026-12-14)
+
+Planned at fbddb5d (this branch with HDRSHEET-s1 merged in). Four read-only agents surveyed the code and the design, and two more
+checked the draft against both (a correctness lens and a completeness lens). Their corrections are folded in below. Nothing is built yet.
+
+**Facts checked in the sources.**
+- `.sheetProxy` is unreachable today. `PanGestureAdapter` (`PanGestureAdapter.swift:71-75`) sets `yields`, `scenarios`, `osMajor` and
+  the native-page fields, but never `pathInput.sheet.attribution`, `sceneSource` or `prefersRepresentableRoute`. The selector therefore
+  returns `.today` in every sheet (D95). `PanCoordinator` reads only `dragPath.usesUIKitPan`, which is false for `.sheetProxy`.
+- `ZTronUIKitPan.standard` = `[.inSheet]`, so the path is on by default as soon as attribution is filled (D87 §12 Q2).
+- No library code calls `SheetProxyCore`, `SheetRefreshBridge` or `SheetHeaderRoom` yet; only the tests and the demo's probe do.
+  `\.ztronHeaderSwallowsSheetDrag` is written (`ScrollEnvironment.swift:255`) and read nowhere.
+- `SheetSceneWalk` (the scene walk's UIKit side, D102 / D103) and route A's leaf and hop (`ControlClaim.swift:288-430`) are live and
+  reusable. Host placement (hit-test the root view at the viewport's centre, then walk up to the deepest view that holds the viewport) is not
+  built. `ControlClaimRoute.tip(above:)` starts from a touch's hit view instead.
+- `FrameClockDriver` ticks only while our own motion runs (`paused: !state.isClockRunning`). It cannot sample during a proxy drag.
+- `PanSession.rubberBandCoefficient` is 0.55, the same as `SheetHeaderRoom`'s. `PanCoordinator.tracker` and `releaseSettings()` are
+  private, so the proxy entries go inside the class.
+- This Mac (2026-12-14) runs Xcode 27.0 with the iOS 17.5, 18.0–18.6, 26.0–26.5 and 27.0 runtimes. iOS 15 and 16 run only on the
+  M1 Mac lane. The 26.4.1 / 18.2 setup that `CLAUDE.md` and `MACHINE-SETUP-2026-12-07.md` describe is the other Mac's.
+
+### 14.1 Rules for every step
+- All UIKit code goes in `Gesture/UIKit/`, inside `#if canImport(UIKit) && os(iOS)`. Entries outside that folder take only value types
+  (`PanCoordinator`'s proxy entries take `CGPoint` and `ReleaseRequest`, never a UIKit type). No private API, no reflection, no
+  `CADisplayLink`.
+- **One internal switch.** `SheetProxyGate.isLive` (internal and static) is off until step 11's contract rows pass on 17.5, 18.5 and
+  27.0. On ≤ 17 it stays off until M3 settles the mark. While it is off, the selector keeps returning `.today`, so every commit before the
+  flip leaves the shipped behaviour as it is. A DEBUG launch argument, `-ZTronSheetProxy on`, turns it on for lanes.
+- Outside sheets nothing is created. The reporter is route A's leaf, extended, not a second leaf. One scene walk per appearance serves
+  both the control claim and the proxy. Attribution flips publish only through `ZTronDragPathState`, so only the adapter body re-runs.
+  `uikit.sheet.made` must read 0 at the teardown of every existing UI suite outside sheets (§7).
+- Per-frame cost is at most native (user, 2026-11-07). During a drag, `SheetMoveWatch` samples come from the proxy pan's target action
+  and `scrollViewDidScroll`, plus one sample at `willEndDragging`. Idle sync runs from the state's offset, size, inset and zoom writes,
+  through a probe hook, and from the motion clock while our motion runs. It never forces a clock on.
+- Every UIKit action is one main-queue hop out of SwiftUI's update (`RunLoop.main.perform(inModes: [.common])`). A hosting-view hit
+  test inside the update aborts on 27.0.
+- **Coverage stays at 100 %** of lines, regions and functions per file (`scripts/coverage-uikit.sh`). OS splits are decided by a
+  parameter or a `ZTronCapability`, never by a raw `#available` that only the M1 Mac could reach:
+  - `supportsPerAxisBounce` is passed into `apply`;
+  - the iOS 15 frame reporter is chosen by `ZTronCapability.geometryChange`, so `-ZTronForceAllFallbacks` reaches it.
+
+  Each new suite goes into the script's `suites` list. Paths that only a real sheet reaches go into a UI suite in its `--run` set.
+- **Names.** Reuse the core: `SheetHeaderRoom.applies(…)` and its initialiser, and the `SheetProxyRoute` enum. The new files are
+  `SheetProxyView.swift`, `SheetProxyPlacement.swift`, `SheetTouchMark.swift`, `SheetRefreshHost.swift` and `SheetNestLink.swift`.
+  Avoid the demo's names (`SheetProxyScrollView`, `SheetProxyProbe`, the demo-local `SheetRefreshBridge` class).
+
+### 14.2 Steps (each step is edit → build → unit test → commit)
+0. **Amendments and the extension check.**
+   - Apply §8 on this branch, reworded for the mechanisms the user accepted with D89:
+     - S2: in a sheet only, an invisible `UIScrollView` per view as the drag source, placed by the hit route (no UIKit view inside
+       SwiftUI's content); its pan on the presented root view or on the deepest hit view; a clear `UIRefreshControl` while a top
+       refresher exists; from 18 a mark recognizer through `UIGestureRecognizerRepresentable`; nested proxies inside the outer proxy.
+       D31's bullet "Still forbidden: `UIScrollView`" becomes "except the sheet drag source".
+     - S12 keeps D36's text until the flip, then reads "behaves like `ScrollView`".
+     - S14 gets the gates.
+     - `CLAUDE.md`'s non-negotiable names the sheet drag source.
+     - The user reviews the wording.
+   - M0: build the library with `APPLICATION_EXTENSION_API_ONLY=YES`. `UIApplication.shared` at `SheetSceneWalk.swift:41` is already on
+     this branch (D102). If the build breaks, D91's rule applies: the notification and registry source everywhere.
+1. **Seams and gates.**
+   - Add `SheetProxyGate.isLive`.
+   - Latch `\.ztronHeaderSwallowsSheetDrag` in `ZTronDragPathState`, beside the control-drag latch (first body wins).
+   - Add the published attribution box (it publishes on a flip only).
+   - Add `UIRefreshControl`, `UIEdgeInsets` and `UIEvent` to `check-uikit-scope.sh` (`SCOPED`, lines 19-24), with fixtures.
+   - Tests: the latch; a flip publishes once; the content body is not evaluated across a flip; axis cases (horizontal-only,
+     vertical-only and non-scrolling views all select `.sheetProxy` while live).
+2. **The proxy view and its delegate** (`SheetProxyView.swift`), driven directly in unit tests as `UIKitPanShellTests` are.
+   - `UIScrollView` subclass, with these constants:
+     - `.never` inset adjustment, no `scrollsToTop`, no indicators;
+     - clear, hidden from accessibility, `canCancelContentTouches`;
+     - no subviews except nested proxies, and `hitTest` returns nil.
+   - `touchesShouldCancel` answers `SheetTouchGate.touchesShouldCancel` (a constant).
+   - The pan's `shouldBegin` runs in this order: the gate (`receive` / `shouldBegin(source:)`), then re-attribution, then the push gate.
+   - `apply(_ geometry:, supportsPerAxisBounce:)`.
+   - The delegate maps calls to the core:
+     - `didScroll` → `SheetProxySync.acceptsDidScroll`;
+     - `willEndDragging` sets `targetContentOffset` from `SheetRelease` (R2: stop UIKit's deceleration);
+     - `didEndDragging`.
+   - `maximumNumberOfTouches` = `SheetProxyGeometry.maximumTouches`, set on the pan wherever the pan lives.
+   - Teardown: dismantle or deinit removes the pan from the root view and the proxy from its host. A test checks that nothing is left.
+3. **Idle sync, header room, push gate.**
+   - `sync` builds `SheetMirrorInput` from `PanCoordinator.peekEnvironment()` bounds (Z3: never content size × zoom), then calls
+     `SheetProxyMirror.geometry`, `SheetProxySync.write(…, room:)` and `ourOffset(fromProxy:room:)`.
+   - `isAnimatingRefreshInset` is owned by the shell.
+   - The room comes from `SheetHeaderRoom.applies` plus `SheetHeaderRoom(edge:viewport:collapseDistance:coefficient:)`, with
+     `ZTronScrollState.headerGeometry`.
+   - Push gate: `opensPushGate` with `sheetCanExpand`, read by a new guarded `SheetPresentationNode` requirement in
+     `SheetSceneWalk.swift`. It is the selected detent against the largest, with one detent counting as the largest, and it also reads
+     `prefersScrollingExpandsWhenScrolledToEdge`.
+   - Tests:
+     - no write while tracking, dragging, decelerating or refreshing;
+     - our own write's `didScroll` is rejected;
+     - the push gate sets only `contentInset.top`, and the next idle write restores the room;
+     - zoom 2× gives a bounds-based `contentSize` and one touch.
+4. **`PanCoordinator`'s proxy entries**: `proxyBegin`, `proxyDidScroll`, `proxyWillEnd`, `proxyCancel`. These are internal and take value
+   types only.
+   - They keep the normal path's rules:
+     - the `yieldsToSheet` guard;
+     - `beginTracking`;
+     - the touch-down stamps (`sequenceUsesUIKitPan`, the clock);
+     - `peekEnvironment()`;
+     - the pinch-owned pan, zoom bounce, pickers (`pickerAbsorbsUIKitPan`), `controlClaimed`, `cancelForSheetYield`;
+     - the arbiter's decline (U2's core).
+   - Catch: one owner on this path, `SheetProxySync.catches`, then `state.interrupt()`. `lastInterruptedVelocity` becomes
+     `caughtVelocity`, once.
+   - Release: `SheetRelease.request` with `sheetMoved` (zero fling velocity, A2 / C4), the pan's velocity as the spring-back seed, and
+     the banded origin when the room is on (it forces R2). Then `state.endDrag(request, tracker: empty, …)`.
+   - Tests:
+     - the delegate order matches the SwiftUI path's (didScroll, willEndDragging, didEndDragging, willBeginDecelerating);
+     - a sheet that moved gives no fling;
+     - the seed equals the pan's velocity;
+     - a catch is counted once;
+     - a pinch-owned pan and a zoom bounce start no release.
+5. **Placement** (`SheetProxyPlacement.swift`, extending route A's leaf and check).
+   - After the walk returns `.sheet`:
+     - hit-test `node.viewIfLoaded` at the centre;
+     - walk up to the deepest view whose bounds hold the viewport;
+     - insert the proxy there at index 0, with interaction off;
+     - move the pan to the root view with the viewport filter (`receive`).
+   - Re-validate:
+     - at each appearance (pager and lazy cells are reused);
+     - on leaving the window;
+     - at touch-down (`SheetDetector.needsRebuild`).
+   - Drop on `.dismissing`, `.outside` and `.unresolved`.
+   - `sceneSource` is `.unavailable` when `candidateScenes` returns nil.
+   - Extensions keep D102 / D103's rules: the anchor outside 17.x, E3 (`ztronScrollWindowRoot()`) as the opt-in. If the policy has to
+     widen, that is a new decision for the user, and the public doc and `ControlClaimCore.route`'s comment change in the same commit.
+   - Tests: `SheetProxyPlacementTests` with fake scenes (`.claimHooks`). They cover the deepest host, a stale host dropped, the hop out
+     of the update, and nothing built outside a sheet.
+   - UI after this step: placement counters only. The drag rows need step 6.
+6. **The adapter switch** (`PanGestureAdapter`, `GestureAttach`), behind `isLive`.
+   - Fill `attribution`, `sceneSource` and `prefersRepresentableRoute`. The last comes from a DEBUG argument, as `ControlClaim.swift:462-480`
+     does.
+   - A new `proxy` flag: on 18+ `on = !yields && !uikitPan && !proxy`.
+   - On ≤ 17 the mask arm gains `proxy`. It reads only `yields` today; `uikitPan` exists only in the 18+ arm.
+   - Whether the observer stays on the path (catch and pinch centroid) is measured first. The `.gesture` and `.high` arms fuse
+     `observer.simultaneously(with: pan)`, so keeping the observer needs those arms split. If it starves the sheet, the centroid comes
+     from the proxy's touches.
+   - Pinch and double tap stay. `ArbitrationRegistration` stays.
+   - Tests: yield beats proxy; opting out of `.inSheet` gives today's path; a flip re-runs only the adapter; `SheetYieldTests` stay green.
+   - UI (with `-ZTronSheetProxy on`): S1's P1–P8, A–C and K rows on 17.5, 18.5 and 27.0, then the full UI suite, preferred and forced,
+     because `GestureAttach` changed (D86's family).
+7. **The mark** (`SheetTouchMark.swift`, from 18).
+   - A `UIGestureRecognizerRepresentable` on the viewport. It marks the touch-down time and fails at once.
+   - It does not cancel or delay touches, and it is simultaneous with everything.
+   - The proxy pan refuses a touch without a mark (0.1 ms tolerance).
+   - UI: O1–O6, A1, B1, C1, C4 on 18.5 and 27.0.
+8. **The refresh bridge** (`SheetRefreshHost.swift`).
+   - It adds a clear `UIRefreshControl` when `SheetRefreshBridge.needsRefreshControl`.
+   - Order on a pull: `valueChanged` → `willEndDragging` → lift → `RefreshCoordinator.begin(.top, runAction: true)`. `begin` defers
+     while tracking and runs at the release.
+   - Our refresh state's changes reach `ourRefreshChanged` through the refresher's state hook.
+   - The hold is mirrored and never written back.
+   - Tests: a real control on a real proxy.
+   - UI: R rows on 18.5 and 27.0, plus 17.5 at large.
+9. **Nesting** (`SheetNestLink.swift`).
+   - The enclosing proxy shell travels by environment, the model being `ztronPickerProbeHub`.
+   - `SheetNestPlacement.decide` makes the inner proxy a subview of the outer, in the outer's content coordinates. Its frame is written only
+     while the outer is idle. No failure link.
+   - Depth beyond two gets a unit test only.
+   - UI: G1–G8 for nn, zz, nz and zn on 17.5, 18.5 and 27.0.
+10. **Counters and arguments**:
+    - the DEBUG counters `uikit.sheet.made`, `.route.wait`, `.route.sheet`, `.attrib.flip`, `.sync.write` and `.release`;
+    - `-ZTronSheetProxyRoute representable`, which compares the 18+ fallback route;
+    - the demo rows run on the library path, and the demo's probe stays for record rows only.
+11. **The flip.**
+    - A real-sheet smoke suite, `SheetProxyUITests`, in the coverage `--run` set. It covers:
+      - attribution, placement, the drop on dismiss and pager-page reuse;
+      - the push gate and the header room (W1–W5 as contracts);
+      - the refresh smoke, zz nesting, Q1–Q4 (the edge back swipe), K, Z1–Z6 with pinch and double tap, the keyboard row, and a
+        horizontal pager at each detent.
+    - The 50-carousel lazy-list measure: render counters and frame times, today's path against the proxy, with a +0 % budget.
+    - Then `isLive` turns on (≥ 18 at once, ≤ 17 after M3), S12's text changes, and the full unit and UI suites run, preferred and
+      forced, on 17.5, 18.5 and 27.0, plus 26.5 for the 26+ rows.
+    - S4 then owns the six-runtime contract matrix and retires D60's S rows (`UIKIT-pan.md`, U4's `SheetPagerUITests`).
+
+### 14.3 Open rows (measured during the steps; each feeds one decision)
+| ID | Row | Experiment | Native oracle | Feeds |
+|---|---|---|---|---|
+| M1 | K2 (17.5, 18.5): a vertical drag on a Slider thumb | `delaysContentTouches` on and off, with `touchesShouldCancel` true | Scrolls 190 pt | Step 2's setting. An API option only if no setting is native |
+| M2 | K13 (27.0): a drag that starts on a SwiftUI `Button` | The hosting view's recognizers required to fail by the proxy pan, against D86's rows | 250 pt (18.5: 128) | Install the ordering only if no D86 row is lost |
+| M3 | The mark on ≤ 17 | A window-level mark recognizer on the sheet's window, outside page content (the D102 / D103 precedent: 17.5 P2 native 16 / 16) | O1 / O4 do not scroll | `isLive` on ≤ 17 |
+| M4 | K16 (27.0): keyboard up, drag down at the top | The proxy with keyboard-aware insets | Nothing moves | A shell fix |
+| M5 | nz G1 / G4 | The inner's pan on the deepest hit view that holds the viewport, against the root view | SHEET-s5 data | Step 9's placement |
+| M6 | zn G4 | SwiftUI's inner scroll view, tree route, no link | Native zn | A fix, or a contested row (an API option) |
+| M7 | Refresh trigger at large (18.5, 27.0) | The proxy 34 pt shorter than SwiftUI's scroll view: a size delta needs a core change (`SheetProxyMirror.geometry` sets size = viewport) | No trigger | A core change with tests, or a recorded difference |
+| M8 | Per-axis bounce on 15.0–17.3 | M1 Mac lane only | Native per axis | `supportsPerAxisBounce`'s fallback |
+| M9 | D94's open items | A push that expands and then scrolls; a push and reverse; `prefersScrollingExpandsWhenScrolledToEdge == false`; a header with a refresher | Native rows | Push gate and room edge cases |
+| M10 | A sheet presented from a sheet | Attribution with and without the mark (D91: top-down is unconfirmed on ≤ 17) | Native | The walk's rule |
+
+18.0 and 18.6 rows run on this Mac (their runtimes are installed). iOS 15/16 rows need the M1 Mac lane. §12 Q5 (merge with 15/16
+unverified) is asked at merge time.
+
+### 14.4 Lanes
+- One demo UI lane machine-wide (`ztron-ui-lane.lock`), on private simulators. Stagger the starts, and never `simctl shutdown all`.
+- Steps 0–5 need unit runs only (the touched suites on 27.0 and 17.5, with coverage), plus placement counters after step 5.
+- Steps 6–11 use the UI rows listed under each step.
+- At the flip: the full suites as above. Each UI lane keeps its own `Coverage.profdata` copy.
+
+### 14.5 For the user
+- Step 0's SPEC S2, S12, S14 and `CLAUDE.md` wording (§8, reworded for the hit route).
+- Contested rows (K2, K13, K16, M3, M6, M8): asked only if no fix keeps every native row. Then the rule is an API option with the
+  recommended default.
+- Extensions: widening `ZTronWindowRootPolicy` beyond 17.x would be a new decision. The plan keeps D102 / D103.
+- §12 Q5 (15/16 unverified) at merge time; Target 2 (§6) after (d) lands.
+
+### 14.6 Size
+About 8–10 points in §10's unit:
+- steps 0–10 about 5–6;
+- the open rows and their fixes about 1.5–2;
+- the smoke suite and the flip about 1;
+- the review about 1.
+
+This is above §10's 4.5–6.5, which left out the extension source, `canExpand`, the teardown and the 17.x / 18.x open rows. The
+six-runtime contract matrix stays in S4.
