@@ -1,4 +1,4 @@
-# UIKITPAN-s5 handoff · 2026-11-09 → 2026-12-09 · Opus 5.5 (side session; U5 of docs/design/UIKIT-pan.md + open item 47)
+# UIKITPAN-s5 handoff · 2026-11-09 → 2026-12-14 · Opus 5.5 (side session; U5 of docs/design/UIKIT-pan.md + open item 47)
 Status: done, landed on main 2026-12-08. U5 docs done. Item 47 is built as option B2 with the opt-out (D101, user
 2026-11-16, verbatim "Ok B2 with opt out"), and its 17.5 rows are native. The claim's anchor made a 17.x pager sheet large-only. The user chose route A ("A now",
 2026-11-17), then option 2 of design §9.2 ("Only in sheets", D102), then option 1 of design §10.6 for the anchor's last cases
@@ -10,7 +10,8 @@ D103's full gate ran: only known failures, plus a 26+ row that was a demo-layout
 coverage 100 % in all 14 files of `Gesture/UIKit/`. Item 47 is built and gated. Integration review done 2026-12-08 (user "Ok
 with integration review and merge"): no rule violation and no confirmed bug; five minor findings are open item 97. The branch
 `claude/uikitpan-u3-u5-dcb75f` landed on main by fast-forward at 69e0eab. Item 97 (1)–(3) fixed and gated on 2026-12-09 (user
-"Yes, fix them", beed937); that commit and the docs after it are on the branch only. Nothing pushed.
+"Yes, fix them", beed937; main fast-forwarded to df708fb that day). Item 97 (4) and (5) fixed and gated on 2026-12-14 (user
+"Item 97 (4)+(5) here", fc9007c), on the branch only. Item 97 is closed. Nothing pushed.
 
 Changed:
 - deddd74: SPEC S2 / S12 and CLAUDE.md text for D60 N (user-accepted 2026-11-09, "approvato").
@@ -85,6 +86,11 @@ Changed:
   `onlyATrackedTouchDownLooksForTheTip` and `aRemovalMidClaimEndsTheClaimOnce`, route `aDismissingSheetChecksAgainAtEachReport`
   and the off-screen reports in `anUnresolvableFrameWaitsForTheNextReport`. SPEC S2 wording (a report of a frame that stays
   off screen only stores it).
+- df708fb (docs only): this handoff, Orchestration status line / item 97 / session log, STATE.
+- fc9007c: item 97 (4) `UIKitPanCore.handleSamples` zeroes `translationCorrection` at every `.began`, then recomputes it when
+  the touch-down was seen; `sequenceEnded` keeps it, because the observer's lift precedes the pan's own `.ended`. Item 97 (5)
+  `NestedScrollArbiter` numbers registrations (`WeakParticipant.order`); `inner(at:)` keys on (area, −order), so on equal areas
+  the latest registered (topmost) wins. Tests: three in `UIKitPanCoreTests`, four in `ControlClaimShellTests`.
 - Then (this commit, docs only): this handoff, Orchestration status line / item 97 / session log, STATE.
 
 Decisions (measured in the design; the user chose B2 + the opt-out on 2026-11-16, D101):
@@ -109,9 +115,6 @@ Open:
 
   In sheets, route A costs one stored frame per frame of ancestor motion (2.1 µs in §9's harness).
 - One native-like reading of the app-gesture cell on a first launch during the spike: 1 of 6 on 17.5, not seen since.
-- Open item 97 (4) and (5): `UIKitPanCore.sequenceEnded` keeps `translationCorrection` / `recognition` (only a missed
-  touch-down carries them over); `NestedScrollArbiter.inner(at:)` breaks equal-area ties by dictionary order. (1)–(3) fixed
-  (beed937). Details in Orchestration item 97.
 - Open item 66: a vertical drag that starts on a Slider's thumb (17.5, 18.5) or a Toggle (17.5) does not scroll a plain ZTron
   view (native scrolls; 150 ms content delay). Owner open.
 - Pre-existing on main, not this branch's: the wheel `Picker` rows of `UIKitControlsUITests` on 27.0 / 26.5 / 18.5; the 18.5
@@ -130,10 +133,13 @@ Next:
 3. Kept on purpose: the local spike branches `claude/uikitpan-claim-wip`, `claude/uikitpan-claim-route-wip` (19eb3dd, cited in
    design §9) and `claude/uikitpan-claim-perf-wip`. Delete them when the design no longer needs the citation.
 4. Done 2026-12-09: item 97 (1)–(3) (beed937). Main does not have it yet: fast-forwarding main to the branch needs the user.
-5. Item 97 (4) and (5) if wanted: (4) touches `UIKitPanCore` (26+ N), so its gate adds `UIKitPanUITests` and `--uikit` on
-   26.5 / 27.0.
+5. Done 2026-12-14: item 97 (4) and (5) (fc9007c). Main does not have it: fast-forwarding main needs the user.
 
 Tests:
+- Item 97 (4)+(5), gate `gate97b` (2026-12-14, fresh devices and derived data): unit, 23 suites with coverage (the 20 UIKit
+  ones plus `NestedArbitrationTests`, `ArbitrationRegistrationTests`, `UIKitPanDeclineTests`), 313 / 313 on 27.0, 18.5, 17.5;
+  `--uikit` 17.5 88 tests 0 failures, 18.5 and 27.0 the 3 known wheel `Picker` rows; `UIKitPanUITests` 15 / 15 on 26.5;
+  coverage-uikit PASS, 100 % lines, regions and functions in every file; scope 0.
 - Item 97 (1)–(3), gate `gate97` (2026-12-09, fresh clones and derived data, scripts in the kit): unit, 20 UIKit suites with
   coverage, 261 / 261 on 27.0, 18.5 and 17.5; `--uikit` 17.5 88 tests 0 failures, 18.5 88 with the 3 known wheel `Picker`
   rows; P2 / P1 on 17.5 with the claim, the picker, both, a key overlay window: P2 top 399 medium, as native; `-ZTronClaimRoute
