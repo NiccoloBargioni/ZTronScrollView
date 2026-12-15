@@ -15,10 +15,10 @@ struct PanSettings: Equatable {
 @MainActor
 final class PanCoordinator: ObservableObject {
     let state: ZTronScrollState
-    var axes: Axis.Set
-    var settings = PanSettings()
+    var axes: Axis.Set { didSet { if axes != oldValue { state.onInputsChanged?() } } }
+    var settings = PanSettings() { didSet { if settings != oldValue { state.onInputsChanged?() } } }
     /// SwiftUI's own `isScrollEnabled` (16+), mirrored by the adapter.
-    var nativeScrollEnabled = true
+    var nativeScrollEnabled = true { didSet { if nativeScrollEnabled != oldValue { state.onInputsChanged?() } } }
     /// `View.ztronScrollYieldsToSheet(_:)`, mirrored by the adapter (SPEC S12 "Inside a bottom sheet"). While true the
     /// adapters attach every gesture with `GestureMask.subviews`, so nothing reaches this coordinator; the guards below
     /// are the second line for the one source no mask covers, the iOS 15-16 UIKit window observer (D31), which would
@@ -82,6 +82,11 @@ final class PanCoordinator: ObservableObject {
     private struct WeakCoordinator { weak var value: PanCoordinator? }
     /// The sheet proxy's sequence in flight (`proxyBegin` … `proxyWillEnd` / `proxyCancel`), nil outside one.
     private var proxySequence: ProxySequence?
+    /// A proxy sequence ended without a release of ours (cancelled, or ignored because the container took it): UIKit may have moved
+    /// the proxy while nothing of ours moved, so the proxy's owner syncs it back (D87, S3 step 6). Nil off the proxy path.
+    var onProxySequenceEnd: (() -> Void)?
+    /// A control claim took this view's sequence (true) or ended (false): the proxy's own pan must not drag the sheet meanwhile.
+    var onControlClaim: ((Bool) -> Void)?
     #if DEBUG
     var effectsLog: [PanEffect] = []
     var pinchLog: [PinchEffect] = []
@@ -160,8 +165,13 @@ final class PanCoordinator: ObservableObject {
 
     /// The claimed sequence is over: the views it marked take drags again.
     func controlClaimEnded() {
-        for link in controlChain { link.value?.declinedForControl = false }
+        for link in controlChain { link.value?.endControlClaim() }
         controlChain = []
+    }
+
+    private func endControlClaim() {
+        declinedForControl = false
+        onControlClaim?(false)
     }
 
     private func yieldToControl(under local: CGPoint, chain: inout [WeakCoordinator]) {
@@ -169,6 +179,7 @@ final class PanCoordinator: ObservableObject {
         let inner = nestedArbiter.inner(at: p)
         chain.append(WeakCoordinator(value: self))
         declinedForControl = true
+        onControlClaim?(true)
         if proxySequence != nil {
             // The sheet proxy's drag (no session phase): it ends like a cancelled touch, a caught motion settles. The proxy's
             // later entries find no sequence. `declinedForControl` is cleared where the normal path's claim ends, by
@@ -294,8 +305,12 @@ final class PanCoordinator: ObservableObject {
         }
         if dragPath.usesSheetProxy {
             // D87 (S3 step 6): the proxy's entries carry the drag. An observer's pan sample (D31 on 15-16) must not run the
-            // session beside them; only the picker's decline reaches the nested arbiter.
-            guard case .declined = incoming else { return }
+            // session beside them; only the picker's decline reaches the nested arbiter, and a cancel ends the proxy's sequence.
+            switch incoming {
+            case .declined: break
+            case .cancelled: proxyCancel(); return
+            default: return
+            }
         }
         if pickerAbsorbs(incoming) || controlOwns(incoming) { return }
         var event = incoming
@@ -684,6 +699,7 @@ final class PanCoordinator: ObservableObject {
     private func proxyIgnoredEnded() {
         refresh?.sequenceEnded(isScrollEnabled: peekEnvironment().isScrollEnabled)
         sequenceFinished()
+        onProxySequenceEnd?()
     }
 
     /// An accepted `didScroll` of the proxy (UIKit owns the offset): `offset` is the proxy's, taken to ours through the header's
@@ -749,6 +765,7 @@ final class PanCoordinator: ObservableObject {
             performRelease(request, tracker: PointVelocityTracker(), env: env)
         }
         sequenceFinished()
+        onProxySequenceEnd?()
     }
 
     // MARK: Pinch

@@ -10,7 +10,7 @@ final class ObservationUITests: XCTestCase {
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ZTronScreen", "eventLog"] + (forced ? ["-ZTronForceAllFallbacks"] : [])
-        app.launch()
+        app.launchWithExtraArguments()
         return app
     }
 

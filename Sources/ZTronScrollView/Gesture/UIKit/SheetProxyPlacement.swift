@@ -74,7 +74,10 @@ final class SheetProxyPlacement {
     func refreshFrame() {
         guard let proxy = shell?.view, let host = proxy.superview else { return }
         let frame = host.convert(viewport(), from: nil)
-        if proxy.frame != frame { proxy.frame = frame }
+        if proxy.frame != frame {
+            proxy.frame = frame
+            shell?.invalidateGeometryCache()
+        }
     }
 
     /// The proxy and its pan out of the sheet's views, and the shell gone. Nothing of ours stays.

@@ -25,7 +25,7 @@ final class UIKitPanUITests: XCTestCase {
     private func launch(_ extra: [String]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = extra + (forced ? ["-ZTronForceAllFallbacks"] : []) + (uikit ? ["-ZTronForceUIKitObserver"] : [])
-        app.launch()
+        app.launchWithExtraArguments()
         return app
     }
 

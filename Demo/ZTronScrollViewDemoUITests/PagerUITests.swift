@@ -7,7 +7,7 @@ final class PagerUITests: XCTestCase {
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ZTronScreen", "pager"]
-        app.launch()
+        app.launchWithExtraArguments()
         return app
     }
 

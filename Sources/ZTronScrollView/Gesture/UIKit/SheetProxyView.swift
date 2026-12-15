@@ -57,9 +57,14 @@ final class SheetProxyView: UIScrollView, UIGestureRecognizerDelegate {
         canCancelContentTouches = true
         panGestureRecognizer.addTarget(self, action: #selector(panFired(_:)))
         stamp.proxy = self
-        stamp.onFirstTouch = { [weak self] time, point in self?.touchStamped(at: time, in: point) }
+        stamp.onFirstTouch = { [weak self] time, point in self?.touchStamped(at: time, in: point) ?? false }
         stamp.beforeFirstTouch = { [weak self] in self?.beforeFirstTouch?() }
-        stamp.onEnd = { [weak self] in self?.onTouchEnd?() }
+        // The end of an accepted sequence (a tap, or a pan that never began): the push gate may have been opened for it, and no pan
+        // state will say so (UIKit never delivers `.failed` to a target-action).
+        stamp.onEnd = { [weak self] in
+            self?.closePushGate?()
+            self?.onTouchEnd?()
+        }
     }
 
     /// Safety net for a proxy released while its pan still sits on a host: UIKit keeps the target unretained, so the host would
@@ -93,11 +98,24 @@ final class SheetProxyView: UIScrollView, UIGestureRecognizerDelegate {
     /// does not implement `gestureRecognizer(_:shouldReceive:)`: on a `UIScrollView` subclass that would shadow UIKit's own
     /// (private) answer, with no `super` to call. `SheetTouchStamp`, a passive recognizer beside the pan, hands the gate the
     /// first touch instead; `touch.location(in: self)` is in the proxy's bounds whichever view the pan lives on.
-    private func touchStamped(at time: TimeInterval, in point: CGPoint) {
+    private func touchStamped(at time: TimeInterval, in point: CGPoint) -> Bool {
         closePushGate?()
         // `point` is in the proxy's bounds, whose origin is the content offset: the viewport-space point subtracts it.
-        if receive(touchDownAt: time, location: point, isFirstTouch: true) {
-            onTouchDown?(CGPoint(x: point.x - bounds.minX, y: point.y - bounds.minY))
+        guard receive(touchDownAt: time, location: point, isFirstTouch: true) else { return false }
+        onTouchDown?(CGPoint(x: point.x - bounds.minX, y: point.y - bounds.minY))
+        return true
+    }
+
+    /// A control claimed this sequence (the owner's `controlClaimed`): the proxy's own pan must not move the proxy, because the sheet
+    /// would follow it. The claim lands at 4 pt, before the pan recognizes (10 pt), so `shouldBegin` declines it; a pan that began
+    /// first is cancelled by toggling its `isEnabled`. Cleared when the claim ends (`controlClaimEnded`).
+    var isClaimedByControl = false {
+        didSet {
+            guard isClaimedByControl, !oldValue else { return }
+            // Off and on again: a pan that began is cancelled, one still possible is reset; the touches stay the control's.
+            let pan = panGestureRecognizer
+            pan.isEnabled = false
+            pan.isEnabled = true
         }
     }
 
@@ -113,7 +131,8 @@ final class SheetProxyView: UIScrollView, UIGestureRecognizerDelegate {
     /// failed pan is observable only here (and at the next sequence's first touch, `touchStamped`).
     override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
         guard g === panGestureRecognizer else { return super.gestureRecognizerShouldBegin(g) }
-        guard gate.shouldBegin(source: markSource), reattribute?() ?? true, super.gestureRecognizerShouldBegin(g) else {
+        guard !isClaimedByControl, gate.shouldBegin(source: markSource), reattribute?() ?? true,
+              super.gestureRecognizerShouldBegin(g) else {
             gate.sequenceEnded()
             closePushGate?()
             return false
@@ -229,16 +248,20 @@ final class SheetTouchStamp: UIGestureRecognizer {
     var pan: UIPanGestureRecognizer?
     /// This sequence's first touch was reported.
     private var started = false
+    /// The proxy accepted this sequence's first touch.
+    private var accepted = false
 
     /// Both recognizers off their host (the proxy's `deinit` net).
     func detach() {
         if let pan { pan.view?.removeGestureRecognizer(pan) }
         view?.removeGestureRecognizer(self)
     }
-    var onFirstTouch: ((TimeInterval, CGPoint) -> Void)?
+    /// The sequence's first touch and its place in the proxy; true = the proxy accepted it (inside its frame). Only an accepted
+    /// sequence reports its end.
+    var onFirstTouch: ((TimeInterval, CGPoint) -> Bool)?
     /// Called before the first touch's place in the proxy is read.
     var beforeFirstTouch: (() -> Void)?
-    /// The last finger lifted, or the touches were cancelled, before the pan began.
+    /// The last finger lifted, or the touches were cancelled, before the pan began; only for a sequence whose first touch was accepted.
     var onEnd: (() -> Void)?
 
     override init(target: Any?, action: Selector?) {
@@ -253,6 +276,7 @@ final class SheetTouchStamp: UIGestureRecognizer {
     override func reset() {
         super.reset()
         started = false
+        accepted = false
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
@@ -260,7 +284,7 @@ final class SheetTouchStamp: UIGestureRecognizer {
         started = true
         for first in touches.sorted(by: { $0.timestamp < $1.timestamp }).prefix(1) {
             beforeFirstTouch?()
-            onFirstTouch?(first.timestamp, first.location(in: proxy))
+            accepted = onFirstTouch?(first.timestamp, first.location(in: proxy)) ?? false
         }
     }
 
@@ -273,7 +297,8 @@ final class SheetTouchStamp: UIGestureRecognizer {
 
     private func finish() {
         state = .failed
-        onEnd?()
+        // A sequence the proxy did not accept (a touch outside its frame) is none of its business.
+        if accepted { onEnd?() }
     }
 }
 
@@ -290,12 +315,18 @@ final class SheetProxyShell: NSObject, UIScrollViewDelegate {
     /// (R2).
     var onWillEndDragging: ((_ velocity: CGPoint, _ offset: CGPoint) -> Void)?
     var onDidEndDragging: ((_ willDecelerate: Bool) -> Void)?
+    /// UIKit's own deceleration ended (it owned the offset until now).
+    var onDidEndDecelerating: (() -> Void)?
     /// The sheet's presented controller (step 5 sets it), for the push gate's `sheetNodeCanExpand`. Without one the sheet cannot expand.
     weak var sheetNode: (any SheetPresentationNode)?
     /// The header's room as the last idle sync set it (D94): the push gate's edge. Nil without a room.
     private(set) var room: SheetHeaderRoom?
     /// The top inset the last idle sync wanted: what `closePushGate` restores.
     private var wantedTopInset: CGFloat?
+    /// The last idle sync's input and the geometry it wrote, while nothing else has touched the proxy's geometry since: an idle sync
+    /// with an unchanged input then skips reading and diffing the geometry (only the offset is compared). Cleared by anything that
+    /// writes the proxy's geometry outside `sync` (the push gate, the placement's frame, a refresh) and while UIKit owns the offset.
+    private var cached: (input: SheetMirrorInput, perAxis: Bool, geometry: SheetProxyGeometry)?
     /// The OS has `bouncesHorizontally` and `bouncesVertically` (17.4+). `sync`'s default; the parameter lets tests run both
     /// branches on every lane.
     static var supportsPerAxisBounce: Bool {
@@ -330,18 +361,39 @@ final class SheetProxyShell: NSObject, UIScrollViewDelegate {
     /// that both branches run on every lane. Returns what was written.
     @discardableResult
     func sync(_ mirror: SheetMirrorInput, ourOffset: CGPoint, room: SheetHeaderRoom?,
-              supportsPerAxisBounce: Bool = SheetProxyShell.supportsPerAxisBounce) -> SheetProxyWrite {
+              supportsPerAxisBounce: Bool = SheetProxyShell.supportsPerAxisBounce, atTouchDown: Bool = false) -> SheetProxyWrite {
         self.room = room
         var input = mirror
         input.headerRoom = room != nil
-        let wanted = SheetProxyView.comparable(SheetProxyMirror.geometry(input), supportsPerAxisBounce: supportsPerAxisBounce)
-        wantedTopInset = wanted.contentInset.top
-        let write = SheetProxySync.write(wanted: wanted, ourOffset: ourOffset,
+        var phase = self.phase
+        // A touch-down sync (before the pan decides anything): the touch makes `isTracking` true, but nothing is dragging yet.
+        if atTouchDown { phase.isTracking = false }
+        #if DEBUG
+        ZTronRenderCounters.increment("uikit.sheet.sync")
+        #endif
+        // UIKit may own more than the offset while it animates or refreshes: the next sync reads the geometry afresh.
+        if phase.ownsOffset || phase.isRefreshing { cached = nil }
+        let write: SheetProxyWrite
+        if let cached, cached.input == input, cached.perAxis == supportsPerAxisBounce, !phase.ownsOffset, !phase.isRefreshing {
+            write = SheetProxySync.write(wanted: cached.geometry, ourOffset: ourOffset, current: cached.geometry,
+                                         proxyOffset: view.contentOffset, phase: phase, room: room)
+        } else {
+            #if DEBUG
+            ZTronRenderCounters.increment("uikit.sheet.sync.geometry")
+            #endif
+            let wanted = SheetProxyView.comparable(SheetProxyMirror.geometry(input), supportsPerAxisBounce: supportsPerAxisBounce)
+            wantedTopInset = wanted.contentInset.top
+            write = SheetProxySync.write(wanted: wanted, ourOffset: ourOffset,
                                          current: view.geometry(supportsPerAxisBounce: supportsPerAxisBounce),
                                          proxyOffset: view.contentOffset, phase: phase, room: room)
+            cached = phase.ownsOffset || phase.isRefreshing ? nil : (input, supportsPerAxisBounce, wanted)
+        }
         view.apply(write, supportsPerAxisBounce: supportsPerAxisBounce)
         return write
     }
+
+    /// Something outside `sync` wrote the proxy's geometry (the placement's frame): the next sync reads it afresh.
+    func invalidateGeometryCache() { cached = nil }
 
     /// D94's push gate, asked from the pan's `shouldBegin` with the pan's translation: with the header collapsed, a push up on a
     /// sheet that can still expand moves the proxy's top edge to where the proxy stands, so UIKit's sheet finds it at its top and
@@ -352,6 +404,7 @@ final class SheetProxyShell: NSObject, UIScrollViewDelegate {
         let y = view.contentOffset.y
         guard room.opensPushGate(proxyY: y, translation: translation, sheetCanExpand: sheetNode?.sheetNodeCanExpand ?? false) else { return }
         view.contentInset.top = SheetHeaderRoom.pushGateTopInset(proxyY: y)
+        cached = nil
     }
 
     /// Closes the push gate: the top inset back to what the last idle sync wanted, whenever it differs (a drag that a later
@@ -359,6 +412,7 @@ final class SheetProxyShell: NSObject, UIScrollViewDelegate {
     func closePushGate() {
         guard let wantedTopInset, view.contentInset.top != wantedTopInset else { return }
         view.contentInset.top = wantedTopInset
+        cached = nil
     }
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { onBeginDragging?() }
@@ -378,6 +432,8 @@ final class SheetProxyShell: NSObject, UIScrollViewDelegate {
         onDidEndDragging?(decelerate)
     }
 
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { onDidEndDecelerating?() }
+
     /// Dismantle: the pan back on the proxy and out of the host, the proxy out of its superview, no delegate and no hooks, so
     /// nothing of ours stays in the sheet's views.
     func teardown() {
@@ -387,9 +443,11 @@ final class SheetProxyShell: NSObject, UIScrollViewDelegate {
         onDidScroll = nil
         onWillEndDragging = nil
         onDidEndDragging = nil
+        onDidEndDecelerating = nil
         sheetNode = nil
         room = nil
         wantedTopInset = nil
+        cached = nil
     }
 
     /// The view's part of the dismantle.

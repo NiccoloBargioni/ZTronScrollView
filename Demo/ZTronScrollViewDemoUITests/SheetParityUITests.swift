@@ -52,7 +52,7 @@ class SheetUIHarness: XCTestCase {
         args += s.args
         args += extra
         app.launchArguments = args
-        app.launch()
+        app.launchWithExtraArguments()
         if !s.inline { app.buttons["sheet.present"].tap() }
         XCTAssertTrue(app.buttons["sheet.snapshot"].waitForExistence(timeout: 10), "the sheet content appeared")
         Thread.sleep(forTimeInterval: 1.5)

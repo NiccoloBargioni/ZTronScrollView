@@ -18,7 +18,7 @@ final class ResizeUITests: XCTestCase {
         app.launchArguments = ["-ZTronScreen", "resize"] + (forced ? ["-ZTronForceAllFallbacks"] : [])
             + (reflow ? ["-ZTronResizeReflow"] : []) + (userTree ? ["-ZTronResizeUserTree"] : [])
             + (userTree2 ? ["-ZTronResizeUserTree2"] : []) + extra
-        app.launch()
+        app.launchWithExtraArguments()
         Thread.sleep(forTimeInterval: 0.8)
         return app
     }

@@ -17,7 +17,7 @@ final class UIKitPanProbeUITests: XCTestCase {
     private func launch(_ args: [String]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = args
-        app.launch()
+        app.launchWithExtraArguments()
         return app
     }
 

@@ -266,10 +266,17 @@ struct SheetProxyEntriesTests {
         c.proxyWillEnd(uikitVelocity: CGPoint(x: 1, y: 0), panVelocity: .zero, offset: CGPoint(x: 80, y: 0), sheetMoved: false, room: nil)
         #expect(!c.isSequenceActive && h.outer.state.peek.presentationOffset == before && h.outer.delegate.log.isEmpty)
         // And a cancel of an ignored sequence.
+        var ends = 0
+        c.onProxySequenceEnd = { ends += 1 }
         #expect(!c.proxyBegin(previous: SheetProxyPhase(), current: Self.tracking, location: reg.start,
                               direction: CGSize(width: -60, height: 0), touchCount: 1))
         c.proxyCancel()
-        #expect(!c.isSequenceActive)
+        #expect(!c.isSequenceActive && ends == 1, "the owner (the binding's sync) hears an ignored cancel")
+        #expect(!c.proxyBegin(previous: SheetProxyPhase(), current: Self.tracking, location: reg.start,
+                              direction: CGSize(width: -60, height: 0), touchCount: 1))
+        c.proxyDidScroll(offset: CGPoint(x: 80, y: 0), room: nil)
+        c.proxyWillEnd(uikitVelocity: .zero, panVelocity: .zero, offset: CGPoint(x: 80, y: 0), sheetMoved: false, room: nil)
+        #expect(ends == 2, "and an ignored end")
         // A swipe the inner does not follow is the outer's.
         let g = reg.make(.preferred, follows: [])
         #expect(g.outer.coord.proxyBegin(previous: SheetProxyPhase(), current: Self.tracking, location: reg.start,

@@ -106,26 +106,25 @@ struct SheetGateTests {
     /// While the gate is off a flip re-runs the adapter and the path stays today's; while it is on the same flip selects the
     /// proxy. The content's body runs once either way (C-8).
     @Test func aFlipReRunsTheAdapterAndNeverTheContent() {
-        let saved = SheetProxyGate.isLive
-        defer { SheetProxyGate.isLive = saved }
         for live in [false, true] {
-            SheetProxyGate.isLive = live
-            let coordinator = PanCoordinator(state: makeState(.preferred), axes: .vertical)
-            let state = ZTronDragPathState()
-            let counts = Counts()
-            let w = host(coordinator, state, counts)
-            #expect(coordinator.dragPath == .swiftUI)
-            #expect(state.latchedHeaderSwallows == true, "the adapter latched the environment's default")
-            let before = counts.content
-            #expect(before >= 1)
-            state.setSheetAttribution(.sheet)
-            pump(0.3)
-            #expect(coordinator.dragPath == (live ? .sheetProxy(.hit) : .swiftUI))
-            state.setSheetAttribution(.dismissing)
-            pump(0.3)
-            #expect(coordinator.dragPath == .swiftUI)
-            #expect(counts.content == before, "the content body did not re-run across the flips (live: \(live))")
-            unhost(w)
+            SheetProxyGate.$testOverride.withValue(live) {
+                let coordinator = PanCoordinator(state: makeState(.preferred), axes: .vertical)
+                let state = ZTronDragPathState()
+                let counts = Counts()
+                let w = host(coordinator, state, counts)
+                #expect(coordinator.dragPath == .swiftUI)
+                #expect(state.latchedHeaderSwallows == true, "the adapter latched the environment's default")
+                let before = counts.content
+                #expect(before >= 1)
+                state.setSheetAttribution(.sheet)
+                pump(0.3)
+                #expect(coordinator.dragPath == (live ? .sheetProxy(.hit) : .swiftUI))
+                state.setSheetAttribution(.dismissing)
+                pump(0.3)
+                #expect(coordinator.dragPath == .swiftUI)
+                #expect(counts.content == before, "the content body did not re-run across the flips (live: \(live))")
+                unhost(w)
+            }
         }
     }
 }

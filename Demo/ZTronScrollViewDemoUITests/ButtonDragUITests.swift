@@ -26,7 +26,7 @@ final class ButtonDragUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ZTronScreen", "buttonDrag", "-ZTronBDLeading", "\(leading)"] + (native ? ["-ZTronBDNative"] : [])
             + (forced ? ["-ZTronForceAllFallbacks"] : []) + (uikit ? ["-ZTronForceUIKitObserver"] : [])
-        app.launch()
+        app.launchWithExtraArguments()
         return app
     }
 

@@ -11,7 +11,7 @@ final class ZoomUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ZTronScreen", "zoom"] + (forced ? ["-ZTronForceAllFallbacks"] : [])
             + (uikit ? ["-ZTronForceUIKitObserver"] : []) + (centroidMode.map { ["-ZTronPinchCentroid", $0] } ?? []) + extra
-        app.launch()
+        app.launchWithExtraArguments()
         app.buttons["Reset"].tap()
         Thread.sleep(forTimeInterval: 0.8)
         return app

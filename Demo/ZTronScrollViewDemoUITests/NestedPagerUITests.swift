@@ -15,7 +15,7 @@ final class NestedPagerUITests: XCTestCase {
         app.launchArguments = ["-ZTronScreen", "nestedPager"] + (forced ? ["-ZTronForceAllFallbacks"] : [])
             + (policy.map { ["-ZTronNestedPolicy", $0] } ?? [])
             + (ProcessInfo.processInfo.environment["ZS_NESTED_ARGS"]?.split(separator: " ").map(String.init) ?? [])
-        app.launch()
+        app.launchWithExtraArguments()
         app.buttons["Reset"].tap()
         Thread.sleep(forTimeInterval: 0.8)
         return app

@@ -60,7 +60,7 @@ final class MixedProbeUITests: XCTestCase {
             app.launchArguments = ["-ZTronScreen", "mixedProbe", "-ZTronMixedVariant", v] + (forced ? ["-ZTronForceAllFallbacks"] : [])
                 + (mode.map { ["-ZTronPanGestureMode", $0] } ?? [])
                 + (probeDir.map { ["-ZTronProbe", tag, "-ZTronProbeDir", $0] } ?? [])
-            app.launch()
+            app.launchWithExtraArguments()
             let target = app.descendants(matching: .any)["mixed.carousel"].firstMatch
             guard target.waitForExistence(timeout: 8) else { print("MIXV \(os) \(label): target missing"); app.terminate(); continue }
             let before = target.frame.minY

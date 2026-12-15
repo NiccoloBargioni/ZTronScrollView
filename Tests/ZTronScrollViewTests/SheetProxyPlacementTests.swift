@@ -8,7 +8,7 @@ import UIKit
 // serve it: after the one scene walk of a hop attributes the view to a sheet, `SheetProxyPlacement` finds the deepest view that
 // holds the viewport, inserts the proxy there and puts its pan on the sheet's root view; each appearance, each touch-down and
 // the view's disappearance re-validate it. Presentations are faked through public UIKit as in `ControlClaimRouteTests`; the
-// gate (`SheetProxyGate.isLive`) is on only where a test says so, and `.claimHooks` puts it back.
+// gate (`SheetProxyGate.isLive`) is open only where a test says so, for that task alone (`SheetProxyGate.testOverride`).
 
 @MainActor
 @Suite(.serialized, .claimHooks)
@@ -38,8 +38,7 @@ struct SheetProxyPlacementTests {
 
     /// A route (the gate read now) that appeared with the frame stored and had one hop.
     private func placed(_ frame: CGRect = SheetProxyPlacementTests.frame, live: Bool = true) -> ControlClaimRoute {
-        SheetProxyGate.isLive = live
-        let route = ControlClaimRoute()
+        let route = SheetProxyGate.$testOverride.withValue(live) { ControlClaimRoute() }
         route.note(frame)
         route.appear(owner: FakeClaimOwner(), identity: nil)
         pump(0.05)
@@ -66,8 +65,7 @@ struct SheetProxyPlacementTests {
 
     @Test func theProxyGoesInTheDeepestViewThatHoldsTheViewportAndItsPanOnTheRootView() {
         let rig = Rig()
-        SheetProxyGate.isLive = true
-        let route = ControlClaimRoute()
+        let route = SheetProxyGate.$testOverride.withValue(true) { ControlClaimRoute() }
         var changes: [Bool] = []
         route.placement?.onChange = { changes.append($0 != nil) }
         route.note(Self.frame)
@@ -334,8 +332,7 @@ struct SheetProxyPlacementTests {
 
     @Test func theLeafOfARouteThatNeverAppearedChecksNothing() {
         let rig = Rig()
-        SheetProxyGate.isLive = true
-        let route = ControlClaimRoute()
+        let route = SheetProxyGate.$testOverride.withValue(true) { ControlClaimRoute() }
         route.note(Self.frame)
         route.check()                                                       // not appeared: no walk, no proxy
         #expect(route.placement?.isPlaced == false && rig.content.subviews == [rig.inner])

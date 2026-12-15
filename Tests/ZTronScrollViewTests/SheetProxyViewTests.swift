@@ -530,6 +530,127 @@ struct SheetProxyViewTests {
         #expect(ends == 3)
     }
 
+    // MARK: Review fixes (S3 step 6)
+
+    /// A touch outside the proxy's frame is nobody's: its end is not reported (it would cancel another sequence's catch). An
+    /// accepted sequence's end closes the push gate too (no pan state will).
+    @Test func aTouchOutsideTheProxyReportsNoEndAndAnAcceptedEndClosesThePushGate() {
+        let rig = Rig(), p = rig.proxy
+        var ends = 0, closes = 0
+        p.onTouchEnd = { ends += 1 }
+        p.closePushGate = { closes += 1 }
+        let outside = stampTouch(p, host: rig.host, rig.touch(CGPoint(x: 900, y: 150), time: 3))
+        closes = 0
+        outside.touchesEnded([], with: UIEvent())
+        #expect(ends == 0 && closes == 0, "an unaccepted sequence reports nothing")
+        outside.touchesCancelled([], with: UIEvent())
+        #expect(ends == 0)
+        let inside = stampTouch(p, host: rig.host, rig.touch(CGPoint(x: 100, y: 150), time: 4))
+        closes = 0
+        inside.touchesEnded([], with: UIEvent())
+        #expect(ends == 1 && closes == 1)
+        // The next sequence starts clean: the accepted mark does not outlive the sequence.
+        let again = stampTouch(p, host: rig.host, rig.touch(CGPoint(x: 900, y: 150), time: 5))
+        again.touchesEnded([], with: UIEvent())
+        #expect(ends == 1)
+    }
+
+    /// A control claim stops the proxy's own pan for the sequence: `shouldBegin` declines it (and closes the gate), the claim's end
+    /// lets it begin again.
+    @Test func aControlClaimDeclinesTheProxysPanForTheSequenceAndItsEndReleasesIt() {
+        let rig = Rig(), p = rig.proxy, pan = p.panGestureRecognizer
+        p.apply(SheetProxyWrite(geometry: Rig.geometry(), offset: nil), supportsPerAxisBounce: true)
+        var closes = 0
+        p.closePushGate = { closes += 1 }
+        _ = p.receive(touchDownAt: 1, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        p.isClaimedByControl = true
+        #expect(!p.gestureRecognizerShouldBegin(pan) && closes == 1, "the claim's sequence is the control's")
+        p.isClaimedByControl = true                                          // a second claim write changes nothing
+        p.isClaimedByControl = false
+        _ = p.receive(touchDownAt: 2, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        #expect(p.gestureRecognizerShouldBegin(pan))
+        #expect(pan.isEnabled, "a claim that landed on a pan in flight cancelled it by toggling, and it is enabled again")
+    }
+
+    /// An unchanged input skips the geometry; whatever else writes the proxy's geometry (the push gate, the frame, UIKit's refresh)
+    /// makes the next sync read it afresh.
+    @Test func anIdleSyncWithAnUnchangedInputSkipsTheGeometry() {
+        let rig = Rig(), s = rig.shell, p = rig.proxy
+        ZTronRenderCounters.reset()
+        _ = s.sync(Self.mirror(), ourOffset: CGPoint(x: 0, y: 500), room: nil, supportsPerAxisBounce: true)
+        #expect(ZTronRenderCounters.value("uikit.sheet.sync.geometry") == 1)
+        let w = s.sync(Self.mirror(), ourOffset: CGPoint(x: 0, y: 500), room: nil, supportsPerAxisBounce: true)
+        #expect(ZTronRenderCounters.value("uikit.sheet.sync.geometry") == 1 && w.isEmpty, "cached")
+        let moved = s.sync(Self.mirror(), ourOffset: CGPoint(x: 0, y: 650), room: nil, supportsPerAxisBounce: true)
+        #expect(ZTronRenderCounters.value("uikit.sheet.sync.geometry") == 1 && moved.offset?.y == 650 && p.contentOffset.y == 650,
+                "only the offset follows")
+        _ = s.sync(Self.mirror({ $0.boundsY = AxisBounds(min: 0, max: 900) }), ourOffset: CGPoint(x: 0, y: 650), room: nil,
+                   supportsPerAxisBounce: true)
+        #expect(ZTronRenderCounters.value("uikit.sheet.sync.geometry") == 2, "a changed input")
+        _ = s.sync(Self.mirror({ $0.boundsY = AxisBounds(min: 0, max: 900) }), ourOffset: CGPoint(x: 0, y: 650), room: nil,
+                   supportsPerAxisBounce: false)
+        #expect(ZTronRenderCounters.value("uikit.sheet.sync.geometry") == 3, "the OS's per-axis flag is part of the key")
+        s.invalidateGeometryCache()
+        _ = s.sync(Self.mirror({ $0.boundsY = AxisBounds(min: 0, max: 900) }), ourOffset: CGPoint(x: 0, y: 650), room: nil,
+                   supportsPerAxisBounce: false)
+        #expect(ZTronRenderCounters.value("uikit.sheet.sync.geometry") == 4)
+        // UIKit owns the offset: nothing is written and the cache is dropped.
+        s.isAnimatingRefreshInset = true
+        _ = s.sync(Self.mirror({ $0.boundsY = AxisBounds(min: 0, max: 900) }), ourOffset: CGPoint(x: 0, y: 650), room: nil,
+                   supportsPerAxisBounce: false)
+        s.isAnimatingRefreshInset = false
+        _ = s.sync(Self.mirror({ $0.boundsY = AxisBounds(min: 0, max: 900) }), ourOffset: CGPoint(x: 0, y: 650), room: nil,
+                   supportsPerAxisBounce: false)
+        #expect(ZTronRenderCounters.value("uikit.sheet.sync.geometry") == 6)
+        // The push gate writes the inset: the next sync restores it from a fresh read.
+        let node = FakeSheetNode("sheet", .sheet)
+        node.canExpand = true
+        s.sheetNode = node
+        let room = Self.collapsedRoom
+        _ = s.sync(Self.mirror(room: room), ourOffset: CGPoint(x: 0, y: -64), room: room, supportsPerAxisBounce: true)
+        _ = s.sync(Self.mirror(room: room), ourOffset: CGPoint(x: 0, y: -64), room: room, supportsPerAxisBounce: true)
+        let cachedCount = ZTronRenderCounters.value("uikit.sheet.sync.geometry")
+        s.openPushGate(translation: CGPoint(x: 0, y: -20))
+        #expect(p.contentInset.top == 64)
+        _ = s.sync(Self.mirror(room: room), ourOffset: CGPoint(x: 0, y: -64), room: room, supportsPerAxisBounce: true)
+        #expect(ZTronRenderCounters.value("uikit.sheet.sync.geometry") == cachedCount + 1 && p.contentInset.top == 240 + SheetHeaderRoom.length)
+        s.openPushGate(translation: CGPoint(x: 0, y: -20))
+        s.closePushGate()
+        #expect(p.contentInset.top == 240 + SheetHeaderRoom.length)
+        // A refreshing control: the geometry is read afresh, never cached.
+        let rc = UIRefreshControl()
+        p.refreshControl = rc
+        rc.beginRefreshing()
+        let before = ZTronRenderCounters.value("uikit.sheet.sync.geometry")
+        _ = s.sync(Self.mirror(), ourOffset: CGPoint(x: 0, y: 40), room: nil, supportsPerAxisBounce: true)
+        _ = s.sync(Self.mirror(), ourOffset: CGPoint(x: 0, y: 40), room: nil, supportsPerAxisBounce: true)
+        #expect(ZTronRenderCounters.value("uikit.sheet.sync.geometry") == before + 2)
+    }
+
+    /// A touch-down sync writes through the touch's own `isTracking` (nothing is dragging yet); another phase flag still holds it.
+    @Test func aTouchDownSyncWritesThroughTheTouchsTrackingButNotThroughADrag() {
+        let rig = Rig(), s = rig.shell
+        _ = s.sync(Self.mirror(), ourOffset: CGPoint(x: 0, y: 500), room: nil, supportsPerAxisBounce: true)
+        s.isAnimatingRefreshInset = true
+        let held = s.sync(Self.mirror(), ourOffset: CGPoint(x: 0, y: 700), room: nil, supportsPerAxisBounce: true, atTouchDown: true)
+        #expect(held.isEmpty, "UIKit's own inset animation still owns the offset")
+        s.isAnimatingRefreshInset = false
+        let written = s.sync(Self.mirror(), ourOffset: CGPoint(x: 0, y: 700), room: nil, supportsPerAxisBounce: true, atTouchDown: true)
+        #expect(written.offset?.y == 700)
+    }
+
+    /// UIKit's own deceleration ending reaches the owner.
+    @Test func theEndOfUIKitsDecelerationIsReported() {
+        let rig = Rig(), s = rig.shell
+        var ends = 0
+        s.onDidEndDecelerating = { ends += 1 }
+        s.scrollViewDidEndDecelerating(rig.proxy)
+        #expect(ends == 1)
+        s.teardown()
+        s.scrollViewDidEndDecelerating(rig.proxy)
+        #expect(ends == 1)
+    }
+
     // MARK: Teardown
 
     @Test func teardownLeavesNothingInTheSheetsViews() {
@@ -575,6 +696,20 @@ struct SheetProxyViewTests {
         proxy = nil
         #expect(weakProxy == nil)
         #expect(host.gestureRecognizers?.isEmpty ?? true)
+    }
+
+    /// A stamp that outlives its proxy accepts nothing and reports nothing.
+    @Test func aStampThatOutlivesItsProxyAcceptsNothing() {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
+        var proxy: SheetProxyView? = SheetProxyView(frame: .zero)
+        proxy!.configure()
+        proxy!.movePan(to: host)
+        let stamp = host.gestureRecognizers!.compactMap { $0 as? SheetTouchStamp }[0]
+        let onFirst = try! #require(stamp.onFirstTouch)
+        let onEnd = try! #require(stamp.onEnd)
+        proxy = nil
+        #expect(onFirst(1, .zero) == false)
+        onEnd()
     }
 
     /// Drops the last reference (`owned`'s) on a background queue, then waits for the main queue to run what the release queued.

@@ -12,7 +12,7 @@ final class RefreshUITests: XCTestCase {
     private func launch(_ section: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ZTronScreen", "refresh", "-ZTronRefreshSection", section] + (forced ? ["-ZTronForceAllFallbacks"] : [])
-        app.launch()
+        app.launchWithExtraArguments()
         app.buttons["Reset"].tap()
         Thread.sleep(forTimeInterval: 1.0)
         return app

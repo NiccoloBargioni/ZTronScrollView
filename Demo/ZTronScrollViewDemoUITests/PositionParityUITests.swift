@@ -13,7 +13,7 @@ final class PositionParityUITests: XCTestCase {
     private func launch(_ section: String, _ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ZTronScreen", "positionParity", "-ZTronParity", section] + extra + (forced ? ["-ZTronForceAllFallbacks"] : [])
-        app.launch()
+        app.launchWithExtraArguments()
         _ = app.buttons["Info"].waitForExistence(timeout: 15)   // a loaded host can show an empty tree for a moment
         Thread.sleep(forTimeInterval: 1.0)
         return app
@@ -306,7 +306,7 @@ final class PositionParityUITests: XCTestCase {
                       ["-ZTronParity", "position"]] {
             let app = XCUIApplication()
             app.launchArguments = ["-ZTronScreen", "positionParity"] + extra + (forced ? ["-ZTronForceAllFallbacks"] : [])
-            app.launch()
+            app.launchWithExtraArguments()
             Thread.sleep(forTimeInterval: 1.0)
             let panes = (extra.contains("position") ? (major >= 18 ? ["n", "b", "z"] : ["z"]) : (major >= 17 ? ["n", "b", "z"] : ["z"]))
             for to in [0.72, 0.62, 0.52, 0.42, 0.32] {
@@ -327,7 +327,7 @@ final class PositionParityUITests: XCTestCase {
             let app = XCUIApplication()
             app.launchArguments = ["-ZTronScreen", "targets", "-ZTronTargetsSection", "aligned"] + (lazy ? ["-ZTronTargetsLazy"] : [])
                 + (forced ? ["-ZTronForceAllFallbacks"] : [])
-            app.launch()
+            app.launchWithExtraArguments()
             Thread.sleep(forTimeInterval: 1.0)
             for limit in ["never", "byOne", "byFew", "automatic"] {
                 app.buttons["limit.\(limit)"].tap()

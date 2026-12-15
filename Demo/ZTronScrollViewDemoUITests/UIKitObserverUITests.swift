@@ -16,7 +16,7 @@ final class UIKitObserverUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ZTronScreen", screen, "-ZTronForceUIKitObserver"]
             + (forced ? ["-ZTronForceAllFallbacks"] : []) + extra
-        app.launch()
+        app.launchWithExtraArguments()
         reset(app)
         return app
     }

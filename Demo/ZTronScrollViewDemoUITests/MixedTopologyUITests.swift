@@ -39,7 +39,7 @@ final class MixedTopologyUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ZTronScreen", "mixed"] + (ztronPage ? ["-ZTronMixedPage", "ztron"] : []) + (forced ? ["-ZTronForceAllFallbacks"] : [])
             + (mode.map { ["-ZTronPanGestureMode", $0] } ?? [])
-        app.launch()
+        app.launchWithExtraArguments()
         let carousel = app.descendants(matching: .any)["mixed.carousel"].firstMatch
         let target = app.descendants(matching: .any)[id].firstMatch
         XCTAssertTrue(carousel.waitForExistence(timeout: 8) && target.waitForExistence(timeout: 8), "the mixed page is up")

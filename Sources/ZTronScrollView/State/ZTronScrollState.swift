@@ -25,18 +25,20 @@ public final class ZTronScrollState {
     let observers = ObserverHub()
 
     // UIKit knobs (cold, not observed; the pan reads them per event).
-    public var isScrollEnabled = true
+    public var isScrollEnabled = true { didSet { if isScrollEnabled != oldValue { onInputsChanged?() } } }
     public var isPagingEnabled = false
-    public var bounces = true
-    public var alwaysBounceVertical = false
-    public var alwaysBounceHorizontal = false
-    public var isDirectionalLockEnabled = false
+    public var bounces = true { didSet { if bounces != oldValue { onInputsChanged?() } } }
+    public var alwaysBounceVertical = false { didSet { if alwaysBounceVertical != oldValue { onInputsChanged?() } } }
+    public var alwaysBounceHorizontal = false { didSet { if alwaysBounceHorizontal != oldValue { onInputsChanged?() } } }
+    public var isDirectionalLockEnabled = false { didSet { if isDirectionalLockEnabled != oldValue { onInputsChanged?() } } }
     public var decelerationRate: ZTronDecelerationRate = .normal
     /// Past the zoom limits a pinch rubber-bands (log space) and springs back on release (SPEC S6).
     public var bouncesZoom = true
     /// Zoom limits as set by the container (`zoomRange`); resolved against the geometry on every resize.
     var zoomLimits = ZoomLimits() { didSet { if zoomLimits != oldValue { resolveZoomLimits() } } }
-    private(set) var resolvedZoom: ClosedRange<CGFloat> = 1...1
+    private(set) var resolvedZoom: ClosedRange<CGFloat> = 1...1 {
+        didSet { if ZoomLimits.isZoomEnabled(resolvedZoom) != ZoomLimits.isZoomEnabled(oldValue) { onInputsChanged?() } }
+    }
     public var minimumZoomScale: CGFloat { resolvedZoom.lowerBound }
     public var maximumZoomScale: CGFloat { resolvedZoom.upperBound }
     /// Zooming is enabled iff max > min (default 1...1, as in UIKit).
@@ -62,6 +64,9 @@ public final class ZTronScrollState {
     /// D87's idle sync (SHEET-parity §14.2 step 6): the outermost batch ended, so an offset, size, inset or zoom write is in the
     /// storage. Set only while a sheet proxy is placed; nil (one test per batch) on every other path, and it never wakes the clock.
     var onBatchEnd: (() -> Void)?
+    /// An input of the pan's environment that no batch carries changed (a UIKit knob, the zoom range; the coordinator's axes, settings
+    /// and `nativeScrollEnabled` call it too), diff-only. D87's sync follows it one run-loop hop later. Set with `onBatchEnd`.
+    var onInputsChanged: (() -> Void)?
     /// `setRefreshHold(_:followsOffset: true)` runs the inset-only path with this hold instead of the stored one.
     private var holdOverride: EdgeInsets?
     /// The `onZTronScrollReachEdge` registrations, evaluated at every flush and metrics change (M8b).

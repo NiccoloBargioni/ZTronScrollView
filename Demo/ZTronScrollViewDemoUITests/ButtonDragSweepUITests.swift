@@ -36,7 +36,7 @@ final class ButtonDragSweepUITests: XCTestCase {
         app.launchArguments = ["-ZTronScreen", "buttonDrag", "-ZTronBDWidth", axes == "v" ? "360" : "6000",
                                "-ZTronBDHeight", axes == "h" ? "480" : "6000"]
             + (native ? ["-ZTronBDNative"] : []) + (axes.map { ["-ZTronBDAxes", $0] } ?? [])
-        app.launch()
+        app.launchWithExtraArguments()
         let scroller = app.descendants(matching: .any)["scroller"].firstMatch
         XCTAssertTrue(scroller.waitForExistence(timeout: 5))
         let f = scroller.frame

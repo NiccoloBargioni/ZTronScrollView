@@ -9,7 +9,7 @@ import Testing
 // can flip the hooks in between (18.5, D103: `ControlClaimRouteTests` set `.sheetCheck` between `ControlClaimShellTests`'
 // `.anchor` and its body, which then built route A's leaf instead of the anchor).
 //
-// `.claimHooks` runs the suites that carry it one at a time, and after each one puts the hooks back: no override, the sheet proxy's gate off, no
+// `.claimHooks` runs the suites that carry it one at a time, and after each one puts the hooks back: no override, no
 // candidate window (the unit tests' process has no `UIApplication`, so the library's own scene source would trap), an empty
 // registry.
 
@@ -54,11 +54,24 @@ struct ClaimHooksTrait: SuiteTrait, TestScoping {
 
     @MainActor static func restore() {
         ControlClaimRoutePolicy.override = nil
-        SheetProxyGate.isLive = false
         ZTronWindowRootPolicy.override = nil
         ViewWindowFinder.sceneSource = { [] }
         ZTronWindowRegistry.reset()
     }
+}
+
+/// Opens the sheet proxy's gate for the suite's task only (`SheetProxyGate.testOverride`, a task-local): no suite running in parallel
+/// reads it open, and nothing is left to restore.
+struct SheetGateTrait: SuiteTrait, TestScoping {
+    func provideScope(for test: Test, testCase: Test.Case?,
+                      performing function: @Sendable () async throws -> Void) async throws {
+        try await SheetProxyGate.$testOverride.withValue(true) { try await function() }
+    }
+}
+
+extension Trait where Self == SheetGateTrait {
+    /// The gate is open for every test of the suite (`SheetProxyGate.$testOverride.withValue(false)` closes it for a part).
+    static var sheetGate: Self { Self() }
 }
 
 extension Trait where Self == ClaimHooksTrait {

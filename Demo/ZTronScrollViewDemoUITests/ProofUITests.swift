@@ -8,7 +8,7 @@ final class ProofUITests: XCTestCase {
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ZTronProof"] + (forced ? ["-ZTronForceAllFallbacks"] : [])
-        app.launch()
+        app.launchWithExtraArguments()
         return app
     }
 

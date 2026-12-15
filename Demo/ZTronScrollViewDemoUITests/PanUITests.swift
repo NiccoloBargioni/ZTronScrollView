@@ -13,7 +13,7 @@ final class PanUITests: XCTestCase {
         app.launchArguments = ["-ZTronScreen", screen] + (forced ? ["-ZTronForceAllFallbacks"] : [])
             + (uikit ? ["-ZTronForceUIKitObserver"] : []) + (mode.map { ["-ZTronPanGestureMode", $0] } ?? [])
             + (wrap.map { ["-ZTronControlsWrap", $0] } ?? []) + (field ? ["-ZTronPanField"] : [])
-        app.launch()
+        app.launchWithExtraArguments()
         return app
     }
 

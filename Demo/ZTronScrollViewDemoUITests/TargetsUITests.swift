@@ -14,7 +14,7 @@ final class TargetsUITests: XCTestCase {
     private func launch(_ section: String, _ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ZTronScreen", "targets", "-ZTronTargetsSection", section] + extra + (forced ? ["-ZTronForceAllFallbacks"] : [])
-        app.launch()
+        app.launchWithExtraArguments()
         reset(app)
         return app
     }

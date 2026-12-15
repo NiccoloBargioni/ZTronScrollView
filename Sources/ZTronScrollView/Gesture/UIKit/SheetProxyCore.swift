@@ -41,13 +41,21 @@ enum SheetProxyGate {
         return arguments[i + 1] == "on"
     }
 
-    nonisolated(unsafe) static var isLive: Bool = {
+    /// The gate as the code reads it. A test opens it for one task only (`testOverride`), so a suite running in parallel never reads
+    /// it open; the launch argument is the only other way, and DEBUG only.
+    static var isLive: Bool {
         #if DEBUG
-        return launchValue(arguments: ProcessInfo.processInfo.arguments)
+        return testOverride ?? launchIsLive
         #else
         return false
         #endif
-    }()
+    }
+
+    #if DEBUG
+    /// Tests: `SheetProxyGate.$testOverride.withValue(true) { … }` (the `.sheetGate` trait does it for a suite).
+    @TaskLocal static var testOverride: Bool?
+    private static let launchIsLive = launchValue(arguments: ProcessInfo.processInfo.arguments)
+    #endif
 
     /// `-ZTronSheetProxyRoute representable`: the lanes' comparison with the 18+ fallback route (design §5 item 3). The adapter passes
     /// it as `SheetPathInput.prefersRepresentableRoute`. The fallback's placement is not built (step 10), so a view that asks for it

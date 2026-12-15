@@ -14,7 +14,7 @@ final class CalibrateUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ZTronScreen", "calibrate"] + (native ? ["-ZTronCalibrateNative"] : [])
             + (short ? ["-ZTronCalibrateShort"] : [])
-        app.launch()
+        app.launchWithExtraArguments()
         return app
     }
 

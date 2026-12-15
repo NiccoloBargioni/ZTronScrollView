@@ -17,7 +17,7 @@ final class HeaderUITests: XCTestCase {
     private func launch(_ screen: String, _ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ZTronScreen", screen] + extra + (forced ? ["-ZTronForceAllFallbacks"] : [])
-        app.launch()
+        app.launchWithExtraArguments()
         app.buttons["Reset"].tap()
         Thread.sleep(forTimeInterval: 1.0)
         return app

@@ -21,6 +21,10 @@ final class SheetProxyBinding {
     private var touchStart = CGPoint.zero
     /// The proxy's pan began (`willBeginDragging`) in this sequence: its end is the pan's, not the touch's.
     private var panBegan = false
+    /// Our own motion ran at the last batch: the proxy's offset is stale until it ends or a touch arrives.
+    private var wasMoving = false
+    /// A coalesced run-loop hop for inputs that change outside a batch (`ZTronScrollState.onInputsChanged`).
+    private var inputsHopPending = false
 
     init(coordinator: PanCoordinator, pathState: ZTronDragPathState) {
         self.coordinator = coordinator
@@ -41,7 +45,11 @@ final class SheetProxyBinding {
             // The sequence in flight ends like a cancelled touch, and nothing of ours syncs any more.
             coordinator.proxyCancel()
             coordinator.state.onBatchEnd = nil
+            coordinator.state.onInputsChanged = nil
+            coordinator.onProxySequenceEnd = nil
+            coordinator.onControlClaim = nil
             panBegan = false
+            wasMoving = false
             return
         }
         shell.view.onTouchDown = { [weak self] point in self?.touchDown(at: point) }
@@ -50,17 +58,65 @@ final class SheetProxyBinding {
         shell.onBeginDragging = { [weak self] in self?.beginDragging() }
         shell.onDidScroll = { [weak self] offset in self?.didScroll(offset) }
         shell.onWillEndDragging = { [weak self] velocity, offset in self?.willEnd(velocity: velocity, offset: offset) }
-        coordinator.state.onBatchEnd = { [weak self] in self?.sync() }
+        // UIKit stops owning the offset: the proxy follows ours again (an ignored sequence moved the proxy and nothing of ours).
+        shell.onDidEndDragging = { [weak self] _ in self?.sync() }
+        shell.onDidEndDecelerating = { [weak self] in self?.sync() }
+        // The proxy's offset is written when a touch can arrive (before UIKit's pan reads it), not per tick of our own motion.
+        let placed = shell.view.beforeFirstTouch
+        shell.view.beforeFirstTouch = { [weak self] in
+            placed?()
+            self?.touchWillStart()
+        }
+        coordinator.state.onBatchEnd = { [weak self] in self?.batchEnded() }
+        coordinator.state.onInputsChanged = { [weak self] in self?.scheduleInputsSync() }
+        coordinator.onProxySequenceEnd = { [weak self] in self?.sync() }
+        coordinator.onControlClaim = { [weak self] claimed in self?.shell?.view.isClaimedByControl = claimed }
+        wasMoving = false
         sync()
     }
 
     // MARK: Idle sync (§14.2 step 3, 6)
 
-    /// The proxy follows our geometry and offset: from each outermost batch of the state's writes (offset, size, inset and zoom, our
-    /// own motion's clock ticks included), and when the view's yield flips. It never forces a clock on, and it writes nothing while
-    /// UIKit owns the offset (`SheetProxySync.write`): a drag costs one phase read per batch.
-    func sync() {
-        guard let coordinator, let shell, !shell.phase.ownsOffset else { return }
+    /// The state's outermost batch ended. During our own motion (a deceleration or an animation without a finger) nothing is done
+    /// per tick: the proxy's offset is written when a touch can arrive (`touchWillStart`) and, with the geometry, when the motion
+    /// ends. Every other batch (a programmatic write, a resize, a finger drag whose `sync` is one phase read) syncs.
+    private func batchEnded() {
+        guard let state = coordinator?.state else { return }
+        if (state.phase == .decelerating || state.phase == .animating) && !state.isTracking {
+            wasMoving = true
+            return
+        }
+        wasMoving = false
+        sync()
+    }
+
+    /// Inputs no batch carries (scroll enabled, bounce, axes, directional lock, zoom range, SwiftUI's own enable) changed: one sync a
+    /// run-loop hop later, out of the SwiftUI update that wrote them, coalesced. Only a diff reaches here.
+    private func scheduleInputsSync() {
+        guard !inputsHopPending else { return }
+        inputsHopPending = true
+        RunLoop.main.perform(inModes: [.common]) { [weak self] in
+            MainActor.assumeIsolated {
+                self?.inputsHopPending = false
+                self?.sync()
+            }
+        }
+    }
+
+    /// A sequence's first touch is about to be read (the stamp, before the gate and before UIKit's pan can begin): the proxy takes
+    /// our offset now if our motion left it behind.
+    private func touchWillStart() {
+        guard wasMoving else { return }
+        wasMoving = false
+        sync(atTouchDown: true)
+    }
+
+    /// The proxy follows our geometry and offset, from the batches that are not our own motion, when a touch arrives, when the motion
+    /// ends and when an input changes. It never forces a clock on, and it writes nothing while UIKit owns the offset
+    /// (`SheetProxySync.write`): a drag costs one phase read per batch. An unchanged input skips the geometry (`SheetProxyShell.sync`).
+    func sync(atTouchDown: Bool = false) {
+        guard let coordinator, let shell else { return }
+        guard atTouchDown || !shell.phase.ownsOffset else { return }
         let env = coordinator.peekEnvironment()
         let room = SheetHeaderRoom.make(environment: env, header: coordinator.state.peekGeometry().header,
                                         swallows: pathState?.latchedHeaderSwallows ?? true,
@@ -68,7 +124,7 @@ final class SheetProxyBinding {
         var mirror = SheetMirrorInput(environment: env, isZoomEnabled: coordinator.state.isZoomEnabled, room: room)
         // A view that yields to the sheet leaves every drag to it: the proxy's pan cannot begin.
         if coordinator.yieldsToSheet { mirror.isScrollEnabled = false }
-        shell.sync(mirror, ourOffset: env.presentationOffset, room: room)
+        shell.sync(mirror, ourOffset: env.presentationOffset, room: room, atTouchDown: atTouchDown)
     }
 
     // MARK: The drag (UIKit's calls into `PanCoordinator`'s entries)

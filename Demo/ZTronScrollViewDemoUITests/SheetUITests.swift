@@ -27,7 +27,7 @@ final class SheetUITests: XCTestCase {
         // Experiments (DBG-s7): `TEST_RUNNER_ZS_DEMO_PANMODE=gesture|high` attaches the pan the other way (DEBUG `PanGestureMode`).
         if let mode = ProcessInfo.processInfo.environment["ZS_DEMO_PANMODE"], !mode.isEmpty { args += ["-ZTronPanGestureMode", mode] }
         app.launchArguments = args
-        app.launch()
+        app.launchWithExtraArguments()
         app.buttons["sheet.present"].tap()
         XCTAssertTrue(app.buttons["sheet.snapshot"].waitForExistence(timeout: 10), "the sheet appeared")
         Thread.sleep(forTimeInterval: 1.5)

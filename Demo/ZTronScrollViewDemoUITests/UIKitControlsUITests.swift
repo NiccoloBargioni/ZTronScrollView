@@ -24,7 +24,7 @@ final class UIKitControlsUITests: XCTestCase {
         app.launchArguments = ["-ZTronScreen", "uikitControls"] + (forced ? ["-ZTronForceAllFallbacks"] : [])
             + (uikit ? ["-ZTronForceUIKitObserver"] : []) + (native ? ["-ZTronNativeScroll"] : [])
             + (mode.map { ["-ZTronPanGestureMode", $0] } ?? []) + extra
-        app.launch()
+        app.launchWithExtraArguments()
         return app
     }
 

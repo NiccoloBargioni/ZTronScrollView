@@ -11,13 +11,12 @@ import ZTronScrollPhysics
 // touch); the adapter's side (the leaf, the gestures' mask, the path) is driven through a real hosted adapter in a fake sheet.
 
 @MainActor
-@Suite(.serialized, .claimHooks)
+@Suite(.serialized, .claimHooks, .sheetGate)
 struct SheetProxyBindingTests {
     init() {
         ControlClaimRoutePolicy.override = .sheetCheck
         ViewWindowFinder.sceneSource = { [] }
         ZTronRenderCounters.reset()
-        SheetProxyGate.isLive = true
     }
 
     final class Clock { var t: TimeInterval = 100 }
@@ -126,12 +125,14 @@ struct SheetProxyBindingTests {
         rig.place()
         #expect(rig.pathState.sheetAttribution == .outside && rig.shell == nil)
         let settled = walks
+        ZTronRenderCounters.reset()
         for _ in 0..<5 {
             rig.route.note(Self.frame)
             rig.route.noteIdentity(nil)
         }
         pump(0.05)
         #expect(walks == settled, "no walk per frame report outside a sheet")
+        #expect(ZTronRenderCounters.value("claim.route.action") == 0, "and the settled leaf's reports are only stored")
         rig.route.appear(owner: rig.coord, identity: nil)                    // the next appearance asks again
         pump(0.05)
         #expect(walks > settled)
@@ -154,8 +155,166 @@ struct SheetProxyBindingTests {
         let before = proxy.contentOffset.y
         rig.tick(10)
         #expect(rig.state.phase != .idle && rig.offset.y != before, "the motion runs")
-        #expect(proxy.contentOffset.y != before, "our motion carries the proxy")
-        #expect(abs(proxy.contentOffset.y - rig.offset.y) < 0.5, "to where (UIKit aligns the offset to a pixel) our own offset is: \(proxy.contentOffset.y) vs \(rig.offset.y)")
+        // Per-frame cost (review fix 4): nothing is written per tick of our own motion; the proxy follows at the next touch and
+        // when the motion ends.
+        #expect(proxy.contentOffset.y == before, "our motion does not carry the proxy per tick")
+        rig.tick(600)
+        #expect(rig.state.phase == .idle)
+        #expect(abs(proxy.contentOffset.y - rig.offset.y) < 0.5, "the end of the motion syncs: \(proxy.contentOffset.y) vs \(rig.offset.y)")
+    }
+
+    /// No per-tick work during our own motion (a DEBUG counter), and the first touch writes the offset before UIKit's pan reads it.
+    @Test func aRunningDecelerationCostsNoSyncAndTheFirstTouchWritesTheOffset() {
+        let rig = Rig()
+        rig.place()
+        let shell = try! #require(rig.shell)
+        let proxy = shell.view
+        rig.startMotion()
+        ZTronRenderCounters.reset()
+        rig.tick(20)
+        #expect(rig.state.phase == .decelerating || rig.state.phase == .animating)
+        #expect(ZTronRenderCounters.value("uikit.sheet.sync") == 0, "no sync per tick")
+        #expect(proxy.contentOffset.y == 100)
+        // A touch arrives: the stamp's hook runs before the first touch is read.
+        proxy.beforeFirstTouch?()
+        #expect(abs(proxy.contentOffset.y - rig.offset.y) < 0.5, "the touch finds the proxy where our motion is")
+        #expect(ZTronRenderCounters.value("uikit.sheet.sync") == 1)
+        proxy.beforeFirstTouch?()
+        #expect(ZTronRenderCounters.value("uikit.sheet.sync") == 1, "once per motion")
+        proxy.onTouchDown?(CGPoint(x: 100, y: 100))                         // the catch still works from there
+        #expect(rig.coord.isSequenceActive && rig.state.isTracking)
+        proxy.onTouchEnd?()
+    }
+
+    // MARK: Review fixes (S3 step 6)
+
+    /// Inputs that change outside a batch reach the proxy, with no offset write.
+    @Test func anInputChangedOutsideABatchSyncsTheProxyWithoutAnOffsetWrite() {
+        let rig = Rig()
+        rig.place()
+        let proxy = try! #require(rig.shell?.view)
+        let offset = proxy.contentOffset
+        rig.state.isScrollEnabled = false
+        pump(0.05)
+        #expect(!proxy.isScrollEnabled && proxy.contentOffset == offset, "isScrollEnabled")
+        rig.state.isScrollEnabled = true
+        pump(0.05)
+        #expect(proxy.isScrollEnabled)
+        rig.coord.nativeScrollEnabled = false
+        pump(0.05)
+        #expect(!proxy.isScrollEnabled, "SwiftUI's own isScrollEnabled")
+        rig.coord.nativeScrollEnabled = true
+        pump(0.05)
+        // 17.4+ reads `bounces` true only when both axes bounce: the vertical axis is the one that scrolls here.
+        func bouncesY() -> Bool {
+            if #available(iOS 17.4, *), SheetProxyShell.supportsPerAxisBounce { return proxy.bouncesVertically }
+            return proxy.bounces
+        }
+        #expect(bouncesY())
+        rig.state.bounces = false
+        pump(0.05)
+        #expect(!bouncesY(), "bounce")
+        rig.state.bounces = true
+        pump(0.05)
+        #expect(bouncesY())
+        rig.state.isDirectionalLockEnabled = true
+        pump(0.05)
+        #expect(proxy.isDirectionalLockEnabled, "directional lock")
+        rig.state.isDirectionalLockEnabled = false
+        pump(0.05)
+        #expect(!proxy.isDirectionalLockEnabled)
+        rig.coord.axes = .horizontal
+        pump(0.05)
+        #expect(proxy.contentSize.height == 200, "axes: the vertical axis no longer scrolls")
+        rig.coord.axes = .vertical
+        pump(0.05)
+        #expect(proxy.contentSize.height == 1000)
+        var settings = rig.coord.settings
+        settings.isScrollEnabled = false
+        rig.coord.settings = settings
+        pump(0.05)
+        #expect(!proxy.isScrollEnabled, "the adapter's merged settings")
+        settings.isScrollEnabled = true
+        rig.coord.settings = settings
+        pump(0.05)
+        #expect(proxy.isScrollEnabled)
+        #expect(proxy.contentOffset == offset, "no offset write came with any of them")
+        // Coalesced: several changes in one hop are one sync; an unchanged write is none.
+        ZTronRenderCounters.reset()
+        rig.state.isScrollEnabled = false
+        rig.state.isScrollEnabled = false
+        rig.state.bounces = false
+        pump(0.05)
+        #expect(ZTronRenderCounters.value("uikit.sheet.sync") == 1)
+        // Zoom enabled: a range that enables zoom limits the proxy's pan to one touch.
+        rig.state.isScrollEnabled = true
+        #expect(proxy.panGestureRecognizer.maximumNumberOfTouches > 1)
+        rig.state.zoomLimits = ZoomLimits(min: .absolute(1), max: .absolute(3))
+        pump(0.05)
+        #expect(proxy.panGestureRecognizer.maximumNumberOfTouches == 1, "zoom enabled")
+    }
+
+    /// A sequence the container took (ignored) or that was cancelled leaves UIKit's offset behind: the proxy follows ours again, so the
+    /// next drag starts where the content is.
+    @Test func anIgnoredOrCancelledSequenceSyncsTheProxyBack() {
+        let rig = Rig()
+        rig.place()
+        let shell = try! #require(rig.shell)
+        let proxy = shell.view
+        // UIKit moved the proxy; nothing of ours did, and its drag ended.
+        proxy.contentOffset.y = 260
+        shell.scrollViewDidEndDragging(proxy, willDecelerate: false)
+        #expect(proxy.contentOffset.y == 100 && rig.offset.y == 100, "didEndDragging: the proxy is back at ours")
+        proxy.contentOffset.y = 330
+        shell.scrollViewDidEndDecelerating(proxy)
+        #expect(proxy.contentOffset.y == 100, "UIKit's deceleration ended")
+        // A cancelled pan (the sheet's) moved the proxy and our entries heard no didScroll.
+        proxy.onTouchDown?(CGPoint(x: 100, y: 100))
+        shell.scrollViewWillBeginDragging(proxy)
+        proxy.contentOffset.y = 240
+        proxy.onPanState?(.cancelled)
+        #expect(proxy.contentOffset.y == 100, "proxyCancel syncs through the binding")
+        // The next drag is continuous: the first didScroll's delta is taken from where the content is.
+        proxy.onTouchDown?(CGPoint(x: 100, y: 100))
+        shell.scrollViewWillBeginDragging(proxy)
+        proxy.contentOffset.y = 130
+        shell.onDidScroll?(CGPoint(x: 0, y: 130))
+        #expect(rig.offset.y == 130, "continuous: \(rig.offset.y)")
+        shell.onWillEndDragging?(.zero, CGPoint(x: 0, y: 130))
+    }
+
+    /// A `.cancelled` event under the proxy path ends the proxy's sequence (the observer's cancel is the only signal a sequence of the
+    /// 15-16 observer or a nested arbiter ends with).
+    @Test func aCancelledEventOnTheProxyPathEndsTheProxysSequence() {
+        let rig = Rig()
+        rig.place()
+        let shell = try! #require(rig.shell)
+        rig.coord.dragPath = .sheetProxy(.hit)
+        shell.view.onTouchDown?(CGPoint(x: 100, y: 100))
+        shell.scrollViewWillBeginDragging(shell.view)
+        #expect(rig.coord.isSequenceActive)
+        rig.coord.handle(.cancelled)
+        #expect(!rig.coord.isSequenceActive && !rig.state.isTracking)
+        rig.coord.handle(.touchesEnded(time: rig.clock.t))                  // any other event stays ignored
+        #expect(!rig.coord.isSequenceActive)
+    }
+
+    /// A control claim (a Slider or a Button drag in the sheet) stops the proxy's own pan for the sequence, so the sheet does not move
+    /// with it; the claim's end releases it.
+    @Test func aControlClaimStopsTheProxysPanForTheSequence() {
+        let rig = Rig()
+        rig.place()
+        let shell = try! #require(rig.shell)
+        let proxy = shell.view
+        rig.coord.dragPath = .sheetProxy(.hit)
+        proxy.onTouchDown?(CGPoint(x: 100, y: 100))
+        rig.coord.controlClaimed(under: CGPoint(x: 100, y: 100))
+        #expect(proxy.isClaimedByControl)
+        #expect(!proxy.gestureRecognizerShouldBegin(proxy.panGestureRecognizer), "the proxy's pan cannot begin")
+        rig.coord.controlClaimEnded()
+        #expect(!proxy.isClaimedByControl)
+        _ = proxy.receive(touchDownAt: rig.clock.t + 1, location: CGPoint(x: 100, y: 100), isFirstTouch: true)
+        #expect(proxy.gestureRecognizerShouldBegin(proxy.panGestureRecognizer))
     }
 
     @Test func nothingIsWrittenWhileUIKitOwnsTheOffsetAndAYieldingViewDisablesTheProxy() {
@@ -187,7 +346,9 @@ struct SheetProxyBindingTests {
         binding.route.appear(owner: FakeClaimOwner(), identity: nil)
         pump(0.05)
         let shell = try! #require(binding.route.placement?.shell)
+        let state = coord!.state
         coord = nil
+        state.onBatchEnd?()                                                  // a batch of a state whose coordinator is gone
         shell.view.onTouchDown?(.zero)
         shell.view.onTouchEnd?()
         shell.view.onPanState?(.cancelled)
@@ -322,7 +483,15 @@ struct SheetProxyBindingTests {
     @Test func theClaimJoinsTheProxysRouteAndDecidesOnTheSameWalk() {
         let rig = Rig()
         #expect(!rig.route.claims)
-        _ = ControlClaimSheetHost(owner: FakeClaimOwner(), shared: rig.route)
+        // The host joins when it appears, not in its initializer.
+        let sharedRoute = ControlClaimRoute(placesProxy: false, claims: false)
+        let sheetHost = ControlClaimSheetHost(owner: FakeClaimOwner(), shared: sharedRoute)
+        #expect(!sharedRoute.claims, "init has no side effect")
+        _ = host(sheetHost)
+        pump(0.05)
+        #expect(sharedRoute.claims && ZTronRenderCounters.value("claim.made") == 1)
+        ZTronRenderCounters.reset()
+        rig.route.joinClaim()
         #expect(rig.route.claims && ZTronRenderCounters.value("claim.made") == 1)
         rig.route.joinClaim()                                               // once
         #expect(ZTronRenderCounters.value("claim.made") == 1)
@@ -458,14 +627,14 @@ struct SheetProxyBindingTests {
 
     @Test func withTheGateOffOrWithoutTheOptInNothingIsMade() {
         let rig = Rig()
-        SheetProxyGate.isLive = false
         let coordinator = withOSPath(.preferred) { PanCoordinator(state: makeState(.preferred), axes: .vertical) }
         let state = ZTronDragPathState()
-        _ = hostInSheet(rig, coordinator, state, SheetGateTests.Content(counts: SheetGateTests.Counts()))
+        SheetProxyGate.$testOverride.withValue(false) {
+            _ = hostInSheet(rig, coordinator, state, SheetGateTests.Content(counts: SheetGateTests.Counts()))
+        }
         #expect(state.sheetProxy == nil && coordinator.dragPath == .swiftUI && ZTronRenderCounters.value("uikit.sheet.made") == 0)
         #expect(rig.content.subviews.allSatisfy { !($0 is SheetProxyView) })
         // The gate on, but the view opted out of sheets: the same.
-        SheetProxyGate.isLive = true
         let rig2 = Rig()
         let coordinator2 = withOSPath(.preferred) { PanCoordinator(state: makeState(.preferred), axes: .vertical) }
         let state2 = ZTronDragPathState()

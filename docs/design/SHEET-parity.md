@@ -934,6 +934,23 @@ checked the draft against both (a correctness lens and a completeness lens). The
 18.0 and 18.6 rows run on this Mac (their runtimes are installed). iOS 15/16 rows need the M1 Mac lane. §12 Q5 (merge with 15/16
 unverified) is asked at merge time.
 
+### 14.3a Step 6 review fixes (2026-12-15)
+- **When the proxy follows.** Never per tick of our own motion (deceleration or animation without a finger): the offset is written in the
+  stamp's first-touch hook (`beforeFirstTouch`, before UIKit's pan reads it, so a catch still finds the proxy where the content is) and,
+  with the geometry, when the motion ends. A batch that is not our own motion, UIKit ending its drag or its deceleration, an ignored or
+  cancelled proxy sequence, and a change of an input no batch carries (scroll enabled, SwiftUI's own enable, bounce, axes, directional
+  lock, zoom range) each sync once; the input changes are diff-only and coalesced into one run-loop hop. The last `SheetMirrorInput` is
+  cached: an idle sync with an unchanged input compares only the offset (DEBUG counters `uikit.sheet.sync`, `uikit.sheet.sync.geometry`).
+- **Control claims.** A claim (Slider, Button) sets `isClaimedByControl` on the proxy for the sequence: `shouldBegin` declines the proxy's
+  pan, a pan already begun is cancelled by toggling it, so the sheet cannot follow the control's drag. `.cancelled` under the proxy path
+  ends the proxy's sequence.
+- **17.x `.outside`.** On 17.x an early `.outside` verdict (the walk before the view is in a sheet's hierarchy) is final for that view: the
+  view settles (`settledOutside`), the proxy is not built for it and its frame reports are ignored until the next appearance. With the gate
+  on, a view outside every sheet pays one walk per appearance and nothing after; that is the gate-on cost outside sheets.
+- **Tests.** The gate is opened per task (`SheetProxyGate.testOverride`, `.sheetGate`), never globally, so suites running in parallel do
+  not see it. The UI target forwards `ZS_EXTRA_ARGS` at every launch (`launchWithExtraArguments`), so the whole UI suite can run with
+  `-ZTronSheetProxy on`. UI oracles are not changed by this step.
+
 ### 14.4 Lanes
 - One demo UI lane machine-wide (`ztron-ui-lane.lock`), on private simulators. Stagger the starts, and never `simctl shutdown all`.
 - Steps 0–5 need unit runs only (the touched suites on 27.0 and 17.5, with coverage), plus placement counters after step 5.

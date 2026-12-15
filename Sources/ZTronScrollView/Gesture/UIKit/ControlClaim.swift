@@ -339,6 +339,9 @@ struct ViewWindowIdentity: Equatable {
     /// (not while its frame stays outside the window the last check found it outside of).
     func note(_ frame: CGRect) {
         global = frame
+        // Outside every sheet nothing checks again until the next appearance (`appear` clears the settle, and reads the frame
+        // stored here): the report costs one store.
+        guard !settledOutside else { return }
         #if DEBUG
         ZTronRenderCounters.increment("claim.route.action")
         #endif
@@ -370,6 +373,7 @@ struct ViewWindowIdentity: Equatable {
 
     func disappear() {
         appeared = false
+        settledOutside = false
         recognizer.install(on: nil)
         placement?.disappear()
     }
@@ -472,21 +476,27 @@ struct ControlClaimRouteLeaf: View {
 struct ControlClaimSheetHost: View {
     let owner: any ControlClaimOwner
     @StateObject private var route: ControlClaimRoute
+    private let shared: ControlClaimRoute?
 
     /// `shared`: the proxy's route (`SheetProxyBinding.route`, D89: one scene walk serves both). The claim then decides on it too,
     /// and its leaf is the proxy's leaf. Without one the claim has a route of its own, with no placement.
     init(owner: any ControlClaimOwner, shared: ControlClaimRoute? = nil) {
         self.owner = owner
-        shared?.joinClaim()
+        self.shared = shared
         _route = StateObject(wrappedValue: shared ?? ControlClaimRoute(placesProxy: false))
     }
 
     var body: some View {
-        if route.usesAnchor {
-            ControlClaimAnchor(owner: owner, countsMade: false)
-        } else {
-            ControlClaimRouteLeaf(owner: owner, route: route)
+        // The claim joins the shared route when the host appears, not in the initializer (a View's init has no side effects): the
+        // leaf's own appearance only schedules the hop that decides, so the join precedes the first decision.
+        Group {
+            if route.usesAnchor {
+                ControlClaimAnchor(owner: owner, countsMade: false)
+            } else {
+                ControlClaimRouteLeaf(owner: owner, route: route)
+            }
         }
+        .onAppear { shared?.joinClaim() }
     }
 }
 

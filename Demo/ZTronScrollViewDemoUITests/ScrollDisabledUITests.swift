@@ -33,7 +33,7 @@ final class ScrollDisabledUITests: XCTestCase {
         // Experiments (DBG-s7): `TEST_RUNNER_ZS_DEMO_PANMODE=gesture|high` attaches the pan the other way (DEBUG `PanGestureMode`).
         if let mode = ProcessInfo.processInfo.environment["ZS_DEMO_PANMODE"], !mode.isEmpty { args += ["-ZTronPanGestureMode", mode] }
         app.launchArguments = args
-        app.launch()
+        app.launchWithExtraArguments()
         if sheet { app.buttons["sd.present"].tap() }
         XCTAssertTrue(app.buttons["sd.snapshot"].waitForExistence(timeout: 10), "the pane appeared")
         Thread.sleep(forTimeInterval: 1.5)

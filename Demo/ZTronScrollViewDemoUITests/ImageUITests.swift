@@ -8,7 +8,7 @@ final class ImageUITests: XCTestCase {
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ZTronScreen", "image"] + (forced ? ["-ZTronForceAllFallbacks"] : []) + extra
-        app.launch()
+        app.launchWithExtraArguments()
         Thread.sleep(forTimeInterval: 0.8)
         return app
     }

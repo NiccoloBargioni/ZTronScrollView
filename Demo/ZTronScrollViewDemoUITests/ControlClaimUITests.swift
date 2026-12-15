@@ -56,7 +56,7 @@ final class ControlClaimUITests: XCTestCase {
         if uikit { args.append("-ZTronForceUIKitObserver") }
         let app = XCUIApplication()
         app.launchArguments = args
-        app.launch()
+        app.launchWithExtraArguments()
         let e = app.descendants(matching: .any).matching(identifier: id).firstMatch
         XCTAssertTrue(e.waitForExistence(timeout: 8), "\(id) is on screen")
         Thread.sleep(forTimeInterval: 0.3)
