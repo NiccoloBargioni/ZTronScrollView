@@ -417,17 +417,32 @@ final class SheetUITests: XCTestCase {
         XCTAssertGreaterThan(num(e.info, "top") ?? 0, mediumTopFloor)
     }
 
-    /// Y3 with the proxy on, through the recipe (S3 fix round): a sheet that cannot expand, collapse or dismiss gives the drag nothing to
-    /// take, so the content pulls past its top and the delegate sees the pull release, as without the proxy. The sheet stays put.
+    /// Y3 on a sheet that has one detent and cannot be dismissed (S3 fix round). Gate off, the sheet cannot move and the content pulls
+    /// past its top, so the delegate sees the pull release (the recipe's path). Gate on, the sheet takes the top-edge drag as it does for
+    /// SwiftUI's own ScrollView in the same sheet (it follows the finger with resistance and springs back, measured below): the content
+    /// never pulls, so there is nothing for the recipe to release (`pull == 0`), and the sheet's travel is native's.
     func testY3c_aSheetThatCannotMoveLeavesThePullToTheRecipe() throws {
         let app = try launch(native: false, detents: "large", start: "large", noDismiss: true, yield: "api,pullRelease")
         resetProbe(app)
         drag(app, dy: 250)
         let e = evidence(app, "case=Y3c variant=ours large-only noDismiss offset0 downSlow250 yield=api,pullRelease", wait: 2.5)
         XCTAssertFalse(e.dismissed)
-        XCTAssertEqual(num(e.info, "topMin"), num(e.info, "topMax"), "the sheet cannot move")
-        XCTAssertEqual(num(e.info, "pull"), 1, "the delegate saw the pull release")
         XCTAssertEqual(e.info["det"], "large")
+        if XCUIApplication.sheetProxyGateOn {
+            app.terminate()
+            let n = try launch(native: true, detents: "large", start: "large", noDismiss: true, oracle: true)
+            resetProbe(n)
+            drag(n, dy: 250)
+            let o = evidence(n, "case=Y3c variant=native large-only noDismiss offset0 downSlow250", wait: 2.5)
+            n.terminate()
+            XCTAssertEqual(num(e.info, "pull"), 0, "the sheet took the drag: no pull for the recipe to release")
+            XCTAssertEqual(num(e.info, "topMin"), num(o.info, "topMin"), "the sheet's travel is native's (min)")
+            XCTAssertEqual(Double(num(e.info, "topMax") ?? -999), Double(num(o.info, "topMax") ?? 999), accuracy: 12, "(max)")
+            XCTAssertEqual(num(e.info, "offMax"), num(o.info, "offMax"), "the content stays where native's does")
+        } else {
+            XCTAssertEqual(num(e.info, "topMin"), num(e.info, "topMax"), "the sheet cannot move")
+            XCTAssertEqual(num(e.info, "pull"), 1, "the delegate saw the pull release")
+        }
     }
 
     func testY3b_atMediumWithNoDismissTheSheetGetsTheDragAndStaysUp() throws {
