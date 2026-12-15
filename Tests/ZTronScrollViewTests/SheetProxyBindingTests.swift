@@ -186,6 +186,43 @@ struct SheetProxyBindingTests {
         proxy.onTouchEnd?()
     }
 
+    // MARK: Regression fixes (S3 step 6, gate on)
+
+    /// A control's action writes our offset while the proxy still tracks the tap that fired it (17.5, SheetUITests M3): UIKit owns the
+    /// offset then, so the sync is skipped; the touch's end repeats it once UIKit let go, and the proxy follows (it used to stay at the
+    /// top, and the next drag took the sheet while our content sat at 660).
+    @Test func aWriteDuringATapThatUIKitStillTracksReachesTheProxyAtTheTouchEnd() async {
+        let rig = Rig()
+        rig.place()
+        let shell = try! #require(rig.shell)
+        let proxy = shell.view
+        shell.phaseOverride = SheetProxyPhase(isTracking: true)
+        rig.state.track(offset: CGPoint(x: 0, y: 400), zoom: 1)
+        #expect(proxy.contentOffset.y == 100, "skipped: UIKit owns the offset")
+        shell.phaseOverride = nil
+        proxy.onTouchEnd?()
+        pump(0.05)
+        #expect(proxy.contentOffset.y == 400, "the touch's end synced the proxy")
+        let syncs = ZTronRenderCounters.value("uikit.sheet.sync")
+        proxy.onTouchEnd?()
+        pump(0.05)
+        #expect(ZTronRenderCounters.value("uikit.sheet.sync") == syncs, "nothing pending: no more sync")
+    }
+
+    /// The same skipped write, and the next touch arrives before any sync could run: the stamp's hook writes the offset first.
+    @Test func aSkippedSyncIsRepeatedWhenTheNextTouchArrives() {
+        let rig = Rig()
+        rig.place()
+        let shell = try! #require(rig.shell)
+        let proxy = shell.view
+        shell.phaseOverride = SheetProxyPhase(isTracking: true)
+        rig.state.track(offset: CGPoint(x: 0, y: 300), zoom: 1)
+        #expect(proxy.contentOffset.y == 100)
+        proxy.beforeFirstTouch?()
+        #expect(proxy.contentOffset.y == 300, "the touch finds the proxy where our content is")
+        shell.phaseOverride = nil
+    }
+
     // MARK: Review fixes (S3 step 6)
 
     /// Inputs that change outside a batch reach the proxy, with no offset write.

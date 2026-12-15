@@ -25,6 +25,10 @@ final class SheetProxyBinding {
     private var wasMoving = false
     /// A coalesced run-loop hop for inputs that change outside a batch (`ZTronScrollState.onInputsChanged`).
     private var inputsHopPending = false
+    /// A sync was skipped because UIKit owned the offset (the proxy was tracking a touch that has not ended yet: a tap on a control
+    /// whose action wrote our offset runs before UIKit clears `isTracking`): the proxy is stale until a later sync. The touch's end
+    /// and the next touch-down repeat it.
+    private var syncSkipped = false
 
     init(coordinator: PanCoordinator, pathState: ZTronDragPathState) {
         self.coordinator = coordinator
@@ -50,6 +54,7 @@ final class SheetProxyBinding {
             coordinator.onControlClaim = nil
             panBegan = false
             wasMoving = false
+            syncSkipped = false
             return
         }
         shell.view.onTouchDown = { [weak self] point in self?.touchDown(at: point) }
@@ -106,7 +111,7 @@ final class SheetProxyBinding {
     /// A sequence's first touch is about to be read (the stamp, before the gate and before UIKit's pan can begin): the proxy takes
     /// our offset now if our motion left it behind.
     private func touchWillStart() {
-        guard wasMoving else { return }
+        guard wasMoving || syncSkipped else { return }
         wasMoving = false
         sync(atTouchDown: true)
     }
@@ -116,7 +121,11 @@ final class SheetProxyBinding {
     /// (`SheetProxySync.write`): a drag costs one phase read per batch. An unchanged input skips the geometry (`SheetProxyShell.sync`).
     func sync(atTouchDown: Bool = false) {
         guard let coordinator, let shell else { return }
-        guard atTouchDown || !shell.phase.ownsOffset else { return }
+        guard atTouchDown || !shell.phase.ownsOffset else {
+            syncSkipped = true
+            return
+        }
+        syncSkipped = false
         let env = coordinator.peekEnvironment()
         let room = SheetHeaderRoom.make(environment: env, header: coordinator.state.peekGeometry().header,
                                         swallows: pathState?.latchedHeaderSwallows ?? true,
@@ -153,6 +162,8 @@ final class SheetProxyBinding {
     /// The last finger lifted before the pan began (a tap, or a drag under the 10 pt): a caught motion settles. A sequence whose pan
     /// began ends through the pan's `willEndDragging`.
     private func touchEnded() {
+        // A write made while this touch was tracking (a control's action) reaches the proxy once UIKit lets go of the offset.
+        if syncSkipped { scheduleInputsSync() }
         guard !panBegan else { return }
         coordinator?.proxyCancel()
     }

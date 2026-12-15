@@ -349,7 +349,9 @@ final class SheetProxyShell: NSObject, UIScrollViewDelegate {
         SheetProxyView.onMain { Self.dismantle(view) }
     }
 
-    var phase: SheetProxyPhase { view.phase(isAnimatingRefreshInset: isAnimatingRefreshInset) }
+    /// Tests set `phaseOverride`: a UIScrollView's `isTracking` cannot be written without a real touch.
+    var phaseOverride: SheetProxyPhase?
+    var phase: SheetProxyPhase { phaseOverride ?? view.phase(isAnimatingRefreshInset: isAnimatingRefreshInset) }
 
     // MARK: Idle sync and the push gate (§14.2 step 3)
 
