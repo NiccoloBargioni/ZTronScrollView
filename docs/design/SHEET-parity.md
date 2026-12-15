@@ -945,11 +945,15 @@ unverified) is asked at merge time.
   pan, a pan already begun is cancelled by toggling it, so the sheet cannot follow the control's drag. `.cancelled` under the proxy path
   ends the proxy's sequence.
 - **17.x `.outside`.** On 17.x an early `.outside` verdict (the walk before the view is in a sheet's hierarchy) is final for that view: the
-  view settles (`settledOutside`), the proxy is not built for it and its frame reports are ignored until the next appearance. With the gate
-  on, a view outside every sheet pays one walk per appearance and nothing after; that is the gate-on cost outside sheets.
+  view settles (`settledOutside`) and the proxy is not built for it. The settle itself and the end of the hop-driven re-checks came with
+  step 6's adapter switch (d59a0e9). New in this step (b7d8840): the leaf's frame reports are ignored while the view is settled (the report
+  stores the frame and nothing else, `ControlClaimRoute.note`), and `disappear()` clears the settle as `appear` does, so the next
+  appearance walks again. With the gate on, a view outside every sheet pays one walk per appearance and nothing after; that is the gate-on
+  cost outside sheets.
 - **Tests.** The gate is opened per task (`SheetProxyGate.testOverride`, `.sheetGate`), never globally, so suites running in parallel do
   not see it. The UI target forwards `ZS_EXTRA_ARGS` at every launch (`launchWithExtraArguments`), so the whole UI suite can run with
-  `-ZTronSheetProxy on`. UI oracles are not changed by this step.
+  `-ZTronSheetProxy on`. This step changed no UI oracle; the oracle changes of the fix round that followed (61d106e, 1428850, 113806d)
+  assert the native measurements and are listed in §14.3b.
 
 ### 14.3b Step 6 regressions, gate on (2026-12-15)
 Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 and 17.5 (and 18.5 for the S1 rows).
@@ -976,6 +980,15 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
   (3) `touchEnded` reads `syncSkipped` after `proxyCancel()`. (4) The gate-off branch of the disabled-view row is the original per-step
   rule again. (5) Y3c: a sheet with one detent and no dismiss: gate off the content pulls (`pull == 1`); gate on the sheet takes the drag
   with resistance as SwiftUI's own ScrollView does (`pull == 0`, travel = native's): the recipe's pull path is gate-off only, by native parity.
+- **D115: a resize a sheet drag causes keeps our offset (sheets with the proxy only; user rule 2026-12-15, "every regression a step causes is
+  fixed in this round"; 3d0d315).** Native measurement: a `UIScrollView` whose sheet is dragged between detents keeps its `contentOffset`
+  (the top edge stays) while its bounds grow or shrink, so the content moves with the sheet; S7's centre rule would instead lose half of the
+  height change at the top (A3 and Y2c differed from native's `offMin` / `offMax`, and the disabled view in a medium sheet from native's offset). Rule:
+  `ZTronScrollState.sheetKeepsOffset` is set at the proxy's `willBeginDragging`, and while it is set the size-change anchor is `.top`
+  (`effectiveSizeChangesAnchor`; a developer's `defaultScrollAnchor(_:for: .sizeChanges)` still wins). It is cleared at the next touch
+  (`touchWillStart`), at a release where the sheet did not move (`willEnd`, the move watch), when a control claim takes the sequence, and by a
+  change of the viewport's width, so a rotation or a Split View resize keeps the visible centre (S7). Scope: only a view whose proxy is
+  placed (gate on, `.inSheet`, in a sheet); every other view, sheet or not, keeps S7 unchanged. SPEC S7 carries the exception.
 
 ### 14.4 Lanes
 - One demo UI lane machine-wide (`ztron-ui-lane.lock`), on private simulators. Stagger the starts, and never `simctl shutdown all`.

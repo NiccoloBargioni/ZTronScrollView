@@ -243,6 +243,30 @@ struct SheetProxyBindingTests {
         shell.phaseOverride = nil
     }
 
+    /// A touch-down sync can still write nothing (the proxy decelerates: UIKit owns the offset without a touch): the skip stays
+    /// pending, and the touch's end repeats it once UIKit let go (S3 fix round: the flag cleared at the guard before).
+    @Test func aTouchDownSyncThatWritesNothingWhileUIKitDeceleratesKeepsTheSkipPending() async {
+        let rig = Rig()
+        rig.place()
+        let shell = try! #require(rig.shell)
+        let proxy = shell.view
+        shell.phaseOverride = SheetProxyPhase(isTracking: true)
+        rig.state.track(offset: CGPoint(x: 0, y: 300), zoom: 1)
+        #expect(proxy.contentOffset.y == 100, "skipped: UIKit owns the offset")
+        shell.phaseOverride = SheetProxyPhase(isDecelerating: true)
+        proxy.beforeFirstTouch?()
+        #expect(proxy.contentOffset.y == 100, "the touch-down sync wrote nothing: the proxy still decelerates")
+        shell.phaseOverride = nil
+        proxy.onTouchEnd?()
+        pump(0.05)
+        #expect(proxy.contentOffset.y == 300, "the skip was still pending at the touch's end")
+        // A write that was applied clears it: nothing more to repeat.
+        let syncs = ZTronRenderCounters.value("uikit.sheet.sync")
+        proxy.onTouchEnd?()
+        pump(0.05)
+        #expect(ZTronRenderCounters.value("uikit.sheet.sync") == syncs)
+    }
+
     // MARK: Review fixes (S3 step 6)
 
     /// Inputs that change outside a batch reach the proxy, with no offset write.
@@ -560,6 +584,20 @@ struct SheetProxyBindingTests {
 
     // MARK: The route shared with the control claim
 
+    @MainActor final class ShowModel: ObservableObject { @Published var on = true }
+    struct ShowWrap: View {
+        @ObservedObject var model: ShowModel
+        let shared: ControlClaimRoute
+        var body: some View {
+            if model.on { ControlClaimSheetHost(owner: FakeClaimOwner(), shared: shared) }
+        }
+    }
+    @MainActor struct ToggledSheetHost {
+        let model = ShowModel()
+        let shared: ControlClaimRoute
+        var view: ShowWrap { ShowWrap(model: model, shared: shared) }
+    }
+
     @Test func theClaimJoinsTheProxysRouteAndDecidesOnTheSameWalk() {
         let rig = Rig()
         #expect(!rig.route.claims)
@@ -570,6 +608,19 @@ struct SheetProxyBindingTests {
         _ = host(sheetHost)
         pump(0.05)
         #expect(sharedRoute.claims && ZTronRenderCounters.value("claim.made") == 1)
+        // The join precedes the first decision: the hop that the leaf's appearance scheduled decided as a claim (a decision counter
+        // moved), and it found the claim pending.
+        let decisions = ["claim.route.wait", "claim.route.sheet", "claim.route.anchor"].map { ZTronRenderCounters.value($0) }.reduce(0, +)
+        #expect(decisions >= 1, "the first hop decided: the claim had joined before it")
+        // A second appearance of a host on the same route (a re-shown host) joins nothing again.
+        let toggled = ToggledSheetHost(shared: sharedRoute)
+        let window = host(toggled.view)
+        toggled.model.on = false
+        pump(0.05)
+        toggled.model.on = true
+        pump(0.05)
+        _ = window
+        #expect(ZTronRenderCounters.value("claim.made") == 1, "a second onAppear does not count the claim again")
         ZTronRenderCounters.reset()
         rig.route.joinClaim()
         #expect(rig.route.claims && ZTronRenderCounters.value("claim.made") == 1)

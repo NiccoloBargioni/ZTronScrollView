@@ -126,7 +126,6 @@ final class SheetProxyBinding {
             syncSkipped = true
             return
         }
-        syncSkipped = false
         let env = coordinator.peekEnvironment()
         let room = SheetHeaderRoom.make(environment: env, header: coordinator.state.peekGeometry().header,
                                         swallows: pathState?.latchedHeaderSwallows ?? true,
@@ -134,7 +133,13 @@ final class SheetProxyBinding {
         var mirror = SheetMirrorInput(environment: env, isZoomEnabled: coordinator.state.isZoomEnabled, room: room)
         // A view that yields to the sheet leaves every drag to it: the proxy's pan cannot begin.
         if coordinator.yieldsToSheet { mirror.isScrollEnabled = false }
-        shell.sync(mirror, ourOffset: env.presentationOffset, room: room, atTouchDown: atTouchDown)
+        let write = shell.sync(mirror, ourOffset: env.presentationOffset, room: room, atTouchDown: atTouchDown)
+        // The shell can still write nothing while UIKit owns the offset (a touch-down sync reads the phase without the touch: the
+        // proxy may be decelerating): the proxy is stale until a later sync, so the flag clears only for a write that was applied or
+        // for a phase that no longer owns the offset.
+        var after = shell.phase
+        if atTouchDown { after.isTracking = false }
+        syncSkipped = write.isEmpty && after.ownsOffset
     }
 
     // MARK: The drag (UIKit's calls into `PanCoordinator`'s entries)
