@@ -1,0 +1,318 @@
+diff --git a/Demo/ZTronScrollViewDemo/SheetScreen.swift b/Demo/ZTronScrollViewDemo/SheetScreen.swift
+index 98167f5..33735f5 100644
+--- a/Demo/ZTronScrollViewDemo/SheetScreen.swift
++++ b/Demo/ZTronScrollViewDemo/SheetScreen.swift
+@@ -923,7 +923,12 @@ struct SheetScreen: View {
+                 presented = false
+             }
+         }
++        ZT99.log("present start=\(SheetArgs.start)")
+         presented = true
++        if ProcessInfo.processInfo.arguments.contains("-ZT99Expand") {
++            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { ZT99.log("expand to large"); detent = "large" }
++        }
++        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { ZT99.log("END \(SheetProbe.shared.summary.prefix(120))") }
+     }
+ }
+ 
+diff --git a/Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift b/Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift
+index 74629be..0457f6d 100644
+--- a/Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift
++++ b/Sources/ZTronScrollView/Gesture/UIKit/ControlClaim.swift
+@@ -338,6 +338,7 @@ struct ViewWindowIdentity: Equatable {
+     /// The leaf's report, in each frame in which an ancestor moves: one stored frame, and a check while the view is unplaced
+     /// (not while its frame stays outside the window the last check found it outside of).
+     func note(_ frame: CGRect) {
++        if placement != nil { ZT99.log("note y=\(Int(frame.minY))..\(Int(frame.maxY)) appeared=\(appeared) unplaced=\(isUnplaced) settledOutside=\(settledOutside)") }
+         global = frame
+         // Outside every sheet nothing checks again until the next appearance (`appear` clears the settle, and reads the frame
+         // stored here): the report costs one store.
+@@ -368,6 +369,7 @@ struct ViewWindowIdentity: Equatable {
+         finder.identity = identity
+         appeared = true
+         settledOutside = false
++        if placement != nil { ZT99.log("appear frame y=\(Int(global.minY))..\(Int(global.maxY))") }
+         scheduleCheck()
+     }
+ 
+@@ -413,6 +415,14 @@ struct ViewWindowIdentity: Equatable {
+         let walked = walk()
+         placement?.update(walked.attribution)
+         settledOutside = walked.attribution?.outcome == .outside && walked.attribution?.sheetBelow == false
++        if placement != nil { Self.zt99(self, walked.attribution) }
++        if ZT99.fix2, walked.attribution?.outcome == .outside,
++           let presenting = SheetSceneWalk.foregroundScenes().flatMap(\.windows).compactMap(\.rootViewController)
++            .flatMap({ SheetDetector.presentationChain(from: $0) }).compactMap({ $0 as? UIViewController }).first(where: { $0.isBeingPresented }) {
++            settledOutside = false
++            ZT99.log("FIX2 waits for the presentation, coordinator=\(presenting.transitionCoordinator != nil)")
++            presenting.transitionCoordinator?.animate(alongsideTransition: nil) { [weak self] _ in ZT99.log("FIX2 presentation ended"); self?.scheduleCheck() }
++        }
+         guard claimPending else { return }
+         switch walked.decision {
+         case .wait:
+@@ -432,6 +442,39 @@ struct ViewWindowIdentity: Equatable {
+         }
+     }
+ 
++    nonisolated(unsafe) static var zt99Probed = false
++    static func zt99Hit(_ vc: UIViewController, _ r: ControlClaimRoute, _ tag: String) {
++        guard let v = vc.viewIfLoaded, let w = v.window else { ZT99.log("HIT \(tag) no view"); return }
++        let c = CGPoint(x: r.global.midX, y: r.global.midY)
++        let local = v.convert(c, from: w)
++        func d(_ x: UIView) -> String { "\(String(describing: type(of: x)).prefix(26))(\(Int(x.frame.minY)),h\(Int(x.bounds.height)) ui\(x.isUserInteractionEnabled ? 1 : 0) a\(String(format: "%.1f", x.alpha)) hid\(x.isHidden ? 1 : 0) in\(x.point(inside: x.convert(c, from: w), with: nil) ? 1 : 0) hit\(x.hitTest(x.convert(c, from: w), with: nil) == nil ? 0 : 1))" }
++        var up: [String] = []; var s = v.superview; while let x = s, x !== w, up.count < 4 { up.append(d(x)); s = x.superview }
++        let hit = v.hitTest(local, with: nil)
++        ZT99.log("HIT \(tag) local=\(Int(local.y)) being=\(vc.isBeingPresented) -> \(hit.map { String(describing: type(of: $0)) } ?? "nil") self=\(d(v)) subs=\(v.subviews.prefix(4).map(d).joined(separator: ";")) up=\(up.joined(separator: ";"))")
++    }
++
++    static func zt99(_ r: ControlClaimRoute, _ a: SheetAttribution?) {
++        let c = CGPoint(x: r.global.midX, y: r.global.midY)
++        var chain = ""
++        for s in SheetSceneWalk.foregroundScenes() { for w in s.windows { if let root = w.rootViewController {
++            for n in SheetDetector.presentationChain(from: root) { if let vc = n as? UIViewController, let v = vc.viewIfLoaded {
++                let m = v.convert(v.bounds, to: nil)
++                let p = v.layer.presentation().map { "\(Int($0.frame.minY))" } ?? "-"
++                chain += " [\(String(describing: type(of: vc)).prefix(14)) y=\(Int(m.minY))..\(Int(m.maxY)) win=\(v.window != nil) pres=\(p) hit=\(SheetSceneWalk.hitTests(n, at: c)) sheet=\(n.sheetNodePresentation.isSheet) being=\(vc.isBeingPresented) ui=\(v.isUserInteractionEnabled)/\(v.superview?.isUserInteractionEnabled ?? true)]"
++            } } } } }
++        if let sheet = SheetSceneWalk.foregroundScenes().flatMap(\.windows).compactMap(\.rootViewController)
++            .flatMap({ SheetDetector.presentationChain(from: $0) }).last as? UIViewController, sheet.presentingViewController != nil, !zt99Probed {
++            zt99Probed = true
++            zt99Hit(sheet, r, "at-check")
++            RunLoop.main.perform(inModes: [.common]) { MainActor.assumeIsolated { zt99Hit(sheet, r, "next-perform") } }
++            DispatchQueue.main.async { zt99Hit(sheet, r, "next-main") }
++            for d in [0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.2] {
++                DispatchQueue.main.asyncAfter(deadline: .now() + d) { zt99Hit(sheet, r, "after-\(Int(d * 1000))") }
++            }
++        }
++        ZT99.log("CHECK frame y=\(Int(r.global.minY))..\(Int(r.global.maxY)) centre=\(Int(c.y)) outcome=\(a.map { "\($0.outcome)" } ?? "nil") placed=\(r.placement?.isPlaced == true) settledOutside=\(r.settledOutside) chain:\(chain)")
++    }
++
+     func locate(_ touch: UITouch) -> (local: CGPoint, inViewport: Bool) {
+         ControlClaimCore.locate(windowPoint: touch.location(in: nil), frame: global)
+     }
+diff --git a/Sources/ZTronScrollView/Position/PositionDriver.swift b/Sources/ZTronScrollView/Position/PositionDriver.swift
+index 96076f1..c44fe70 100644
+--- a/Sources/ZTronScrollView/Position/PositionDriver.swift
++++ b/Sources/ZTronScrollView/Position/PositionDriver.swift
+@@ -205,10 +205,14 @@ final class PositionDriver {
+         var o = state.peek.presentationOffset
+         if state.scrollAxes.contains(.horizontal) { o.x = bx.min + a.x * (bx.max - bx.min) }
+         if state.scrollAxes.contains(.vertical) { o.y = by.min + a.y * (by.max - by.min) }
+-        if o != state.peek.presentationOffset { state.setContentOffset(o, animated: false) }
++        if o != state.peek.presentationOffset { state.placeInitialOffset(o) }
+         initialAnchorHeld = true                             // after the write: setting the offset is an intervention
+     }
+ 
++    /// The first layout is being delivered again in a new geometry, inside its own run-loop turn (SPEC S7, D48): the one-time
++    /// initial offset is evaluated again, in the final viewport (`layoutChanged()` follows the viewport change).
++    func firstLayoutRestarted() { didApplyInitialOffset = false }
++
+     /// Any scroll command or touch ran: a held request is superseded, and what moves next is not the user's.
+     func interventionBegan() {
+         pending = nil
+diff --git a/Sources/ZTronScrollView/Render/ResizeMath.swift b/Sources/ZTronScrollView/Render/ResizeMath.swift
+index d4020f4..adc8e5b 100644
+--- a/Sources/ZTronScrollView/Render/ResizeMath.swift
++++ b/Sources/ZTronScrollView/Render/ResizeMath.swift
+@@ -186,19 +186,24 @@ enum ResizeMath {
+     }
+ 
+     /// Inset-only change (keyboard, bars): nil `anchor` keeps the offset, except at the start edge where the content
+-    /// stays at the start edge; an anchor keeps the content point at that unobscured point fixed. Clamped.
+-    static func insetChange(offset: CGPoint, scale: CGFloat, old: ZoomGeometry, new: ZoomGeometry, anchor: UnitPoint?) -> CGPoint {
++    /// stays at the start edge; an anchor keeps the content point at that unobscured point fixed. Clamped. `newScale` is the
++    /// scale AFTER the change when it differs (a first layout delivered again restarts from the scale the view had before the
++    /// first one clamped it, S7 "First layout"): the start edge is judged at `scale` in the old geometry and placed at `newScale`
++    /// in the new one.
++    static func insetChange(offset: CGPoint, scale: CGFloat, old: ZoomGeometry, new: ZoomGeometry, anchor: UnitPoint?,
++                            newScale: CGFloat? = nil) -> CGPoint {
+         let s = scale > 0 && scale.isFinite ? scale : 1
++        let t = newScale.flatMap { $0 > 0 && $0.isFinite ? $0 : nil } ?? s
+         func axis(_ o: CGFloat, _ a: AxisGeometry, _ b: AxisGeometry, _ unit: CGFloat?) -> CGFloat {
+             let minOld = a.bounds(at: s).min
+             if let unit {
+                 let pOld = a.insets.start + (a.viewportLength - a.insets.total) * unit
+                 let pNew = b.insets.start + (b.viewportLength - b.insets.total) * unit
+                 let u = (o + pOld - a.alignmentPadding(at: s)) / s
+-                return b.bounds(at: s).clamped(b.alignmentPadding(at: s) + s * u - pNew)
++                return b.bounds(at: t).clamped(b.alignmentPadding(at: t) + t * u - pNew)
+             }
+-            if o <= minOld + 0.5 { return b.bounds(at: s).min }
+-            return b.bounds(at: s).clamped(o)
++            if o <= minOld + 0.5 { return b.bounds(at: t).min }
++            return b.bounds(at: t).clamped(o)
+         }
+         return CGPoint(x: axis(offset.x, old.x, new.x, anchor?.x), y: axis(offset.y, old.y, new.y, anchor?.y))
+     }
+diff --git a/Sources/ZTronScrollView/State/ScrollStateTypes.swift b/Sources/ZTronScrollView/State/ScrollStateTypes.swift
+index 2e903d8..e8e923b 100644
+--- a/Sources/ZTronScrollView/State/ScrollStateTypes.swift
++++ b/Sources/ZTronScrollView/State/ScrollStateTypes.swift
+@@ -159,6 +159,7 @@ public enum ZTronRenderCounters {
+     private static var eventTurn = 0
+     private static var eventTurnPending = false
+     public static func event(_ s: String) {
++        ZT99.log("st " + s)
+         eventSeq += 1
+         if !eventTurnPending {
+             eventTurnPending = true
+@@ -183,3 +184,21 @@ extension View {
+         }
+     }
+ }
++
++#if DEBUG
++public enum ZT99 {
++    static let fix1 = ProcessInfo.processInfo.arguments.contains("-ZT99Fix1")
++    static let fix2 = ProcessInfo.processInfo.arguments.contains("-ZT99Fix2")
++    nonisolated(unsafe) static var loop = 0
++    nonisolated(unsafe) static var installed = false
++    nonisolated(unsafe) static var t0 = CFAbsoluteTimeGetCurrent()
++    public static func log(_ s: String) {
++        if !installed {
++            installed = true; t0 = CFAbsoluteTimeGetCurrent()
++            let o = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeTimers.rawValue, true, 0) { _, _ in ZT99.loop += 1 }
++            CFRunLoopAddObserver(CFRunLoopGetMain(), o, .commonModes)
++        }
++        NSLog("ZT99 L%d +%.0fms %@", loop, (CFAbsoluteTimeGetCurrent() - t0) * 1000, s)
++    }
++}
++#endif
+diff --git a/Sources/ZTronScrollView/State/ZTronScrollState.swift b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+index d8de644..2a6d75f 100644
+--- a/Sources/ZTronScrollView/State/ZTronScrollState.swift
++++ b/Sources/ZTronScrollView/State/ZTronScrollState.swift
+@@ -196,6 +196,14 @@ public final class ZTronScrollState {
+     private var headerOverride: HeaderMetrics??
+     /// A deceleration ended in this flush: `.afterFinishAccelerating` looks at the rest once the flush is over.
+     private var headerSettlePending = false
++    /// The run-loop turn in which the view got its first viewport is still open (SPEC S7 "First layout", D48). The frame is
++    /// committed when the turn ends, so nothing delivered inside it has been drawn: a viewport SIZE change in it is the first
++    /// layout again, with no visible center to keep (a sheet lays its content out at the large detent first and at the
++    /// requested detent right after, in one turn, iOS 18.x). Closed by `endOfTurn()` and by the first intervention.
++    private(set) var isInFirstLayoutTurn = false
++    /// The scale the view had when its first viewport arrived, before `resolveZoomLimits()` clamped it into a range that depends on
++    /// that viewport. A first layout delivered again starts from it (S7 "First layout").
++    private var firstLayoutZoom: CGFloat = 1
+ 
+     /// Chooses the storage once; the path never flips afterwards (R6).
+     public init() {
+@@ -342,9 +350,13 @@ public final class ZTronScrollState {
+     }
+ 
+     /// The user or code is about to move the view: any resize in flight commits and the sticky intent is dropped.
+-    private func beginIntervention() {
++    private func beginIntervention(keepsFirstLayoutTurn: Bool = false) {
+         pendingDidScrollToTop = false          // a newer command or a finger supersedes a scroll to top in flight
+         positionDriver.interventionBegan()
++        // A moved view was seen by whoever moved it: S7's center rule applies from now on. Only the library's own placement of the
++        // initial offset keeps the first-layout turn open (a parameter, not state: a delegate callback that scrolls while that
++        // placement is delivered is a real intervention and closes it).
++        if !keepsFirstLayoutTurn { isInFirstLayoutTurn = false }
+         resizeIntent = nil
+         turnOrigin = nil                      // the new offset is the truth for the rest of this turn
+         idleGeometryChangedThisTurn = false
+@@ -389,6 +401,7 @@ public final class ZTronScrollState {
+     func endOfTurn() {
+         turnHopPending = false
+         turnOrigin = nil
++        isInFirstLayoutTurn = false
+         if idleGeometryChangedThisTurn, !resizeOpenedThisTurn, !isResizeOpen, resizeIntent != nil,
+            postResizeTurns == 0, !settledThisTurn {
+             resizeIntent = nil
+@@ -535,6 +548,9 @@ public final class ZTronScrollState {
+             #endif
+         }
+         resolveZoomLimits()
++        // The initial offset is placed against the geometry the first-layout turn ends with: content that arrives after the final viewport
++        // (sized from it) is part of that geometry (D48).
++        if isInFirstLayoutTurn { positionDriver.firstLayoutRestarted() }
+         positionDriver.layoutChanged()
+         applyPendingHeaderSnap()
+     }
+@@ -836,6 +852,12 @@ public final class ZTronScrollState {
+         if !hadViewport || !sizeChanged {
+             // First layout and inset-only changes: no center rule. At the start edge stays at the start edge.
+             if hadViewport { noteIdleGeometryChange(before: before) }
++            if !hadViewport {
++                // The turn that delivers the first layout stays open until its hop runs (D48): a size change inside it is this layout again.
++                isInFirstLayoutTurn = true
++                firstLayoutZoom = before.presentationZoom
++                scheduleTurnHop()
++            }
+             batch {
+                 let s = storage.snapshot()
+                 #if DEBUG
+@@ -872,6 +894,11 @@ public final class ZTronScrollState {
+             return
+         }
+ 
++        if isInFirstLayoutTurn, !isResizeOpen, ZT99.fix1 {
++            continueFirstLayout(from: before, to: m, insetsChanged: insetsChanged)
++            return
++        }
++
+         // A viewport size change: the center rule.
+         #if DEBUG
+         ZTronRenderCounters.increment("resize.viewport")
+@@ -941,6 +968,7 @@ public final class ZTronScrollState {
+             resizeLast = nil
+             resizeOpenedThisTurn = true
+             scheduleTurnHop()
++            ZT99.log("CENTRE-RULE \(f(old.viewportSize))->\(f(size)) offset \(f(offset))->\(f(r.offset)) anchor:\(effectiveSizeChangesAnchor == nil ? "centre" : "dev")")
+             if insetsChanged { notifyAdjustedInsetChange() }
+             unanimated {
+                 storage.metrics = m
+@@ -952,6 +980,38 @@ public final class ZTronScrollState {
+         resolveZoomLimits()
+     }
+ 
++    /// SPEC S7 "First layout", D48: a viewport SIZE change inside the run-loop turn of the first layout. Nothing has been drawn
++    /// yet, so there is no visible center to preserve: the first layout is applied again against the new viewport. No resize
++    /// commit, no intent, no clock; the offset keeps its start edge (else it is clamped to the new bounds, no anchor: a
++    /// `.sizeChanges` override keeps what was visible, and nothing was); the scale starts again from what the view had before the
++    /// first layout clamped it; the initial offset is evaluated in the final geometry.
++    private func continueFirstLayout(from before: StorageSnapshot, to metrics: ScrollMetrics, insetsChanged: Bool) {
++        let old = before.metrics
++        var m = metrics
++        #if DEBUG
++        ZTronRenderCounters.increment("resize.firstLayoutRedone")
++        dbg("vp first-again \(f(old.viewportSize))->\(f(m.viewportSize)) insets \(f(old.adjustedContentInset))->\(f(m.adjustedContentInset))")
++        #endif
++        batch {
++            let s = storage.snapshot()
++            syncCommit(&m, open: false)
++            storage.metrics = m
++            if insetsChanged { notifyAdjustedInsetChange() }
++            let z0 = s.presentationZoom, z = firstLayoutZoom
++            let o = ResizeMath.insetChange(offset: s.presentationOffset, scale: z0, old: makeZoomGeometry(old),
++                                           new: makeZoomGeometry(m), anchor: nil, newScale: z)
++            if o != s.presentationOffset || z != z0 { unanimated { writeBoth(offset: o, zoom: z) } }
++        }
++        resolveZoomLimits()                                   // clamps the restored scale into the final range, as a first layout does
++        if isInFirstLayoutTurn { positionDriver.firstLayoutRestarted() }   // not if a callback of the batch above moved the view
++    }
++
++    /// `defaultScrollAnchor(_:for: .initialOffset)` placing the first layout: the library's own write, not an intervention, so a
++    /// first layout delivered again in the same turn (D48) still finds the turn open.
++    func placeInitialOffset(_ offset: CGPoint) {
++        moveContentOffset(offset, animated: false, keepsFirstLayoutTurn: true)
++    }
++
+     /// One clock tick of the resize watch: while the probed container size differs from the committed viewport the
+     /// transition runs (`.animating`, presentation follows the probe); once it is stable for two ticks, or was never
+     /// animated, the clamped target is committed.
+@@ -1160,8 +1220,12 @@ public final class ZTronScrollState {
+     /// UIKit `setContentOffset(_:animated:)`. Not clamped to content bounds in M2. Animated: clock-driven critically
+     /// damped spring (omega = 10/s), v0 = 0.
+     public func setContentOffset(_ offset: CGPoint, animated: Bool) {
++        moveContentOffset(offset, animated: animated, keepsFirstLayoutTurn: false)
++    }
++
++    private func moveContentOffset(_ offset: CGPoint, animated: Bool, keepsFirstLayoutTurn: Bool) {
+         guard offset.x.isFinite, offset.y.isFinite else { return }
+-        beginIntervention()
++        beginIntervention(keepsFirstLayoutTurn: keepsFirstLayoutTurn)
+         batch {
+             cancelMotion()
+             let s = storage.snapshot()

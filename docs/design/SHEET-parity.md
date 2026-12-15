@@ -985,7 +985,9 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
   change); SwiftUI's own `ScrollView` starts at 0. Same numbers gate off and on, so step 6 did not cause it, and the proxy does not fix it.
   The gate-on disabled-view row (`testSheetMediumDisabledViewFollowsTheViewportNotTheFinger`) launches the top-anchored view on 18.x so that
   it asks only about the drag's resize; that hides the transient in that row and nothing else. It is NOT closed: the 18.x gate-on 15-16 gap
-  stays open (also behind `SheetUITests` Y1, Y1b, Y4 C1 / C2, Y5 on 18.5, gate off and on). 18.x gate-on parity is not done.
+  stays open (also behind `SheetUITests` Y1a, Y4 C1, Y5 on 18.5, gate off and on). 18.x gate-on parity is not done.
+  Correction (2026-12-15, `docs/progress/ITEM99-diagnosis.md`): Y1b and Y4 C2 are not the transient. Gate off they are 18.x's shared drag (D46);
+  gate on the proxy is not placed on 18.x when the sheet opens at medium (the first check reads `.outside` while the sheet refuses hit tests).
 
 - **D115: a resize a sheet drag causes keeps our offset (sheets with the proxy only; user rule 2026-12-15, "every regression a step causes is
   fixed in this round"; 3d0d315).** Native measurement: a `UIScrollView` whose sheet is dragged between detents keeps its `contentOffset`
