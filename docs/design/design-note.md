@@ -81,6 +81,7 @@ All gestures live on `ViewportView` in the untransformed viewport space, never o
 | haptics | `sensoryFeedback` | 17 | none (documented) |
 | coordinate spaces | `NamedCoordinateSpace` | 17 | `coordinateSpace(name:)` |
 | subview-aware containers | `Group(subviews:)`, `ContainerValues` | 18 | explicit child modifiers |
+| sheet touch mark (D87, S3 step 7) | `UIGestureRecognizerRepresentable` | 18 | no mark (every touch in the proxy's frame may begin its pan) |
 | bounce behavior type | `BounceBehavior` → `ScrollBounceBehavior` (one way) | 16.4 | `ztronScrollBounceBehavior(_:axes:)` |
 | frame clock | `TimelineView(.animation)` | 15 | — |
 

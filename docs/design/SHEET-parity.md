@@ -997,6 +997,25 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
   the stamp's hook runs before the claim's 4 pt), and by a change of the viewport's width, so a rotation or a Split View resize keeps the visible centre (S7). Scope: only a view whose proxy is
   placed (gate on, `.inSheet`, in a sheet); every other view, sheet or not, keeps S7 unchanged. SPEC S7 carries the exception.
 
+### 14.3c Step 7: the mark (2026-12-15)
+- Built: `SheetTouchMark.swift` (`SheetTouchMarkRecognizer`, `SheetTouchMarkGesture`, iOS 18). The recognizer reports the earliest touch-down
+  timestamp of a sequence's first event to `SheetProxyBinding.mark`, which hands it to the proxy's gate, and sets `state = .failed` at once; it
+  cancels and delays nothing and has no delegate. The gate is the existing `SheetTouchGate` (0.1 ms, strict): the pan begins only for a
+  touch whose mark equals the stamp's. A new capability, `ZTronCapability.sheetTouchMark` (iOS 18; forced off by `-ZTronForceAllFallbacks`),
+  and `SheetMarkSource.current` decide both ends from one value: the placement sets the proxy's `markSource` with it, and the adapter's
+  `SheetTouchMarkAttach` attaches the recognizer with it, so a pan that asks for a mark always has a recognizer that gives one. On <= 17 (or
+  forced) `markSource` is `.none` and nothing is attached: the gate behaves as at b0e8a51 (open row M3).
+- Attach: constant per view (S4: the content's structure never flips). One recognizer per view that holds a proxy route (gate on,
+  `.inSheet`, the hit route); `isEnabled` follows `path.usesSheetProxy`, so outside a sheet, yielding, or gate off, no touch is ever marked
+  (`uikit.sheet.mark` reads 0; `uikit.sheet.mark.made` counts the recognizers; gate off or no `.inSheet` creates none). A view with
+  `.inSheet` and the gate on but outside a sheet still holds one disabled recognizer, as it holds the route's leaf. No per-frame work: one
+  callback per touch sequence. The touch's location is not carried: the gate needs the time only (the stamp filters the frame).
+- SwiftUI vends a representable's recognizer only inside a real scene, so `makeUIGestureRecognizer` / `updateUIGestureRecognizer` are covered
+  by the sheet UI rows (`SheetRowsUITests` O1, O5 with `-ZTronSheetProxy on`, in `scripts/coverage-uikit.sh`'s `--run` set); the unit suite
+  (`SheetTouchMarkTests`) covers the rule, the recognizer's callback, the capability arms and the nothing-created rows.
+- Measured, 27.0, gate on, ours against native in the same sheet: O1-O6 equal (O1 and O4 leave the view alone; O5 and O6 scroll or dismiss as
+  native does). A1, B1, C1, C4 unchanged.
+
 ### 14.4 Lanes
 - One demo UI lane machine-wide (`ztron-ui-lane.lock`), on private simulators. Stagger the starts, and never `simctl shutdown all`.
 - Steps 0–5 need unit runs only (the touched suites on 27.0 and 17.5, with coverage), plus placement counters after step 5.

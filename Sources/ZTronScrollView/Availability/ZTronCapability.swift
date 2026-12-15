@@ -51,6 +51,10 @@ public enum ZTronCapability: String, CaseIterable, Sendable, Hashable {
     case namedCoordinateSpace
     /// `Group(subviews:)` and `ContainerValues` (iOS 18). Fallback: explicit child modifiers.
     case subviewContainers
+    /// `UIGestureRecognizerRepresentable` (iOS 18), used only by D87's sheet proxy (S3 step 7): a recognizer on the viewport marks the
+    /// touch-down and fails at once, so a drag that starts on an overlay above the viewport is left alone (occlusion, SHEET-parity §5
+    /// item 9). Fallback (iOS 15-17, or forced): no mark; every touch that starts in the proxy's frame may begin its pan (open row M3).
+    case sheetTouchMark
     /// `ScrollBounceBehavior` (iOS 16.4), one direction only: the physics `BounceBehavior` converts **to** it (a
     /// `switch` onto its static members, e.g. to forward the policy to nested native scroll views). It cannot be read
     /// back: the type is an opaque, non-`Equatable` struct, so `.scrollBounceBehavior(_:axes:)` values in the
@@ -85,7 +89,7 @@ public enum ZTronCapability: String, CaseIterable, Sendable, Hashable {
         case .perPropertyObservation, .visualEffect, .magnifyGesture, .nativeCurves, .animationCompletion,
              .keyPathTransaction, .keyboardScrolling, .sensoryFeedback, .namedCoordinateSpace:
             return (17, 0)
-        case .subviewContainers:
+        case .subviewContainers, .sheetTouchMark:
             return (18, 0)
         case .spatialEvents, .liveMagnifyCentroid:
             return (28, 0)

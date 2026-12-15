@@ -1,0 +1,222 @@
+#if canImport(UIKit) && os(iOS)
+import SwiftUI
+import Testing
+import UIKit
+import ZTronScrollPhysics
+@testable import ZTronScrollView
+
+// S3 step 7 (design docs/design/SHEET-parity.md §5 item 9, §14.2 step 7): the occlusion mark. The gate's decision is the core's
+// (`SheetTouchGate`), pinned here with the proxy view; the recognizer and its attachment are driven through a real hosted adapter in
+// a fake sheet. Per OS: from 18 the pan needs a mark for its own touch; on ≤ 17 (and with the capability forced off) nothing is
+// attached and the pan asks for none, exactly as before the step.
+
+@MainActor
+@Suite(.serialized, .claimHooks, .sheetGate)
+struct SheetTouchMarkTests {
+    init() {
+        ControlClaimRoutePolicy.override = .sheetCheck
+        ViewWindowFinder.sceneSource = { [] }
+        ZTronRenderCounters.reset()
+        ZTronAvailability.forceFallback(.sheetTouchMark, false)
+    }
+
+    // MARK: The gate's rule (core + proxy view)
+
+    /// A proxy with the pan's gate wired as the placement does it, the mark source `source`.
+    private func proxy(_ source: SheetMarkSource) -> SheetProxyView {
+        let proxy = SheetProxyView(frame: CGRect(x: 0, y: 0, width: 200, height: 300))
+        proxy.apply(SheetProxyWrite(geometry: SheetProxyViewTests.Rig.geometry(), offset: nil), supportsPerAxisBounce: true)
+        proxy.markSource = source
+        return proxy
+    }
+
+    private func begins(_ p: SheetProxyView) -> Bool { p.gestureRecognizerShouldBegin(p.panGestureRecognizer) }
+
+    @Test func aMarkedTouchIsAcceptedAndAnUnmarkedOneRefused() {
+        let p = proxy(.representable)
+        _ = p.receive(touchDownAt: 5, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        #expect(!begins(p), "no mark: a drag that starts on an overlay above the viewport is left alone")
+        _ = p.receive(touchDownAt: 5, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        p.mark(touchDownAt: 5)
+        #expect(begins(p))
+    }
+
+    @Test func theToleranceIsZeroPointOneMillisecondsBothWays() {
+        let tolerance = SheetTouchGate.timeTolerance
+        #expect(tolerance == 1e-4)
+        for (offset, accepted) in [(0.0, true), (tolerance * 0.9, true), (-tolerance * 0.9, true),
+                                   (tolerance * 1.1, false), (-tolerance * 1.1, false), (0.001, false)] {
+            let p = proxy(.representable)
+            _ = p.receive(touchDownAt: 7, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+            p.mark(touchDownAt: 7 + offset)
+            #expect(begins(p) == accepted, "offset \(offset)")
+        }
+    }
+
+    @Test func aStaleMarkFromAPreviousTouchIsRefused() {
+        let p = proxy(.representable)
+        _ = p.receive(touchDownAt: 3, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        p.mark(touchDownAt: 3)
+        #expect(begins(p), "the first touch was marked")
+        // The next touch lands on an overlay: the stamp sees it, the viewport's recognizer does not.
+        _ = p.receive(touchDownAt: 9, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        #expect(!begins(p), "the old mark belongs to another touch")
+        // A tap never ended the gate (no pan state): the stale mark is still refused at the next touch.
+        _ = p.receive(touchDownAt: 12, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        p.mark(touchDownAt: 12)
+        _ = p.receive(touchDownAt: 15, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        #expect(!begins(p))
+    }
+
+    @Test func aMarkIsOnlyForTheSequencesFirstTouch() {
+        let p = proxy(.representable)
+        _ = p.receive(touchDownAt: 2, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        p.mark(touchDownAt: 2)
+        // A second finger follows the first one's answer and carries no mark of its own.
+        #expect(p.receive(touchDownAt: 2.4, location: CGPoint(x: 50, y: 50), isFirstTouch: false))
+        #expect(begins(p), "the first touch's mark still stands")
+        // Two fingers in one event: the earliest timestamp is the touch (the stamp's pick too).
+        #expect(SheetTouchGate.markTime(of: [2.0004, 2.0001, 2.0003]) == 2.0001)
+        #expect(SheetTouchGate.markTime(of: []) == .infinity)
+        let q = proxy(.representable)
+        _ = q.receive(touchDownAt: 4, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        q.mark(touchDownAt: SheetTouchGate.markTime(of: []))
+        #expect(!begins(q), "an empty event marks nothing a stamp can match")
+    }
+
+    @Test func aGateWithoutAMarkSourceNeedsNoMark() {
+        let p = proxy(.none)
+        _ = p.receive(touchDownAt: 5, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        #expect(begins(p), "≤ 17 keeps the answer it had before the step")
+    }
+
+    @Test func theMarkSourceFollowsTheOSAndTheCapability() {
+        #expect(SheetMarkSource.resolve(osMajor: 17, capabilityAvailable: true) == .none)
+        #expect(SheetMarkSource.resolve(osMajor: 18, capabilityAvailable: true) == .representable)
+        #expect(SheetMarkSource.resolve(osMajor: 27, capabilityAvailable: false) == .none, "a forced fallback is the ≤ 17 arm")
+        let os = ZTronDragPathSelector.osMajor
+        #expect(SheetMarkSource.current == (os >= 18 ? .representable : .none))
+        ZTronAvailability.forceFallback(.sheetTouchMark, true)
+        #expect(SheetMarkSource.current == .none)
+        ZTronAvailability.forceFallback(.sheetTouchMark, false)
+        #expect(ZTronAvailability.isAvailable(.sheetTouchMark) == (os >= 18))
+    }
+
+    // MARK: The recognizer
+
+    @Test func theRecognizerMarksTheEarliestTouchAndFailsAtOnce() {
+        let g = SheetTouchMarkRecognizer()
+        let view = UIView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        view.addGestureRecognizer(g)
+        #expect(!g.cancelsTouchesInView && !g.delaysTouchesBegan && !g.delaysTouchesEnded && g.delegate == nil)
+        var marks: [TimeInterval] = []
+        g.onMark = { marks.append($0) }
+        let a = ProxyTouch(), b = ProxyTouch()
+        a.time = 8.0002
+        b.time = 8.0001
+        g.touchesBegan([a, b], with: UIEvent())
+        #expect(marks == [8.0001], "a real sequence ends in `.failed` at once (`state` only moves inside UIKit's own event loop; the UI rows run it)")
+        // Without a listener it is inert (the binding went away).
+        let h = SheetTouchMarkRecognizer()
+        view.addGestureRecognizer(h)
+        h.touchesBegan([a], with: UIEvent())
+        #expect(h.onMark == nil)
+    }
+
+    // MARK: The attachment in a fake sheet
+
+    @MainActor private struct Sheet {
+        let scene = SceneRig.sheet()
+        let coordinator: PanCoordinator
+        let state = ZTronDragPathState()
+        var hosting: UIHostingController<AnyView>!
+
+        init() {
+            ViewWindowFinder.sceneSource = scene.scene()
+            coordinator = withOSPath(.preferred) { PanCoordinator(state: makeState(.preferred), axes: .vertical) }
+        }
+
+        var binding: SheetProxyBinding? { state.sheetProxy as? SheetProxyBinding }
+        var shell: SheetProxyShell? { binding?.route.placement?.shell }
+
+        /// The mark recognizers SwiftUI put on the hosting view or below it.
+        var recognizers: [SheetTouchMarkRecognizer] {
+            func walk(_ v: UIView) -> [SheetTouchMarkRecognizer] {
+                (v.gestureRecognizers ?? []).compactMap { $0 as? SheetTouchMarkRecognizer } + v.subviews.flatMap(walk)
+            }
+            return hosting.map { walk($0.view) } ?? []
+        }
+    }
+
+    private func host(_ sheet: inout Sheet, content: AnyView = AnyView(Color.red), outer: (AnyView) -> AnyView = { $0 }) {
+        let adapted = content.frame(width: 400, height: 200)
+            .modifier(PanGestureAdapter(coordinator: sheet.coordinator, axes: .vertical, pathState: sheet.state))
+        let hosting = UIHostingController(rootView: outer(AnyView(adapted)))
+        let controller = sheet.scene.sheet
+        controller.addChild(hosting)
+        hosting.view.frame = CGRect(x: 0, y: 0, width: 400, height: 400)
+        controller.view.addSubview(hosting.view)
+        hosting.didMove(toParent: controller)
+        sheet.scene.window.layoutIfNeeded()
+        pump(0.4)
+        sheet.hosting = hosting
+    }
+
+    /// SwiftUI vends a representable's recognizer only inside a real scene, so `SheetTouchMarkGesture.make / update` are the UI suites'
+    /// (`SheetParityUITests` O1, O5 on the proxy path, in `scripts/coverage-uikit.sh`'s `--run` set). Here: the proxy asks for the mark
+    /// exactly where the attachment is chosen, and the binding's report reaches the pan's gate.
+    @Test func inASheetTheProxyAsksForTheMarkTheOSHasAndTheBindingReportsIt() {
+        var sheet = Sheet()
+        host(&sheet)
+        let binding = try! #require(sheet.binding)
+        #expect(binding.route.placement?.isPlaced == true && sheet.state.sheetAttribution == .sheet)
+        let shell = try! #require(sheet.shell)
+        #expect(shell.view.markSource == SheetMarkSource.current)
+        #expect(shell.view.markSource == (ZTronDragPathSelector.osMajor >= 18 ? .representable : .none))
+        _ = shell.view.receive(touchDownAt: 11, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        binding.mark(touchDownAt: 30)                                       // another touch's mark
+        #expect(shell.view.gate.shouldBegin(source: .none) && !shell.view.gate.shouldBegin(source: .representable))
+        binding.mark(touchDownAt: 11)
+        #expect(shell.view.gate.shouldBegin(source: .representable))
+        #expect(ZTronRenderCounters.value("uikit.sheet.mark") == 2)
+    }
+
+    @Test func aForcedFallbackAttachesNothingAndTheProxyAsksForNoMark() {
+        ZTronAvailability.forceFallback(.sheetTouchMark, true)
+        defer { ZTronAvailability.forceFallback(.sheetTouchMark, false) }
+        var sheet = Sheet()
+        host(&sheet)
+        #expect(sheet.shell != nil && sheet.recognizers.isEmpty && sheet.shell?.view.markSource == SheetMarkSource.none)
+        let pass = sheet.shell?.view.receive(touchDownAt: 1, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
+        #expect(pass == true && sheet.shell?.view.gate.shouldBegin(source: SheetMarkSource.current) == true, "no mark asked")
+        #expect(ZTronRenderCounters.value("uikit.sheet.mark.made") == 0 && ZTronRenderCounters.value("uikit.sheet.mark") == 0)
+    }
+
+    @Test func withTheGateOffOrOutsideTheProxysScopeNothingIsCreated() {
+        // Gate off: no binding, no placement, no recognizer.
+        var off = Sheet()
+        SheetProxyGate.$testOverride.withValue(false) { host(&off) }
+        #expect(off.binding == nil && off.recognizers.isEmpty)
+        // Gate on, the view opted out of sheets: the same.
+        var out = Sheet()
+        host(&out, outer: { AnyView($0.ztronScrollUIKitPan([])) })
+        #expect(out.binding == nil && out.recognizers.isEmpty)
+        // A view that is not in a sheet at all: the route is built, the proxy is not, and no touch is ever marked.
+        let plain = Sheet()
+        let window = IdentityWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        let adapted = Color.red.frame(width: 400, height: 200)
+            .modifier(PanGestureAdapter(coordinator: plain.coordinator, axes: .vertical, pathState: plain.state))
+        window.rootViewController = UIHostingController(rootView: adapted)
+        window.makeKeyAndVisible()
+        pump(0.4)
+        #expect(plain.shell == nil && plain.coordinator.dragPath != .sheetProxy(.hit))
+        #expect(ZTronRenderCounters.value("uikit.sheet.made") == 0 && ZTronRenderCounters.value("uikit.sheet.mark") == 0)
+        if let binding = plain.binding {
+            binding.mark(touchDownAt: 1)                                    // a mark without a placed proxy changes nothing
+            #expect(binding.route.placement?.shell == nil)
+        }
+        window.rootViewController = UIViewController()
+        pump(0.1)
+    }
+}
+#endif

@@ -128,6 +128,7 @@ struct PanGestureAdapter: ViewModifier {
                                                                                           active: onUIKitPan)))
             .modifier(ControlClaimAttach(enabled: claimsControls, owner: coordinator, shared: proxyRoute))
             .modifier(SheetProxyAttach(route: proxyRoute, owner: coordinator, claimOwnsLeaf: claimOwnsLeaf(claimsControls)))
+            .modifier(SheetTouchMarkAttach(binding: sheetMarkBinding(wanted: proxyRoute != nil), enabled: onProxy))
             .onChangeCompat(of: yields) { yielding in
                 syncSheetProxy()
                 // The masked gestures are cancelled by SwiftUI without `onEnded`: forget what they left behind, then end
@@ -151,6 +152,11 @@ struct PanGestureAdapter: ViewModifier {
         wanted ? dragPath.sheetBinding(for: coordinator).route : nil
     }
 
+    /// The view's binding, for the mark recognizer (S3 step 7): the same wish as the route's, made once per view.
+    private func sheetMarkBinding(wanted: Bool) -> SheetProxyBinding? {
+        wanted ? dragPath.sheetBinding(for: coordinator) : nil
+    }
+
     /// On 17.x the control claim's host builds route A's leaf (D102), and the proxy shares its route.
     private func claimOwnsLeaf(_ claims: Bool) -> Bool { claims && ControlClaimRoutePolicy.route == .sheetCheck }
 
@@ -171,6 +177,7 @@ struct PanGestureAdapter: ViewModifier {
     #else
     private func fillSheetRoute(_ input: inout ZTronDragPathInput) {}
     private func sheetRoute(wanted: Bool) -> Never? { nil }
+    private func sheetMarkBinding(wanted: Bool) -> Never? { nil }
     private func claimOwnsLeaf(_ claims: Bool) -> Bool { false }
     private func syncSheetProxy() {}
     private func panShell(latches: Bool, active: Bool) -> Never? { nil }
@@ -393,6 +400,33 @@ struct SheetProxyAttach: ViewModifier {
         #if canImport(UIKit) && os(iOS)
         if let route, !claimOwnsLeaf {
             content.background(SheetProxyBackground(route: route, owner: owner).allowsHitTesting(false))
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
+
+/// D87's occlusion mark (S3 step 7, design §5 item 9): from iOS 18 a recognizer on the viewport marks each touch-down for the proxy's
+/// pan. `binding` is nil outside the proxy's scope (gate off, no `.inSheet`, the fallback route): nothing is created. Constant per
+/// view, so the content's structure never flips (S4); `enabled` follows the path. ≤ 17, or a forced fallback of
+/// `ZTronCapability.sheetTouchMark`: no mark, and the proxy's pan asks for none (`SheetMarkSource.current`). The availability
+/// fallback lives here, outside `Gesture/UIKit/`, whose coverage gate cannot run iOS 15-17 in one lane.
+struct SheetTouchMarkAttach: ViewModifier {
+    #if canImport(UIKit) && os(iOS)
+    let binding: SheetProxyBinding?
+    #else
+    let binding: Never?
+    #endif
+    let enabled: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if canImport(UIKit) && os(iOS)
+        if let binding, SheetMarkSource.current == .representable, #available(iOS 18.0, *) {
+            content.gesture(SheetTouchMarkGesture(binding: binding, isEnabled: enabled))
         } else {
             content
         }

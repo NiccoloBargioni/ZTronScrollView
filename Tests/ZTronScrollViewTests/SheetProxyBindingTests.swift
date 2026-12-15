@@ -395,6 +395,7 @@ struct SheetProxyBindingTests {
         rig.coord.controlClaimEnded()
         #expect(!proxy.isClaimedByControl)
         _ = proxy.receive(touchDownAt: rig.clock.t + 1, location: CGPoint(x: 100, y: 100), isFirstTouch: true)
+        proxy.mark(touchDownAt: rig.clock.t + 1)                           // from 18 the viewport's mark recognizer reports this touch
         #expect(proxy.gestureRecognizerShouldBegin(proxy.panGestureRecognizer))
     }
 

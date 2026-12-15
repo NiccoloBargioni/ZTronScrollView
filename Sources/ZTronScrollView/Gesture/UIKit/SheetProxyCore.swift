@@ -496,6 +496,18 @@ enum SheetMarkSource: Equatable, Sendable {
     static func source(osMajor: Int) -> SheetMarkSource {
         osMajor >= representableMinimumOS ? .representable : .none
     }
+
+    /// The source this runtime uses: the OS's, unless `ZTronCapability.sheetTouchMark` is unavailable (iOS 15-17, or a forced
+    /// fallback), which is the ≤ 17 arm: no mark, every touch in the proxy's frame may begin the pan (open row M3).
+    static func resolve(osMajor: Int, capabilityAvailable: Bool) -> SheetMarkSource {
+        capabilityAvailable ? source(osMajor: osMajor) : .none
+    }
+
+    /// `resolve` for the running OS. The proxy's placement reads it for the pan's gate and the adapter reads it for the recognizer,
+    /// so a pan that needs a mark always has a recognizer that gives it one.
+    static var current: SheetMarkSource {
+        resolve(osMajor: ZTronDragPathSelector.osMajor, capabilityAvailable: ZTronAvailability.isAvailable(.sheetTouchMark))
+    }
 }
 
 /// The proxy pan's per-sequence gate (§5 item 1's per-touch confirmation, item 9's occlusion rule) and its cancel rule.
@@ -509,6 +521,12 @@ struct SheetTouchGate: Equatable, Sendable {
     private(set) var acceptedTouchDown: TimeInterval?
     /// The last mark's touch-down time.
     private(set) var markedTouchDown: TimeInterval?
+
+    /// The touch-down time of a sequence's first touch(es): the earliest timestamp, as `SheetTouchStamp` takes it. An empty set gives
+    /// infinity, which no stamp matches (the pan then refuses). No branch: nothing to cover but the one expression.
+    static func markTime(of timestamps: [TimeInterval]) -> TimeInterval {
+        timestamps.reduce(.infinity, min)
+    }
 
     /// The mark recognizer saw a touch begin on its own viewport.
     mutating func mark(touchDownAt time: TimeInterval) {

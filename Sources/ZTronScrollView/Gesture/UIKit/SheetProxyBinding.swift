@@ -80,6 +80,17 @@ final class SheetProxyBinding {
         sync()
     }
 
+    // MARK: The mark (§14.2 step 7)
+
+    /// The viewport's mark recognizer saw a touch go down: the proxy's gate remembers it (`SheetTouchGate.mark`). Per touch, never
+    /// per frame; nothing to do without a placed proxy.
+    func mark(touchDownAt time: TimeInterval) {
+        #if DEBUG
+        ZTronRenderCounters.increment("uikit.sheet.mark")
+        #endif
+        shell?.view.mark(touchDownAt: time)
+    }
+
     // MARK: Idle sync (§14.2 step 3, 6)
 
     /// The state's outermost batch ended. During our own motion (a deceleration or an animation without a finger) nothing is done

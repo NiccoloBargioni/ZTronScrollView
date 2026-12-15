@@ -46,13 +46,19 @@ if [ "$run" = 1 ]; then
           -only-testing:ZTronScrollViewTests/SheetYieldTests -only-testing:ZTronScrollViewTests/SheetProxyEntriesTests   # S3: the yield rows, step 4's proxy entries
           -only-testing:ZTronScrollViewTests/SheetProxyViewTests   # S3 step 2: the proxy view and its delegate
           -only-testing:ZTronScrollViewTests/SheetProxyPlacementTests   # S3 step 5: placement
-          -only-testing:ZTronScrollViewTests/SheetProxyBindingTests)   # S3 step 6: the binding, the leaf, the adapter in a fake sheet
+          -only-testing:ZTronScrollViewTests/SheetProxyBindingTests   # S3 step 6: the binding, the leaf, the adapter in a fake sheet
+          -only-testing:ZTronScrollViewTests/SheetTouchMarkTests)   # S3 step 7: the occlusion mark (gate rule, recognizer, attachment)
   ZS_DEST="$dest" scripts/test.sh -derivedDataPath "$out/dd-unit" -enableCodeCoverage YES "${suites[@]}" || { echo "unit run failed"; exit 1; }
   scripts/test-demo-ui.sh "$dest" -derivedDataPath "$out/dd-ui" -enableCodeCoverage YES \
     -only-testing:ZTronScrollViewDemoUITests/UIKitObserverUITests || { echo "UI run failed"; exit 1; }
   scripts/test-demo-ui.sh "$dest" --forced -derivedDataPath "$out/dd-ui-forced" -enableCodeCoverage YES \
     -only-testing:ZTronScrollViewDemoUITests/UIKitObserverUITests || { echo "forced UI run failed"; exit 1; }
-  dds+=("$out/dd-unit" "$out/dd-ui" "$out/dd-ui-forced")
+  # S3 step 7: the mark recognizer's make / update run only inside a real scene: two sheet rows on the proxy path (gate on).
+  ZS_EXTRA_ARGS="-ZTronSheetProxy on" TEST_RUNNER_ZS_EXTRA_ARGS="-ZTronSheetProxy on" scripts/sheet-proxy-ui.sh "$dest" \
+    -derivedDataPath "$out/dd-ui-sheet" -enableCodeCoverage YES \
+    -only-testing:ZTronScrollViewDemoUITests/SheetRowsUITests/testO1_overlayUpLarge \
+    -only-testing:ZTronScrollViewDemoUITests/SheetRowsUITests/testO5_besideOverlayUpLarge || { echo "sheet UI run failed"; exit 1; }
+  dds+=("$out/dd-unit" "$out/dd-ui" "$out/dd-ui-forced" "$out/dd-ui-sheet")
   if [ -n "$also" ]; then
     scripts/test-demo-ui.sh "$also" --forced -derivedDataPath "$out/dd-ui-also" -enableCodeCoverage YES \
       -only-testing:ZTronScrollViewDemoUITests/UIKitObserverUITests || { echo "UI run on $also failed"; exit 1; }

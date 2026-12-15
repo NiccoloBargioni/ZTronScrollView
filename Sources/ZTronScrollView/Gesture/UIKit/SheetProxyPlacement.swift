@@ -103,6 +103,8 @@ final class SheetProxyPlacement {
         let shell = SheetProxyShell()
         shell.view.isUserInteractionEnabled = false
         shell.view.reattribute = { [weak self] in self?.revalidate() ?? false }
+        // The mark source: from 18 the viewport's mark recognizer (`SheetTouchMark`) gives the pan its per-touch confirmation; ≤ 17 has none.
+        shell.view.markSource = SheetMarkSource.current
         shell.view.beforeFirstTouch = { [weak self] in self?.refreshFrame() }
         self.shell = shell
         #if DEBUG
