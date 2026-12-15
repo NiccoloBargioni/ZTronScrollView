@@ -951,6 +951,27 @@ unverified) is asked at merge time.
   not see it. The UI target forwards `ZS_EXTRA_ARGS` at every launch (`launchWithExtraArguments`), so the whole UI suite can run with
   `-ZTronSheetProxy on`. UI oracles are not changed by this step.
 
+### 14.3b Step 6 regressions, gate on (2026-12-15)
+Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 and 17.5 (and 18.5 for the S1 rows).
+- **A disabled view in a medium sheet** (`ScrollDisabledUITests`). Native: the sheet takes both drags (a disabled UIScrollView claims
+  nothing): the scroller's frame goes 366 -> 724 -> 366 pt (27.0), 365 -> 695 -> 365 (17.5), its offset stays 0. Gate off, ours never moved
+  the sheet (SwiftUI shares nothing with a simultaneous drag on 17.5 / 27.0); gate on it does, to the same heights. The offset at the end is
+  0, not the old rule's 171: D17's centre intent is sticky and the reset button writes the offset it already has, so the rule applies to the
+  viewport the view started at (381 -> 724 -> 381 gives 0, and a UIScrollView keeps its offset too). The row asserts the native heights and
+  the sticky centre rule against the start; no code change.
+- **Y2c, Y3, S1** (`SheetUITests`). Native, large at the top edge, drag down 250: the sheet goes to medium (top 62 -> 415 on 27.0, 69 -> 399 on
+  17.5, 72 -> 410 on 18.5), the content stays (SheetParity A3 / D1b native). Gate on, ours does the same, so the rows' old oracles ("a content
+  drag never moves the sheet", "the delegate saw the pull release", "ours = a plain simultaneous drag") are gate-off facts. Gate on they assert
+  the native sheet result (detent, top), `pull == 0` (the sheet took the drag; there is nothing for the recipe to release) and `moved[ours] ==
+  moved[native]`. Gate-off assertions are unchanged (`XCUIApplication.sheetProxyGateOn`).
+- **Stale proxy after a control's action** (code, 17.5 SheetUITests M3). A tap on a content control whose action writes our offset ends
+  while UIKit still reports the proxy tracking, so the sync was skipped and nothing repeated it: the proxy stayed at the top, the next drag
+  took the sheet (top 69 -> 209) and rewrote our offset from the proxy (660 -> 0). A skipped sync is now remembered and repeated at the touch's
+  end (one run-loop hop) and at the next touch-down (`touchWillStart`). M3 gate on = native: top 69, offset 520.
+- **Open, by design (S7):** when the sheet moves under a content drag (gate on, large -> medium at the top) the viewport shrinks and S7's
+  centre rule shifts our offset (A3 / Y2c: 48, 45, 49 pt on 27.0, 17.5, 18.5; native 0, a UIScrollView keeps its offset). 18.x had this with
+  the gate off already. An app that wants the native number uses `defaultScrollAnchor(.top, for: .sizeChanges)` (S7's one override).
+
 ### 14.4 Lanes
 - One demo UI lane machine-wide (`ztron-ui-lane.lock`), on private simulators. Stagger the starts, and never `simctl shutdown all`.
 - Steps 0–5 need unit runs only (the touched suites on 27.0 and 17.5, with coverage), plus placement counters after step 5.
