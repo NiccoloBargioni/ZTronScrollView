@@ -202,17 +202,18 @@ final class ScrollDisabledUITests: XCTestCase {
         assertStill(up, "up"); assertStill(down, "down")
     }
 
-    /// The same shape without the override: the view follows the viewport the sheet gives it (S7: the visible centre stays, so the offset
-    /// grows by half of the height lost and shrinks by half of the height gained, clamped), and never follows the finger.
-    /// Where the sheet takes the drags (the proxy gate on, D87: SwiftUI's own disabled ScrollView in the same sheet does too, see
-    /// `nativeSheetHeights`) the viewport follows the sheet to the native heights and comes back. The centre rule's intent is sticky
-    /// (D17): the programmatic reset between the drags writes the offset it already has, so it does not end the resize, and the
-    /// offset is the rule applied to the viewport the view STARTED at, not to the previous reading (back at the start size it is the
-    /// start offset: 0, where a UIScrollView keeps its offset too).
+    /// The same shape without the override. Gate off (the original rule, unchanged): the view follows the viewport the sheet gives it (S7:
+    /// the visible centre stays, so the offset grows by half of the height lost and shrinks by half of the height gained, clamped, from
+    /// the previous reading), and never follows the finger.
+    /// Gate on (the proxy, D87): the sheet takes the drags as it does for SwiftUI's own disabled ScrollView in the same sheet (see
+    /// `nativeSheetHeights`), the viewport follows it to the native heights and comes back, and the offset is the native one
+    /// (SHEET-parity 14.3b, S3 fix round): the resize the sheet's drag causes keeps the offset, as a UIScrollView does (it was the
+    /// centre rule's 165-171 before the fix).
     func testSheetMediumDisabledViewFollowsTheViewportNotTheFinger() throws {
         let native = XCUIApplication.sheetProxyGateOn ? try nativeSheetHeights() : nil
         let app = try launch(mode: "native", sheet: true, medium: true)
         let start = settledRead(app, "sheet medium start")
+        var prev = start
         for (name, dy) in [("up250", CGFloat(-250)), ("down250", 250)] {
             reset(app)
             drag(app, dy: dy)
@@ -224,28 +225,32 @@ final class ScrollDisabledUITests: XCTestCase {
                 // viewport (a different bottom inset), so the way back is compared with where ours started.
                 let want = dy < 0 ? native.up : CGFloat(int(start, "vp"))
                 XCTAssertEqual(CGFloat(int(next, "vp")), want, accuracy: 12, "\(name): the sheet moved as it does for SwiftUI's own ScrollView")
+                XCTAssertEqual(int(next, "off"), native.offset, "\(name): the offset is SwiftUI's own ScrollView's in the same sheet")
+            } else {
+                let lost = CGFloat(int(prev, "vp") - int(next, "vp"))
+                let expected = min(max(CGFloat(int(prev, "off")) + lost / 2, 0), Self.contentHeight - CGFloat(int(next, "vp")))
+                XCTAssertEqual(CGFloat(int(next, "off")), expected, accuracy: 2,
+                               "\(name): the centre rule (viewport \(int(prev, "vp")) -> \(int(next, "vp")))")
             }
-            let lost = CGFloat(int(start, "vp") - int(next, "vp"))
-            let expected = min(max(CGFloat(int(start, "off")) + lost / 2, 0), Self.contentHeight - CGFloat(int(next, "vp")))
-            XCTAssertEqual(CGFloat(int(next, "off")), expected, accuracy: 2,
-                           "\(name): the centre rule (viewport \(int(start, "vp")) -> \(int(next, "vp")))")
+            prev = next
         }
     }
 
     /// SwiftUI's own disabled `ScrollView` in the same medium sheet, dragged up 250 and down 250: the heights of its frame
-    /// (start, after up, after down). Measured on 17.5 and 27.0: 365 -> 695 -> 365 and 366 -> 724 -> 366. The sheet takes both drags
-    /// (a disabled UIScrollView does not claim the pan), so it expands to large and comes back, and a UIScrollView keeps its offset
-    /// when the sheet resizes it.
-    private func nativeSheetHeights() throws -> (start: CGFloat, up: CGFloat, down: CGFloat) {
+    /// (start, after up, after down) and its offset at the end. Measured on 17.5 and 27.0: 365 -> 695 -> 365 and 366 -> 724 -> 366,
+    /// offset 0. The sheet takes both drags (a disabled UIScrollView does not claim the pan), so it expands to large and comes back,
+    /// and a UIScrollView keeps its offset when the sheet resizes it.
+    private func nativeSheetHeights() throws -> (start: CGFloat, up: CGFloat, down: CGFloat, offset: Int) {
         let app = try launch(mode: "native", sheet: true, medium: true, nativeScroll: true, oracle: true)
         let h0 = element(app, "sd.scroller").frame.height
         reset(app); drag(app, dy: -250); Thread.sleep(forTimeInterval: 1.5)
         let h1 = element(app, "sd.scroller").frame.height
         reset(app); drag(app, dy: 250); Thread.sleep(forTimeInterval: 1.5)
         let h2 = element(app, "sd.scroller").frame.height
-        print("SDNATIVE os=\(osTag) heights start=\(h0) afterUp=\(h1) afterDown=\(h2) offset=\(int(read(app, "native sheet medium after"), "nativeOff"))")
+        let off = int(read(app, "native sheet medium after"), "nativeOff")
+        print("SDNATIVE os=\(osTag) heights start=\(h0) afterUp=\(h1) afterDown=\(h2) offset=\(off)")
         app.terminate()
-        return (h0, h1, h2)
+        return (h0, h1, h2, off)
     }
 
     /// The native baseline in the same sheet: a disabled `ScrollView` does not move its content, and the sheet takes the drags.

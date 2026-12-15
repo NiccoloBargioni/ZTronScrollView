@@ -382,6 +382,10 @@ final class SheetUITests: XCTestCase {
             XCTAssertLessThan(num(c.info, "topMin") ?? 999, num(c.info, "topMax") ?? 0, "the sheet took the drag at the top edge, as native")
             XCTAssertEqual(c.info["det"], n.info["det"], "the detent is native's")
             XCTAssertEqual(Double(num(c.info, "top") ?? -999), Double(num(n.info, "top") ?? 999), accuracy: 3, "the sheet ends where native's does")
+            // The viewport the sheet shrinks does not move the content (S3 fix round, SHEET-parity 14.3b: the centre rule's 45-49 pt
+            // were a regression of the proxy; a UIScrollView keeps its offset): the offset is SwiftUI's own ScrollView's.
+            XCTAssertEqual(num(c.info, "offMax"), num(n.info, "offMax"), "the content offset is native's (max)")
+            XCTAssertEqual(num(c.info, "offMin"), num(n.info, "offMin"), "the content offset is native's (min)")
         } else {
             XCTAssertEqual(num(c.info, "topMin"), num(c.info, "topMax"), "documented limitation: no live top-edge hand-off")
             XCTAssertLessThan(num(c.info, "offMin") ?? 0, -20, "the content rubber-bands instead")
@@ -411,6 +415,19 @@ final class SheetUITests: XCTestCase {
         }
         XCTAssertEqual(e.info["det"], "medium", "large -> medium after the lift")
         XCTAssertGreaterThan(num(e.info, "top") ?? 0, mediumTopFloor)
+    }
+
+    /// Y3 with the proxy on, through the recipe (S3 fix round): a sheet that cannot expand, collapse or dismiss gives the drag nothing to
+    /// take, so the content pulls past its top and the delegate sees the pull release, as without the proxy. The sheet stays put.
+    func testY3c_aSheetThatCannotMoveLeavesThePullToTheRecipe() throws {
+        let app = try launch(native: false, detents: "large", start: "large", noDismiss: true, yield: "api,pullRelease")
+        resetProbe(app)
+        drag(app, dy: 250)
+        let e = evidence(app, "case=Y3c variant=ours large-only noDismiss offset0 downSlow250 yield=api,pullRelease", wait: 2.5)
+        XCTAssertFalse(e.dismissed)
+        XCTAssertEqual(num(e.info, "topMin"), num(e.info, "topMax"), "the sheet cannot move")
+        XCTAssertEqual(num(e.info, "pull"), 1, "the delegate saw the pull release")
+        XCTAssertEqual(e.info["det"], "large")
     }
 
     func testY3b_atMediumWithNoDismissTheSheetGetsTheDragAndStaysUp() throws {
