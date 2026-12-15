@@ -980,6 +980,13 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
   (3) `touchEnded` reads `syncSkipped` after `proxyCancel()`. (4) The gate-off branch of the disabled-view row is the original per-step
   rule again. (5) Y3c: a sheet with one detent and no dismiss: gate off the content pulls (`pull == 1`); gate on the sheet takes the drag
   with resistance as SwiftUI's own ScrollView does (`pull == 0`, travel = native's): the recipe's pull path is gate-off only, by native parity.
+- **OPEN, 18.x, gate on and off alike: the D46 (b) presentation transient (owner: the D46 (b) step / `testSheetMediumStartsAtTheTop`).**
+  A view presented in a medium sheet on 18.x starts at offset 165-169 (the sheet lays out large first, S7 keeps the centre across that
+  change); SwiftUI's own `ScrollView` starts at 0. Same numbers gate off and on, so step 6 did not cause it, and the proxy does not fix it.
+  The gate-on disabled-view row (`testSheetMediumDisabledViewFollowsTheViewportNotTheFinger`) launches the top-anchored view on 18.x so that
+  it asks only about the drag's resize; that hides the transient in that row and nothing else. It is NOT closed: the 18.x gate-on 15-16 gap
+  stays open (also behind `SheetUITests` Y1, Y1b, Y4 C1 / C2, Y5 on 18.5, gate off and on). 18.x gate-on parity is not done.
+
 - **D115: a resize a sheet drag causes keeps our offset (sheets with the proxy only; user rule 2026-12-15, "every regression a step causes is
   fixed in this round"; 3d0d315).** Native measurement: a `UIScrollView` whose sheet is dragged between detents keeps its `contentOffset`
   (the top edge stays) while its bounds grow or shrink, so the content moves with the sheet; S7's centre rule would instead lose half of the
