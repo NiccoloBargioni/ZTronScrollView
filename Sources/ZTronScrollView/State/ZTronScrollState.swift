@@ -76,6 +76,12 @@ public final class ZTronScrollState {
     var scrollAxes: Axis.Set = .vertical
     /// A developer `defaultScrollAnchor(_:for: .sizeChanges)` replaces the center rule (the only override of SPEC S7).
     var sizeChangesAnchor: UnitPoint?
+    /// The sheet proxy's drag moved the sheet (S3 fix round, SHEET-parity 14.3b): the viewport it resizes keeps the offset, as a
+    /// UIScrollView in a sheet does (the top edge stays), instead of the centre rule's half of the height lost. Set by the proxy's
+    /// binding from the drag's begin, cleared at a release that left the sheet where it was, at the next touch and by a change of
+    /// the viewport's width (a rotation keeps the visible centre, S7). A developer anchor wins.
+    var sheetKeepsOffset = false
+    var effectiveSizeChangesAnchor: UnitPoint? { sizeChangesAnchor ?? (sheetKeepsOffset ? .top : nil) }
     /// `defaultScrollAnchor(_:for: .initialOffset)`: where the content starts, applied once at the first layout (M6 s3).
     var initialOffsetAnchor: UnitPoint?
     /// `defaultScrollAnchor(_:for: .alignment)`: where content that fits sits, and the point of a view-aligned item that meets the container.
@@ -411,7 +417,7 @@ public final class ZTronScrollState {
     private func settleOffset(_ intent: ResizeIntent, in m: ScrollMetrics) -> (offset: CGPoint, scale: CGFloat) {
         settledThisTurn = true
         let r = ResizeMath.realize(intent, viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
-                                   header: m.headerObscured, focus: sizeChangesAnchor ?? .center, limits: zoomLimits,
+                                   header: m.headerObscured, focus: effectiveSizeChangesAnchor ?? .center, limits: zoomLimits,
                                    alignment: contentAlignment, headerGeometry: HeaderMath.resizeGeometry(m))
         let g = ResizeMath.geometry(viewport: m.viewportSize, content: m.contentSize, insets: m.adjustedContentInset,
                                     alignment: contentAlignment)
@@ -558,9 +564,9 @@ public final class ZTronScrollState {
             return bNew.clamped(v)
         }
         return CGPoint(
-            x: axis(offset.x, gOld.x, gNew.x, initialOffsetAnchor?.x, sizeChangesAnchor?.x, alignmentAnchor?.x,
+            x: axis(offset.x, gOld.x, gNew.x, initialOffsetAnchor?.x, effectiveSizeChangesAnchor?.x, alignmentAnchor?.x,
                     scrolls: scrollAxes.contains(.horizontal)),
-            y: axis(offset.y, gOld.y, gNew.y, initialOffsetAnchor?.y, sizeChangesAnchor?.y, alignmentAnchor?.y,
+            y: axis(offset.y, gOld.y, gNew.y, initialOffsetAnchor?.y, effectiveSizeChangesAnchor?.y, alignmentAnchor?.y,
                     scrolls: scrollAxes.contains(.vertical)))
     }
 
@@ -783,6 +789,7 @@ public final class ZTronScrollState {
         if let header { m.headerObscured = header }
         guard m != old || m.adjustedContentInset != old.adjustedContentInset else { return }
         let sizeChanged = size != old.viewportSize
+        if hadViewport, size.width != old.viewportSize.width { sheetKeepsOffset = false }   // a rotation: the centre rule
         let insetsChanged = m.adjustedContentInset != old.adjustedContentInset
         guard size.width > 0, size.height > 0 else {
             // Before the first layout (a zero-height first viewport, as a 17.5 sheet delivers, or an inset input such as a
@@ -852,8 +859,8 @@ public final class ZTronScrollState {
                 }
                 let gOld = makeZoomGeometry(old), gNew = makeZoomGeometry(m)
                 var o = ResizeMath.insetChange(offset: s.presentationOffset, scale: s.presentationZoom, old: gOld, new: gNew,
-                                               anchor: sizeChangesAnchor)
-                if hadViewport, sizeChangesAnchor == nil, old.header != m.header,
+                                               anchor: effectiveSizeChangesAnchor)
+                if hadViewport, effectiveSizeChangesAnchor == nil, old.header != m.header,
                    let y = HeaderMath.keepProgress(offsetY: s.presentationOffset.y, old: old, new: m) {
                     o.y = gNew.y.bounds(at: s.presentationZoom).clamped(y)   // a header change keeps its progress (S10)
                 }
@@ -902,7 +909,7 @@ public final class ZTronScrollState {
             }
             turnOrigin = nil
             let al = contentAlignment
-            let focus = sizeChangesAnchor ?? .center
+            let focus = effectiveSizeChangesAnchor ?? .center
             // D17: the intent is captured once, from the state before the first resize, and reused while sticky.
             let intent = resizeIntent
                 ?? ResizeMath.intent(offset: offset, scale: scale, in: cap, header: header, focus: focus, alignment: al)

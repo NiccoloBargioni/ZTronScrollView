@@ -400,6 +400,28 @@ struct SheetProxyEntriesTests {
         c.coord.controlClaimEnded()
     }
 
+    /// The claim's callback (it toggles the proxy pan, whose cancel can reach the delegate at once on 18 and earlier) runs after the
+    /// sequence ended: a `willEndDragging` raised from inside it finds no sequence and releases nothing (S3 fix round).
+    @Test func aSynchronousPanCancelFromTheClaimCallbackReleasesNothing() {
+        let r = make()
+        begin(r)
+        drag(r, to: 1100, end: false)
+        var activeInCallback: [Bool] = []
+        var log: [String] = []
+        r.coord.onControlClaim = { claimed in
+            guard claimed else { return }
+            activeInCallback.append(r.coord.isSequenceActive)
+            log = r.delegate.log
+            r.coord.proxyWillEnd(uikitVelocity: CGPoint(x: 0, y: 3), panVelocity: CGVector(dx: 0, dy: -3000),
+                                 offset: CGPoint(x: 500, y: 1100), sheetMoved: false, room: nil)
+        }
+        r.coord.controlClaimed(under: Self.start)
+        #expect(activeInCallback == [false])
+        #expect(r.delegate.log == log, "the callback's end added no release: \(r.delegate.log)")
+        #expect(r.delegate.seenVelocity == .zero, "the cancel's zero velocity, not the pan's")
+        r.coord.controlClaimEnded()
+    }
+
     // MARK: Pinch
 
     @Test func aPinchOwnedPanAndAZoomBounceStartNoRelease() {

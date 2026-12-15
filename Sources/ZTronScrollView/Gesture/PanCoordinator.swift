@@ -179,7 +179,8 @@ final class PanCoordinator: ObservableObject {
         let inner = nestedArbiter.inner(at: p)
         chain.append(WeakCoordinator(value: self))
         declinedForControl = true
-        onControlClaim?(true)
+        // The sequence ends first: `onControlClaim` toggles the proxy pan, whose cancel can reach the delegate synchronously
+        // (18 and earlier) and must find no sequence to release.
         if proxySequence != nil {
             // The sheet proxy's drag (no session phase): it ends like a cancelled touch, a caught motion settles. The proxy's
             // later entries find no sequence. `declinedForControl` is cleared where the normal path's claim ends, by
@@ -191,6 +192,7 @@ final class PanCoordinator: ObservableObject {
             case .idle, .touching, .released: handle(.declined)
             }
         }
+        onControlClaim?(true)
         guard let inner else { return }
         inner.coordinator.yieldToControl(under: CGPoint(x: p.x - inner.frame.minX, y: p.y - inner.frame.minY), chain: &chain)
     }

@@ -122,6 +122,33 @@ struct DefaultScrollAnchorTests {
         #expect(s.peek.presentationOffset.y == 614)                                  // native: 2125 → 2191
     }
 
+    /// The sheet proxy's drag moved the sheet (S3 fix round): the viewport it shrinks keeps the offset (a UIScrollView's rule), where the
+    /// centre rule would add half of the height lost; a rotation (a width change) and a developer anchor are not touched by it.
+    @Test(arguments: OSPath.allCases) func aSheetDragResizeKeepsTheOffsetAndARotationKeepsTheCentre(path: OSPath) {
+        func run(keeps: Bool, anchor: UnitPoint? = nil, width: CGFloat = 100) -> CGFloat {
+            var t: TimeInterval = 100
+            let s = makeState(path)
+            s.now = { t }
+            s.sizeChangesAnchor = anchor
+            s.setViewport(ViewportMetrics(size: CGSize(width: 100, height: 400), safeArea: EdgeInsets()))
+            s.setContentSize(CGSize(width: 100, height: 1500))
+            s.track(offset: CGPoint(x: 0, y: 300), zoom: 1)
+            s.sheetKeepsOffset = keeps
+            s.setViewport(ViewportMetrics(size: CGSize(width: width, height: 200), safeArea: EdgeInsets()))
+            s.setContentSize(CGSize(width: width, height: 1500))
+            for _ in 0..<60 where s.isClockRunning || s.peek.metrics.resize.isOpen {
+                t += 1.0 / 60
+                s.step(to: Date(timeIntervalSinceReferenceDate: t))
+            }
+            #expect(s.sheetKeepsOffset == (keeps && width == 100))
+            return s.peek.presentationOffset.y
+        }
+        let c0 = run(keeps: false); #expect(c0 == 400, "the centre rule: half of the 200 lost \(c0)")
+        #expect(run(keeps: true) == 300, "the sheet's resize keeps the offset")
+        let c1 = run(keeps: true, width: 80); #expect(c1 == 400, "a width change is a rotation: the centre rule, and the flag is gone \(c1)")
+        let c2 = run(keeps: true, anchor: .bottom); #expect(c2 != 300, "a developer anchor wins \(c2)")
+    }
+
     @Test(arguments: OSPath.allCases) func contentThatFittedGrowsFromItsAlignmentAnchor(path: OSPath) {
         for (anchor, expected) in [(UnitPoint?.some(.bottom), CGFloat(300)), (.center, 150), (nil, 0)] {
             let s = makeState(path)

@@ -111,6 +111,7 @@ final class SheetProxyBinding {
     /// A sequence's first touch is about to be read (the stamp, before the gate and before UIKit's pan can begin): the proxy takes
     /// our offset now if our motion left it behind.
     private func touchWillStart() {
+        coordinator?.state.sheetKeepsOffset = false
         guard wasMoving || syncSkipped else { return }
         wasMoving = false
         sync(atTouchDown: true)
@@ -162,10 +163,10 @@ final class SheetProxyBinding {
     /// The last finger lifted before the pan began (a tap, or a drag under the 10 pt): a caught motion settles. A sequence whose pan
     /// began ends through the pan's `willEndDragging`.
     private func touchEnded() {
-        // A write made while this touch was tracking (a control's action) reaches the proxy once UIKit lets go of the offset.
+        // The cancel's own end sync can be skipped while UIKit still tracks, so the skip flag is read after it. A write made
+        // while this touch was tracking (a control's action) reaches the proxy once UIKit lets go of the offset.
+        if !panBegan { coordinator?.proxyCancel() }
         if syncSkipped { scheduleInputsSync() }
-        guard !panBegan else { return }
-        coordinator?.proxyCancel()
     }
 
     /// `willBeginDragging`: the pan decided. A catch at touch-down already began the sequence; otherwise it begins here, with the
@@ -174,6 +175,7 @@ final class SheetProxyBinding {
         panBegan = true
         guard let coordinator, let shell else { return }
         watch.begin(top: sheetTop())
+        coordinator.state.sheetKeepsOffset = true   // a resize the drag causes keeps our offset, as a UIScrollView's does
         guard !coordinator.isSequenceActive else { return }
         let pan = shell.view.panGestureRecognizer
         let translation = pan.translation(in: shell.view)
@@ -192,6 +194,7 @@ final class SheetProxyBinding {
     private func willEnd(velocity: CGPoint, offset: CGPoint) {
         guard let coordinator, let shell else { return }
         watch.note(top: sheetTop())
+        if !watch.moved { coordinator.state.sheetKeepsOffset = false }
         let pan = shell.view.panGestureRecognizer.velocity(in: shell.view)
         panBegan = false
         coordinator.proxyWillEnd(uikitVelocity: velocity, panVelocity: CGVector(dx: pan.x, dy: pan.y), offset: offset,

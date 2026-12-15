@@ -209,6 +209,26 @@ struct SheetProxyBindingTests {
         #expect(ZTronRenderCounters.value("uikit.sheet.sync") == syncs, "nothing pending: no more sync")
     }
 
+    /// A caught motion's tap ends in the touch's end, and the cancel's own end sync is skipped while UIKit still tracks: the hop is
+    /// scheduled after the cancel, not before it (S3 fix round).
+    @Test func aSyncSkippedByTheCancelAtTheTouchEndIsRepeated() async {
+        let rig = Rig()
+        rig.place()
+        let shell = try! #require(rig.shell)
+        let proxy = shell.view
+        rig.startMotion()
+        proxy.onTouchDown?(CGPoint(x: 100, y: 100))
+        #expect(rig.coord.isSequenceActive, "the catch began the sequence")
+        shell.phaseOverride = SheetProxyPhase(isTracking: true)
+        pump(0.05)
+        let syncs = ZTronRenderCounters.value("uikit.sheet.sync")
+        proxy.onTouchEnd?()                                                 // the cancel's sync is skipped (tracking)
+        shell.phaseOverride = nil
+        pump(0.05)
+        #expect(!rig.coord.isSequenceActive)
+        #expect(ZTronRenderCounters.value("uikit.sheet.sync") > syncs, "the hop ran once UIKit let go")
+    }
+
     /// The same skipped write, and the next touch arrives before any sync could run: the stamp's hook writes the offset first.
     @Test func aSkippedSyncIsRepeatedWhenTheNextTouchArrives() {
         let rig = Rig()
@@ -446,6 +466,29 @@ struct SheetProxyBindingTests {
         shell.view.onPanState?(.changed)
         shell.onWillEndDragging?(CGPoint(x: 0, y: 2), CGPoint(x: 0, y: 140))
         #expect(!rig.delegate.log.contains("willBeginDecelerating") && rig.delegate.seenVelocity == .zero)
+    }
+
+    /// A resize the proxy's drag causes keeps our offset (S3 fix round, SHEET-parity 14.3b): the flag follows the drag, stays when the
+    /// sheet moved and ends with the next touch; a release that left the sheet where it was clears it at once.
+    @Test func theViewKeepsItsOffsetForAResizeASheetDragCausesUntilTheNextTouch() {
+        let rig = Rig()
+        rig.place()
+        let shell = try! #require(rig.shell)
+        #expect(!rig.state.sheetKeepsOffset)
+        shell.view.onTouchDown?(CGPoint(x: 100, y: 100))
+        shell.scrollViewWillBeginDragging(shell.view)
+        #expect(rig.state.sheetKeepsOffset, "the drag begins: a resize it causes keeps the offset")
+        shell.onDidScroll?(CGPoint(x: 0, y: 140))
+        shell.onWillEndDragging?(CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 140))
+        #expect(!rig.state.sheetKeepsOffset, "the sheet never moved: the centre rule again")
+        shell.view.onTouchDown?(CGPoint(x: 100, y: 100))
+        shell.scrollViewWillBeginDragging(shell.view)
+        rig.scene.sheet.view.frame.origin.y += 30
+        shell.onDidScroll?(CGPoint(x: 0, y: 150))
+        shell.onWillEndDragging?(CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 150))
+        #expect(rig.state.sheetKeepsOffset, "the sheet moved: the flag outlives the release (its settle resizes too)")
+        shell.view.beforeFirstTouch?()
+        #expect(!rig.state.sheetKeepsOffset, "the next touch ends it")
     }
 
     /// A catch at touch-down began the sequence: `willBeginDragging` does not begin it again (that would settle the caught motion), and
