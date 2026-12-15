@@ -211,7 +211,12 @@ final class ScrollDisabledUITests: XCTestCase {
     /// centre rule's 165-171 before the fix).
     func testSheetMediumDisabledViewFollowsTheViewportNotTheFinger() throws {
         let native = XCUIApplication.sheetProxyGateOn ? try nativeSheetHeights() : nil
-        let app = try launch(mode: "native", sheet: true, medium: true)
+        // Gate on, iOS 18.x: the presentation transient (large first, D46 (b), the open item `testSheetMediumStartsAtTheTop` records) leaves
+        // the view at offset 165-169 before any touch, where SwiftUI's own ScrollView starts at 0, so the sticky centre intent brings that
+        // offset back after the round trip. The row asks about the drag's resize, not about that transient: the top-anchored view (S7's one
+        // override, as `testSheetMediumScrollDisabledStopsTheView`) starts at 0 on every OS and the oracle is native's.
+        let transient = ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 18
+        let app = try launch(mode: "native", sheet: true, medium: true, anchorTop: native != nil && transient)
         let start = settledRead(app, "sheet medium start")
         var prev = start
         for (name, dy) in [("up250", CGFloat(-250)), ("down250", 250)] {
