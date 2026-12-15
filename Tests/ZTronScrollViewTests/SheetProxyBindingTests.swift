@@ -515,6 +515,25 @@ struct SheetProxyBindingTests {
         #expect(!rig.state.sheetKeepsOffset, "the next touch ends it")
     }
 
+    /// A control claim's sequence starts like every other: the stamp's first-touch hook (`touchWillStart`) runs before the claim lands
+    /// (4 pt, the pan needs 10), so the flag a sheet drag left is gone when the claim takes the sequence and stays gone while it runs.
+    @Test func aControlClaimsSequenceClearsTheKeptOffsetAtItsFirstTouch() {
+        let rig = Rig()
+        rig.place()
+        let shell = try! #require(rig.shell)
+        shell.view.onTouchDown?(CGPoint(x: 100, y: 100))
+        shell.scrollViewWillBeginDragging(shell.view)
+        rig.scene.sheet.view.frame.origin.y += 30
+        shell.onDidScroll?(CGPoint(x: 0, y: 150))
+        shell.onWillEndDragging?(CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 150))
+        #expect(rig.state.sheetKeepsOffset, "the drag left the flag set")
+        shell.view.beforeFirstTouch?()                                      // the claim sequence's first touch (the stamp)
+        rig.coord.onControlClaim?(true)                                     // the claim lands
+        #expect(!rig.state.sheetKeepsOffset && shell.view.isClaimedByControl)
+        rig.coord.onControlClaim?(false)
+        #expect(!rig.state.sheetKeepsOffset)
+    }
+
     /// A catch at touch-down began the sequence: `willBeginDragging` does not begin it again (that would settle the caught motion), and
     /// a touch end after the pan began is the pan's to report.
     @Test func aCaughtSequenceIsNotBegunTwiceAndThePansEndIsNotTheTouchs() {

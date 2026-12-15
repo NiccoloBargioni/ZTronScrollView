@@ -993,8 +993,8 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
   height change at the top (A3 and Y2c differed from native's `offMin` / `offMax`, and the disabled view in a medium sheet from native's offset). Rule:
   `ZTronScrollState.sheetKeepsOffset` is set at the proxy's `willBeginDragging`, and while it is set the size-change anchor is `.top`
   (`effectiveSizeChangesAnchor`; a developer's `defaultScrollAnchor(_:for: .sizeChanges)` still wins). It is cleared at the next touch
-  (`touchWillStart`), at a release where the sheet did not move (`willEnd`, the move watch), when a control claim takes the sequence, and by a
-  change of the viewport's width, so a rotation or a Split View resize keeps the visible centre (S7). Scope: only a view whose proxy is
+  (`touchWillStart`), at a release where the sheet did not move (`willEnd`, the move watch; a control claim's sequence is cleared at its first touch,
+  the stamp's hook runs before the claim's 4 pt), and by a change of the viewport's width, so a rotation or a Split View resize keeps the visible centre (S7). Scope: only a view whose proxy is
   placed (gate on, `.inSheet`, in a sheet); every other view, sheet or not, keeps S7 unchanged. SPEC S7 carries the exception.
 
 ### 14.4 Lanes
