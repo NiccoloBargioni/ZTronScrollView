@@ -968,9 +968,14 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
   while UIKit still reports the proxy tracking, so the sync was skipped and nothing repeated it: the proxy stayed at the top, the next drag
   took the sheet (top 69 -> 209) and rewrote our offset from the proxy (660 -> 0). A skipped sync is now remembered and repeated at the touch's
   end (one run-loop hop) and at the next touch-down (`touchWillStart`). M3 gate on = native: top 69, offset 520.
-- **Open, by design (S7):** when the sheet moves under a content drag (gate on, large -> medium at the top) the viewport shrinks and S7's
-  centre rule shifts our offset (A3 / Y2c: 48, 45, 49 pt on 27.0, 17.5, 18.5; native 0, a UIScrollView keeps its offset). 18.x had this with
-  the gate off already. An app that wants the native number uses `defaultScrollAnchor(.top, for: .sizeChanges)` (S7's one override).
+- **S3 step 6 fix round (2026-12-15).** (1) The content offset when a sheet drag resizes the viewport: fixed, no longer open. The proxy's drag
+  sets `ZTronScrollState.sheetKeepsOffset` (begin of the drag; cleared by a release that left the sheet, the next touch and a width change,
+  so a rotation keeps S7's centre), which makes the resize keep the top (`effectiveSizeChangesAnchor`, a developer anchor still wins). A3 / Y2c
+  now assert native's `offMin` / `offMax`; the disabled view in a medium sheet asserts native's offset. (2) `yieldToControl` ends the proxy
+  sequence before `onControlClaim(true)` toggles the proxy pan (a synchronous cancel on 18 and earlier found a live sequence and released it).
+  (3) `touchEnded` reads `syncSkipped` after `proxyCancel()`. (4) The gate-off branch of the disabled-view row is the original per-step
+  rule again. (5) Y3c: a sheet with one detent and no dismiss: gate off the content pulls (`pull == 1`); gate on the sheet takes the drag
+  with resistance as SwiftUI's own ScrollView does (`pull == 0`, travel = native's): the recipe's pull path is gate-off only, by native parity.
 
 ### 14.4 Lanes
 - One demo UI lane machine-wide (`ztron-ui-lane.lock`), on private simulators. Stagger the starts, and never `simctl shutdown all`.
