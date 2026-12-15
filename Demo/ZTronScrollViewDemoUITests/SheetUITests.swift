@@ -13,8 +13,11 @@ final class SheetUITests: XCTestCase {
     // MARK: harness
 
     private func launch(native: Bool, detents: String = "medium,large", start: String, interaction: String = "default",
-                        noDismiss: Bool = false, introspect: Bool = false, yield: String = "none", plain: String? = nil) throws -> XCUIApplication {
-        try XCTSkipIf(native && (forced || uikit), "the native variant ignores the fallback switches: preferred run only")
+                        noDismiss: Bool = false, introspect: Bool = false, yield: String = "none", plain: String? = nil,
+                        oracle: Bool = false) throws -> XCUIApplication {
+        // `oracle`: the native measurement a gate-on row asserts against; the native variant ignores the fallback switches, so it is
+        // the same on every path and runs in every lane.
+        try XCTSkipIf(native && !oracle && (forced || uikit), "the native variant ignores the fallback switches: preferred run only")
         let app = XCUIApplication()
         var args = ["-ZTronScreen", "sheet", "-ZTronSheetDetents", detents, "-ZTronSheetStart", start, "-ZTronSheetInteraction", interaction]
         if native { args.append("-ZTronSheetNative") }
@@ -317,6 +320,16 @@ final class SheetUITests: XCTestCase {
     /// Window-y of the sheet's top at the large detent per OS (27.0: 62, 17.5: 69); the medium detent is below 350.
     private let largeTopCeiling = 120, mediumTopFloor = 350
 
+    /// SwiftUI's own ScrollView in the same sheet: large, at its top, a 250 pt drag down (the oracle of the gate-on rows).
+    private func nativeDownFromTop() throws -> (dismissed: Bool, info: [String: String]) {
+        let app = try launch(native: true, start: "large", oracle: true)
+        resetProbe(app)
+        drag(app, dy: 250)
+        let e = evidence(app, "case=native-down-from-top variant=native large offset0 downSlow250", wait: 2.5)
+        app.terminate()
+        return e
+    }
+
     /// Y1: at medium an upward drag on the content expands the sheet (the content does not move); once the sheet is large the
     /// flag is false again and the same drag scrolls the content with the sheet fixed. No content body ran for any of it.
     func testY1_mediumUpwardDragExpandsThenTheContentScrolls() throws {
@@ -360,10 +373,21 @@ final class SheetUITests: XCTestCase {
         drag(app, dy: 250)
         let c = evidence(app, "case=Y2c variant=ours large offsetTop downSlow250 yield=api")
         XCTAssertFalse(c.dismissed, "a content drag cannot dismiss")
-        XCTAssertEqual(num(c.info, "topMin"), num(c.info, "topMax"), "documented limitation: no live top-edge hand-off")
-        XCTAssertLessThan(num(c.info, "offMin") ?? 0, -20, "the content rubber-bands instead")
-        XCTAssertEqual(c.info["det"], "large")
-        XCTAssertEqual(num(c.info, "both"), 0)
+        if XCUIApplication.sheetProxyGateOn {
+            // The proxy is the drag source (D87): SwiftUI's own ScrollView in the same sheet hands the drag to the sheet at its top
+            // edge (measured: SheetParity A3 / D1b native, 27.0, 17.5, 18.5: the sheet goes from large to medium, the content stays),
+            // and ours does the same.
+            app.terminate()
+            let n = try nativeDownFromTop()
+            XCTAssertLessThan(num(c.info, "topMin") ?? 999, num(c.info, "topMax") ?? 0, "the sheet took the drag at the top edge, as native")
+            XCTAssertEqual(c.info["det"], n.info["det"], "the detent is native's")
+            XCTAssertEqual(Double(num(c.info, "top") ?? -999), Double(num(n.info, "top") ?? 999), accuracy: 3, "the sheet ends where native's does")
+        } else {
+            XCTAssertEqual(num(c.info, "topMin"), num(c.info, "topMax"), "documented limitation: no live top-edge hand-off")
+            XCTAssertLessThan(num(c.info, "offMin") ?? 0, -20, "the content rubber-bands instead")
+            XCTAssertEqual(c.info["det"], "large")
+            XCTAssertEqual(num(c.info, "both"), 0)
+        }
     }
 
     /// Y3: the pull-release recipe (V3-V5) keeps working next to the API: at large the lift past -60 pt hands the sheet to
@@ -374,7 +398,17 @@ final class SheetUITests: XCTestCase {
         drag(app, dy: 250)
         let e = evidence(app, "case=Y3 variant=ours large offset0 downSlow250 yield=api,pullRelease", wait: 2.5)
         XCTAssertFalse(e.dismissed)
-        XCTAssertEqual(num(e.info, "pull"), 1, "the delegate saw the pull release")
+        if XCUIApplication.sheetProxyGateOn {
+            // With the proxy the sheet takes the drag at the top edge by itself (as SwiftUI's own ScrollView, measured below), so the
+            // content never pulls and the recipe has nothing to do; the result is the recipe's: large -> medium.
+            app.terminate()
+            let n = try nativeDownFromTop()
+            XCTAssertEqual(num(e.info, "pull"), 0, "the sheet took the drag: no pull for the recipe to release")
+            XCTAssertEqual(e.info["det"], n.info["det"], "the detent is native's")
+            XCTAssertEqual(Double(num(e.info, "top") ?? -999), Double(num(n.info, "top") ?? 999), accuracy: 3)
+        } else {
+            XCTAssertEqual(num(e.info, "pull"), 1, "the delegate saw the pull release")
+        }
         XCTAssertEqual(e.info["det"], "medium", "large -> medium after the lift")
         XCTAssertGreaterThan(num(e.info, "top") ?? 0, mediumTopFloor)
     }
@@ -493,8 +527,9 @@ final class SheetUITests: XCTestCase {
     /// freezes the sheet on every OS measured: printed, not asserted, since the library does not attach that way.
     func testTheSheetTreatsOursLikeAPlainSimultaneousDrag() throws {
         var moved: [String: Bool] = [:]
-        for (name, plain) in [("ours", nil), ("plain-simultaneous", "simultaneous"), ("plain-gesture", "gesture")] as [(String, String?)] {
-            let app = try launch(native: false, start: "medium", plain: plain)
+        for (name, plain) in [("ours", nil), ("plain-simultaneous", "simultaneous"), ("plain-gesture", "gesture"), ("native", "native")] as [(String, String?)] {
+            if plain == "native", !XCUIApplication.sheetProxyGateOn { continue }
+            let app = try launch(native: plain == "native", start: "medium", plain: plain == "native" ? nil : plain, oracle: true)
             resetProbe(app)
             drag(app, dy: 250)
             let e = evidence(app, "case=S1 variant=\(name) medium downSlow250")
@@ -503,6 +538,13 @@ final class SheetUITests: XCTestCase {
             app.terminate()
         }
         print("SHEET os=\(osTag) path=\(uikit ? "uikit" : forced ? "forced" : "preferred") case=S1 sheetMoved \(moved.sorted { $0.key < $1.key })")
-        XCTAssertEqual(moved["ours"], moved["plain-simultaneous"], "the sheet treats our pan like a plain simultaneous drag")
+        if XCUIApplication.sheetProxyGateOn {
+            // The proxy is the drag source (D87): ours behaves like SwiftUI's own ScrollView (which takes the sheet with it), not like a
+            // plain simultaneous drag any more.
+            XCTAssertEqual(moved["ours"], moved["native"], "the sheet treats our pan like SwiftUI's own ScrollView")
+            XCTAssertEqual(moved["native"], true, "SwiftUI's own ScrollView moves the sheet (measured: 17.5, 18.5, 27.0)")
+        } else {
+            XCTAssertEqual(moved["ours"], moved["plain-simultaneous"], "the sheet treats our pan like a plain simultaneous drag")
+        }
     }
 }
