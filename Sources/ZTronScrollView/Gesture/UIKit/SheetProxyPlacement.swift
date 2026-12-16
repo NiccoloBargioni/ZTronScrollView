@@ -25,6 +25,8 @@ final class SheetProxyPlacement {
     var resolve: () -> SheetAttribution? = { nil }
     /// A touch-down found the placement stale: a hop checks again.
     var onStale: () -> Void = {}
+    /// The mark source the proxy's pan asks for: the owner's (`SheetProxyBinding.markSource`), latched once per view.
+    var markSource = SheetMarkSource.current
     /// Called with the shell when one is built and with nil when it is dropped (the owner wires its entries to the shell, step 6).
     var onChange: ((SheetProxyShell?) -> Void)?
     /// What the path selector may read after each hop (S3 step 6, `ZTronDragPathState.setSheetAttribution`): `.sheet` only while the
@@ -104,7 +106,7 @@ final class SheetProxyPlacement {
         shell.view.isUserInteractionEnabled = false
         shell.view.reattribute = { [weak self] in self?.revalidate() ?? false }
         // The mark source: from 18 the viewport's mark recognizer (`SheetTouchMark`) gives the pan its per-touch confirmation; ≤ 17 has none.
-        shell.view.markSource = SheetMarkSource.current
+        shell.view.markSource = markSource
         shell.view.beforeFirstTouch = { [weak self] in self?.refreshFrame() }
         self.shell = shell
         #if DEBUG

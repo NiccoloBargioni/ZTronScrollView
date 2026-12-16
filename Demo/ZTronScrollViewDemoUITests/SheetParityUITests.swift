@@ -482,13 +482,47 @@ final class SheetRowsUITests: SheetUIHarness {
 
     // MARK: an overlay above the viewport (design §5 item 9); O5 / O6 drag beside it
 
-    func testO1_overlayUpLarge() throws { try run("O1", Setup(start: "large", content: "overlay")) { dragOn($0, "sheet.overlay", dy: -200) } }
+    /// S3 step 7's counters (DEBUG readout `sp.made`, `mk.made`, `c.uikit.sheet.mark`): the proxy shell exists only with the gate on, the
+    /// mark recognizer only where the OS has the mark (18+) and a touch reached the viewport; a touch is marked only where it reaches the
+    /// viewport. `touchOnViewport`: the case's drag started on the viewport (true) or on the overlay above it (false).
+    private func assertMark(_ raw: String, touchOnViewport: Bool) {
+        func field(_ key: String) -> Int? {
+            raw.components(separatedBy: " ").first { $0.hasPrefix(key + "=") }.flatMap { Int($0.dropFirst(key.count + 1)) }
+        }
+        guard variant == "ours" else { return }   // the native baseline lane carries no library counters
+        guard let shells = field("sp.made"), let marks = field("mk.made"), let marked = field("c.uikit.sheet.mark") else {
+            return XCTFail("the readout carries the sheet counters: \(raw)")
+        }
+        if forced { return XCTAssertEqual(marks + marked, 0, "a forced fallback attaches no mark") }
+        if uikit { return }
+        let gate = XCUIApplication.sheetProxyGateOn
+        let hasMark = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 18
+        XCTAssertEqual(shells > 0, gate, "the proxy exists exactly with the gate on (sp.made=\(shells))")
+        // SwiftUI vends the recognizer with the first touch that reaches the viewport (measured on 27.0: O5 reads mk.made=1, O1, whose
+        // only touch lands on the overlay, reads 0), so its existence is itself the occlusion's positive / negative control.
+        XCTAssertEqual(marks > 0, gate && hasMark && touchOnViewport,
+                       "the mark recognizer exists exactly with the gate on from 18 and a touch on the viewport (mk.made=\(marks))")
+        XCTAssertEqual(marked > 0, gate && hasMark && touchOnViewport,
+                       "a touch is marked only where the mark exists and the touch reaches the viewport (mark=\(marked))")
+    }
+
+    func testO1_overlayUpLarge() throws {
+        let app = try launch(Setup(start: "large", content: "overlay"))
+        resetProbe(app)
+        dragOn(app, "sheet.overlay", dy: -200)
+        assertMark(evidence(app, "O1"), touchOnViewport: false)
+    }
     func testO2_overlayUpMedium() throws { try run("O2", Setup(content: "overlay")) { dragOn($0, "sheet.overlay", dy: -200) } }
     func testO3_overlayDownLarge() throws { try run("O3", Setup(start: "large", content: "overlay")) { dragOn($0, "sheet.overlay", dy: 200) } }
     func testO4_overlayMidDown() throws {
         try run("O4", Setup(start: "large", content: "overlay"), mid: "sheet.mid") { dragOn($0, "sheet.overlay", dy: 150) }
     }
-    func testO5_besideOverlayUpLarge() throws { try run("O5", Setup(start: "large", content: "overlay")) { drag($0, dy: -250) } }
+    func testO5_besideOverlayUpLarge() throws {
+        let app = try launch(Setup(start: "large", content: "overlay"))
+        resetProbe(app)
+        drag(app, dy: -250)
+        assertMark(evidence(app, "O5"), touchOnViewport: true)
+    }
     func testO6_besideOverlayMediumTopDown() throws { try run("O6", Setup(content: "overlay")) { drag($0, dy: 250) } }
 
     // MARK: flick releases (R1 / R2)

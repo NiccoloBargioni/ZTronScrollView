@@ -425,7 +425,7 @@ struct SheetTouchMarkAttach: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         #if canImport(UIKit) && os(iOS)
-        if let binding, SheetMarkSource.current == .representable, #available(iOS 18.0, *) {
+        if let binding, binding.markSource == .representable, #available(iOS 18.0, *) {
             content.gesture(SheetTouchMarkGesture(binding: binding, isEnabled: enabled))
         } else {
             content

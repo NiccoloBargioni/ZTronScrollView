@@ -151,11 +151,25 @@ final class SheetProbe: ZTronScrollViewDelegate {
     }
     func noteNative(_ y: CGFloat) { nativeOffset = y; nativeCalls += 1 }
 
+    #if DEBUG
+    func keepCreationCounts() {
+        let c = ZTronRenderCounters.snapshot
+        shellsMade = max(shellsMade, c["uikit.sheet.made"] ?? 0)
+        marksMade = max(marksMade, c["uikit.sheet.mark.made"] ?? 0)
+    }
+    #endif
+
     /// DIAG (`-ZTronSheetEvents`): the DEBUG event log at the first reset (the first layout's events).
     var firstEvents: String?
 
+    /// The proxy shell / mark recognizer creation counts, kept across `reset()` (the readout's counters restart there): both are made
+    /// once, before the first reset, so a reading after a drag would otherwise always say 0.
+    var shellsMade = 0
+    var marksMade = 0
+
     func reset() {
         #if DEBUG
+        keepCreationCounts()
         if S1Args.events, firstEvents == nil { firstEvents = ZTronRenderCounters.eventsJoined }
         #endif
         sheetTopMin = sheetTop; sheetTopMax = sheetTop
@@ -209,8 +223,10 @@ final class SheetProbe: ZTronScrollViewDelegate {
         }
         s += "trk=\(tracking) dragBegan=\(dragBegan) dragEnded=\(dragEnded) dismissed=\(dismissCount) pull=\(pullReleases) nc=\(nativeCalls) pc=\(plainChanges)"
         #if DEBUG
+        keepCreationCounts()
+        s += " sp.made=\(shellsMade) mk.made=\(marksMade)"
         let c = ZTronRenderCounters.snapshot
-        for k in ["pan.ev.down", "pan.ev.drag", "pan.ev.cancel", "pan.ev.up", "pan.ev.dragEnd", "uikit.began", "uikit.cancelled",
+        for k in ["uikit.sheet.mark", "pan.ev.down", "pan.ev.drag", "pan.ev.cancel", "pan.ev.up", "pan.ev.dragEnd", "uikit.began", "uikit.cancelled",
                   "content.body", "button.fired"] {
             s += " c.\(k)=\(c[k] ?? 0)"
         }

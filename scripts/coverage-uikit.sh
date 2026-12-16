@@ -58,7 +58,13 @@ if [ "$run" = 1 ]; then
     -derivedDataPath "$out/dd-ui-sheet" -enableCodeCoverage YES \
     -only-testing:ZTronScrollViewDemoUITests/SheetRowsUITests/testO1_overlayUpLarge \
     -only-testing:ZTronScrollViewDemoUITests/SheetRowsUITests/testO5_besideOverlayUpLarge || { echo "sheet UI run failed"; exit 1; }
-  dds+=("$out/dd-unit" "$out/dd-ui" "$out/dd-ui-forced" "$out/dd-ui-sheet")
+  # S3 step 7 fix round: the picker probe (PickerProbeRoute), the UIKit pan and the control claim are UI-only paths too. These classes
+  # carry known pre-existing failures on some OSes (Orchestration item 99: wheels on 27.0 / 18.5), so a red run here is reported, not
+  # fatal: the coverage of what ran is still merged and the gate below decides.
+  scripts/test-demo-ui.sh "$dest" -derivedDataPath "$out/dd-ui-classes" -enableCodeCoverage YES \
+    -only-testing:ZTronScrollViewDemoUITests/UIKitControlsUITests -only-testing:ZTronScrollViewDemoUITests/UIKitPanUITests \
+    -only-testing:ZTronScrollViewDemoUITests/ControlClaimUITests || echo "WARNING: picker / UIKitPan / ControlClaim UI classes red (known failures: Orchestration item 99); coverage merged"
+  dds+=("$out/dd-unit" "$out/dd-ui" "$out/dd-ui-forced" "$out/dd-ui-sheet" "$out/dd-ui-classes")
   if [ -n "$also" ]; then
     scripts/test-demo-ui.sh "$also" --forced -derivedDataPath "$out/dd-ui-also" -enableCodeCoverage YES \
       -only-testing:ZTronScrollViewDemoUITests/UIKitObserverUITests || { echo "UI run on $also failed"; exit 1; }

@@ -11,6 +11,9 @@ import UIKit
 
 @MainActor
 final class SheetProxyBinding {
+    /// The mark source, read once for the view's life: the placement's pan asks for it and the adapter attaches the recognizer by it, so
+    /// the two ends never disagree, even if a DEBUG forced fallback is toggled later (S3 step 7 fix round).
+    let markSource = SheetMarkSource.current
     /// The route: the leaf's frame store, the one scene walk and the placement.
     let route: ControlClaimRoute
     private weak var coordinator: PanCoordinator?
@@ -35,6 +38,7 @@ final class SheetProxyBinding {
         self.pathState = pathState
         route = ControlClaimRoute(placesProxy: true, claims: false)
         // `placesProxy: true` builds the placement.
+        route.placement!.markSource = markSource
         route.placement!.onChange = { [weak self] shell in self?.shellChanged(shell) }
         route.placement!.onOutcome = { [weak pathState] outcome in pathState?.setSheetAttribution(outcome) }
     }

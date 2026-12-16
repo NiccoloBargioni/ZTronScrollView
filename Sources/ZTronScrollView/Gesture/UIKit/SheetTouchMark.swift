@@ -10,7 +10,9 @@ import UIKit
 // `LongPressGesture` claims the touch (§5 item 9). The recognizer is enabled only while the path is the proxy's, so outside sheets
 // it never sees a touch. Public UIKit only. Nothing per frame: one callback per touch sequence.
 
-/// Marks the first touch(es) of a sequence and fails. No delay, no cancel, no requirement on any other recognizer.
+/// Marks the first touch(es) of a sequence and fails at touch-down, inside `touchesBegan`: it cancels nothing, delays nothing, and
+/// nothing can wait on it. It sets no delegate; how SwiftUI relates a representable's recognizer to its own is SwiftUI's. A touch that
+/// SwiftUI does not route to the viewport gets no mark, so the proxy's pan refuses it (fail-closed: that touch does not scroll).
 final class SheetTouchMarkRecognizer: UIGestureRecognizer {
     /// The earliest touch-down timestamp of the sequence's first event (the stamp's own pick).
     var onMark: ((TimeInterval) -> Void)?
@@ -50,6 +52,7 @@ struct SheetTouchMarkGesture: UIGestureRecognizerRepresentable {
     }
 
     func updateUIGestureRecognizer(_ g: SheetTouchMarkRecognizer, context: Context) {
+        // Written inside SwiftUI's update, not one main-queue hop later (a documented exception to §14.1, as UIKitPanGesture's).
         g.isEnabled = isEnabled
     }
 }

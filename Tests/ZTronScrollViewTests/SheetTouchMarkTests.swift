@@ -14,6 +14,7 @@ import ZTronScrollPhysics
 @Suite(.serialized, .claimHooks, .sheetGate)
 struct SheetTouchMarkTests {
     init() {
+        ScrollViewWindows.retireFinished()
         ControlClaimRoutePolicy.override = .sheetCheck
         ViewWindowFinder.sceneSource = { [] }
         ZTronRenderCounters.reset()
@@ -138,14 +139,6 @@ struct SheetTouchMarkTests {
 
         var binding: SheetProxyBinding? { state.sheetProxy as? SheetProxyBinding }
         var shell: SheetProxyShell? { binding?.route.placement?.shell }
-
-        /// The mark recognizers SwiftUI put on the hosting view or below it.
-        var recognizers: [SheetTouchMarkRecognizer] {
-            func walk(_ v: UIView) -> [SheetTouchMarkRecognizer] {
-                (v.gestureRecognizers ?? []).compactMap { $0 as? SheetTouchMarkRecognizer } + v.subviews.flatMap(walk)
-            }
-            return hosting.map { walk($0.view) } ?? []
-        }
     }
 
     private func host(_ sheet: inout Sheet, content: AnyView = AnyView(Color.red), outer: (AnyView) -> AnyView = { $0 }) {
@@ -160,18 +153,23 @@ struct SheetTouchMarkTests {
         sheet.scene.window.layoutIfNeeded()
         pump(0.4)
         sheet.hosting = hosting
+        // The proxy is a UIScrollView: keep this fake sheet's window (and so the proxy's address) allocated, as every test that
+        // hosts a scroll view does on 26+ (DBG-s9), or the process-wide invalidation count at a reused address passes 40.
+        ScrollViewWindows.keepIfScrolling(sheet.scene.window)
     }
 
-    /// SwiftUI vends a representable's recognizer only inside a real scene, so `SheetTouchMarkGesture.make / update` are the UI suites'
-    /// (`SheetParityUITests` O1, O5 on the proxy path, in `scripts/coverage-uikit.sh`'s `--run` set). Here: the proxy asks for the mark
-    /// exactly where the attachment is chosen, and the binding's report reaches the pan's gate.
+    /// SwiftUI vends a representable's recognizer only inside a real scene, so the rig never holds the recognizer and
+    /// `uikit.sheet.mark.made` always reads 0 here: nothing in this suite claims the recognizer is (or is not) attached. Its
+    /// creation, `isEnabled` and the occlusion are the UI rows' (`SheetRowsUITests` O1 / O5 read `mk.made` and
+    /// `c.uikit.sheet.mark` from the readout with the gate on and off, on every OS, positive and negative). Here: the proxy asks for the
+    /// mark exactly where the attachment is chosen (one latched source), and the binding's report reaches the pan's gate.
     @Test func inASheetTheProxyAsksForTheMarkTheOSHasAndTheBindingReportsIt() {
         var sheet = Sheet()
         host(&sheet)
         let binding = try! #require(sheet.binding)
         #expect(binding.route.placement?.isPlaced == true && sheet.state.sheetAttribution == .sheet)
         let shell = try! #require(sheet.shell)
-        #expect(shell.view.markSource == SheetMarkSource.current)
+        #expect(shell.view.markSource == SheetMarkSource.current && binding.markSource == shell.view.markSource)
         #expect(shell.view.markSource == (ZTronDragPathSelector.osMajor >= 18 ? .representable : .none))
         _ = shell.view.receive(touchDownAt: 11, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
         binding.mark(touchDownAt: 30)                                       // another touch's mark
@@ -181,26 +179,39 @@ struct SheetTouchMarkTests {
         #expect(ZTronRenderCounters.value("uikit.sheet.mark") == 2)
     }
 
-    @Test func aForcedFallbackAttachesNothingAndTheProxyAsksForNoMark() {
+    @Test func aForcedFallbackMakesTheProxyAskForNoMark() {
         ZTronAvailability.forceFallback(.sheetTouchMark, true)
         defer { ZTronAvailability.forceFallback(.sheetTouchMark, false) }
         var sheet = Sheet()
         host(&sheet)
-        #expect(sheet.shell != nil && sheet.recognizers.isEmpty && sheet.shell?.view.markSource == SheetMarkSource.none)
+        #expect(sheet.binding?.markSource == SheetMarkSource.none && sheet.shell?.view.markSource == SheetMarkSource.none)
         let pass = sheet.shell?.view.receive(touchDownAt: 1, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
         #expect(pass == true && sheet.shell?.view.gate.shouldBegin(source: SheetMarkSource.current) == true, "no mark asked")
-        #expect(ZTronRenderCounters.value("uikit.sheet.mark.made") == 0 && ZTronRenderCounters.value("uikit.sheet.mark") == 0)
     }
 
-    @Test func withTheGateOffOrOutsideTheProxysScopeNothingIsCreated() {
-        // Gate off: no binding, no placement, no recognizer.
+    /// The source is latched once per view: toggling the capability later (DEBUG, tests) changes neither the pan's request nor the
+    /// adapter's attachment, which read `binding.markSource` alike (the review's note: the two ends must not disagree).
+    @Test func theMarkSourceIsLatchedForTheViewsLife() {
+        let before = SheetMarkSource.current
+        var sheet = Sheet()
+        host(&sheet)
+        let binding = try! #require(sheet.binding)
+        let shell = try! #require(sheet.shell)
+        #expect(binding.markSource == before && shell.view.markSource == before)
+        ZTronAvailability.forceFallback(.sheetTouchMark, true)
+        defer { ZTronAvailability.forceFallback(.sheetTouchMark, false) }
+        #expect(SheetMarkSource.current == .none && binding.markSource == before && binding.route.placement?.markSource == before)
+    }
+
+    @Test func withTheGateOffOrOutsideTheProxysScopeNoBindingExists() {
+        // Gate off: no binding, no placement, so the attachment has no source to attach with.
         var off = Sheet()
         SheetProxyGate.$testOverride.withValue(false) { host(&off) }
-        #expect(off.binding == nil && off.recognizers.isEmpty)
+        #expect(off.binding == nil)
         // Gate on, the view opted out of sheets: the same.
         var out = Sheet()
         host(&out, outer: { AnyView($0.ztronScrollUIKitPan([])) })
-        #expect(out.binding == nil && out.recognizers.isEmpty)
+        #expect(out.binding == nil)
         // A view that is not in a sheet at all: the route is built, the proxy is not, and no touch is ever marked.
         let plain = Sheet()
         let window = IdentityWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
