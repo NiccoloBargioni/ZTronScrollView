@@ -49,7 +49,7 @@ final class SheetProxyPlacement {
             onOutcome?(Self.publishedOutcome(of: new, placed: false))
             return
         }
-        let host = Self.insertionView(for: tip)
+                let host = Self.insertionView(for: tip, sheetView: sheetView)
         let shell = self.shell ?? build()
         let proxy = shell.view
         shell.sheetNode = node
@@ -66,15 +66,17 @@ final class SheetProxyPlacement {
         onOutcome?(Self.publishedOutcome(of: new, placed: true))
     }
 
-    /// The view the proxy is inserted into. A view controller's root view is not ours to add subviews to: UIKit logs "Adding ... as a
-    /// subview of UIHostingController.view is not supported and may result in a broken view hierarchy" (27.0 gate on, 112 times in the
-    /// step 6 run), and the hosting view manages its own subviews. The proxy is clear and never hit-tested, so it goes one level up, in
-    /// the root view's superview (the sheet container's, above the content in a common superview as the warning itself advises), which
-    /// holds the viewport too; its frame is read in that view's coordinates (`refreshFrame`). A root view with no superview, or
-    /// directly in a window, stays the host (nothing sits above it that is not the window).
-    static func insertionView(for tip: UIView) -> UIView {
-        guard let controller = tip.next as? UIViewController, controller.viewIfLoaded === tip,
-              let parent = tip.superview, !(parent is UIWindow) else { return tip }
+    /// The view the proxy is inserted into. A hosting controller's root view is not ours to add subviews to: UIKit logs "Adding ...
+    /// as a subview of UIHostingController.view is not supported and may result in a broken view hierarchy" (27.0 gate on, 112 times
+    /// in the step 6 run), and the hosting view manages its own subviews. The sheet's root view is that view (the viewport is in it
+    /// whenever nothing deeper holds it), and so is any other view controller's root view (found by the responder chain where it
+    /// reaches the controller; on 27.0 the hosting view's `next` is a key-press responder, so the sheet's own is named). The proxy is
+    /// clear and never hit-tested, so it goes one level up, in the root view's superview (the sheet container's, above the hosting
+    /// view in a common superview, as the warning itself advises), which holds the viewport too; its frame is read in that view's
+    /// coordinates (`refreshFrame`). A root view with no superview, or directly in a window, stays the host.
+    static func insertionView(for tip: UIView, sheetView: UIView) -> UIView {
+        let isRoot = tip === sheetView || (tip.next as? UIViewController)?.viewIfLoaded === tip
+        guard isRoot, let parent = tip.superview, !(parent is UIWindow) else { return tip }
         return parent
     }
 
