@@ -1,5 +1,5 @@
 # ITEM99-s1 handoff · 2026-12-16 · Opus 5.5 (after Fable 5.2's diagnosis, `docs/progress/ITEM99-diagnosis.md`)
-Status: done on `claude/item99-sheet-start`; NOT merged into `claude/uikitpan-u3-u5-dcb75f` (the user's call, see Next)
+Status: done; merged into `claude/uikitpan-u3-u5-dcb75f` on 2026-12-16 (user: "Sì, fai il merge"; branch `claude/item99-merge`, K11-K12)
 Changed:
 - b89b1ae D48 ported (S7 "First layout": a size change in the first viewport's run-loop turn is the first layout again) with its
   `FirstLayoutTests`, the strict `testSheetMediumStartsAtTheTop`, the disabled-view row without its 18.x anchor; SPEC S7, parity rows, D48.
@@ -12,7 +12,7 @@ Changed:
 Decisions: D48 confirmed by the user ("Yes, both fixes"); D116 new: a scene walk made while a presentation above the view is in flight
   settles nothing and checks again at the presentation's end (coordinator completion; else at most 3 hops per appearance). Next free D117.
 Open:
-- Not in `claude/uikitpan-u3-u5-dcb75f`: the S3 session works in that worktree (its lanes build from disk; at 03:52 it started a coverage run).
+- (closed 2026-12-16) Merged into `claude/uikitpan-u3-u5-dcb75f` (K12).
 - The parity suite still adds `-ZTronSheetAnchorTop` to its non-native variants (§11, `ZS_SP_ANCHOR`). D48 makes it unneeded for the start,
   but it also pins every later resize: dropping it changes other rows. FIRSTLAYOUT-s2's H1-H6 with `ZS_SP_ANCHOR=0` on 18.x: not run.
 - Not run with the fix: `SheetParityUITests`, `SheetRowsUITests`, the demo's full UI suite, the full coverage gate (UI lanes included);
@@ -20,8 +20,7 @@ Open:
 - `AvailabilityTests`' async-gate tests failed in 2 early branch runs (a plain `withOSPath` scope pumping the run loop lets an async scope
   see its set); not in the 6 later branch runs or 4 base runs. Old race, left as is.
 Next:
-1. User: merge `claude/item99-sheet-start` into `claude/uikitpan-u3-u5-dcb75f` once the S3 session's worktree is idle (a fast-forward
-   while that branch is still at 94e1f5d), or let that session merge it.
+1. Done: merged into `claude/uikitpan-u3-u5-dcb75f` (K12).
 2. Decide the parity suite's anchor (Open, second item).
 3. With the gate's contract rows (S3 step 11): 18.5 is in again, Y1 / Y4 / Y5 now green gate on.
 Tests:
@@ -99,3 +98,10 @@ Not in that branch's worktree: another session (S3 step 7) runs UI lanes from it
   27.0 on with R1). Devices zt99mu-* / zt99mi-* (two 18.5 clones got stuck in creation: EC304192, 824A62DE; created fresh instead).
   Then: at the S3 session's next pause, fast-forward `claude/uikitpan-u3-u5-dcb75f` in its worktree to `claude/item99-merge`, and
   `claude/item99-sheet-start` too; then delete the devices, their CoreSimulator log folders, the temp logs and the scratch worktree.
+- K12. Merged tree (014ff3f + K11) verified 2026-12-16: unit 18.5 1183 / 1183, 27.0 1183 / 1183; 17.5 first run 2 known flakes at load 116
+  (`AvailabilityTests.asyncOSPathScopesDoNotInterleave` 11 issues, `ChromeLeafTests` 1; both suites 3 / 3 alone), full rerun 1183 / 1183.
+  UI chain (lock 21:59-23:09): 18.5 gate on SheetUITests + ScrollDisabledUITests + SheetParityUITests + SheetRowsUITests + ControlClaimUITests
+  186 run, 5 skipped, 0 red (S3 at cd71ad8: Y1, Y4, Y5 red, R1 open); R1 now `sp.made=1`, pull -139, sheet still at 410, not dismissed;
+  18.5 gate off 19 run, red Y1 (Y1b) and Y4 (C2): D46's shared drag, as on this branch; 17.5 gate off (ControlClaimUITests +
+  ScrollDisabledUITests) 33 / 33, gate on 28 / 28; 27.0 gate on 12 / 12. Landing: fast-forward of `claude/uikitpan-u3-u5-dcb75f` in its
+  worktree to `claude/item99-merge` at the S3 session's next pause, then `claude/item99-sheet-start` to the same commit.

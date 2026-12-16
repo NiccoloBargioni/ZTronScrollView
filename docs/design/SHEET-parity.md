@@ -1138,8 +1138,8 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
   its sheet position y 453 while the sheet is still arriving) and the view settles outside until its next appearance, so SwiftUI's pan takes the pull
   and the sheet dismisses (top 874) where native pulls the refresh control and runs nothing. It is not a bridge row (no control is made) and it is the
   same wave as the 18.x medium-start rows (Y1, Y4, Y5, item 99). Owner: the 18.x D46 (b) step: an `.outside` verdict while the sheet's presentation is
-  still in transition must not settle. **Addressed by D116 (item 99, §14.3e): such a walk now settles nothing and checks again at the
-  presentation's end; R1 is re-measured on the merged tree (§14.3e).**
+  still in transition must not settle. **Fixed by D116 (item 99, §14.3e): such a walk now settles nothing and checks again at the
+  presentation's end. On the merged tree R1 reads `sp.made=1`, the pull reaches the content (-139) and the sheet stays at 410, not dismissed.**
 - **Runs (private simulators, gate on, `-ZTronSheetProxy on` confirmed in the log).** Sheet / control UI classes (SheetUITests, SheetRowsUITests,
   SheetParityUITests, ScrollDisabledUITests, UIKitControlsUITests, ButtonDragUITests, ControlClaimUITests, UIKitPanUITests; 224 tests per lane):
   - 27.0 (iPhone 15 Pro): 22 skipped, 3 failed = the three picker wheels (pre-existing); the UIKit hosting-view warning reads 0 (it read 112 in
@@ -1174,6 +1174,10 @@ Diagnosis `docs/progress/ITEM99-diagnosis.md`, handoff `docs/progress/ITEM99-s1.
   green; Y1 and Y4 now fail only at Y1b / Y4 C2, 18.x's shared drag (D46 a), which only the proxy fixes. 18.5 forced: 16 run (3 skipped), 0 red.
   27.0 and 17.5: gate off `ScrollDisabledUITests` 16 / 16, gate on Y1, Y4, Y5, A1, C1, C2, M2 and the medium-sheet rows 11 / 11. Unit, full
   suite: 1161 / 1161 on 17.5, 18.5 and 27.0.
+- **Merged with S3's steps 7-8 (2026-12-16, `claude/item99-merge`).** 18.5 gate on, SheetUITests + ScrollDisabledUITests + SheetParityUITests +
+  SheetRowsUITests + ControlClaimUITests: 186 run, 5 skipped, 0 red, so the 18.5 gate-on baseline of §14.3c / §14.3d (Y1, Y4, Y5 and the three
+  wheels) is now the three wheels (UIKitControlsUITests, not run here); R1 fixed (§14.3d). 18.5 gate off: Y1b / Y4 C2 (D46). 17.5 off / on
+  with ControlClaimUITests: 33 / 33, 28 / 28. 27.0 on (Y, medium rows, R1): 12 / 12. Unit 1183 / 1183 on 18.5, 27.0 and 17.5.
 - §11's anchor (`ZS_SP_ANCHOR`, `-ZTronSheetAnchorTop` on the non-native parity variants) is no longer needed for the start offset. It also
   pins every later resize to the top, so dropping it changes other rows: a separate call (follow-up in the handoff).
 
