@@ -54,6 +54,10 @@ the turn ends. A size change delivered inside that turn has no visible centre to
   move (before: one).
 - A developer `.sizeChanges` anchor does not apply inside the turn (nothing visible to keep); it applies from the next turn on, as before.
 - Nothing else changes: later turns take the centre rule untouched (D16–D19).
+- With D55 (a) (ported 2026-12-16, item 99): on iOS 27+ the `.initialOffset` anchor stays held after the turn until the first move, as
+  SwiftUI 27.0 does, so a later content-size change applies it again there; below 27 the idle rule keeps the offset.
+  `firstLayoutRestarted()` clears the hold with the one-time flag, and the placement in the final geometry holds it again
+  (`FirstLayoutTests.theInitialOffsetFollowsContentThatArrivesAfterTheFinalViewport` asserts both).
 
 ## 5. What it must not swallow, and why it does not
 

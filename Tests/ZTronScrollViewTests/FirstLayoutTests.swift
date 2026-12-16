@@ -178,8 +178,9 @@ struct FirstLayoutTests {
         #expect(s.contentOffset.y == 2856, "the bottom of the final content: \(s.contentOffset.y)")
         #expect(s.isInFirstLayoutTurn && !s.peek.metrics.resize.isOpen)
         s.endOfTurn()
-        s.setContentSize(CGSize(width: 402, height: 3670))            // a later turn: the idle rule keeps the offset, the anchor is not applied again
-        #expect(s.contentOffset.y == 2856)
+        s.setContentSize(CGSize(width: 402, height: 3670))            // a later turn, before any move: D55 (a) applies the anchor again on 27+
+        let held = ZTronScrollState.reappliesInitialAnchor             // (SwiftUI 27.0), the idle rule keeps the offset below 27
+        #expect(s.contentOffset.y == (held ? 2956 : 2856), "\(s.contentOffset.y)")
     }
 
     /// A callback delivered with the library's own placement that scrolls is a real intervention: the turn closes and the anchor is not applied over it.
