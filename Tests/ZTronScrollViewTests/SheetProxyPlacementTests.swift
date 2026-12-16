@@ -130,6 +130,28 @@ struct SheetProxyPlacementTests {
         #expect(ZTronRenderCounters.value("uikit.sheet.place.moved") == 2)
     }
 
+    // MARK: A presentation in flight (D116, item 99)
+
+    /// 18.x lays a medium sheet out at the large size and then at its detent, and its views take no hit test for 50-100 ms after
+    /// that: the one check found the presenter and settled the view outside every sheet, so the proxy was never placed. The check
+    /// at the presentation's end places it.
+    @Test func aSheetStillBeingPresentedGetsItsProxyWhenThePresentationEnds() {
+        let rig = Rig()
+        let coordinator = FakeTransitionCoordinator()
+        rig.scene.sheet.presenting = true
+        rig.scene.sheet.coordinator = coordinator
+        rig.sheetView.isUserInteractionEnabled = false
+        let route = placed()
+        #expect(route.placement?.isPlaced == false && route.recognizer.view == nil && !route.usesAnchor)
+        #expect(coordinator.completions == 1 && rig.content.subviews == [rig.inner])
+        rig.sheetView.isUserInteractionEnabled = true
+        rig.scene.sheet.presenting = false
+        coordinator.finish()
+        pump(0.05)
+        #expect(route.placement?.isPlaced == true && route.placement?.host === rig.content)
+        #expect(route.recognizer.view === rig.scene.window && !route.usesAnchor)
+    }
+
     // MARK: Drops
 
     @Test func aDismissingSheetDropsTheProxyAtTheNextCheck() {

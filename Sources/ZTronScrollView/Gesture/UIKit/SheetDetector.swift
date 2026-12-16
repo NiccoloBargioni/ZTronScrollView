@@ -53,6 +53,8 @@ protocol SheetPresentationNode: AnyObject {
     var sheetNodePresentation: SheetPresentationKind { get }
     /// `isBeingDismissed`, interactive dismissals included while they run.
     var sheetNodeIsBeingDismissed: Bool { get }
+    /// `isBeingPresented`: the presentation has started and not ended. Its views may not take hit tests yet (D116).
+    var sheetNodeIsBeingPresented: Bool { get }
     /// The sheet can still expand when scrolling reaches its edge (`SheetExpansion.canExpand`, the push gate's question):
     /// false for a controller that is not a sheet.
     var sheetNodeCanExpand: Bool { get }
@@ -79,6 +81,10 @@ struct SheetAttribution {
     /// `.outside` only: a presenter below `node` in its chain is a sheet (a cover or a popover presented from a sheet). The
     /// control claim keeps route A there (design docs/design/UIKIT-control-claim.md §10.1); S3's proxy reads `outcome` alone.
     var sheetBelow = false
+    /// `.outside` or `.unresolved` only: a controller presented above the one that claimed the viewport (above any, when none did)
+    /// is still being presented. Its views may not take hit tests yet (18.x: a sheet laid out at the large size and then at its
+    /// detent refuses them for 50-100 ms), so the verdict is provisional until that presentation ends (D116, item 99).
+    var pendingPresentation: (any SheetPresentationNode)?
 
     static let unresolved = SheetAttribution(outcome: .unresolved, node: nil)
 }
@@ -119,8 +125,11 @@ enum SheetDetector {
     ///   `sheetBelow` when a presenter below it is a sheet.
     /// No node contains it → `.unresolved`. A wrong `.sheet` (a root view under a sheet that overlaps it) is harmless:
     /// the proxy's pan begins only after a touch-down mark from its own viewport (§5 item 9).
+    /// An `.outside` with a controller above `node` still being presented, or an `.unresolved` while any walked controller is,
+    /// names the topmost such controller (`pendingPresentation`, D116): the verdict may change when its views take hit tests.
     static func attribute(roots: [any SheetPresentationNode],
                           contains: (any SheetPresentationNode) -> Bool) -> SheetAttribution {
+        var inFlight: (any SheetPresentationNode)?
         for root in roots {
             let chain = presentationChain(from: root)
             for (index, node) in chain.enumerated().reversed() where contains(node) {
@@ -129,10 +138,14 @@ enum SheetDetector {
                 }
                 if node.sheetNodePresentation.isSheet { return SheetAttribution(outcome: .sheet, node: node) }
                 return SheetAttribution(outcome: .outside, node: node,
-                                        sheetBelow: chain[..<index].contains { $0.sheetNodePresentation.isSheet })
+                                        sheetBelow: chain[..<index].contains { $0.sheetNodePresentation.isSheet },
+                                        pendingPresentation: chain[(index + 1)...].last { $0.sheetNodeIsBeingPresented })
             }
+            inFlight = inFlight ?? chain.last { $0.sheetNodeIsBeingPresented }
         }
-        return .unresolved
+        var unresolved = SheetAttribution.unresolved
+        unresolved.pendingPresentation = inFlight
+        return unresolved
     }
 
     /// The representable route's attribution (§5 item 3's 18+ fallback, SHEET-s4's scope rule): the view's own

@@ -209,12 +209,14 @@ extension ControlClaimCore {
     /// chain → `.sheet` too (§10.1: the view is in that cover, or under it in the sheet); outside any sheet → `.anchor`; a
     /// dismissing presentation, no root claiming the viewport, or a frame that is not resolvable → wait. A view in doubt
     /// keeps route A, which puts no UIKit view in the content: a wrong `.sheet` costs one stored frame per frame of ancestor
-    /// motion, a wrong `.anchor` in a 17.x pager sheet would cost its detents.
-    static func sheetCheck(resolvable: Bool, outcome: SheetAttribution.Outcome?, sheetBelow: Bool) -> SheetCheck {
+    /// motion, a wrong `.anchor` in a 17.x pager sheet would cost its detents. `provisional` (D116): a presentation above the
+    /// view was still in flight, so an `.outside` that would take the anchor waits for its end instead.
+    static func sheetCheck(resolvable: Bool, outcome: SheetAttribution.Outcome?, sheetBelow: Bool,
+                           provisional: Bool = false) -> SheetCheck {
         guard resolvable, let outcome else { return .wait }
         switch outcome {
         case .sheet: return .sheet
-        case .outside: return sheetBelow ? .sheet : .anchor
+        case .outside: return sheetBelow ? .sheet : provisional ? .wait : .anchor
         case .dismissing, .unresolved: return .wait
         }
     }

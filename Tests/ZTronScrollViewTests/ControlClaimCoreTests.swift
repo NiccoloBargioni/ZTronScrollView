@@ -131,6 +131,10 @@ struct ControlClaimCoreTests {
         #expect(Core.sheetCheck(resolvable: true, outcome: .outside, sheetBelow: true) == .sheet)   // §10.1: a cover on a sheet
         #expect(Core.sheetCheck(resolvable: true, outcome: .dismissing, sheetBelow: false) == .wait)
         #expect(Core.sheetCheck(resolvable: true, outcome: .unresolved, sheetBelow: false) == .wait)
+        // D116: a presentation above the view still in flight: the anchor waits, route A in a sheet does not
+        #expect(Core.sheetCheck(resolvable: true, outcome: .outside, sheetBelow: false, provisional: true) == .wait)
+        #expect(Core.sheetCheck(resolvable: true, outcome: .outside, sheetBelow: true, provisional: true) == .sheet)
+        #expect(Core.sheetCheck(resolvable: true, outcome: .sheet, sheetBelow: false, provisional: true) == .sheet)
     }
 
     private typealias Scene = Core.SceneWindows<String>

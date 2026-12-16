@@ -138,12 +138,12 @@ Requirements:
         places it (`SheetSceneWalk.swift`, public UIKit only). It reads the windows of the one foreground window scene of
         `UIApplication.shared.connectedScenes` (`activationState`, `windows`, `isKeyWindow`, `rootViewController`), walks each
         window's presentation chain top down (`presentedViewController`, `presentingViewController`, `parent`,
-        `isBeingDismissed`; for a presented controller its `presentationController` checked with `is` against
+        `isBeingDismissed`, `isBeingPresented`; for a presented controller its `presentationController` checked with `is` against
         `UISheetPresentationController` and `UIPopoverPresentationController`, and its window's `horizontalSizeClass`), and
         hit-tests the viewport's centre into each controller's root view (`hitTest(_:with:)`);
       - in a sheet the recognizer goes on the sheet's window. Outside any sheet the leaf is replaced once by the anchor, which then
         works as above; the switch runs the claim's own host body, never the content's. With several foreground window scenes the
-        view takes the anchor. In doubt (no foreground scene, an empty or off-screen frame, a dismissing presentation) it waits;
+        view takes the anchor. In doubt (no foreground scene, an empty or off-screen frame, a dismissing presentation, a presentation above it still in flight) it waits;
       - at touch-down the viewport test and the point come from the stored frame. B2's host stop tests the recognizers whose
         `view` contains the tip instead of the anchor: the deepest superview of the touch's hit view whose bounds hold the
         viewport's visible part (`convert(_:to:)`, a superview walk allowed for this check only). With no tip the claim fails;
@@ -186,6 +186,12 @@ Requirements:
         - it never renders, lays out or hosts content. While the finger is down its offset becomes our render-time offset (S4);
           otherwise it follows ours. Our release pipeline owns the fling (R2);
       - its placement by the hit route, one run-loop hop after the reporter's frame and never inside SwiftUI's update:
+        - a walk made while a controller presented above the one that claimed the viewport is still being presented (`isBeingPresented`)
+          decides nothing for good (D116, item 99): one more check runs at that presentation's end, at the completion its
+          `transitionCoordinator` gives `animate(alongsideTransition:completion:)` (without a coordinator that queues it, at most three
+          later hops per appearance, then the reporter's frames). Measured on 18.5 / 18.6: a sheet laid out at the large size and then
+          at its detent takes no hit test for 50-100 ms, so the presenter claimed the viewport and the view never got its drag source;
+          route A's claim (above) waits the same way instead of taking the anchor;
         - the sheet's root view is hit-tested at the viewport's centre, then a superview walk (allowed for this placement only)
           finds the deepest view whose bounds hold the viewport, and the drag source is inserted there at index 0 with interaction off;
         - its pan moves to the presented controller's root view, or for a view inside SwiftUI's `ScrollView` to the deepest hit view

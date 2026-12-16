@@ -670,6 +670,16 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   proxy's `willBeginDragging`, makes the size-change anchor `.top` (a developer's `defaultScrollAnchor(_:for: .sizeChanges)` still wins), and
   ends at the next touch (a control claim's sequence included), at a release where the sheet did not move and at a width change (rotation,
   Split View keep S7's centre rule). Only a view whose proxy is placed. SPEC S7 amendment; design `SHEET-parity.md` §14.3b.
+- D116 (item 99 fix, 2026-12-16, user "Yes, both fixes"; branch `claude/item99-sheet-start`; diagnosis `docs/progress/ITEM99-diagnosis.md`) A scene
+  walk made while a controller presented above the one that claimed the viewport is still being presented is provisional: it settles
+  nothing (no `settledOutside`, no anchor for route A's claim) and one more check runs at that presentation's end (its
+  `transitionCoordinator`'s `animate(alongsideTransition:completion:)` completion; without one that queues it, at most three later hops per
+  appearance, then the leaf's frame reports). Why: on 18.5 / 18.6 a sheet laid out at the large size and then at its detent refuses hit
+  tests for 50-100 ms while `isBeingPresented`; the one check after the leaf appeared (about 10 ms after the layout) found the presenter,
+  read `.outside` and latched it, so D87's proxy was never placed in a sheet that opened at medium (Y1b, Y4 C2 gate on); 17.5 / 27.0 never
+  showed it. UIKit's own sheet takes no touch until the presentation ends, so waiting for its end loses no drag. Core: `SheetDetector`
+  (`pendingPresentation`, `sheetNodeIsBeingPresented`), `ControlClaimCore.sheetCheck(provisional:)`; shell: `ControlClaimRoute.awaitPresentation`.
+  SPEC S2 (the walk's reads, its "in doubt" list, the drag source's placement). D48 (confirmed the same day) fixes the start offset, the other half of item 99.
 - D16 (user, 2026-10-18) Physics and the post-rotation re-centering are generated and tested by **Fable 5.1**
   (builder agents with model fable). Re-centering ports ZTronMapKit's normalized-centre discipline
   (ContentGeometry: capture before resize, restore = centre × newContentSize − newViewport/2, clamp, centre smaller
