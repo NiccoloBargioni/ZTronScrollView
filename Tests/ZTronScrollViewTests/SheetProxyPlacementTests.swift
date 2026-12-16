@@ -112,6 +112,28 @@ struct SheetProxyPlacementTests {
         let wrapper = UIView(), nested = UIViewController()
         wrapper.addSubview(nested.view)
         #expect(SheetProxyPlacement.insertionView(for: nested.view, sheetView: rig.sheetView) === wrapper, "any controller's root view, by the responder chain")
+        // 27.0: SwiftUI's hosting view has a non-view responder between it and its controller.
+        final class Relay: UIResponder {
+            weak var forward: UIResponder?
+            override var next: UIResponder? { forward }
+        }
+        final class RelayedView: UIView {
+            var relay: UIResponder?
+            override var next: UIResponder? { relay }
+        }
+        let relayed = RelayedView(), relay = Relay(), hostController = UIViewController()
+        relay.forward = hostController
+        relayed.relay = relay
+        hostController.view = relayed
+        let holder = UIView()
+        holder.addSubview(relayed)
+        #expect(SheetProxyPlacement.insertionView(for: relayed, sheetView: rig.sheetView) === holder, "a responder between the view and its controller")
+        let plain = RelayedView()                                    // a view whose chain reaches no controller
+        plain.relay = relay
+        let other = UIView()
+        other.addSubview(plain)
+        #expect(SheetProxyPlacement.insertionView(for: plain, sheetView: rig.sheetView) === plain, "not the controller's view")
+        #expect(!SheetProxyPlacement.isControllerRoot(UIView()), "a view with no responder chain")
         let route = placed()
         let shell = try! #require(route.placement?.shell)
         #expect(route.placement?.host === container && shell.view.superview === container && container.subviews.first === shell.view)

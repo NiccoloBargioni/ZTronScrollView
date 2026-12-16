@@ -68,16 +68,25 @@ final class SheetProxyPlacement {
 
     /// The view the proxy is inserted into. A hosting controller's root view is not ours to add subviews to: UIKit logs "Adding ...
     /// as a subview of UIHostingController.view is not supported and may result in a broken view hierarchy" (27.0 gate on, 112 times
-    /// in the step 6 run), and the hosting view manages its own subviews. The sheet's root view is that view (the viewport is in it
-    /// whenever nothing deeper holds it), and so is any other view controller's root view (found by the responder chain where it
-    /// reaches the controller; on 27.0 the hosting view's `next` is a key-press responder, so the sheet's own is named). The proxy is
-    /// clear and never hit-tested, so it goes one level up, in the root view's superview (the sheet container's, above the hosting
-    /// view in a common superview, as the warning itself advises), which holds the viewport too; its frame is read in that view's
-    /// coordinates (`refreshFrame`). A root view with no superview, or directly in a window, stays the host.
+    /// in the step 6 run), and the hosting view manages its own subviews. The sheet's root view is that view, and so is the root view
+    /// of a nested hosting controller (a pager page, a pushed screen): the first view controller on the view's responder chain
+    /// (SwiftUI puts non-view responders in between on 27.0: a key-press responder) whose `view` it is. The proxy is clear and never
+    /// hit-tested, so it goes one level up, in the root view's superview (the sheet container's, above the hosting view in a common
+    /// superview, as the warning itself advises), which holds the viewport too; its frame is read in that view's coordinates
+    /// (`refreshFrame`). A root view with no superview, or directly in a window, stays the host.
     static func insertionView(for tip: UIView, sheetView: UIView) -> UIView {
-        let isRoot = tip === sheetView || (tip.next as? UIViewController)?.viewIfLoaded === tip
-        guard isRoot, let parent = tip.superview, !(parent is UIWindow) else { return tip }
+        guard tip === sheetView || isControllerRoot(tip), let parent = tip.superview, !(parent is UIWindow) else { return tip }
         return parent
+    }
+
+    /// `view` is the root view of the first view controller on its responder chain (public `UIResponder.next` only).
+    static func isControllerRoot(_ view: UIView) -> Bool {
+        var responder = view.next
+        while let current = responder, !(current is UIView) {
+            if let controller = current as? UIViewController { return controller.viewIfLoaded === view }
+            responder = current.next
+        }
+        return false
     }
 
     /// The outcome the path selector reads (see `onOutcome`).
