@@ -1067,6 +1067,95 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
   - The unit suites carry the DBG-s9 guard: the added hosted sheet crossed the process-wide invalidation count at a reused `SheetProxyView` address, so
     `SheetTouchMarkTests` keeps its fake sheets' windows allocated (`ScrollViewWindows.keepIfScrolling`).
 
+### 14.3d Step 7 fix round 2 and step 8 (2026-12-16)
+- **M3a / M3b: a touch is its time and its window place.** The mark recognizer reports every touch that went down on the viewport (time
+  and `location(in: nil)`); the stamp keeps every touch of an accepted sequence (the first one by the filter, later ones as they go down:
+  `SheetTouchStamp.onLaterTouch`); `SheetTouchGate.shouldBegin(.representable)` is true when ANY accepted touch has a mark with the same time
+  (0.1 ms) and place (0.5 pt). M3a (finger 1 held on an overlay in the proxy's frame, finger 2 on the viewport): the second finger is
+  marked, the pan begins, as a `UIScrollView` tracks the finger that landed on it. M3b (one event, equal timestamps): the touches are told
+  apart by place; the viewport's finger is marked, so the pan begins, as native does (the pan's centroid also counts the overlay finger, as it
+  did before step 7). O1 (an overlay finger alone) stays refused. A first touch outside the proxy's frame still refuses the sequence (as before
+  step 7). Tests: `SheetTouchMarkTests` (M3a, the reverse order, M3b, bounded marks), `SheetProxyViewTests` (the stamp reports later fingers).
+  **No UI row**: XCUITest has no "hold one finger, then touch with a second" primitive (`XCUICoordinate` presses are single-touch; only the
+  two-finger gestures of `XCUIElement` exist), so native's answer for M3a / M3b is the UIKit contract, not a measurement; the unit rows are the
+  oracle. No demo probe was built.
+- **B: the UIKit warning "Adding 'SheetProxyView' as a subview of UIHostingController.view is not supported".** Found by logging the
+  placement in a real sheet (27.0): the deepest view that holds the viewport is the sheet's `HostingView` itself (`_UIHostingView`, responder
+  chain `UIKitKeyPressResponder` > `PresentationHostingController`; its superview is `_UIDropShadowClippingView` > `UIDropShadowView` >
+  `UITransitionView`). In a `TabView(.page)` the tip is the page's own `_UIHostingView` (no controller) inside `UIKitPagingCell`; in a pushed
+  screen a nested hosting view. So the proxy (index 0) was a subview of a hosting view in every sheet. **Is it a real risk?** The warning is
+  UIKit's statement that a hosting view owns its subview list (SwiftUI adds and removes its own layers and platform views, runs its own
+  layout and safe-area passes over them and orders them for accessibility and hit testing); an unknown subview there can be reordered, resized
+  or removed by SwiftUI without our knowing. No failure was seen in the 3 step 6 / 7 runs (the proxy is clear, non-interactive, hidden from
+  accessibility, and its frame is rewritten at each touch-down), so the risk is a latent one, not an observed one. **Fix (kept: no native row
+  is lost).** `SheetProxyPlacement.insertionView(for:sheetView:)`: when the deepest view that holds the viewport is the sheet's root view or
+  has a non-view responder parent (`next` is not a view: a controller, or SwiftUI's key-press responder: every hosting view), the proxy goes
+  one level up, in that view's superview (the "common superview" the warning itself names), unless that is a window or there is none. Its
+  frame is read in that view's coordinates (`refreshFrame` already converts through the host). The pan stays on the sheet's root view; the
+  hit route, the viewport filter and the stamp are unchanged. Public `UIResponder.next` / `superview` only. Evidence: the warning read 112 times in the
+  27.0 step 6 run, 71 in the first 92 tests of the next run, and **0** after the fix on 27.0 gate on in the sheet UI classes (see the run
+  table below). `SheetProxyPlacementTests` (19) cover the walk, the stale host, the root view with and without a container, a nested
+  hosting view and a controller-less hosting view.
+- **C: step 8, `SheetRefreshHost.swift`.** The clear `UIRefreshControl` (`tintColor = .clear`, a `UIAction` for `.valueChanged`, not a
+  target: UIKit routes a target through `UIApplication`) exists on the proxy exactly while `SheetRefreshBridge.needsRefreshControl` (a top
+  refresher on a vertical view), decided at the idle sync and at a touch-down, never from a body. Order on a pull, measured on 27.0 (R1):
+  `valueChanged` (control refreshing) -> one run-loop hop -> `RefreshCoordinator.begin(.top, runAction: true)`, which waits while the finger
+  is down; `willEndDragging` -> `RefreshCoordinator.lift` fires the edge as a trigger decided elsewhere (`RefreshEngine.Input.triggersAtLift`:
+  the engine's `lift` fires, opens the hold for the release, the action runs) -> our `.refreshing` state reaches the bridge through
+  `RefreshCoordinator.onRefreshingChanged` -> at our end the control ends. While the control owns the edge
+  (`RefreshCoordinator.externallyTriggeredEdges`) our engine tracks no pull there (no second trigger). `refresherHoldTop` is passed to the
+  mirror while the control exists, so our hold is not mirrored twice. The hold is read (`SheetRefreshHost.mirroredHold`, against the inset the idle
+  sync wrote: **under `.never` UIKit adds the control's 60 pt to `contentInset.top` itself**, so the proxy's own value cannot stand for "what we
+  wrote"), never written back.
+  - **A bug the row found (R1, 27.0): the pan's end took the control's inset.** `closePushGate` restored the "wanted" top inset whenever it
+    differed, so at the pan's end it wiped the 60 pt UIKit had added for the refresh; `endRefreshing` then subtracted it again
+    (`contentInset.top` -60, proxy offset 0 instead of -60, and XCUITest waited three 60 s idle timeouts). It now restores only an inset the gate
+    itself wrote (`pushGateIsOpen`). Unit: `thePansEndLeavesTheControlsInsetAlone`.
+  - The control's begin / end animations set `SheetProxyShell.isAnimatingRefreshInset` for `SheetRefreshHost.insetAnimationTime` (0.5 s, one
+    run-loop timer in the common modes; UIKit gives no completion) and the idle sync runs once after. No per-frame work.
+  - Tests: `SheetRefreshHostTests` (a real control on a real proxy: install / remove, trigger, end, begin from code, stale timers, the inset
+    read, default hop and timer), `SheetProxyBindingTests` (the coordinator's flags, the trigger through the coordinator, the end),
+    `RefreshEngineTests` / `RefreshLiftTests` (the trigger at the lift, the begin without the action).
+- **M7, refresh trigger at large: decided, no core change.** R rows by UIKit's offsets, native (SwiftUI's `.refreshable`) against ours with the
+  bridge, gate on, private simulators:
+
+  | OS | row | native: runs / pull | ours: runs / pull |
+  |---|---|---|---|
+  | 27.0 | R1 medium | 1 / -144 | 1 / -142 |
+  | 27.0 | R2 large | 0 / -147 | 0 / -147 (control did not trigger) |
+  | 17.5 | R1 medium | 1 / -140 | 1 / -138 |
+  | 17.5 | R2 large | 1 / -147 | 1 / -147 |
+  | 18.5 | R1 medium | 0 / -140 | open, pre-existing (below) |
+  | 18.5 | R2 large | 0 / -148 | 0 / -147 (control made, no trigger) |
+
+  With the library's proxy (the viewport's size, 34 pt shorter than SwiftUI's scroll view at large) the control's trigger at large equals native on
+  the three OSes, so `SheetProxyMirror.geometry` is unchanged and `size = viewport` stays. (S1's probe saw the proxy's control trigger at large on
+  18.5 / 27.0 where native does not; the library's control, sized by the mirror, does not.)
+- **OPEN, pre-existing (verified at 0b8d8dc, same numbers): R1 on 18.5, gate on.** `sp.made=0`: no proxy is placed in the refreshable medium
+  sheet. The one walk of the view's appearance returns `.outside` (hit view: the presenting screen's hosting view, the viewport frame already at
+  its sheet position y 453 while the sheet is still arriving) and the view settles outside until its next appearance, so SwiftUI's pan takes the pull
+  and the sheet dismisses (top 874) where native pulls the refresh control and runs nothing. It is not a bridge row (no control is made) and it is the
+  same wave as the 18.x medium-start rows (Y1, Y4, Y5, item 99). Owner: the 18.x D46 (b) step: an `.outside` verdict while the sheet's presentation is
+  still in transition must not settle.
+- **Runs (private simulators, gate on, `-ZTronSheetProxy on` confirmed in the log).** Sheet / control UI classes (SheetUITests, SheetRowsUITests,
+  SheetParityUITests, ScrollDisabledUITests, UIKitControlsUITests, ButtonDragUITests, ControlClaimUITests, UIKitPanUITests; 224 tests per lane):
+  - 27.0 (iPhone 15 Pro): 22 skipped, 3 failed = the three picker wheels (pre-existing); the UIKit hosting-view warning reads 0 (it read 112 in
+    the step 6 run). The first pass of this lane (before the responder-parent rule: sheet root only) still printed the warning in the pager and
+    pushed-screen rows and had 29 `Critical process xctest crashed` failures that came from another project's xctest crashing on the same Mac; all
+    29 pass on a re-run and the whole lane was repeated on the final build.
+  - 18.5 (iPhone 16 Pro): 8 skipped, 6 failed = Y1, Y4, Y5 (item 99) and the three wheels, the baseline set; warning 0.
+  - 17.5 (iPhone 15 Pro): 8 skipped, 0 failed; warning 0.
+  - 27.0 `RefreshUITests` (gate off, refreshers outside sheets, `RefreshCoordinator` / engine changed): 14 pass.
+  - Unit (whole `ZTronScrollViewTests`): 27.0 1162 tests in 93 suites pass; 17.5 1162, the only issue is `RefreshRetractTests`
+    `aResetThatSwiftUIAnimatesCarriesTheIndicatorWithTheContent` under host load (the known flake: 21 / 21 pass alone).
+  - Coverage (`scripts/coverage-uikit.sh --dd` over the unit run and the UI sheet run of the same OS): every Gesture/UIKit file this round
+    touched is 100 % lines, regions and functions on 27.0 (SheetProxyBinding 215 / 215 lines, 123 / 123 regions, 67 / 67 functions;
+    SheetProxyCore 237, SheetProxyPlacement 87 / 47 regions, SheetProxyView 281 / 129, SheetRefreshHost 97 / 53 / 26, SheetRefreshBridge 30,
+    SheetSceneWalk 62, SheetTouchMark 24 / 9 / 7). On 17.5 the same, except SheetTouchMark (45.8 %: its recognizer is iOS 18 only; the union
+    with the 27.0 run is the gate, as for every OS-split path). Untouched files keep their step 7 gaps (ControlClaim 99 %, PickerProbeRoute 0 %).
+- **UI-only paths:** `SheetTouchMark` make / update (a real scene, O1 / O5), `SheetSceneWalk.foregroundScenes`, the hosting-view placement
+  (a real `HostingView` / `TabView` page), the refresh control's real begin / end animation and `valueChanged` from a pull (R1 / R2).
+
 ### 14.4 Lanes
 - One demo UI lane machine-wide (`ztron-ui-lane.lock`), on private simulators. Stagger the starts, and never `simctl shutdown all`.
 - Steps 0–5 need unit runs only (the touched suites on 27.0 and 17.5, with coverage), plus placement counters after step 5.
