@@ -1016,6 +1016,57 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
 - Measured, 27.0, gate on, ours against native in the same sheet: O1-O6 equal (O1 and O4 leave the view alone; O5 and O6 scroll or dismiss as
   native does). A1, B1, C1, C4 unchanged.
 
+### 14.3c-fix Step 7 fix round (2026-12-16)
+- **The mark source is latched.** `SheetProxyBinding.markSource` reads `SheetMarkSource.current` once, when the view's binding is made; the
+  placement's pan asks for it (`SheetProxyPlacement.markSource`) and the adapter attaches the recognizer by it, so toggling the capability later
+  (DEBUG `forceFallback`, tests) cannot leave a pan that asks for a mark with no recognizer, nor flip the attachment's `if` (S4). Unit
+  test `theMarkSourceIsLatchedForTheViewsLife`.
+- **What the unit rig proves and what it does not.** SwiftUI vends a representable's recognizer only inside a real scene, so in the fake sheet
+  `uikit.sheet.mark.made` always reads 0 and no recognizer is ever found: `SheetTouchMarkTests` claims nothing about creation (its
+  "nothing is created" rows are now `binding == nil` rows, the only real assertion). Creation, `isEnabled` and occlusion are the UI rows': the
+  demo readout carries `sp.made` (proxy shells, kept across the readout's reset), `mk.made` (mark recognizers) and `c.uikit.sheet.mark` (touches
+  marked), and `SheetRowsUITests` O1 / O5 assert them on every OS, gate on and off: the shell exists exactly with the gate on, the recognizer
+  exactly with the gate on, iOS 18+ and a touch that reached the viewport (SwiftUI vends it with that touch: O5 reads `mk.made=1`
+  `mark=1`, O1, whose only touch lands on the overlay, reads 0 / 0, which is the occlusion itself), a forced fallback attaches none,
+  and with the gate off `sp.made = mk.made = mark = 0`.
+- **W1-W5 are the demo proxy's rows**, not the library's: `headerDrag` skips unless the variant is `proxy` (the demo's own `SheetProxyScrollView`,
+  HDRSHEET-s1, `px.pg` is its counter), and step 7 does not touch it. The library's header rows are H1-H7, measured gate on against native
+  below.
+- **Structure.** The adapter applies `SheetTouchMarkAttach` to every view (gate off, no binding: its body returns `content` in a
+  `_ConditionalContent` branch). The shape is constant per view and the same on every OS; the behaviour on <= 17 is that of b0e8a51. The render-counter and
+  body-evaluation suites ran with it on 17.5 (full demo UI suite, gate off) and on 18.5 / 27.0 (non-sheet views carry a nil binding).
+- **Documented exceptions and notes.** `updateUIGestureRecognizer` writes `isEnabled` inside SwiftUI's update, against §14.1's one-hop rule,
+  like `UIKitPanGesture`'s. The recognizer sets no delegate and fails inside `touchesBegan`, so it cannot delay anything; a touch SwiftUI does not
+  route to the viewport gets no mark and the pan refuses it (fail-closed). `ZTronCapability.sheetTouchMark` stays public: the enum is the
+  documented list of every fallback arm (`-ZTronForceAllFallbacks` forces each), pre-1.0, exhaustive switches over it are not a supported use.
+- **Open rows (multi-touch, found in review).** M3a: finger 1 lands on an overlay inside the proxy's frame and is held; finger 2 lands on the
+  viewport. The stamp accepts T1, the mark records T2 (the mark is per sequence, one time), so the pan refuses where a native
+  UIScrollView would track finger 2 and scroll. M3b: one event holds two touches, one on the overlay and one on the viewport, with equal
+  timestamps: the stamp's earliest pick and the mark's minimum match and the pan begins although one finger started on the overlay.
+  Both need the touch's identity or location in the mark (not only its time); neither is in the O rows. Owner: the step that settles M3.
+- **Measured after the fix round** (private simulators; demo UI classes SheetUITests, SheetParityUITests, SheetRowsUITests, ControlClaimUITests,
+  UIKitControlsUITests, ButtonDragUITests, UIKitPanUITests, 209 tests per lane; unit suites 1141 tests, 17.5 and 27.0):
+  - 27.0 gate on: 85 readout rows equal the step-7 run field by field; the only reds are the three picker wheels. Gate off: the same three; the
+    85 rows equal the step-7 gate-off run (B3's flick end differs by noise). Ours against native in the same sheet (SheetRowsUITests lane with
+    `-ZTronSheetNative`): O1-O6 equal on gate on (O1 -, O2-O4 S, O5 C, O6 D); gate off O6 is C where native is D (the known gate-off row).
+  - 18.5 gate on: reds Y1, Y4, Y5 and the three wheels, exactly the set of the step-7 run (`full185on`: 375 tests, 39 skipped, 6 failed, the
+    baseline for this model, not a b0e8a51-era run on another one); rows equal that run except flick noise (A2, F2, F3, K14 within a few
+    points). O1-O6 equal native. Gate off: Y1-Y5, Y3c and the wheels (the known set).
+  - 17.5 gate on: 0 failed (the mark does not exist there: `mk.made=0`, the proxy exists: `sp.made=1`). Full demo UI suite gate off
+    (render-counter, body-evaluation and content suites included, the `SheetTouchMarkAttach` wrapper structure): 375 tests, 40 skipped, 0 failed.
+  - A2 (a flick down at medium) leaves the dismissed sheet's content offset at 0 in native and at 0 / -12..-19 or, in one of four runs, 18 / 31 /
+    102 in ours, gate on and gate off alike (18.5, four iterations each): flick residue after the dismissal, not caused by the mark, and
+    not an assertion. Recorded as is.
+  - Header rows (library): H1-H7 gate on equal the step-7 run on 27.0 and 18.5; where they differ from native (H1-H4 and H7 on 27.0, H2-H4 on 18.5) the difference is D94's header swallow (the user's call, §14.3 above) and is the same gate on and off.
+  - O1 / O5 counters (UI): gate on 27.0 and 18.5: O5 `sp.made=1 mk.made=1 mark=1`, O1 `1 / 0 / 0`; 17.5 gate on `1 / 0 / 0` for both; gate off on
+    all three OSes `0 / 0 / 0`.
+  - Coverage (`scripts/coverage-uikit.sh --run`, 27.0 + 17.5): every step-7 file is 100 % lines, regions, functions (SheetTouchMark 24/24, SheetProxyBinding
+    185/185, SheetProxyPlacement 78/78, SheetProxyCore 227/227, SheetProxyView 268/268). The script still exits 1 for files step 7 does not
+    touch: PickerProbeRoute 0 %, UIKitPanRecognizer 98.2 %, ControlClaim 99.4 %; the added picker / UIKitPan / ControlClaim classes did not
+    reach them (their paths are D103's gate lanes').
+  - The unit suites carry the DBG-s9 guard: the added hosted sheet crossed the process-wide invalidation count at a reused `SheetProxyView` address, so
+    `SheetTouchMarkTests` keeps its fake sheets' windows allocated (`ScrollViewWindows.keepIfScrolling`).
+
 ### 14.4 Lanes
 - One demo UI lane machine-wide (`ztron-ui-lane.lock`), on private simulators. Stagger the starts, and never `simctl shutdown all`.
 - Steps 0–5 need unit runs only (the touched suites on 27.0 and 17.5, with coverage), plus placement counters after step 5.

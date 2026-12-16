@@ -58,7 +58,8 @@ if [ "$run" = 1 ]; then
     -derivedDataPath "$out/dd-ui-sheet" -enableCodeCoverage YES \
     -only-testing:ZTronScrollViewDemoUITests/SheetRowsUITests/testO1_overlayUpLarge \
     -only-testing:ZTronScrollViewDemoUITests/SheetRowsUITests/testO5_besideOverlayUpLarge || { echo "sheet UI run failed"; exit 1; }
-  # S3 step 7 fix round: the picker probe (PickerProbeRoute), the UIKit pan and the control claim are UI-only paths too. These classes
+  # S3 step 7 fix round: the picker, UIKit pan and control claim UI classes (their UI-only paths; PickerProbeRoute 0 %, UIKitPanRecognizer
+  # 98.2 % and ControlClaim 99.4 % stay open here: D103's gate lanes (17.5 matrix, --picker) cover them, step 7 touches none of them). These classes
   # carry known pre-existing failures on some OSes (Orchestration item 99: wheels on 27.0 / 18.5), so a red run here is reported, not
   # fatal: the coverage of what ran is still merged and the gate below decides.
   scripts/test-demo-ui.sh "$dest" -derivedDataPath "$out/dd-ui-classes" -enableCodeCoverage YES \
