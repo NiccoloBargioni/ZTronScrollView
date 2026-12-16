@@ -43,6 +43,9 @@ struct RefreshEngine: Equatable {
         /// No motion without a finger is running: the hold may clear without fighting it.
         var isSettled = true
         var time: TimeInterval = 0
+        /// Something else decided this pull triggers (the sheet proxy's `UIRefreshControl`, SHEET-parity §5 item 11): at this lift
+        /// the edge fires as if its own trigger distance had been crossed, whatever the pull.
+        var triggersAtLift = false
     }
 
     enum Event: Equatable {
@@ -197,7 +200,7 @@ struct RefreshEngine: Equatable {
         switch phase {
         case .idle, .pulling, .armed, .retracting:
             // The lift is a position too: a crossing between two samples still counts, a pull below the trigger disarms.
-            if i.enabled, !cancelled, i.pull > 0, progress(for: i.pull) >= 1, !firedThisPull {
+            if i.triggersAtLift || (i.enabled && !cancelled && i.pull > 0 && progress(for: i.pull) >= 1 && !firedThisPull) {
                 if case .retracting = phase { phase = .idle; fx.append(.retract(nil)) }
                 sequenceActive = true
                 setProgress(1, &fx)

@@ -463,6 +463,24 @@ struct SheetProxyViewTests {
         #expect(p.contentInset.top == 240 + SheetHeaderRoom.length)
     }
 
+    /// Only an inset the gate wrote is restored: an open gate whose inset something else already put back writes nothing, and an
+    /// inset the gate did not write (the refresh control's) is never touched, whatever the wanted one is.
+    @Test func closingThePushGateWritesNothingWhenTheGateIsClosedOrAlreadyRestored() {
+        let rig = Rig(), s = rig.shell, p = rig.proxy
+        let node = FakeSheetNode("sheet", .sheet)
+        node.canExpand = true
+        s.sheetNode = node
+        let room = Self.collapsedRoom
+        s.sync(Self.mirror(room: room), ourOffset: CGPoint(x: 0, y: -64), room: room)
+        s.openPushGate(translation: CGPoint(x: 0, y: -20))
+        p.contentInset.top = 240 + SheetHeaderRoom.length            // restored by someone else
+        s.closePushGate()
+        #expect(p.contentInset.top == 240 + SheetHeaderRoom.length)
+        p.contentInset.top = 300                                     // not the gate's: left alone
+        s.closePushGate()
+        #expect(p.contentInset.top == 300)
+    }
+
     /// UIKit never reports `.failed` to a target-action: a drag the later checks veto closes the gate in `shouldBegin` itself.
     @Test func aVetoedDragClosesThePushGateInShouldBegin() {
         let rig = Rig(), s = rig.shell, p = rig.proxy

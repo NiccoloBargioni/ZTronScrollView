@@ -30,6 +30,44 @@ struct RefreshLiftTests {
         #expect(r.refreshHoldTotal == 0)
     }
 
+    /// The sheet proxy's control triggers (SHEET-parity §5 item 11): our engine tracks no pull on that edge, the control's `begin` waits
+    /// for the finger, and the lift fires it: one action, the hold open for the release.
+    @Test(arguments: OSPath.allCases) func aBeginThatWaitedForTheFingerFiresAtTheLiftWhenTheControlOwnsThePull(path: OSPath) async {
+        let r = RefreshRig(path)
+        r.refresh.externallyTriggeredEdges = [.top]
+        r.touchDown()
+        for p in stride(from: 20.0, through: 260.0, by: 20) { r.finger(toPull: p) }     // far past our own trigger
+        await r.pumpTasks()
+        #expect(r.gate.started == 0 && r.engine().phase == .idle && r.refreshState().mode == .notRefreshing,
+                "the control's edge: our engine tracks no pull")
+        r.refresh.begin(.top, runAction: true)                                           // UIKit's valueChanged, the finger still down
+        #expect(r.engine().phase == .idle && r.gate.started == 0, "begin waits for the finger")
+        r.lift()
+        r.settle()
+        await r.pumpTasks()
+        #expect(r.gate.started == 1 && r.refreshState().mode == .refreshing && r.refreshHoldTotal > 0, "the lift fired it, the hold is open")
+        if case .refreshing = r.engine().phase {} else { Issue.record("the engine is refreshing") }
+        // Without the begin, the same pull and lift start nothing.
+        let q = RefreshRig(path)
+        q.refresh.externallyTriggeredEdges = [.top]
+        q.pullAndRelease(to: 260)
+        await q.pumpTasks()
+        #expect(q.gate.started == 0 && q.engine().phase == .idle)
+    }
+
+    /// An accessibility-style begin without the action keeps waiting for the end of the touch, as before.
+    @Test(arguments: OSPath.allCases) func aBeginWithoutTheActionStillWaitsForTheEndOfTheTouch(path: OSPath) async {
+        let r = RefreshRig(path)
+        r.touchDown()
+        r.finger(toPull: 30)
+        r.refresh.begin(.top, runAction: false)
+        #expect(r.engine().phase == .pulling && r.gate.started == 0)
+        r.lift()
+        r.settle()
+        await r.pumpTasks()
+        #expect(r.gate.started == 0, "no action: UIKit's beginRefreshing parity")
+    }
+
     @Test(arguments: OSPath.allCases) func theNextPullAfterThatTouchIsANewPull(path: OSPath) async {
         let r = RefreshRig(path)
         r.touchDown()

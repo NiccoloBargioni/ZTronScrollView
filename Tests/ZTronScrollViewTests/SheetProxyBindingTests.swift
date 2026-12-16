@@ -815,5 +815,78 @@ struct SheetProxyBindingTests {
         #expect(SheetSceneWalk.sceneSource(inExtension: true, scenes: { [] }) == .observedKeyWindow)
         #expect(SheetSceneWalk.sceneSource(inExtension: false, scenes: { nil }) == .connectedScenes, "an app never reads the scenes for this")
     }
+
+    // MARK: The refresher (step 8)
+
+    private func topRefresher() -> RefresherSpec { RefresherSpec(action: { _ in }) }
+
+    @Test func aTopRefresherGetsTheControlAndOurEngineTracksNoPullThere() {
+        let rig = Rig()
+        let refresh = RefreshCoordinator(state: rig.state)
+        rig.coord.refresh = refresh
+        rig.place()
+        let host = try! #require(rig.binding.refreshHost)
+        #expect(!host.hasControl && refresh.externallyTriggeredEdges.isEmpty, "no refresher: no control")
+        refresh.setSpecs([.top: topRefresher()])
+        #expect(refresh.refresherEdges == .top && refresh.hasTopRefresher)
+        rig.shell?.view.beforeFirstTouch?()                                  // the stamp's hook: the first touch finds the refresher
+        ScrollViewWindows.keepIfScrolling(rig.scene.window)
+        #expect(host.hasControl && rig.shell?.view.refreshControl != nil)
+        #expect(refresh.externallyTriggeredEdges == [.top] && refresh.onRefreshingChanged != nil)
+        // Our engine tracks no pull on the control's edge: a pull past its trigger starts nothing.
+        rig.state.beginTracking()
+        rig.state.writeDragOffset(CGPoint(x: 0, y: -400))
+        refresh.sample(isScrollEnabled: true)
+        #expect(refresh.engines[.top]?.phase == .idle && refresh.states[.top]?.mode == .notRefreshing)
+        // The refresher goes: the control goes at the next idle sync, and the coordinator is ours again.
+        refresh.setSpecs([:])
+        rig.binding.sync()
+        #expect(!host.hasControl && refresh.externallyTriggeredEdges.isEmpty && refresh.onRefreshingChanged == nil)
+        // A horizontal-only view has no use for it.
+        refresh.setSpecs([.top: topRefresher()])
+        rig.binding.sync()
+        #expect(host.hasControl)
+        let lateTouch = rig.shell?.view.beforeFirstTouch
+        rig.route.disappear()
+        #expect(rig.shell == nil && rig.binding.refreshHost == nil && refresh.externallyTriggeredEdges.isEmpty)
+        #expect(refresh.onRefreshingChanged == nil)
+        lateTouch?()                                                         // a touch hook that outlived the proxy finds no host
+        #expect(refresh.externallyTriggeredEdges.isEmpty && rig.binding.refreshHost == nil)
+    }
+
+    @Test func uiKitsTriggerRunsOurActionAndTheEndOfItEndsTheControl() async {
+        let rig = Rig()
+        rig.state.setMetrics(ScrollMetrics(viewportSize: CGSize(width: 400, height: 200), contentSize: CGSize(width: 400, height: 1000),
+                                           displayScale: 2))
+        let refresh = RefreshCoordinator(state: rig.state)
+        var wakes: [@MainActor () -> Void] = []
+        refresh.schedule = { _, fire in wakes.append(fire) }
+        rig.coord.refresh = refresh
+        var runs = 0
+        refresh.setSpecs([.top: RefresherSpec(action: { _ in runs += 1 })])
+        rig.place()
+        let host = try! #require(rig.binding.refreshHost)
+        let rc = try! #require(host.control)
+        rig.scene.window.isHidden = false
+        rig.scene.window.layoutIfNeeded()
+        ScrollViewWindows.keepIfScrolling(rig.scene.window)
+        // UIKit's trigger, finger up: our refresher begins and runs its action; the control stays refreshing.
+        rc.beginRefreshing()
+        rc.sendActions(for: .valueChanged)
+        pump(0.05)
+        #expect(refresh.states[.top]?.mode == .refreshing && rc.isRefreshing)
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        #expect(runs == 1, "begin(.top, runAction: true)")
+        // The action returned: after the minimum visible time and a settled content our state leaves refreshing, and the control ends.
+        rig.clock.t += 10
+        rig.tick(240)
+        for wake in wakes { wake() }
+        refresh.sample(isScrollEnabled: true)
+        pump(0.05)
+        #expect(refresh.states[.top]?.mode == .notRefreshing)
+        #expect(!rc.isRefreshing, "our refresher's end ended the control")
+        pumpFor(SheetRefreshHost.insetAnimationTime + 0.2)
+        #expect(rig.shell?.isAnimatingRefreshInset == false)
+    }
 }
 #endif

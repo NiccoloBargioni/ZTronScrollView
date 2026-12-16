@@ -47,7 +47,8 @@ if [ "$run" = 1 ]; then
           -only-testing:ZTronScrollViewTests/SheetProxyViewTests   # S3 step 2: the proxy view and its delegate
           -only-testing:ZTronScrollViewTests/SheetProxyPlacementTests   # S3 step 5: placement
           -only-testing:ZTronScrollViewTests/SheetProxyBindingTests   # S3 step 6: the binding, the leaf, the adapter in a fake sheet
-          -only-testing:ZTronScrollViewTests/SheetTouchMarkTests)   # S3 step 7: the occlusion mark (gate rule, recognizer, attachment)
+          -only-testing:ZTronScrollViewTests/SheetTouchMarkTests   # S3 step 7: the occlusion mark (gate rule, recognizer, attachment)
+          -only-testing:ZTronScrollViewTests/SheetRefreshHostTests)   # S3 step 8: the refresh bridge's UIKit side (a real control on a real proxy)
   ZS_DEST="$dest" scripts/test.sh -derivedDataPath "$out/dd-unit" -enableCodeCoverage YES "${suites[@]}" || { echo "unit run failed"; exit 1; }
   scripts/test-demo-ui.sh "$dest" -derivedDataPath "$out/dd-ui" -enableCodeCoverage YES \
     -only-testing:ZTronScrollViewDemoUITests/UIKitObserverUITests || { echo "UI run failed"; exit 1; }

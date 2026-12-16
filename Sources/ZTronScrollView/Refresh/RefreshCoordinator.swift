@@ -60,6 +60,12 @@ final class RefreshCoordinator: ObservableObject {
     private(set) var retractions: [Edge: RefreshEngine.RetractLook] = [:]
     /// Bumps once per started action: the `sensoryFeedback` trigger of the indicator leaf (iOS 17+).
     private(set) var triggerSerial = 0
+    /// Edges whose pull something else detects (the sheet proxy's `UIRefreshControl` owns the top edge, D87 / SHEET-parity §5 item 11):
+    /// the engine tracks no pull there (no trigger, no pull indicator), but a refresh begun by `begin` runs as ever. Set by the sheet proxy.
+    var externallyTriggeredEdges: Set<Edge> = []
+    /// An edge's refreshing state changed (`ZTronRefreshState.mode` entered or left `.refreshing`): the sheet proxy's refresh bridge
+    /// mirrors it onto its control (`SheetRefreshBridge.ourRefreshChanged`). Never called for a change that is not one of these.
+    var onRefreshingChanged: ((_ edge: Edge, _ isRefreshing: Bool) -> Void)?
     /// Accessibility announcements ("Refreshing", "Refresh complete"); wired by the accessibility layer.
     var announce: ((String) -> Void)?
     /// One-shot timer for the minimum visible time; tests replace it to drive the clock by hand.
@@ -145,6 +151,10 @@ final class RefreshCoordinator: ObservableObject {
     var bouncesHorizontal: Bool { specs[.leading] != nil || specs[.trailing] != nil }
     /// A top refresher exists: in a sheet its pull belongs to the proxy's refresh control (`SheetHeaderRoom.applies`).
     var hasTopRefresher: Bool { specs[.top] != nil }
+    /// The edges that have a refresher (the sheet proxy installs its refresh control for `.top`).
+    var refresherEdges: Edge.Set {
+        specs.keys.reduce(into: Edge.Set()) { $0.insert(Edge.Set($1)) }
+    }
 
     /// The pan has something to tell the engines: a finger is down, or an edge is past `.idle`.
     var isActive: Bool {
@@ -172,7 +182,14 @@ final class RefreshCoordinator: ObservableObject {
         guard !engines.isEmpty else { return false }
         state.flushPendingScroll()
         let before = state.peek.metrics.adjustedContentInset
-        for edge in Self.order where engines[edge] != nil { send(edge, .lift(input(edge), cancelled: cancelled)) }
+        for edge in Self.order where engines[edge] != nil {
+            // A begin that waited for the finger and asks for the action is a trigger decided elsewhere (the sheet proxy's control):
+            // at this lift the edge fires as a pull past its trigger would, and the release springs the content to the hold.
+            var i = input(edge)
+            i.triggersAtLift = deferredBegin[edge] == true
+            send(edge, .lift(i, cancelled: cancelled))
+            if i.triggersAtLift, engines[edge]?.phase != .idle { deferredBegin[edge] = nil }
+        }
         liftedThisTouch = true
         runDeferredBegins()
         scheduleWake()
@@ -255,7 +272,7 @@ final class RefreshCoordinator: ObservableObject {
         let zoomed = (specs[edge]?.configuration.disablesWhenZoomed ?? true)
             && s.presentationZoom > state.minimumZoomScale + 1e-4
         let otherBusy = engines.contains { $0.key != edge && $0.value.isRefreshing }
-        i.enabled = scrollEnabled && !zoomed && !otherBusy
+        i.enabled = scrollEnabled && !zoomed && !otherBusy && !externallyTriggeredEdges.contains(edge)
         return i
     }
 
@@ -301,7 +318,9 @@ final class RefreshCoordinator: ObservableObject {
                 states[edge]?.dragPosition = p
             case let .mode(mode, animated):
                 objectWillChange.send()
+                let wasRefreshing = states[edge]?.mode == .refreshing
                 states[edge]?.mode = mode
+                if wasRefreshing != (mode == .refreshing) { onRefreshingChanged?(edge, mode == .refreshing) }
                 if animated {
                     var animation = Animation.default
                     if case let .swiftUI(a)? = configuration?.resetAnimation { animation = a }

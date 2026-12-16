@@ -156,6 +156,7 @@ final class SheetProbe: ZTronScrollViewDelegate {
         let c = ZTronRenderCounters.snapshot
         shellsMade = max(shellsMade, c["uikit.sheet.made"] ?? 0)
         marksMade = max(marksMade, c["uikit.sheet.mark.made"] ?? 0)
+        refreshControlsMade = max(refreshControlsMade, c["uikit.sheet.refresh.made"] ?? 0)
     }
     #endif
 
@@ -166,6 +167,7 @@ final class SheetProbe: ZTronScrollViewDelegate {
     /// once, before the first reset, so a reading after a drag would otherwise always say 0.
     var shellsMade = 0
     var marksMade = 0
+    var refreshControlsMade = 0
 
     func reset() {
         #if DEBUG
@@ -224,10 +226,10 @@ final class SheetProbe: ZTronScrollViewDelegate {
         s += "trk=\(tracking) dragBegan=\(dragBegan) dragEnded=\(dragEnded) dismissed=\(dismissCount) pull=\(pullReleases) nc=\(nativeCalls) pc=\(plainChanges)"
         #if DEBUG
         keepCreationCounts()
-        s += " sp.made=\(shellsMade) mk.made=\(marksMade)"
+        s += " sp.made=\(shellsMade) mk.made=\(marksMade) rc.made=\(refreshControlsMade)"
         let c = ZTronRenderCounters.snapshot
         for k in ["uikit.sheet.mark", "pan.ev.down", "pan.ev.drag", "pan.ev.cancel", "pan.ev.up", "pan.ev.dragEnd", "uikit.began", "uikit.cancelled",
-                  "content.body", "button.fired"] {
+                  "content.body", "button.fired", "uikit.sheet.refresh.value", "uikit.sheet.refresh.begin", "uikit.sheet.refresh.end", "refresh.actions", "uikit.sheet.sync", "uikit.sheet.sync.geometry", "clock.tick"] {
             s += " c.\(k)=\(c[k] ?? 0)"
         }
         for k in c.keys.sorted() where k.hasPrefix("uikitpan.") || k.hasPrefix("probe.") { s += " c.\(k)=\(c[k] ?? 0)" }

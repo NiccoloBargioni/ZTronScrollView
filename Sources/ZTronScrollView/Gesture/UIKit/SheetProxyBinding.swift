@@ -32,6 +32,8 @@ final class SheetProxyBinding {
     /// whose action wrote our offset runs before UIKit clears `isTracking`): the proxy is stale until a later sync. The touch's end
     /// and the next touch-down repeat it.
     private var syncSkipped = false
+    /// The refresher's side of the proxy (step 8): the clear `UIRefreshControl` and its bridge, while a shell is placed.
+    private(set) var refreshHost: SheetRefreshHost?
 
     init(coordinator: PanCoordinator, pathState: ZTronDragPathState) {
         self.coordinator = coordinator
@@ -56,6 +58,7 @@ final class SheetProxyBinding {
             coordinator.state.onInputsChanged = nil
             coordinator.onProxySequenceEnd = nil
             coordinator.onControlClaim = nil
+            dropRefreshHost()
             panBegan = false
             wasMoving = false
             syncSkipped = false
@@ -80,8 +83,41 @@ final class SheetProxyBinding {
         coordinator.state.onInputsChanged = { [weak self] in self?.scheduleInputsSync() }
         coordinator.onProxySequenceEnd = { [weak self] in self?.sync() }
         coordinator.onControlClaim = { [weak self] claimed in self?.shell?.view.isClaimedByControl = claimed }
+        makeRefreshHost(for: shell)
         wasMoving = false
         sync()
+    }
+
+    // MARK: The refresher (§14.2 step 8)
+
+    private func makeRefreshHost(for shell: SheetProxyShell) {
+        refreshHost = SheetRefreshHost(shell: shell,
+                                       beginOurRefresh: { [weak self] in self?.coordinator?.refresh?.begin(.top, runAction: true) },
+                                       onSettled: { [weak self] in self?.sync() })
+    }
+
+    private func dropRefreshHost() {
+        refreshHost?.remove()
+        refreshHost = nil
+        coordinator?.refresh?.externallyTriggeredEdges = []
+        coordinator?.refresh?.onRefreshingChanged = nil
+    }
+
+    /// The control exists while the view has a top refresher on a vertical view (`SheetRefreshBridge.needsRefreshControl`). The
+    /// refresher's pull is then the control's: our engine tracks none there, and its refreshing state reaches the bridge. A diff
+    /// only: nothing is written for an unchanged answer. Returns whether the control is installed.
+    @discardableResult
+    private func updateRefreshControl(scrollsVertically: Bool) -> Bool {
+        guard let host = refreshHost else { return false }
+        let refresh = coordinator?.refresh
+        let needs = SheetRefreshBridge.needsRefreshControl(edges: refresh?.refresherEdges ?? [], scrollsVertically: scrollsVertically)
+        guard needs != host.hasControl else { return needs }
+        host.update(needsControl: needs)
+        refresh?.externallyTriggeredEdges = needs ? [.top] : []
+        refresh?.onRefreshingChanged = needs ? { [weak host] edge, isRefreshing in
+            if edge == .top { host?.ourRefreshChanged(isRefreshing: isRefreshing) }
+        } : nil
+        return needs
     }
 
     // MARK: The mark (§14.2 step 7)
@@ -127,6 +163,8 @@ final class SheetProxyBinding {
     /// our offset now if our motion left it behind.
     private func touchWillStart() {
         coordinator?.state.sheetKeepsOffset = false
+        // A refresher that arrived after the last idle sync still gets its control before the pull can begin.
+        if let coordinator { updateRefreshControl(scrollsVertically: coordinator.peekEnvironment().axes.contains(.vertical)) }
         guard wasMoving || syncSkipped else { return }
         wasMoving = false
         sync(atTouchDown: true)
@@ -142,10 +180,13 @@ final class SheetProxyBinding {
             return
         }
         let env = coordinator.peekEnvironment()
+        // Our refresher's hold is the control's inset while the control serves the top edge (§5 item 11): not mirrored twice.
+        let holdsViaControl = updateRefreshControl(scrollsVertically: env.axes.contains(.vertical))
         let room = SheetHeaderRoom.make(environment: env, header: coordinator.state.peekGeometry().header,
                                         swallows: pathState?.latchedHeaderSwallows ?? true,
                                         hasRefresher: coordinator.refresh?.hasTopRefresher ?? false)
-        var mirror = SheetMirrorInput(environment: env, isZoomEnabled: coordinator.state.isZoomEnabled, room: room)
+        var mirror = SheetMirrorInput(environment: env, refresherHoldTop: holdsViaControl ? coordinator.state.refreshHoldInset.top : 0,
+                                      isZoomEnabled: coordinator.state.isZoomEnabled, room: room)
         // A view that yields to the sheet leaves every drag to it: the proxy's pan cannot begin.
         if coordinator.yieldsToSheet { mirror.isScrollEnabled = false }
         let write = shell.sync(mirror, ourOffset: env.presentationOffset, room: room, atTouchDown: atTouchDown)

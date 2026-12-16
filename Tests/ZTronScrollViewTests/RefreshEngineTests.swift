@@ -184,6 +184,23 @@ struct RefreshEngineTests {
         #expect(p.handle(.cancel) == [.progress(0), .mode(.notRefreshing, animated: false)])
     }
 
+    /// SHEET-parity §5 item 11: a trigger decided elsewhere (the sheet proxy's control) fires at the lift whatever the pull.
+    @Test func aTriggerDecidedElsewhereFiresAtTheLiftAndOpensTheHoldForTheRelease() {
+        var e = RefreshEngine(config: ZTronRefreshConfiguration(), edge: .top)
+        var i = input(40, t: 2)
+        i.triggersAtLift = true
+        #expect(e.handle(.lift(i, cancelled: false)) == [.progress(1), .mode(.refreshing, animated: true), .trigger,
+                                                         .announce("Refreshing"), .hold(60, reveal: false)])
+        #expect(e.phase == .refreshing(since: 2))
+        // Disabled (the control owns the pull) and cancelled touches still fire it; a plain lift of the same pull does not.
+        var d = RefreshEngine(config: ZTronRefreshConfiguration(), edge: .top)
+        var j = input(0, enabled: false, t: 3)
+        j.triggersAtLift = true
+        #expect(d.handle(.lift(j, cancelled: true)).contains(.trigger) && d.phase == .refreshing(since: 3))
+        var q = RefreshEngine(config: ZTronRefreshConfiguration(), edge: .top)
+        #expect(q.handle(.lift(input(400, enabled: false), cancelled: false)) == [] && q.phase == .idle)
+    }
+
     @Test func disabledWhilePullingResetsAndNeverTriggers() {
         var e = RefreshEngine(config: ZTronRefreshConfiguration(), edge: .top)
         _ = e.handle(.sample(input(50)))

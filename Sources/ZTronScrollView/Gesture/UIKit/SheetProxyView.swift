@@ -286,7 +286,7 @@ final class SheetTouchStamp: UIGestureRecognizer {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        var rest = touches.sorted(by: { $0.timestamp < $1.timestamp })[...]
+        var rest = ArraySlice(touches.sorted(by: { $0.timestamp < $1.timestamp }))
         if !started {
             started = true
             if let first = rest.popFirst() {
@@ -330,8 +330,9 @@ final class SheetProxyShell: NSObject, UIScrollViewDelegate {
     weak var sheetNode: (any SheetPresentationNode)?
     /// The header's room as the last idle sync set it (D94): the push gate's edge. Nil without a room.
     private(set) var room: SheetHeaderRoom?
-    /// The top inset the last idle sync wanted: what `closePushGate` restores.
-    private var wantedTopInset: CGFloat?
+    /// The top inset the last idle sync wanted: what `closePushGate` restores, and the "inset we wrote" the refresh control's hold is
+    /// read against (UIKit's control adds its own inset to `contentInset` itself under `.never`).
+    private(set) var wantedTopInset: CGFloat?
     /// The last idle sync's input and the geometry it wrote, while nothing else has touched the proxy's geometry since: an idle sync
     /// with an unchanged input then skips reading and diffing the geometry (only the offset is compared). Cleared by anything that
     /// writes the proxy's geometry outside `sync` (the push gate, the placement's frame, a refresh) and while UIKit owns the offset.
@@ -399,6 +400,7 @@ final class SheetProxyShell: NSObject, UIScrollViewDelegate {
                                          proxyOffset: view.contentOffset, phase: phase, room: room)
             cached = phase.ownsOffset || phase.isRefreshing ? nil : (input, supportsPerAxisBounce, wanted)
         }
+        if write.geometry != nil { pushGateIsOpen = false }   // the idle write restores the wanted inset
         view.apply(write, supportsPerAxisBounce: supportsPerAxisBounce)
         return write
     }
@@ -415,16 +417,23 @@ final class SheetProxyShell: NSObject, UIScrollViewDelegate {
         let y = view.contentOffset.y
         guard room.opensPushGate(proxyY: y, translation: translation, sheetCanExpand: sheetNode?.sheetNodeCanExpand ?? false) else { return }
         view.contentInset.top = SheetHeaderRoom.pushGateTopInset(proxyY: y)
+        pushGateIsOpen = true
         cached = nil
     }
 
     /// Closes the push gate: the top inset back to what the last idle sync wanted, whenever it differs (a drag that a later
     /// recognizer vetoed or that failed leaves it open, and the idle write waits for UIKit to be done with the offset).
     func closePushGate() {
+        // Only an inset this gate wrote: the refresh control adds its own to `contentInset` (measured under `.never`), and a pan's
+        // end must not take it away (UIKit would then subtract it again at `endRefreshing`).
+        guard pushGateIsOpen else { return }
+        pushGateIsOpen = false
         guard let wantedTopInset, view.contentInset.top != wantedTopInset else { return }
         view.contentInset.top = wantedTopInset
         cached = nil
     }
+    /// The gate wrote `contentInset.top` and nothing has restored it yet (`closePushGate`, or an idle sync's write of the wanted inset).
+    private var pushGateIsOpen = false
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { onBeginDragging?() }
 
