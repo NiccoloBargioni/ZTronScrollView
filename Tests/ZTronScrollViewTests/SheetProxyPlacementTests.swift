@@ -96,6 +96,29 @@ struct SheetProxyPlacementTests {
         #expect(route.placement?.host === rig.sheetView && rig.sheetView.subviews.first === route.placement?.shell?.view)
     }
 
+    /// 27.0 gate on logged "Adding 'SheetProxyView' as a subview of UIHostingController.view is not supported" for a proxy in the root
+    /// view of the sheet's controller (the hosting view): the proxy goes one level up, in the sheet container's view.
+    @Test func aControllersRootViewIsNeverTheHostTheContainerAboveItIs() {
+        let rig = Rig()
+        rig.content.removeFromSuperview()
+        let container = UIView(frame: rig.scene.window.bounds)
+        rig.scene.window.addSubview(container)
+        container.addSubview(rig.sheetView)                     // as UIKit's sheet container holds the presented view
+        #expect(SheetProxyPlacement.insertionView(for: rig.sheetView) === container)
+        #expect(SheetProxyPlacement.insertionView(for: container) === container, "not a controller's root view")
+        #expect(SheetProxyPlacement.insertionView(for: rig.inner) === rig.inner)
+        let loose = UIViewController()
+        #expect(SheetProxyPlacement.insertionView(for: loose.view) === loose.view, "no superview: the root view stays")
+        let route = placed()
+        let shell = try! #require(route.placement?.shell)
+        #expect(route.placement?.host === container && shell.view.superview === container && container.subviews.first === shell.view)
+        #expect(!rig.sheetView.subviews.contains(shell.view))
+        #expect(shell.view.frame == container.convert(Self.frame, from: nil), "the frame is the viewport's, in the container's coordinates")
+        #expect(shell.view.panGestureRecognizer.view === rig.sheetView, "the pan stays on the sheet's root view")
+        route.disappear()
+        #expect(shell.view.superview == nil)
+    }
+
     @Test func eachAppearanceChecksAgainAndTheDisappearanceDropsTheProxy() {
         let rig = Rig()
         let route = placed()
