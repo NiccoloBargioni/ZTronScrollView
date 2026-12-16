@@ -81,3 +81,10 @@ Not in that branch's worktree: another session (S3 step 7) runs UI lanes from it
   insert before §14.4), build, unit suite on 18.5 / 27.0 / 17.5, 18.5 gate-on `SheetUITests` + `ScrollDisabledUITests` + `SheetRowsUITests`
   under the UI lock, then fast-forward its branch in its worktree to the merge commit. No code overlap: D116 is in ControlClaim /
   ControlClaimCore / SheetDetector / SheetSceneWalk; its fix round is in the mark and placement files.
+- K10. 2026-12-16, user: "delete all simulators, runtimes, and temp data that you used in this session". Deleted: the leftovers of the
+  session's 9 simulator clones (zt99-185, zt99-186, zt99u-185 / -27 / -175 and its stuck first attempt, zt99ui-185 / -175 / -27; the
+  devices were already gone, 8 CoreSimulator log folders were not, 1.6 MB), 28 `ztronscroll-log.*` test logs in $TMPDIR (11.2 MB), the
+  scratchpad except `wait-s3.sh` (the merge watcher, still running). No derived data or scratch worktree was left. NOT deleted: the
+  runtimes used (iOS 17.5 / 18.5 / 18.6 / 27.0, 33 GB): shared, the S3 session's three simulators and ZTronDSP's `ztdsp-27` were booted on
+  them, 62 devices depend on them, and the merge's verification needs them; asked the user. The base devices the clones came from were
+  never booted and are not this session's. The scripts the merge needs are in `ITEM99-data/` (`tab.py`, `ui/chain-fix.sh`).
