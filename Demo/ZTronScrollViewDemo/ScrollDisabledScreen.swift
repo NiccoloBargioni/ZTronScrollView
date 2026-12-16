@@ -25,6 +25,16 @@ enum SDArgs {
     /// `-ZTronSDAnchorTop`: `defaultScrollAnchor(.top, for: .sizeChanges)` on the scroller, S7's one documented override: a viewport
     /// change (a sheet that resizes) no longer moves the offset, so what is left is what the finger did (DBG-s7).
     static var anchorTop: Bool { args.contains("-ZTronSDAnchorTop") }
+    /// `-ZTronSDInitial center|bottom`: `defaultScrollAnchor(_, for: .initialOffset)` on the scroller: the first layout is placed at that point of
+    /// whatever geometry is final, which a sheet that lays its content out twice in one turn must honour (S7 "First layout", D48), and a start
+    /// away from the top and from the clamps lets the S7 follow be seen when the sheet resizes.
+    static var initial: UnitPoint? {
+        switch value("-ZTronSDInitial") {
+        case "center": return .center
+        case "bottom": return .bottom
+        default: return nil
+        }
+    }
 }
 
 @MainActor
@@ -58,11 +68,12 @@ final class SDProbe: ZTronScrollViewDelegate {
 
     func reset() { offMin = off; offMax = off; didScroll = 0; dragBegan = 0; dragEnded = 0 }
 
-    /// `viewport`: the scroller's committed viewport height (0 for the native variant, which has no state).
-    func summary(live: CGFloat, viewport: CGFloat = 0) -> String {
+    /// `viewport`: the scroller's committed viewport height (0 for the native variant, which has no state); `maxOffset`: the largest offset
+    /// of its geometry (content + bottom inset - viewport).
+    func summary(live: CGFloat, viewport: CGFloat = 0, maxOffset: CGFloat = 0) -> String {
         func f(_ v: CGFloat) -> String { String(Int(v.rounded())) }
         func b(_ v: Bool?) -> String { v.map { $0 ? "1" : "0" } ?? "-" }
-        var s = "off=\(f(live)) vp=\(f(viewport)) offMin=\(f(offMin)) offMax=\(f(offMax)) didScroll=\(didScroll) dragBegan=\(dragBegan) dragEnded=\(dragEnded) "
+        var s = "off=\(f(live)) vp=\(f(viewport)) mo=\(f(maxOffset)) offMin=\(f(offMin)) offMax=\(f(offMax)) didScroll=\(didScroll) dragBegan=\(dragBegan) dragEnded=\(dragEnded) "
         s += "envInside=\(b(envInside)) envBeside=\(b(envBeside)) nativeOff=\(f(nativeOffset)) "
         s += "sz=\(sizeTrail.joined(separator: ">")) ot=\(offTrail.map(String.init).joined(separator: ","))"
         #if DEBUG
@@ -113,6 +124,10 @@ private struct SDScroller: View {
             ZTronScrollView(.vertical, state: state) { SDRows() }
                 .defaultScrollAnchor(.top, for: .sizeChanges)
                 .modifier(SDDisable(off: off))
+        } else if let initial = SDArgs.initial {
+            ZTronScrollView(.vertical, state: state) { SDRows() }
+                .defaultScrollAnchor(initial, for: .initialOffset)
+                .modifier(SDDisable(off: off))
         } else {
             ZTronScrollView(.vertical, state: state) { SDRows() }
                 .modifier(SDDisable(off: off))
@@ -149,7 +164,9 @@ private struct SDPane: View {
         VStack(spacing: 4) {
             HStack(spacing: 14) {
                 Button("Snapshot") {
-                    info = SDProbe.shared.summary(live: state.contentOffset.y, viewport: state.geometry.containerSize.height)
+                    let g = state.geometry
+                    info = SDProbe.shared.summary(live: state.contentOffset.y, viewport: g.containerSize.height,
+                                                  maxOffset: g.contentSize.height + g.contentInsets.bottom - g.containerSize.height)
                 }.accessibilityIdentifier("sd.snapshot")
                 Button("Reset") { SDProbe.shared.reset() }.accessibilityIdentifier("sd.reset")
                 Button("Toggle") { off.toggle() }.accessibilityIdentifier("sd.toggle")

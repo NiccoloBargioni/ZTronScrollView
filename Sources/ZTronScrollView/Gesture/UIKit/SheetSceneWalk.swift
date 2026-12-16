@@ -19,6 +19,7 @@ extension UIViewController: SheetPresentationNode {
                                      compactWidth: viewIfLoaded?.window?.traitCollection.horizontalSizeClass == .compact)
     }
     var sheetNodeIsBeingDismissed: Bool { isBeingDismissed }
+    var sheetNodeIsBeingPresented: Bool { isBeingPresented }
     /// The push gate's question, from the sheet's public detents (`SheetSceneWalk.canExpand`). A controller that is not presented
     /// as a sheet, or an adapted popover whose sheet UIKit does not answer, cannot.
     var sheetNodeCanExpand: Bool {

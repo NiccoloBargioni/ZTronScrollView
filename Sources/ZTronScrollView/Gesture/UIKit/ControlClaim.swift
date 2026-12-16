@@ -310,9 +310,15 @@ struct ViewWindowIdentity: Equatable {
     /// the proxy's own route (S3 step 6, D89: the hit route on every OS): the leaf and the walk serve the placement alone, and
     /// the claim's recognizer is never installed. The claim's host sets it back when it shares the route (`ControlClaimSheetHost`).
     private(set) var claims: Bool
-    /// The view lies in no sheet (the walk said `.outside`, with no sheet below it): nothing is checked again until the next
-    /// appearance, so a view outside every sheet costs no walk per frame report.
+    /// The view lies in no sheet (the walk said `.outside`, with no sheet below it and no presentation in flight above it, D116):
+    /// nothing is checked again until the next appearance, so a view outside every sheet costs no walk per frame report.
     private var settledOutside = false
+    /// D116: a check found a presentation in flight above the view, and its transition coordinator will call back at its end.
+    private var awaitingPresentation = false
+    /// The hops this appearance spent waiting for a presentation without a coordinator that calls back (`awaitPresentation`).
+    private var presentationHops = 0
+    /// At most this many such hops per appearance; after them the leaf's frame reports check, as for any other wait.
+    static let maximumPresentationHops = 3
 
     init(placesProxy: Bool = SheetProxyGate.isLive, claims: Bool = true) {
         self.claims = claims
@@ -368,6 +374,7 @@ struct ViewWindowIdentity: Equatable {
         finder.identity = identity
         appeared = true
         settledOutside = false
+        presentationHops = 0
         scheduleCheck()
     }
 
@@ -400,7 +407,8 @@ struct ViewWindowIdentity: Equatable {
         let centre = CGPoint(x: global.midX, y: global.midY)
         let attribution = resolvable ? SheetSceneWalk.attribute(windowPoint: centre, windows: windows) : nil
         let decision = ControlClaimCore.sheetCheck(resolvable: resolvable, outcome: attribution?.outcome,
-                                                   sheetBelow: attribution?.sheetBelow == true)
+                                                   sheetBelow: attribution?.sheetBelow == true,
+                                                   provisional: attribution?.pendingPresentation != nil)
         return (decision, attribution, (attribution?.node as? UIViewController)?.viewIfLoaded?.window)
     }
 
@@ -412,7 +420,9 @@ struct ViewWindowIdentity: Equatable {
         guard appeared, !usesAnchor, claimPending || placement != nil else { return }
         let walked = walk()
         placement?.update(walked.attribution)
-        settledOutside = walked.attribution?.outcome == .outside && walked.attribution?.sheetBelow == false
+        let inFlight = walked.attribution?.pendingPresentation
+        settledOutside = walked.attribution?.outcome == .outside && walked.attribution?.sheetBelow == false && inFlight == nil
+        if let inFlight { awaitPresentation(inFlight) }
         guard claimPending else { return }
         switch walked.decision {
         case .wait:
@@ -430,6 +440,31 @@ struct ViewWindowIdentity: Equatable {
             ZTronRenderCounters.increment("claim.route.anchor")
             #endif
         }
+    }
+
+    /// D116 (item 99): the walk answered while a presentation above the view was in flight, whose views may not take hit tests yet
+    /// (18.x: a sheet laid out at the large size and then at its detent refuses them for 50-100 ms, so the presenter claimed the
+    /// viewport). The verdict settled nothing; one more check runs when that presentation ends, at the completion of its transition
+    /// coordinator (`transitionCoordinator`, `animate(alongsideTransition:completion:)`, public UIKit). Without a coordinator that
+    /// queues it, the next hop checks, at most `maximumPresentationHops` times per appearance.
+    private func awaitPresentation(_ node: any SheetPresentationNode) {
+        guard !awaitingPresentation else { return }
+        #if DEBUG
+        ZTronRenderCounters.increment("claim.route.presentationWait")
+        #endif
+        let coordinator = (node as? UIViewController)?.transitionCoordinator
+        if coordinator?.animate(alongsideTransition: nil, completion: { [weak self] _ in self?.presentationEnded() }) == true {
+            awaitingPresentation = true
+            return
+        }
+        guard presentationHops < Self.maximumPresentationHops else { return }
+        presentationHops += 1
+        scheduleCheck()
+    }
+
+    private func presentationEnded() {
+        awaitingPresentation = false
+        scheduleCheck()
     }
 
     func locate(_ touch: UITouch) -> (local: CGPoint, inViewport: Bool) {

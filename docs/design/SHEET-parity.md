@@ -980,12 +980,14 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
   (3) `touchEnded` reads `syncSkipped` after `proxyCancel()`. (4) The gate-off branch of the disabled-view row is the original per-step
   rule again. (5) Y3c: a sheet with one detent and no dismiss: gate off the content pulls (`pull == 1`); gate on the sheet takes the drag
   with resistance as SwiftUI's own ScrollView does (`pull == 0`, travel = native's): the recipe's pull path is gate-off only, by native parity.
-- **OPEN, 18.x, gate on and off alike: the D46 (b) presentation transient (owner: the D46 (b) step / `testSheetMediumStartsAtTheTop`).**
+- **FIXED 2026-12-16 (§14.3e): the D46 (b) presentation transient, 18.x, gate on and off alike (owner was: the D46 (b) step / `testSheetMediumStartsAtTheTop`).**
   A view presented in a medium sheet on 18.x starts at offset 165-169 (the sheet lays out large first, S7 keeps the centre across that
   change); SwiftUI's own `ScrollView` starts at 0. Same numbers gate off and on, so step 6 did not cause it, and the proxy does not fix it.
   The gate-on disabled-view row (`testSheetMediumDisabledViewFollowsTheViewportNotTheFinger`) launches the top-anchored view on 18.x so that
   it asks only about the drag's resize; that hides the transient in that row and nothing else. It is NOT closed: the 18.x gate-on 15-16 gap
-  stays open (also behind `SheetUITests` Y1, Y1b, Y4 C1 / C2, Y5 on 18.5, gate off and on). 18.x gate-on parity is not done.
+  stays open (also behind `SheetUITests` Y1a, Y4 C1, Y5 on 18.5, gate off and on). 18.x gate-on parity is not done.
+  Correction (2026-12-15, `docs/progress/ITEM99-diagnosis.md`): Y1b and Y4 C2 are not the transient. Gate off they are 18.x's shared drag (D46);
+  gate on the proxy is not placed on 18.x when the sheet opens at medium (the first check reads `.outside` while the sheet refuses hit tests).
 
 - **D115: a resize a sheet drag causes keeps our offset (sheets with the proxy only; user rule 2026-12-15, "every regression a step causes is
   fixed in this round"; 3d0d315).** Native measurement: a `UIScrollView` whose sheet is dragged between detents keeps its `contentOffset`
@@ -1136,7 +1138,8 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
   its sheet position y 453 while the sheet is still arriving) and the view settles outside until its next appearance, so SwiftUI's pan takes the pull
   and the sheet dismisses (top 874) where native pulls the refresh control and runs nothing. It is not a bridge row (no control is made) and it is the
   same wave as the 18.x medium-start rows (Y1, Y4, Y5, item 99). Owner: the 18.x D46 (b) step: an `.outside` verdict while the sheet's presentation is
-  still in transition must not settle.
+  still in transition must not settle. **Addressed by D116 (item 99, §14.3e): such a walk now settles nothing and checks again at the
+  presentation's end; R1 is re-measured on the merged tree (§14.3e).**
 - **Runs (private simulators, gate on, `-ZTronSheetProxy on` confirmed in the log).** Sheet / control UI classes (SheetUITests, SheetRowsUITests,
   SheetParityUITests, ScrollDisabledUITests, UIKitControlsUITests, ButtonDragUITests, ControlClaimUITests, UIKitPanUITests; 224 tests per lane):
   - 27.0 (iPhone 15 Pro): 22 skipped, 3 failed = the three picker wheels (pre-existing); the UIKit hosting-view warning reads 0 (it read 112 in
@@ -1155,6 +1158,24 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
     with the 27.0 run is the gate, as for every OS-split path). Untouched files keep their step 7 gaps (ControlClaim 99 %, PickerProbeRoute 0 %).
 - **UI-only paths:** `SheetTouchMark` make / update (a real scene, O1 / O5), `SheetSceneWalk.foregroundScenes`, the hosting-view placement
   (a real `HostingView` / `TabView` page), the refresh control's real begin / end animation and `valueChanged` from a pull (R1 / R2).
+
+### 14.3e Item 99: the 18.x medium sheet, fixed (2026-12-16, branch `claude/item99-sheet-start`, D48 + D116)
+Diagnosis `docs/progress/ITEM99-diagnosis.md`, handoff `docs/progress/ITEM99-s1.md`. Two independent 18.x defects sat behind the same rows:
+- **Start offset 165-169** (gate on and off, and on main): an 18.x sheet lays its content out at the large size and about 20 ms later at its
+  detent, in one run-loop pass, and S7 took the second layout for a resize. Fixed by D48 (S7 "First layout", confirmed by the user and ported
+  from c55cc75): a size change in the first viewport's turn is the first layout again. Medium start 0 on 18.5 and 18.6;
+  `testSheetMediumStartsAtTheTop` is strict on every runtime, and the disabled-view row's 18.x top anchor is gone.
+- **The proxy never placed** (gate on, since step 6): after that double layout the sheet refuses hit tests for 50-100 ms while it is being
+  presented. Route A's one check found the presenter, read `.outside` and latched it, so the view kept SwiftUI's pan: Y1b and Y4 C2 failed,
+  and every medium-start row printed what the old path did. Fixed by D116: a walk made while a presentation above the view is in flight
+  settles nothing, and one more check runs at the presentation's end (its transition coordinator's completion). The proxy is placed at
+  about +0.5 s, when UIKit's sheet starts taking touches.
+- Result (2026-12-16, private clones, one lane each): 18.5 gate on, `SheetUITests` + `ScrollDisabledUITests` 79 / 79 (at 94e1f5d the same night: Y1, Y4, Y5 red); every medium-start row runs on the proxy and equals native. 18.5 gate off: `ScrollDisabledUITests` 16 / 16 and Y5
+  green; Y1 and Y4 now fail only at Y1b / Y4 C2, 18.x's shared drag (D46 a), which only the proxy fixes. 18.5 forced: 16 run (3 skipped), 0 red.
+  27.0 and 17.5: gate off `ScrollDisabledUITests` 16 / 16, gate on Y1, Y4, Y5, A1, C1, C2, M2 and the medium-sheet rows 11 / 11. Unit, full
+  suite: 1161 / 1161 on 17.5, 18.5 and 27.0.
+- §11's anchor (`ZS_SP_ANCHOR`, `-ZTronSheetAnchorTop` on the non-native parity variants) is no longer needed for the start offset. It also
+  pins every later resize to the top, so dropping it changes other rows: a separate call (follow-up in the handoff).
 
 ### 14.4 Lanes
 - One demo UI lane machine-wide (`ztron-ui-lane.lock`), on private simulators. Stagger the starts, and never `simctl shutdown all`.

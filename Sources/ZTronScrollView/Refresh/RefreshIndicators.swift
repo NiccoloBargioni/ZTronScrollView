@@ -352,7 +352,12 @@ enum RefreshTrace {
         event("leaf \(edge) pull=\(f(pull)) p=\(f(refresh.dragPosition)) mode=\(refresh.mode) look=\(retract.map { "\($0)" } ?? "-") vis=\(f(visible))")
     }
 
+    /// A test's own copy of every trace line (without the "rf " prefix). The shared event log is not enough for a test that reads it
+    /// across async waits: any suite running meanwhile may `ZTronRenderCounters.reset()` it or change its capacity.
+    static var tap: ((String) -> Void)?
+
     static func event(_ text: String) {
+        tap?(text)
         ZTronRenderCounters.event("rf " + text)
     }
 

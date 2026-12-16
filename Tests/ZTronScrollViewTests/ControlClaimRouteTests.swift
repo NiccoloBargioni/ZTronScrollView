@@ -18,13 +18,58 @@ final class FakePresentedController: UIViewController {
     weak var presenter: UIViewController?
     var controller: UIPresentationController?
     var dismissing = false
+    var presenting = false
+    var coordinator: (any UIViewControllerTransitionCoordinator)?
     var presented: UIViewController?
     var manager: UndoManager?
     override var presentingViewController: UIViewController? { presenter }
     override var presentationController: UIPresentationController? { controller }
     override var isBeingDismissed: Bool { dismissing }
+    override var isBeingPresented: Bool { presenting }
+    override var transitionCoordinator: (any UIViewControllerTransitionCoordinator)? { coordinator }
     override var presentedViewController: UIViewController? { presented }
     override var undoManager: UndoManager? { manager ?? super.undoManager }
+}
+
+/// A presentation's transition coordinator (D116): it keeps the completions it is given and runs them when the test ends the
+/// transition. `queues` false: it refuses them, as UIKit's does when it cannot queue them.
+@MainActor final class FakeTransitionCoordinator: NSObject, UIViewControllerTransitionCoordinator {
+    var queues = true
+    private var pending: [(any UIViewControllerTransitionCoordinatorContext) -> Void] = []
+    var completions: Int { pending.count }
+
+    func animate(alongsideTransition animation: ((any UIViewControllerTransitionCoordinatorContext) -> Void)?,
+                 completion: ((any UIViewControllerTransitionCoordinatorContext) -> Void)?) -> Bool {
+        guard queues else { return false }
+        if let completion { pending.append(completion) }
+        return true
+    }
+    func animateAlongsideTransition(in view: UIView?, animation: ((any UIViewControllerTransitionCoordinatorContext) -> Void)?,
+                                    completion: ((any UIViewControllerTransitionCoordinatorContext) -> Void)?) -> Bool { false }
+    func notifyWhenInteractionEnds(_ handler: @escaping (any UIViewControllerTransitionCoordinatorContext) -> Void) {}
+    func notifyWhenInteractionChanges(_ handler: @escaping (any UIViewControllerTransitionCoordinatorContext) -> Void) {}
+
+    /// The transition ends: every queued completion runs once.
+    func finish() {
+        let run = pending
+        pending = []
+        run.forEach { $0(self) }
+    }
+
+    var isAnimated: Bool { true }
+    var presentationStyle: UIModalPresentationStyle { .pageSheet }
+    var initiallyInteractive: Bool { false }
+    var isInterruptible: Bool { false }
+    var isInteractive: Bool { false }
+    var isCancelled: Bool { false }
+    var transitionDuration: TimeInterval { 0.5 }
+    var percentComplete: CGFloat { 1 }
+    var completionVelocity: CGFloat { 1 }
+    var completionCurve: UIView.AnimationCurve { .easeInOut }
+    func viewController(forKey key: UITransitionContextViewControllerKey) -> UIViewController? { nil }
+    func view(forKey key: UITransitionContextViewKey) -> UIView? { nil }
+    var containerView: UIView { UIView() }
+    var targetTransform: CGAffineTransform { .identity }
 }
 
 /// A window's root controller that reports `presented` as what it presents.
@@ -105,9 +150,10 @@ struct ControlClaimRouteTests {
         let child = UIViewController()
         rig.root.addChild(child)
         #expect(child.sheetNodeParent === rig.root)
-        #expect(!rig.sheet.sheetNodeIsBeingDismissed)
+        #expect(!rig.sheet.sheetNodeIsBeingDismissed && !rig.sheet.sheetNodeIsBeingPresented)
         rig.sheet.dismissing = true
-        #expect(rig.sheet.sheetNodeIsBeingDismissed)
+        rig.sheet.presenting = true
+        #expect(rig.sheet.sheetNodeIsBeingDismissed && rig.sheet.sheetNodeIsBeingPresented)
 
         let popover = SceneRig { UIPopoverPresentationController(presentedViewController: $0, presenting: $1) }
         let compact = popover.window.traitCollection.horizontalSizeClass == .compact
@@ -250,6 +296,92 @@ struct ControlClaimRouteTests {
         route.note(CGRect(x: 0, y: 540, width: 400, height: 200))            // the sheet slides down
         pump(0.05)
         #expect(ZTronRenderCounters.value("claim.route.wait") == 2)
+    }
+
+    // MARK: A presentation in flight (D116, item 99)
+
+    /// The rig's sheet as 18.x shows it right after a large-then-detent layout: being presented, its view taking no hit test yet.
+    private func presenting(_ rig: SceneRig, coordinator: FakeTransitionCoordinator?) {
+        rig.sheet.presenting = true
+        rig.sheet.coordinator = coordinator
+        rig.sheet.view.isUserInteractionEnabled = false
+    }
+
+    private func presented(_ rig: SceneRig) {
+        rig.sheet.presenting = false
+        rig.sheet.view.isUserInteractionEnabled = true
+    }
+
+    /// The route's DEBUG counters as deltas from now. These tests leave the global counters alone: an async hosted test elsewhere
+    /// may be reading the event log meanwhile (`RefreshRetractTests`).
+    @MainActor private struct Counts {
+        let base: [String: Int]
+        init() {
+            base = Dictionary(uniqueKeysWithValues: ["wait", "sheet", "anchor", "presentationWait"]
+                .map { ("claim.route.\($0)", ZTronRenderCounters.value("claim.route.\($0)")) })
+        }
+        func callAsFunction(_ name: String) -> Int { ZTronRenderCounters.value("claim.route.\(name)") - (base["claim.route.\(name)"] ?? 0) }
+    }
+
+    /// The presenter claimed the viewport: no anchor and no settle, one completion queued; the check at the end finds the sheet.
+    @Test func aViewInASheetStillBeingPresentedDecidesWhenThePresentationEnds() {
+        let n = Counts()
+        let rig = SceneRig.sheet()
+        let coordinator = FakeTransitionCoordinator()
+        presenting(rig, coordinator: coordinator)
+        ViewWindowFinder.sceneSource = rig.scene()
+        let route = placed(CGRect(x: 0, y: 500, width: 400, height: 200))
+        #expect(!route.usesAnchor && route.recognizer.view == nil && n("wait") == 1)
+        #expect(coordinator.completions == 1 && n("presentationWait") == 1)
+        route.check()                                                        // checked again meanwhile: nothing more is queued
+        #expect(coordinator.completions == 1 && n("presentationWait") == 1)
+        presented(rig)
+        coordinator.finish()
+        pump(0.05)
+        #expect(route.recognizer.view === rig.window && !route.usesAnchor && n("sheet") == 1)
+        #expect(n("anchor") == 0)
+    }
+
+    /// A view outside the sheet decides at the end too: then it takes the anchor, once.
+    @Test func aViewOutsideTheSheetTakesTheAnchorOnlyOnceThePresentationEnded() {
+        let n = Counts()
+        let rig = SceneRig.sheet()
+        let coordinator = FakeTransitionCoordinator()
+        presenting(rig, coordinator: coordinator)
+        ViewWindowFinder.sceneSource = rig.scene()
+        let route = placed(CGRect(x: 0, y: 100, width: 400, height: 200))   // the presenter's part
+        #expect(!route.usesAnchor && coordinator.completions == 1)
+        presented(rig)
+        coordinator.finish()
+        pump(0.05)
+        #expect(route.usesAnchor && n("anchor") == 1)
+        coordinator.finish()                                                 // nothing queued any more
+        pump(0.05)
+        #expect(n("anchor") == 1 && n("presentationWait") == 1)
+    }
+
+    /// No coordinator, or one that does not queue the completion: the next hops check again, a bounded number of times per appearance;
+    /// then the leaf's reports check, as for any other wait.
+    @Test func withoutACoordinatorAFewHopsCheckAgain() {
+        let n = Counts()
+        let rig = SceneRig.sheet()
+        let refusing = FakeTransitionCoordinator()
+        refusing.queues = false
+        presenting(rig, coordinator: refusing)
+        ViewWindowFinder.sceneSource = rig.scene()
+        let frame = CGRect(x: 0, y: 500, width: 400, height: 200)
+        let route = placed(frame)
+        let checks = 1 + ControlClaimRoute.maximumPresentationHops
+        #expect(n("wait") == checks && n("presentationWait") == checks)
+        #expect(!route.usesAnchor && route.recognizer.view == nil)
+        rig.sheet.coordinator = nil                                          // none at all: the same, from the next appearance
+        route.appear(owner: FakeClaimOwner(), identity: nil)
+        pump(0.05)
+        #expect(n("wait") == 2 * checks && !route.usesAnchor)
+        presented(rig)
+        route.note(frame)                                                    // the next report finds the sheet
+        pump(0.05)
+        #expect(route.recognizer.view === rig.window && n("sheet") == 1)
     }
 
     @Test func noForegroundSceneWaitsAndAnExtensionWithNoWindowTakesTheAnchor() {

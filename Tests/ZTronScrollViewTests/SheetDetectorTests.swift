@@ -11,6 +11,7 @@ final class FakeSheetNode: SheetPresentationNode {
     var parent: FakeSheetNode?
     var kind: SheetPresentationKind
     var dismissing = false
+    var presenting = false
 
     init(_ name: String, _ kind: SheetPresentationKind = .notPresented) {
         self.name = name
@@ -21,6 +22,7 @@ final class FakeSheetNode: SheetPresentationNode {
     var sheetNodeParent: (any SheetPresentationNode)? { parent }
     var sheetNodePresentation: SheetPresentationKind { kind }
     var sheetNodeIsBeingDismissed: Bool { dismissing }
+    var sheetNodeIsBeingPresented: Bool { presenting }
     var canExpand = false
     var sheetNodeCanExpand: Bool { canExpand }
 
@@ -171,6 +173,38 @@ final class FakeSheetNode: SheetPresentationNode {
         let a = Self.attribute([root], Self.inside(first))
         #expect(a.outcome == .sheet)
         #expect(a.node === first)
+    }
+
+    /// D116 (item 99): on 18.x a sheet laid out at the large size and then at its detent takes no hit test for 50-100 ms while it is
+    /// being presented, so the presenter claims the viewport. That verdict names the presentation it must wait for.
+    @Test func aVerdictBehindAPresentationInFlightIsProvisional() {
+        let root = FakeSheetNode("root")
+        let sheet = root.present(FakeSheetNode("sheet", .sheet))
+        sheet.presenting = true
+        let early = SheetDetector.attribute(roots: [root]) { $0 === root }
+        #expect(early.outcome == .outside && early.node === root && !early.sheetBelow && early.pendingPresentation === sheet)
+        let answered = SheetDetector.attribute(roots: [root]) { $0 === sheet || $0 === root }   // the sheet answers: final
+        #expect(answered.outcome == .sheet && answered.node === sheet && answered.pendingPresentation == nil)
+        let nothing = SheetDetector.attribute(roots: [root]) { _ in false }
+        #expect(nothing.outcome == .unresolved && nothing.pendingPresentation === sheet)
+        sheet.presenting = false                                                                // the presentation ended
+        #expect(SheetDetector.attribute(roots: [root]) { $0 === root }.pendingPresentation == nil)
+        #expect(SheetDetector.attribute(roots: [root]) { _ in false }.pendingPresentation == nil)
+    }
+
+    /// Only a presentation ABOVE the controller that claimed the viewport can take it over; of several, the topmost is awaited.
+    @Test func onlyAPresentationAboveTheDecidingControllerCounts() {
+        let root = FakeSheetNode("root")
+        let cover = root.present(FakeSheetNode("cover", .other))
+        cover.presenting = true
+        let answered = SheetDetector.attribute(roots: [root]) { $0 === cover }                 // the cover answers while presented
+        #expect(answered.outcome == .outside && answered.node === cover && answered.pendingPresentation == nil)
+        let sheet = cover.present(FakeSheetNode("sheet", .sheet))
+        sheet.presenting = true
+        #expect(SheetDetector.attribute(roots: [root]) { $0 === root }.pendingPresentation === sheet)
+        #expect(SheetDetector.attribute(roots: [root]) { $0 === cover }.pendingPresentation === sheet)
+        sheet.dismissing = true                                                                 // a dismissal decides as before
+        #expect(SheetDetector.attribute(roots: [root]) { $0 === sheet }.outcome == .dismissing)
     }
 
     @Test func noWindowOrNoHitIsUnresolved() {

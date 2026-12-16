@@ -138,12 +138,12 @@ Requirements:
         places it (`SheetSceneWalk.swift`, public UIKit only). It reads the windows of the one foreground window scene of
         `UIApplication.shared.connectedScenes` (`activationState`, `windows`, `isKeyWindow`, `rootViewController`), walks each
         window's presentation chain top down (`presentedViewController`, `presentingViewController`, `parent`,
-        `isBeingDismissed`; for a presented controller its `presentationController` checked with `is` against
+        `isBeingDismissed`, `isBeingPresented`; for a presented controller its `presentationController` checked with `is` against
         `UISheetPresentationController` and `UIPopoverPresentationController`, and its window's `horizontalSizeClass`), and
         hit-tests the viewport's centre into each controller's root view (`hitTest(_:with:)`);
       - in a sheet the recognizer goes on the sheet's window. Outside any sheet the leaf is replaced once by the anchor, which then
         works as above; the switch runs the claim's own host body, never the content's. With several foreground window scenes the
-        view takes the anchor. In doubt (no foreground scene, an empty or off-screen frame, a dismissing presentation) it waits;
+        view takes the anchor. In doubt (no foreground scene, an empty or off-screen frame, a dismissing presentation, a presentation above it still in flight) it waits;
       - at touch-down the viewport test and the point come from the stored frame. B2's host stop tests the recognizers whose
         `view` contains the tip instead of the anchor: the deepest superview of the touch's hit view whose bounds hold the
         viewport's visible part (`convert(_:to:)`, a superview walk allowed for this check only). With no tip the claim fails;
@@ -186,6 +186,12 @@ Requirements:
         - it never renders, lays out or hosts content. While the finger is down its offset becomes our render-time offset (S4);
           otherwise it follows ours. Our release pipeline owns the fling (R2);
       - its placement by the hit route, one run-loop hop after the reporter's frame and never inside SwiftUI's update:
+        - a walk made while a controller presented above the one that claimed the viewport is still being presented (`isBeingPresented`)
+          decides nothing for good (D116, item 99): one more check runs at that presentation's end, at the completion its
+          `transitionCoordinator` gives `animate(alongsideTransition:completion:)` (without a coordinator that queues it, at most three
+          later hops per appearance, then the reporter's frames). Measured on 18.5 / 18.6: a sheet laid out at the large size and then
+          at its detent takes no hit test for 50-100 ms, so the presenter claimed the viewport and the view never got its drag source;
+          route A's claim (above) waits the same way instead of taking the anchor;
         - the sheet's root view is hit-tested at the viewport's centre, then a superview walk (allowed for this placement only)
           finds the deepest view whose bounds hold the viewport, and the drag source is inserted there at index 0 with interaction off;
         - its pan moves to the presented controller's root view, or for a view inside SwiftUI's `ScrollView` to the deepest hit view
@@ -422,6 +428,12 @@ The transform is driven by *target* values. The public `contentOffset`/`zoomScal
 - **Override:** only an explicit developer `defaultScrollAnchor(_:for: .sizeChanges)` may override this; document that. Content-size and inset changes follow `.sizeChanges` semantics.
   - Amendment (PARITY-s1, 2026-10-25, measured against SwiftUI on 17.5 / 18.6 / 26.5 / 27.0, `docs/design/PARITY-positions.md` rows 18–22): for a content-size change SwiftUI's `.sizeChanges` keeps an axis that sits at its anchored position at that position (and `.alignment` does so for content that fitted); otherwise the offset is kept. iOS 27+ also re-applies `.initialOffset` until the first move (D55). Viewport changes (rotation) keep the center rule above.
   - Amendment (D115, S3 step 6, 2026-12-15, measured: a `UIScrollView` in a sheet keeps its offset while a sheet drag resizes it; `docs/design/SHEET-parity.md` §14.3b): a scoped exception to the center rule for a view whose sheet proxy (D87) is placed. A resize that the proxy's own drag causes keeps the offset (the top edge stays, as a size-changes anchor of `.top`) instead of the visible center. The exception starts at the proxy's `willBeginDragging` and ends at the next touch (a control claim's sequence included: its first touch runs the same hook before the claim lands), at a release where the sheet did not move, and at any change of the viewport's width, so rotation, Split View, Slide Over, Stage Manager and fold changes keep the center rule above. A developer's `defaultScrollAnchor(_:for: .sizeChanges)` overrides it as it overrides the rule. No other view is affected.
+- **First layout (Amendment 2026-10-22, D48, confirmed by the user 2026-12-16; design `docs/design/S7-first-layout.md`):** S7 preserves what was *visible*. The run-loop turn in which a scroll view receives its first viewport commits no frame before it
+  ends, so nothing delivered inside it has been seen: a viewport **size** change in that turn is the first layout again, not a resize. No center rule, no resize commit, no intent; the offset keeps its start edge
+  (clamped to the final bounds), `defaultScrollAnchor(_:for: .initialOffset)` is evaluated in the final geometry, zoom limits and observers see the final viewport (a scale at fit settles at the fit of the
+  final one), and a developer `.sizeChanges` override does not apply (there was nothing visible to keep). The turn ends at its end-of-turn hop (D18) or at the first finger, programmatic offset or zoom command. Every later size change (rotation, Split View / Slide Over,
+  Stage Manager, fold, a sheet's own detent changes) takes the center rule above, unchanged. Reason and measurement: an iOS 18.x sheet lays its content out at the large detent first and at the requested detent
+  right after, in one turn (35–54 ms apart, 18.0 / 18.5 / 18.6), so a never-touched view opens a medium sheet at its top instead of scrolled by half the difference (169 pt).
 - **Coverage:** must work on every OS path, including the iOS 15 geometry fallback.
 
 ## S8 · SwiftUI ScrollView API parity (iOS 13 → 27)
@@ -1160,10 +1172,11 @@ from the sheet. This is a SwiftUI/UIKit fact, not a ZTronScrollView property (a 
   dismisses (medium) the sheet like native, a drag up at medium expands it (native's default `.resizes`; `.scrolls` has no effect), drags up at large scroll the content, but **a drag down on scrolled content moves
   or dismisses the sheet instead of scrolling it** (content at row 15, 150 pt down: sheet +140 pt, content unchanged; 700 pt down: dismissed; native scrolls to the top first). `ztronScrollYieldsToSheet(false)` is
   therefore not `.scrolls` there. A disabled view (`scrollDisabled`, `ztronScrollDisabled`) still never begins a drag in a sheet (D38 holds); it moves with the sheet's resizes by the S7 centre rule, like every view.
-  The sheet's content is laid out at the large size first and at the detent size right after (768 → 430 pt of pane), a native `ScrollView` too: the first layout has no centre rule and the second is a resize, so a
-  never-touched view opens a medium sheet scrolled by half the difference (169 pt); `defaultScrollAnchor(.top, for: .sizeChanges)` (S7's one override) keeps it at the top through every resize. Not changed:
-  restoring "content wins" on 18.x needs the exclusive attach (`.gesture`), whose costs for ancestors and nested views are measured separately (D40); treating the presentation transient as the first layout is a
-  library change of its own. Both are follow-ups, tests pin the current behaviour (`SheetUITests.testTheSheetTreatsOursLikeAPlainSimultaneousDrag`, `ScrollDisabledUITests.testSheetMediumStartsAtTheTop` expected failure on 18.x).
+  The sheet's content is laid out at the large size first and at the detent size right after (768 → 430 pt of pane), a native `ScrollView` too, both in ONE run-loop turn: S7's *First layout* rule (D48, 2026-10-22)
+  takes the second layout for the first one again, so a never-touched view opens a medium sheet at its top (offset 0, no `didScroll`; before D48 it opened scrolled by half the difference, 169 pt, and
+  `defaultScrollAnchor(.top, for: .sizeChanges)` was the app-side fix). The sheet's own later detent changes are resizes and keep the visible center (`ScrollDisabledUITests.testSheetMediumDisabledViewFollowsTheViewportNotTheFinger`).
+  Not changed: restoring "content wins" on 18.x needs the exclusive attach (`.gesture`), whose costs for ancestors and nested views are measured separately (D40); a follow-up, and the tests pin the current behaviour
+  (`SheetUITests.testTheSheetTreatsOursLikeAPlainSimultaneousDrag`).
 ### Wheel and date pickers — Amendment 2026-11-08 (user, D88; design `docs/design/PICKER-decline.md`, spikes PICKER-s1 / s2; measured on 17.5, 18.5, 26.5, 27.0, plain / nested / pager)
 
 A native `ScrollView` lets a `Picker(.wheel)` or `DatePicker(.wheel)` keep a drag that starts on it: the wheel turns and no scroll view moves (D84: required,

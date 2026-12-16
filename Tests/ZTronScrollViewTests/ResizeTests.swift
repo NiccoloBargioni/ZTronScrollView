@@ -196,6 +196,15 @@ struct ResizeMathTests {
         // bottom anchor pins the bottom: point at the unobscured bottom stays there
         let o = ResizeMath.insetChange(offset: CGPoint(x: 0, y: 700), scale: 1, old: old, new: new, anchor: .bottom)
         #expect(abs(o.y - 1000) < 1e-9)
+        // a first layout that restarts at another scale (D48): the start edge is judged at the old scale, placed at the new one
+        let atStart = ResizeMath.insetChange(offset: CGPoint(x: 0, y: -50), scale: 1, old: old, new: new, anchor: nil, newScale: 0.5)
+        #expect(atStart.y == new.y.bounds(at: 0.5).min)
+        // elsewhere it is clamped to the bounds of the NEW scale (max 2700 at scale 1, 1200 at 0.5)
+        let away = ResizeMath.insetChange(offset: CGPoint(x: 0, y: 1500), scale: 1, old: old, new: new, anchor: nil, newScale: 0.5)
+        #expect(away.y == 1200 && away.y != ResizeMath.insetChange(offset: CGPoint(x: 0, y: 1500), scale: 1, old: old, new: new, anchor: nil).y)
+        // with an anchor the content point under it stays under it at the new scale: u = (700 + 50 - 0) / 1 = 750 -> 2 * 750 - 50
+        let anchored = ResizeMath.insetChange(offset: CGPoint(x: 0, y: 700), scale: 1, old: old, new: new, anchor: .top, newScale: 2)
+        #expect(abs(anchored.y - 1450) < 1e-9)
     }
 }
 
@@ -220,6 +229,7 @@ struct ResizeStateTests {
         let s = makeState(path)
         s.setContentSize(CGSize(width: 390, height: 3000))
         s.setViewport(vp(390, 800))
+        s.endOfTurn()                                       // the first layout's turn is over: a size change from here on is a resize (D48)
         s.setViewport(vp(390, 400))
         #expect(s.isClockRunning)
         s.probe.record(CGPoint(x: 0, y: 100), 1, size: CGSize(width: 390, height: 600))
@@ -237,6 +247,7 @@ struct ResizeStateTests {
         let s = makeState(path)
         s.setContentSize(CGSize(width: 402, height: 1206))
         s.setViewport(vp(402, 226.125))
+        s.endOfTurn()                                      // the first layout's turn is over (D48)
         s.setViewport(vp(402, 288.125))                    // the bar's safe area lands: a size change opens a resize
         #expect(s.peek.metrics.resize.isOpen && s.isClockRunning)
         s.probe.record(CGPoint(x: 0, y: 0), 1, size: CGSize(width: 402, height: 288))   // pixel-rounded frame
@@ -256,7 +267,9 @@ struct ResizeStateTests {
         let s = makeState(path)
         s.setContentSize(CGSize(width: 390, height: 3000))
         s.setViewport(vp(390, 800))
+        s.endOfTurn()                                       // the first layout's turn is over (D48)
         s.setViewport(vp(390, 400))
+        #expect(s.peek.metrics.resize.isOpen, "a resize, not the first layout again")
         s.probe.record(.zero, 1, size: CGSize(width: 390, height: 400))
         s.step(to: date(1))
         #expect(s.phase == .idle && !s.isClockRunning && !s.peek.metrics.resize.isOpen)
