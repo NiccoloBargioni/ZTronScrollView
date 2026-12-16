@@ -980,7 +980,7 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
   (3) `touchEnded` reads `syncSkipped` after `proxyCancel()`. (4) The gate-off branch of the disabled-view row is the original per-step
   rule again. (5) Y3c: a sheet with one detent and no dismiss: gate off the content pulls (`pull == 1`); gate on the sheet takes the drag
   with resistance as SwiftUI's own ScrollView does (`pull == 0`, travel = native's): the recipe's pull path is gate-off only, by native parity.
-- **OPEN, 18.x, gate on and off alike: the D46 (b) presentation transient (owner: the D46 (b) step / `testSheetMediumStartsAtTheTop`).**
+- **FIXED 2026-12-16 (§14.3d): the D46 (b) presentation transient, 18.x, gate on and off alike (owner was: the D46 (b) step / `testSheetMediumStartsAtTheTop`).**
   A view presented in a medium sheet on 18.x starts at offset 165-169 (the sheet lays out large first, S7 keeps the centre across that
   change); SwiftUI's own `ScrollView` starts at 0. Same numbers gate off and on, so step 6 did not cause it, and the proxy does not fix it.
   The gate-on disabled-view row (`testSheetMediumDisabledViewFollowsTheViewportNotTheFinger`) launches the top-anchored view on 18.x so that
@@ -1017,6 +1017,21 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
   (`SheetTouchMarkTests`) covers the rule, the recognizer's callback, the capability arms and the nothing-created rows.
 - Measured, 27.0, gate on, ours against native in the same sheet: O1-O6 equal (O1 and O4 leave the view alone; O5 and O6 scroll or dismiss as
   native does). A1, B1, C1, C4 unchanged.
+
+### 14.3d Item 99: the 18.x medium sheet, fixed (2026-12-16, branch `claude/item99-sheet-start`, D48 + D116)
+Diagnosis `docs/progress/ITEM99-diagnosis.md`, handoff `docs/progress/ITEM99-s1.md`. Two independent 18.x defects sat behind the same rows:
+- **Start offset 165-169** (gate on and off, and on main): an 18.x sheet lays its content out at the large size and about 20 ms later at its
+  detent, in one run-loop pass, and S7 took the second layout for a resize. Fixed by D48 (S7 "First layout", confirmed by the user and ported
+  from c55cc75): a size change in the first viewport's turn is the first layout again. Medium start 0 on 18.5 and 18.6;
+  `testSheetMediumStartsAtTheTop` is strict on every runtime, and the disabled-view row's 18.x top anchor is gone.
+- **The proxy never placed** (gate on, since step 6): after that double layout the sheet refuses hit tests for 50-100 ms while it is being
+  presented. Route A's one check found the presenter, read `.outside` and latched it, so the view kept SwiftUI's pan: Y1b and Y4 C2 failed,
+  and every medium-start row printed what the old path did. Fixed by D116: a walk made while a presentation above the view is in flight
+  settles nothing, and one more check runs at the presentation's end (its transition coordinator's completion). The proxy is placed at
+  about +0.5 s, when UIKit's sheet starts taking touches.
+- UIRESULTS
+- §11's anchor (`ZS_SP_ANCHOR`, `-ZTronSheetAnchorTop` on the non-native parity variants) is no longer needed for the start offset. It also
+  pins every later resize to the top, so dropping it changes other rows: a separate call (follow-up in the handoff).
 
 ### 14.4 Lanes
 - One demo UI lane machine-wide (`ztron-ui-lane.lock`), on private simulators. Stagger the starts, and never `simctl shutdown all`.

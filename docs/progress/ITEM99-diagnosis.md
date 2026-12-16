@@ -1,5 +1,7 @@
 # Item 99 diagnosis · 2026-12-15 · 18.x medium sheets: two defects, not one
 
+**Fixed 2026-12-16** (D48 confirmed and ported, D116 new): `docs/progress/ITEM99-s1.md`.
+
 Question: why does a ZTron view in a medium sheet start at 165-169 pt on 18.x where SwiftUI's own `ScrollView` starts at 0, and is that why
 Y1, Y4 and Y5 fail? Diagnosis only: no library source changed. Tree: `claude/uikitpan-u3-u5-dcb75f` at 94e1f5d (S3 step 7).
 Measured on 18.5 and 18.6 (private clones, `simctl launch`, no XCUI). 18.0-18.4 are not installed here; DBG-s7 / FIRSTLAYOUT-s1 measured defect 1 on 18.0-18.6.

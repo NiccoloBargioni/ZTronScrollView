@@ -312,28 +312,39 @@ struct ControlClaimRouteTests {
         rig.sheet.view.isUserInteractionEnabled = true
     }
 
+    /// The route's DEBUG counters as deltas from now. These tests leave the global counters alone: an async hosted test elsewhere
+    /// may be reading the event log meanwhile (`RefreshRetractTests`).
+    @MainActor private struct Counts {
+        let base: [String: Int]
+        init() {
+            base = Dictionary(uniqueKeysWithValues: ["wait", "sheet", "anchor", "presentationWait"]
+                .map { ("claim.route.\($0)", ZTronRenderCounters.value("claim.route.\($0)")) })
+        }
+        func callAsFunction(_ name: String) -> Int { ZTronRenderCounters.value("claim.route.\(name)") - (base["claim.route.\(name)"] ?? 0) }
+    }
+
     /// The presenter claimed the viewport: no anchor and no settle, one completion queued; the check at the end finds the sheet.
     @Test func aViewInASheetStillBeingPresentedDecidesWhenThePresentationEnds() {
-        ZTronRenderCounters.reset()
+        let n = Counts()
         let rig = SceneRig.sheet()
         let coordinator = FakeTransitionCoordinator()
         presenting(rig, coordinator: coordinator)
         ViewWindowFinder.sceneSource = rig.scene()
         let route = placed(CGRect(x: 0, y: 500, width: 400, height: 200))
-        #expect(!route.usesAnchor && route.recognizer.view == nil && ZTronRenderCounters.value("claim.route.wait") == 1)
-        #expect(coordinator.completions == 1 && ZTronRenderCounters.value("claim.route.presentationWait") == 1)
+        #expect(!route.usesAnchor && route.recognizer.view == nil && n("wait") == 1)
+        #expect(coordinator.completions == 1 && n("presentationWait") == 1)
         route.check()                                                        // checked again meanwhile: nothing more is queued
-        #expect(coordinator.completions == 1 && ZTronRenderCounters.value("claim.route.presentationWait") == 1)
+        #expect(coordinator.completions == 1 && n("presentationWait") == 1)
         presented(rig)
         coordinator.finish()
         pump(0.05)
-        #expect(route.recognizer.view === rig.window && !route.usesAnchor && ZTronRenderCounters.value("claim.route.sheet") == 1)
-        #expect(ZTronRenderCounters.value("claim.route.anchor") == 0)
+        #expect(route.recognizer.view === rig.window && !route.usesAnchor && n("sheet") == 1)
+        #expect(n("anchor") == 0)
     }
 
     /// A view outside the sheet decides at the end too: then it takes the anchor, once.
     @Test func aViewOutsideTheSheetTakesTheAnchorOnlyOnceThePresentationEnded() {
-        ZTronRenderCounters.reset()
+        let n = Counts()
         let rig = SceneRig.sheet()
         let coordinator = FakeTransitionCoordinator()
         presenting(rig, coordinator: coordinator)
@@ -343,16 +354,16 @@ struct ControlClaimRouteTests {
         presented(rig)
         coordinator.finish()
         pump(0.05)
-        #expect(route.usesAnchor && ZTronRenderCounters.value("claim.route.anchor") == 1)
+        #expect(route.usesAnchor && n("anchor") == 1)
         coordinator.finish()                                                 // nothing queued any more
         pump(0.05)
-        #expect(ZTronRenderCounters.value("claim.route.anchor") == 1 && ZTronRenderCounters.value("claim.route.presentationWait") == 1)
+        #expect(n("anchor") == 1 && n("presentationWait") == 1)
     }
 
     /// No coordinator, or one that does not queue the completion: the next hops check again, a bounded number of times per appearance;
     /// then the leaf's reports check, as for any other wait.
     @Test func withoutACoordinatorAFewHopsCheckAgain() {
-        ZTronRenderCounters.reset()
+        let n = Counts()
         let rig = SceneRig.sheet()
         let refusing = FakeTransitionCoordinator()
         refusing.queues = false
@@ -361,16 +372,16 @@ struct ControlClaimRouteTests {
         let frame = CGRect(x: 0, y: 500, width: 400, height: 200)
         let route = placed(frame)
         let checks = 1 + ControlClaimRoute.maximumPresentationHops
-        #expect(ZTronRenderCounters.value("claim.route.wait") == checks && ZTronRenderCounters.value("claim.route.presentationWait") == checks)
+        #expect(n("wait") == checks && n("presentationWait") == checks)
         #expect(!route.usesAnchor && route.recognizer.view == nil)
         rig.sheet.coordinator = nil                                          // none at all: the same, from the next appearance
         route.appear(owner: FakeClaimOwner(), identity: nil)
         pump(0.05)
-        #expect(ZTronRenderCounters.value("claim.route.wait") == 2 * checks && !route.usesAnchor)
+        #expect(n("wait") == 2 * checks && !route.usesAnchor)
         presented(rig)
         route.note(frame)                                                    // the next report finds the sheet
         pump(0.05)
-        #expect(route.recognizer.view === rig.window && ZTronRenderCounters.value("claim.route.sheet") == 1)
+        #expect(route.recognizer.view === rig.window && n("sheet") == 1)
     }
 
     @Test func noForegroundSceneWaitsAndAnExtensionWithNoWindowTakesTheAnchor() {

@@ -23,3 +23,16 @@ Not in that branch's worktree: another session (S3 step 7) runs UI lanes from it
   and in 5 hosted layouts driven by `ViewportObserver` (SwiftUI gave two sizes in one turn: D48's own case). No other unit test meets the
   path, so the integration plan's worry (HeaderResizeTests' make + rotate in one turn) does not happen on this tree. That run's only red was
   `AvailabilityTests.asyncOSPathScopesDoNotInterleave` (8 issues); watch it in the real runs.
+- K4. e453d05: D116 + tests (touched suites 158 / 158 on 18.5; scope gate clean; coverage of the unit run: every new UIKit line covered, the
+  only misses are the app-only scene source, covered by the UI lanes in the full gate). Full suite on 18.5: 1161 tests, 3 red
+  (`AvailabilityTests.asyncOSPathScopesDoNotInterleave`, `.asyncOSPathHelperIsBalanced`, `RefreshRetractTests.aResetThatSwiftUIAnimates...`);
+  base 94e1f5d once: 1140 / 1140. Both are global-state races (a hosted test pumping the run loop inside a plain `withOSPath` scope; a test
+  resetting `ZTronRenderCounters` while another reads the event log). The new route tests now read counter deltas instead of resetting.
+  Running: branch and base twice each, alternating (`scratchpad/cmp.sh`), to tell a regression from a race. Docs drafted with a
+  `UIRESULTS` placeholder (SHEET-parity §14.3d, Orchestration item 99); the UI chain (`scratchpad/ui/chain-fix.sh`) waits for the lock.
+- K5. Base vs branch, full suite on 18.5 (load 10-960 from other sessions' 26.5 lanes): base 94e1f5d 4 / 4 green; branch: one green, and
+  `RefreshRetractTests.aResetThatSwiftUIAnimatesCarriesTheIndicatorWithTheContent` red in 2 of 3. Its values (0 spinner frames; a first frame
+  that is not whole) mean the shared event log was reset mid-test by another suite (`ZTronRenderCounters.reset()` clears it; 23 test files
+  call it). Old race; the branch changes the schedule and adds one resetting test. Fixed in the test harness: a DEBUG `RefreshTrace.tap`
+  gives the test its own copy of the trace, and the test no longer resets the shared log or changes its capacity either. The new route
+  tests read counter deltas. Refresh + route suites 3 iterations green; two more full runs started.

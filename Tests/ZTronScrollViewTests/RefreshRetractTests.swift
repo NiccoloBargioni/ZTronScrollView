@@ -360,9 +360,10 @@ struct RefreshRetractTests {
 
     // MARK: Hosted: the animated reset, drawn for real
 
-    /// `look=` and `vis=` of the leaf lines of the DEBUG trace (`RefreshTrace`: one line per change of what the leaf draws).
-    func leafLines() -> [(look: String, vis: Double)] {
-        ZTronRenderCounters.events.filter { $0.contains(" rf leaf ") }.map { line in
+    /// `look=` and `vis=` of the leaf lines of the DEBUG trace (`RefreshTrace`: one line per change of what the leaf draws), as
+    /// `RefreshTrace.tap` gave them.
+    func leafLines(_ lines: [String]) -> [(look: String, vis: Double)] {
+        lines.filter { $0.hasPrefix("leaf ") }.map { line in
             func field(_ key: String) -> String {
                 line.components(separatedBy: " ").first { $0.hasPrefix(key + "=") }.map { String($0.dropFirst(key.count + 1)) } ?? ""
             }
@@ -381,21 +382,23 @@ struct RefreshRetractTests {
         let w = withOSPath(path) {
             host(ZTronScrollView(.vertical, state: s) { StatefulContent(counts: counts) }.refresher { })
         }
-        defer { unhost(w); ZTronRenderCounters.eventCapacity = 40; ZTronRenderCounters.reset() }
+        // The trace through a tap of this test's own: the shared event log is reset by whatever suite runs meanwhile (item 99's
+        // lanes lost the retraction to such a reset in 2 of 3 full runs).
+        let trace = TraceLines()
+        defer { RefreshTrace.tap = nil; unhost(w) }
         await wait(0.3)
         guard let refresh = s.refresh else { Issue.record("no refresh coordinator"); return }
-        ZTronRenderCounters.reset()
-        ZTronRenderCounters.eventCapacity = 3000
+        RefreshTrace.tap = { trace.all.append($0) }
         s.beginRefreshing()
         await wait(1.2)                                                   // revealed at the hold, shown past the minimum time
         #expect(s.refreshHoldInset.top == 60 && refresh.states[.top]?.mode == .refreshing)
         let bodies = counts.bodies
-        let before = leafLines().count
+        let before = leafLines(trace.all).count
         s.endRefreshing()
         await wait(0.1)
         #expect(s.refreshHoldInset.top == 0 && refresh.states[.top]?.mode == .notRefreshing, "the refresh is over")
         await wait(1.5)
-        let retracting = leafLines().dropFirst(before).filter { $0.look == "spinner" }
+        let retracting = leafLines(trace.all).dropFirst(before).filter { $0.look == "spinner" }
         #expect(retracting.count >= 4, "the indicator thins out over several frames: \(retracting.map { Int($0.vis) })")
         #expect(zip(retracting, retracting.dropFirst()).allSatisfy { $1.vis <= $0.vis + 0.001 }, "never grows back")
         #expect((retracting.first?.vis ?? 0) >= 59 && (retracting.last?.vis ?? 99) < 4, "from whole to nothing")
@@ -405,6 +408,9 @@ struct RefreshRetractTests {
         #expect(refresh.states[.top]?.dragPosition == 0 && abs(s.contentOffset.y - rest) < 0.5, "p \(String(describing: refresh.states[.top]?.dragPosition)), \(diag)")
         #expect(counts.bodies == bodies, "retracting never re-evaluates the content")
     }
+
+    /// The lines `RefreshTrace.tap` delivered to one test.
+    @MainActor final class TraceLines { var all: [String] = [] }
 
     @Test(arguments: OSPath.allCases) func theViewDisappearingDropsARetractingIndicatorAtOnce(path: OSPath) {
         let r = RefreshRig(path)
