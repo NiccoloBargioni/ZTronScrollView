@@ -57,7 +57,10 @@ final class SheetProxyView: UIScrollView, UIGestureRecognizerDelegate {
         canCancelContentTouches = true
         panGestureRecognizer.addTarget(self, action: #selector(panFired(_:)))
         stamp.proxy = self
-        stamp.onFirstTouch = { [weak self] time, point in self?.touchStamped(at: time, in: point) ?? false }
+        stamp.onFirstTouch = { [weak self] time, point, window in self?.touchStamped(at: time, in: point, window: window) ?? false }
+        stamp.onLaterTouch = { [weak self] time, window in
+            _ = self?.receive(touchDownAt: time, location: .zero, isFirstTouch: false, windowPoint: window)
+        }
         stamp.beforeFirstTouch = { [weak self] in self?.beforeFirstTouch?() }
         // The end of an accepted sequence (a tap, or a pan that never began): the push gate may have been opened for it, and no pan
         // state will say so (UIKit never delivers `.failed` to a target-action).
@@ -98,10 +101,10 @@ final class SheetProxyView: UIScrollView, UIGestureRecognizerDelegate {
     /// does not implement `gestureRecognizer(_:shouldReceive:)`: on a `UIScrollView` subclass that would shadow UIKit's own
     /// (private) answer, with no `super` to call. `SheetTouchStamp`, a passive recognizer beside the pan, hands the gate the
     /// first touch instead; `touch.location(in: self)` is in the proxy's bounds whichever view the pan lives on.
-    private func touchStamped(at time: TimeInterval, in point: CGPoint) -> Bool {
+    private func touchStamped(at time: TimeInterval, in point: CGPoint, window: CGPoint) -> Bool {
         closePushGate?()
         // `point` is in the proxy's bounds, whose origin is the content offset: the viewport-space point subtracts it.
-        guard receive(touchDownAt: time, location: point, isFirstTouch: true) else { return false }
+        guard receive(touchDownAt: time, location: point, isFirstTouch: true, windowPoint: window) else { return false }
         onTouchDown?(CGPoint(x: point.x - bounds.minX, y: point.y - bounds.minY))
         return true
     }
@@ -119,12 +122,12 @@ final class SheetProxyView: UIScrollView, UIGestureRecognizerDelegate {
         }
     }
 
-    func receive(touchDownAt time: TimeInterval, location: CGPoint, isFirstTouch: Bool) -> Bool {
-        gate.receive(touchDownAt: time, location: location, proxyFrame: bounds, isFirstTouch: isFirstTouch)
+    func receive(touchDownAt time: TimeInterval, location: CGPoint, isFirstTouch: Bool, windowPoint: CGPoint? = nil) -> Bool {
+        gate.receive(touchDownAt: time, location: location, proxyFrame: bounds, isFirstTouch: isFirstTouch, windowPoint: windowPoint)
     }
 
     /// The mark recognizer's output (step 7): a touch began on the viewport.
-    func mark(touchDownAt time: TimeInterval) { gate.mark(touchDownAt: time) }
+    func mark(touchDownAt time: TimeInterval, at point: CGPoint? = nil) { gate.mark(touchDownAt: time, at: point) }
 
     /// Order (§14.2): the gate, then re-attribution, then UIKit's own answer (scroll enabled, axes), then the push gate. A
     /// veto ends the sequence's gate state and closes the push gate: UIKit never delivers `.failed` to a target-action, so a
@@ -258,7 +261,10 @@ final class SheetTouchStamp: UIGestureRecognizer {
     }
     /// The sequence's first touch and its place in the proxy; true = the proxy accepted it (inside its frame). Only an accepted
     /// sequence reports its end.
-    var onFirstTouch: ((TimeInterval, CGPoint) -> Bool)?
+    var onFirstTouch: ((_ time: TimeInterval, _ inProxy: CGPoint, _ inWindow: CGPoint) -> Bool)?
+    /// Every other touch of an accepted sequence, as it goes down (M3a: a later finger can be the one on the viewport): its time and
+    /// its place in the window. The gate keeps it by identity; a sequence whose first touch was refused ignores it.
+    var onLaterTouch: ((_ time: TimeInterval, _ inWindow: CGPoint) -> Void)?
     /// Called before the first touch's place in the proxy is read.
     var beforeFirstTouch: (() -> Void)?
     /// The last finger lifted, or the touches were cancelled, before the pan began; only for a sequence whose first touch was accepted.
@@ -280,12 +286,15 @@ final class SheetTouchStamp: UIGestureRecognizer {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        guard !started else { return }
-        started = true
-        for first in touches.sorted(by: { $0.timestamp < $1.timestamp }).prefix(1) {
-            beforeFirstTouch?()
-            accepted = onFirstTouch?(first.timestamp, first.location(in: proxy)) ?? false
+        var rest = touches.sorted(by: { $0.timestamp < $1.timestamp })[...]
+        if !started {
+            started = true
+            if let first = rest.popFirst() {
+                beforeFirstTouch?()
+                accepted = onFirstTouch?(first.timestamp, first.location(in: proxy), first.location(in: nil)) ?? false
+            }
         }
+        for touch in rest { onLaterTouch?(touch.timestamp, touch.location(in: nil)) }
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {

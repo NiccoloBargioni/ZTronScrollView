@@ -76,13 +76,54 @@ struct SheetTouchMarkTests {
         // A second finger follows the first one's answer and carries no mark of its own.
         #expect(p.receive(touchDownAt: 2.4, location: CGPoint(x: 50, y: 50), isFirstTouch: false))
         #expect(begins(p), "the first touch's mark still stands")
-        // Two fingers in one event: the earliest timestamp is the touch (the stamp's pick too).
-        #expect(SheetTouchGate.markTime(of: [2.0004, 2.0001, 2.0003]) == 2.0001)
-        #expect(SheetTouchGate.markTime(of: []) == .infinity)
+    }
+
+    // M3a / M3b (SHEET-parity 14.3c): a touch is known by its time and its window place, and the pan begins when ANY accepted touch was marked.
+    private let overlay = CGPoint(x: 60, y: 80), viewport = CGPoint(x: 150, y: 220)
+
+    @Test func aSecondFingerOnTheViewportCarriesTheMarkWhileTheFirstHoldsAnOverlay() {      // M3a
+        let p = proxy(.representable)
+        _ = p.receive(touchDownAt: 1, location: CGPoint(x: 10, y: 10), isFirstTouch: true, windowPoint: overlay)
+        #expect(!p.gate.shouldBegin(source: .representable), "the overlay finger alone: no mark (O1)")
+        _ = p.receive(touchDownAt: 4, location: .zero, isFirstTouch: false, windowPoint: viewport)
+        #expect(!p.gate.shouldBegin(source: .representable), "the second finger is not marked yet")
+        p.mark(touchDownAt: 4, at: viewport)
+        #expect(begins(p), "native tracks the finger that lands on the scroll view")
+    }
+
+    @Test func aSecondFingerOnTheOverlayDoesNotTakeTheFirstFingersMark() {
+        let p = proxy(.representable)
+        _ = p.receive(touchDownAt: 1, location: CGPoint(x: 10, y: 10), isFirstTouch: true, windowPoint: viewport)
+        p.mark(touchDownAt: 1, at: viewport)
+        _ = p.receive(touchDownAt: 4, location: .zero, isFirstTouch: false, windowPoint: overlay)
+        #expect(begins(p), "the first finger's mark stands")
+    }
+
+    @Test func twoTouchesOfOneEventAreToldApartByTheirPlace() {                              // M3b
+        let p = proxy(.representable)
+        _ = p.receive(touchDownAt: 5, location: CGPoint(x: 10, y: 10), isFirstTouch: true, windowPoint: overlay)
+        _ = p.receive(touchDownAt: 5, location: .zero, isFirstTouch: false, windowPoint: viewport)
+        #expect(!p.gate.shouldBegin(source: .representable))
+        p.mark(touchDownAt: 5, at: viewport)
+        #expect(begins(p), "the viewport finger is marked, whichever the stamp took first")
+        // A mark at the overlay's time and another place matches neither finger.
         let q = proxy(.representable)
-        _ = q.receive(touchDownAt: 4, location: CGPoint(x: 10, y: 10), isFirstTouch: true)
-        q.mark(touchDownAt: SheetTouchGate.markTime(of: []))
-        #expect(!begins(q), "an empty event marks nothing a stamp can match")
+        _ = q.receive(touchDownAt: 5, location: CGPoint(x: 10, y: 10), isFirstTouch: true, windowPoint: overlay)
+        q.mark(touchDownAt: 5, at: CGPoint(x: 300, y: 300))
+        #expect(!q.gate.shouldBegin(source: .representable), "equal times, other place: not the same touch")
+        q.mark(touchDownAt: 5, at: CGPoint(x: overlay.x + 0.2, y: overlay.y - 0.2))
+        #expect(begins(q), "the same place within half a point")
+    }
+
+    @Test func aLaterFingerOfARefusedSequenceIsIgnoredAndTheMarksAreBounded() {
+        let p = proxy(.representable)
+        #expect(!p.receive(touchDownAt: 1, location: CGPoint(x: 900, y: 900), isFirstTouch: true, windowPoint: overlay))
+        #expect(!p.receive(touchDownAt: 2, location: CGPoint(x: 10, y: 10), isFirstTouch: false, windowPoint: viewport))
+        p.mark(touchDownAt: 2, at: viewport)
+        #expect(!begins(p), "the first touch was outside the frame: the sequence is not the proxy's")
+        var g = SheetTouchGate()
+        for i in 0..<(SheetTouchGate.markCapacity + 5) { g.mark(touchDownAt: Double(i)) }
+        #expect(g.markedTouches.count == SheetTouchGate.markCapacity && g.markedTouches.first?.time == 5)
     }
 
     @Test func aGateWithoutAMarkSourceNeedsNoMark() {
@@ -105,18 +146,22 @@ struct SheetTouchMarkTests {
 
     // MARK: The recognizer
 
-    @Test func theRecognizerMarksTheEarliestTouchAndFailsAtOnce() {
+    @Test func theRecognizerMarksEveryTouchWithItsPlaceAndFailsAtOnce() {
         let g = SheetTouchMarkRecognizer()
         let view = UIView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
         view.addGestureRecognizer(g)
         #expect(!g.cancelsTouchesInView && !g.delaysTouchesBegan && !g.delaysTouchesEnded && g.delegate == nil)
         var marks: [TimeInterval] = []
-        g.onMark = { marks.append($0) }
+        var places: [CGPoint] = []
+        g.onMark = { marks.append($0); places.append($1) }
         let a = ProxyTouch(), b = ProxyTouch()
         a.time = 8.0002
+        a.at = CGPoint(x: 3, y: 4)
         b.time = 8.0001
+        b.at = CGPoint(x: 5, y: 6)
         g.touchesBegan([a, b], with: UIEvent())
-        #expect(marks == [8.0001], "a real sequence ends in `.failed` at once (`state` only moves inside UIKit's own event loop; the UI rows run it)")
+        #expect(marks.sorted() == [8.0001, 8.0002] && places.contains(a.at) && places.contains(b.at) && places.count == 2,
+                "one mark per touch (M3b: equal times are told apart by place); a real sequence ends in `.failed` at once (`state` only moves inside UIKit's own event loop; the UI rows run it)")
         // Without a listener it is inert (the binding went away).
         let h = SheetTouchMarkRecognizer()
         view.addGestureRecognizer(h)

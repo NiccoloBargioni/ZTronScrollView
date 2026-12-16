@@ -511,56 +511,81 @@ enum SheetMarkSource: Equatable, Sendable {
 }
 
 /// The proxy pan's per-sequence gate (§5 item 1's per-touch confirmation, item 9's occlusion rule) and its cancel rule.
+///
+/// A touch is known by its touch-down time and, in production, its place in window coordinates: two touches of one event can
+/// share a timestamp (M3b), so the time alone cannot say which finger the viewport's mark belongs to. The pan begins when ANY touch the
+/// stamp accepted was marked, as a `UIScrollView`'s pan tracks whichever finger lands on the scroll view (M3a).
 struct SheetTouchGate: Equatable, Sendable {
     /// `touchesShouldCancel(in:)`: true for every view, as SwiftUI's own scroll view answers (K3, K5, K8, K9).
     static let touchesShouldCancel = true
     /// Two touch-down timestamps closer than this are the same touch (UIKit gives both recognizers the same event).
     static let timeTolerance: TimeInterval = 1e-4
+    /// Two window points closer than this (both axes) are the same touch place: both recognizers read the same `UITouch`.
+    static let pointTolerance: CGFloat = 0.5
+    /// The marks kept per gate (a sequence has a handful of fingers; the marks of unaccepted sequences are never cleared).
+    static let markCapacity = 16
 
-    /// The touch-down time of the sequence's first touch that the pan received, inside the proxy's frame.
-    private(set) var acceptedTouchDown: TimeInterval?
-    /// The last mark's touch-down time.
-    private(set) var markedTouchDown: TimeInterval?
+    /// One touch: its touch-down time and its place in window coordinates (nil: the caller has no place, the time alone decides).
+    struct Touch: Equatable, Sendable {
+        var time: TimeInterval
+        var point: CGPoint?
 
-    /// The touch-down time of a sequence's first touch(es): the earliest timestamp, as `SheetTouchStamp` takes it. An empty set gives
-    /// infinity, which no stamp matches (the pan then refuses). No branch: nothing to cover but the one expression.
-    static func markTime(of timestamps: [TimeInterval]) -> TimeInterval {
-        timestamps.reduce(.infinity, min)
+        func matches(_ other: Touch) -> Bool {
+            guard abs(time - other.time) < SheetTouchGate.timeTolerance else { return false }
+            guard let a = point, let b = other.point else { return true }
+            return abs(a.x - b.x) < SheetTouchGate.pointTolerance && abs(a.y - b.y) < SheetTouchGate.pointTolerance
+        }
     }
 
-    /// The mark recognizer saw a touch begin on its own viewport.
-    mutating func mark(touchDownAt time: TimeInterval) {
-        markedTouchDown = time
+    /// The touches the pan received this sequence: the first one (inside the proxy's frame) and the later ones.
+    private(set) var acceptedTouches: [Touch] = []
+    /// The touches the viewport's mark recognizer saw go down (kept until a sequence ends).
+    private(set) var markedTouches: [Touch] = []
+
+    /// The touch-down time of the sequence's first accepted touch.
+    var acceptedTouchDown: TimeInterval? { acceptedTouches.first?.time }
+    /// The last mark's touch-down time.
+    var markedTouchDown: TimeInterval? { markedTouches.last?.time }
+
+    /// The mark recognizer saw a touch begin on its own viewport (one call per touch).
+    mutating func mark(touchDownAt time: TimeInterval, at point: CGPoint? = nil) {
+        markedTouches.append(Touch(time: time, point: point))
+        if markedTouches.count > Self.markCapacity { markedTouches.removeFirst() }
     }
 
     /// The pan's `shouldReceive` for a touch. The first touch of a sequence (`isFirstTouch`) must start in the proxy's
-    /// frame (the root-view pan's viewport filter, §5 item 3); later touches follow the first one's answer.
-    mutating func receive(touchDownAt time: TimeInterval, location: CGPoint, proxyFrame: CGRect, isFirstTouch: Bool) -> Bool {
-        guard isFirstTouch else { return acceptedTouchDown != nil }
+    /// frame (the root-view pan's viewport filter, §5 item 3); later touches follow the first one's answer and are remembered by
+    /// identity, so a later finger on the viewport can carry the mark (M3a). `windowPoint` is the touch's place in the window.
+    mutating func receive(touchDownAt time: TimeInterval, location: CGPoint, proxyFrame: CGRect, isFirstTouch: Bool,
+                          windowPoint: CGPoint? = nil) -> Bool {
+        let touch = Touch(time: time, point: windowPoint)
+        guard isFirstTouch else {
+            guard !acceptedTouches.isEmpty else { return false }
+            acceptedTouches.append(touch)
+            return true
+        }
         guard proxyFrame.contains(location) else {
-            acceptedTouchDown = nil
+            acceptedTouches = []
             return false
         }
-        acceptedTouchDown = time
+        acceptedTouches = [touch]
         return true
     }
 
-    /// The pan's `gestureRecognizerShouldBegin`: a received touch, and with a mark source, a mark for that very touch.
+    /// The pan's `gestureRecognizerShouldBegin`: a received touch, and with a mark source, a mark for one of the received touches.
     /// A drag that starts on an overlay above the viewport gets no mark and is left alone (O1-O6); a proxy attributed
     /// to the wrong sheet never gets one either.
     func shouldBegin(source: SheetMarkSource) -> Bool {
-        guard let accepted = acceptedTouchDown else { return false }
+        guard !acceptedTouches.isEmpty else { return false }
         switch source {
         case .none: return true
-        case .representable:
-            guard let marked = markedTouchDown else { return false }
-            return abs(marked - accepted) < Self.timeTolerance
+        case .representable: return acceptedTouches.contains { a in markedTouches.contains { a.matches($0) } }
         }
     }
 
     /// The last touch lifted or the sequence was cancelled.
     mutating func sequenceEnded() {
-        acceptedTouchDown = nil
-        markedTouchDown = nil
+        acceptedTouches = []
+        markedTouches = []
     }
 }

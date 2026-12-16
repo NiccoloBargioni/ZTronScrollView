@@ -131,6 +131,24 @@ struct SheetProxyViewTests {
         #expect(p.receive(touchDownAt: 7, location: CGPoint(x: 900, y: 900), isFirstTouch: false))   // later touches follow the first
     }
 
+    /// M3a / M3b through the stamp: later touches (a second event, or the same event's other touch) reach the gate with their window place.
+    @Test func theStampReportsLaterFingersToTheGateByIdentity() {
+        let rig = Rig(), p = rig.proxy
+        p.markSource = .representable
+        let stamp = stampTouch(p, host: rig.host, rig.touch(CGPoint(x: 100, y: 150), time: 3))   // first finger, inside the frame
+        stamp.touchesBegan([rig.touch(CGPoint(x: 140, y: 220), time: 6)], with: UIEvent())          // a second event: the second finger
+        #expect(p.gate.acceptedTouches.map(\.time) == [3, 6])
+        #expect(!p.gestureRecognizerShouldBegin(p.panGestureRecognizer))
+        _ = p.gate
+        // One event, two touches with equal times: the earliest (a tie) is the first, the other is a later touch.
+        p.panGestureRecognizer.isEnabled = true
+        stamp.reset()
+        stamp.touchesBegan([rig.touch(CGPoint(x: 100, y: 150), time: 9), rig.touch(CGPoint(x: 140, y: 220), time: 9)], with: UIEvent())
+        #expect(p.gate.acceptedTouches.count == 2 && p.gate.acceptedTouches.allSatisfy { $0.time == 9 })
+        p.mark(touchDownAt: 9, at: CGPoint(x: 140, y: 220))
+        #expect(p.gestureRecognizerShouldBegin(p.panGestureRecognizer), "the viewport's finger was marked")
+    }
+
     @Test func theStampAndThePanTravelTogetherAndTheStampStartsEachSequenceByClosingTheGate() {
         let rig = Rig(), s = rig.shell, p = rig.proxy
         p.movePan(to: rig.host)
@@ -708,7 +726,8 @@ struct SheetProxyViewTests {
         let onFirst = try! #require(stamp.onFirstTouch)
         let onEnd = try! #require(stamp.onEnd)
         proxy = nil
-        #expect(onFirst(1, .zero) == false)
+        #expect(onFirst(1, .zero, .zero) == false)
+        stamp.onLaterTouch?(2, .zero)
         onEnd()
     }
 

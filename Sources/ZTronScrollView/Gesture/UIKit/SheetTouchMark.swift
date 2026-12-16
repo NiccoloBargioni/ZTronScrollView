@@ -5,7 +5,7 @@ import UIKit
 // D87's occlusion mark (design docs/design/SHEET-parity.md §5 item 9, build plan §14.2 step 7). From iOS 18 a recognizer from
 // `UIGestureRecognizerRepresentable` sits on the viewport, where SwiftUI hit-tests it for us: a drag that starts on an overlay drawn
 // above the viewport never reaches it. It reports the touch's timestamp to the view's `SheetProxyBinding`, which hands it to the proxy
-// pan's gate (`SheetTouchGate.shouldBegin`: the pan begins only for a touch whose mark matches the stamp's within 0.1 ms), and it
+// pan's gate (`SheetTouchGate.shouldBegin`: the pan begins when a touch the stamp accepted has a mark with the same time (0.1 ms) and window place), and it
 // fails at once, so it never cancels, delays or waits for any other recognizer. A SwiftUI gesture cannot be the mark: a 0 s
 // `LongPressGesture` claims the touch (§5 item 9). The recognizer is enabled only while the path is the proxy's, so outside sheets
 // it never sees a touch. Public UIKit only. Nothing per frame: one callback per touch sequence.
@@ -14,8 +14,9 @@ import UIKit
 /// nothing can wait on it. It sets no delegate; how SwiftUI relates a representable's recognizer to its own is SwiftUI's. A touch that
 /// SwiftUI does not route to the viewport gets no mark, so the proxy's pan refuses it (fail-closed: that touch does not scroll).
 final class SheetTouchMarkRecognizer: UIGestureRecognizer {
-    /// The earliest touch-down timestamp of the sequence's first event (the stamp's own pick).
-    var onMark: ((TimeInterval) -> Void)?
+    /// One call per touch that went down on the viewport: its timestamp and its place in window coordinates (the stamp reads the
+    /// same two values from the same `UITouch`, so a touch is known by both, M3a / M3b).
+    var onMark: ((TimeInterval, CGPoint) -> Void)?
 
     override init(target: Any?, action: Selector?) {
         super.init(target: target, action: action)
@@ -27,7 +28,7 @@ final class SheetTouchMarkRecognizer: UIGestureRecognizer {
     convenience init() { self.init(target: nil, action: nil) }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        onMark?(SheetTouchGate.markTime(of: touches.map(\.timestamp)))
+        for touch in touches { onMark?(touch.timestamp, touch.location(in: nil)) }
         state = .failed
     }
 }
@@ -41,8 +42,8 @@ struct SheetTouchMarkGesture: UIGestureRecognizerRepresentable {
 
     func makeUIGestureRecognizer(context: Context) -> SheetTouchMarkRecognizer {
         let g = SheetTouchMarkRecognizer()
-        g.onMark = { [weak binding] time in
-            MainActor.assumeIsolated { binding?.mark(touchDownAt: time) }
+        g.onMark = { [weak binding] time, point in
+            MainActor.assumeIsolated { binding?.mark(touchDownAt: time, at: point) }
         }
         g.isEnabled = isEnabled
         #if DEBUG
