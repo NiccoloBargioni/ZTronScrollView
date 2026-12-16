@@ -88,3 +88,14 @@ Not in that branch's worktree: another session (S3 step 7) runs UI lanes from it
   runtimes used (iOS 17.5 / 18.5 / 18.6 / 27.0, 33 GB): shared, the S3 session's three simulators and ZTronDSP's `ztdsp-27` were booted on
   them, 62 devices depend on them, and the merge's verification needs them; kept at the user's word ("No, tienili"). The base devices the clones came from were
   never booted and are not this session's. The scripts the merge needs are in `ITEM99-data/` (`tab.py`, `ui/chain-fix.sh`).
+- K11. 21:07: the watcher stopped after 10 h with no 5 quiet minutes: the S3 session worked all day (9 commits since 94e1f5d: step 7 fix
+  rounds 1-2, step 8's refresh bridge and docs, tip cd71ad8) and runs lanes back to back. Its notes already listed this item's defect 2 as
+  an open row (SHEET-parity "R1 on 18.5, gate on": no proxy in a refreshable medium sheet, "an `.outside` verdict while the sheet's
+  presentation is still in transition must not settle"). So the merge is prepared and tested apart: branch `claude/item99-merge`
+  (scratch worktree `scratchpad/wtm`), merge commit 014ff3f = cd71ad8 + this branch; one conflict, SHEET-parity (both inserted before
+  §14.4): S3's 14.3c-fix and 14.3d kept, this item's section renumbered §14.3e, S3's R1 note marked as addressed by D116. Running: unit
+  suite 18.5 / 27.0 / 17.5 (`scratchpad/mu.txt`) and a UI chain under the lock (`scratchpad/um/chain-merge.sh`: 18.5 gate on SheetUITests,
+  ScrollDisabledUITests, SheetParityUITests, SheetRowsUITests, ControlClaimUITests; 18.5 gate off; 17.5 off / on with ControlClaimUITests;
+  27.0 on with R1). Devices zt99mu-* / zt99mi-* (two 18.5 clones got stuck in creation: EC304192, 824A62DE; created fresh instead).
+  Then: at the S3 session's next pause, fast-forward `claude/uikitpan-u3-u5-dcb75f` in its worktree to `claude/item99-merge`, and
+  `claude/item99-sheet-start` too; then delete the devices, their CoreSimulator log folders, the temp logs and the scratch worktree.
