@@ -72,3 +72,12 @@ Not in that branch's worktree: another session (S3 step 7) runs UI lanes from it
   336 cases, red = Y1, Y4, Y5 + the 3 known wheel Picker rows.
 - K8. UI chain done 03:52 (all seven lanes, see Tests above; tables in `ITEM99-data/ui/`). Docs filled. Scratch clones, worktrees and
   derived data removed.
+- K9. 2026-12-16 11:05, user: "Sì, fai il merge" (into `claude/uikitpan-u3-u5-dcb75f`, once the S3 session is done with its worktree).
+  At 11:05 that session ([UIKITPAN U3-U5], `local_9b0114bd-…`) was working: step 7 fix round uncommitted in its worktree (mark source
+  latched: SheetTouchMark / SheetProxyBinding / SheetProxyPlacement / PanGestureAdapter, SheetTouchMarkTests, SheetParityUITests,
+  SheetScreen, coverage-uikit.sh, Orchestration line 13, SHEET-parity §14.3c-fix) and a unit run building from it. Its branch tip was still
+  94e1f5d. Plan: `scratchpad/wait-s3.sh` waits until that worktree is clean with nothing building from it for 5 minutes; then, if the session
+  is not working: merge this branch into its new tip in a scratch worktree (conflicts expected in Orchestration.md and SHEET-parity.md, both
+  insert before §14.4), build, unit suite on 18.5 / 27.0 / 17.5, 18.5 gate-on `SheetUITests` + `ScrollDisabledUITests` + `SheetRowsUITests`
+  under the UI lock, then fast-forward its branch in its worktree to the merge commit. No code overlap: D116 is in ControlClaim /
+  ControlClaimCore / SheetDetector / SheetSceneWalk; its fix round is in the mark and placement files.
