@@ -111,7 +111,7 @@ struct SheetProxyPlacementTests {
         #expect(SheetProxyPlacement.insertionView(for: loose.view, sheetView: rig.sheetView) === loose.view, "no superview: the root view stays")
         let wrapper = UIView(), nested = UIViewController()
         wrapper.addSubview(nested.view)
-        #expect(SheetProxyPlacement.insertionView(for: nested.view, sheetView: rig.sheetView) === wrapper, "any controller's root view, by the responder chain")
+        #expect(SheetProxyPlacement.insertionView(for: nested.view, sheetView: rig.sheetView) === wrapper, "a controller's root view: its responder parent is the controller")
         // 27.0: SwiftUI's hosting view has a non-view responder between it and its controller.
         final class Relay: UIResponder {
             weak var forward: UIResponder?
@@ -128,12 +128,17 @@ struct SheetProxyPlacementTests {
         let holder = UIView()
         holder.addSubview(relayed)
         #expect(SheetProxyPlacement.insertionView(for: relayed, sheetView: rig.sheetView) === holder, "a responder between the view and its controller")
-        let plain = RelayedView()                                    // a view whose chain reaches no controller
-        plain.relay = relay
-        let other = UIView()
-        other.addSubview(plain)
-        #expect(SheetProxyPlacement.insertionView(for: plain, sheetView: rig.sheetView) === plain, "not the controller's view")
-        #expect(!SheetProxyPlacement.isControllerRoot(UIView()), "a view with no responder chain")
+        // A pager page's hosting view has the relay but no controller at all (`TabView(.page)`): the same rule.
+        let page = RelayedView(), pageRelay = Relay()
+        page.relay = pageRelay
+        let cell = UIView()
+        cell.addSubview(page)
+        #expect(SheetProxyPlacement.insertionView(for: page, sheetView: rig.sheetView) === cell, "a hosting view without a controller")
+        // An ordinary view's responder parent is its superview: it stays.
+        let ordinary = UIView(), parent = UIView()
+        parent.addSubview(ordinary)
+        #expect(SheetProxyPlacement.insertionView(for: ordinary, sheetView: rig.sheetView) === ordinary)
+        #expect(!SheetProxyPlacement.hasNonViewParent(UIView()), "no responder parent")
         let route = placed()
         let shell = try! #require(route.placement?.shell)
         #expect(route.placement?.host === container && shell.view.superview === container && container.subviews.first === shell.view)

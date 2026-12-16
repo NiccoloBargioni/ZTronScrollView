@@ -49,7 +49,7 @@ final class SheetProxyPlacement {
             onOutcome?(Self.publishedOutcome(of: new, placed: false))
             return
         }
-                let host = Self.insertionView(for: tip, sheetView: sheetView)
+        let host = Self.insertionView(for: tip, sheetView: sheetView)
         let shell = self.shell ?? build()
         let proxy = shell.view
         shell.sheetNode = node
@@ -66,27 +66,26 @@ final class SheetProxyPlacement {
         onOutcome?(Self.publishedOutcome(of: new, placed: true))
     }
 
-    /// The view the proxy is inserted into. A hosting controller's root view is not ours to add subviews to: UIKit logs "Adding ...
-    /// as a subview of UIHostingController.view is not supported and may result in a broken view hierarchy" (27.0 gate on, 112 times
-    /// in the step 6 run), and the hosting view manages its own subviews. The sheet's root view is that view, and so is the root view
-    /// of a nested hosting controller (a pager page, a pushed screen): the first view controller on the view's responder chain
-    /// (SwiftUI puts non-view responders in between on 27.0: a key-press responder) whose `view` it is. The proxy is clear and never
-    /// hit-tested, so it goes one level up, in the root view's superview (the sheet container's, above the hosting view in a common
-    /// superview, as the warning itself advises), which holds the viewport too; its frame is read in that view's coordinates
-    /// (`refreshFrame`). A root view with no superview, or directly in a window, stays the host.
+    /// The view the proxy is inserted into. A hosting view is not ours to add subviews to: UIKit logs "Adding ... as a subview of
+    /// UIHostingController.view is not supported and may result in a broken view hierarchy" (27.0 gate on, 112 times in the step 6
+    /// run), and the hosting view manages its own subviews. That is the sheet's root view, the root view of a nested hosting controller
+    /// (a pushed screen) and the hosting view of a pager page (`TabView(.page)` hosts its pages without a controller). Public UIKit
+    /// cannot name the class, but all of them share one fact: the view's responder parent (`next`) is not a view. An ordinary view's
+    /// is its superview; a controller's root view has the controller; SwiftUI's hosting view has a key-press responder (27.0: between
+    /// the view and its controller). The proxy is clear and never hit-tested, so it goes one level up, in that view's superview (the
+    /// sheet container's, above the hosting view in a common superview, as the warning itself advises), which holds the viewport
+    /// too; its frame is read in that view's coordinates (`refreshFrame`). A view with no superview, or directly in a window, stays
+    /// the host.
     static func insertionView(for tip: UIView, sheetView: UIView) -> UIView {
-        guard tip === sheetView || isControllerRoot(tip), let parent = tip.superview, !(parent is UIWindow) else { return tip }
+        guard tip === sheetView || hasNonViewParent(tip), let parent = tip.superview, !(parent is UIWindow) else { return tip }
         return parent
     }
 
-    /// `view` is the root view of the first view controller on its responder chain (public `UIResponder.next` only).
-    static func isControllerRoot(_ view: UIView) -> Bool {
-        var responder = view.next
-        while let current = responder, !(current is UIView) {
-            if let controller = current as? UIViewController { return controller.viewIfLoaded === view }
-            responder = current.next
-        }
-        return false
+    /// `view.next` is a responder that is not a view (a view controller, SwiftUI's key-press responder): the view is the root of
+    /// something that manages it. Public `UIResponder.next` only; false for a view with no responder parent.
+    static func hasNonViewParent(_ view: UIView) -> Bool {
+        guard let next = view.next else { return false }
+        return !(next is UIView)
     }
 
     /// The outcome the path selector reads (see `onOutcome`).
