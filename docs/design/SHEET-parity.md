@@ -1029,7 +1029,10 @@ Diagnosis `docs/progress/ITEM99-diagnosis.md`, handoff `docs/progress/ITEM99-s1.
   and every medium-start row printed what the old path did. Fixed by D116: a walk made while a presentation above the view is in flight
   settles nothing, and one more check runs at the presentation's end (its transition coordinator's completion). The proxy is placed at
   about +0.5 s, when UIKit's sheet starts taking touches.
-- UIRESULTS
+- Result (2026-12-16, private clones, one lane each): 18.5 gate on, `SheetUITests` + `ScrollDisabledUITests` 79 / 79 (at 94e1f5d the same night: Y1, Y4, Y5 red); every medium-start row runs on the proxy and equals native. 18.5 gate off: `ScrollDisabledUITests` 16 / 16 and Y5
+  green; Y1 and Y4 now fail only at Y1b / Y4 C2, 18.x's shared drag (D46 a), which only the proxy fixes. 18.5 forced: 16 run (3 skipped), 0 red.
+  27.0 and 17.5: gate off `ScrollDisabledUITests` 16 / 16, gate on Y1, Y4, Y5, A1, C1, C2, M2 and the medium-sheet rows 11 / 11. Unit, full
+  suite: 1161 / 1161 on 17.5, 18.5 and 27.0.
 - §11's anchor (`ZS_SP_ANCHOR`, `-ZTronSheetAnchorTop` on the non-native parity variants) is no longer needed for the start offset. It also
   pins every later resize to the top, so dropping it changes other rows: a separate call (follow-up in the handoff).
 

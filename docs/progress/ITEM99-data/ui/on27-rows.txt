@@ -1,0 +1,13 @@
+##### on27.full.log
+A1 variant=ours medium offset0 downSlow250                                     det=medium  top=415..885 off=0..0>0 both=0 trk=75 swDrag=0 PROXY
+C1 variant=ours medium offset0 upSlow250 interaction=default                   det=large   top=62..415 off=0..0>0 both=0 trk=72 swDrag=0 PROXY
+C2 variant=ours medium offset0 upSlow250 interaction=scrolls                   det=medium  top=415..415 off=0..250>250 both=0 trk=73 swDrag=0 PROXY
+M2 variant=ours medium mid=false dy=-250                                       det=large   top=62..415 off=0..0>0 both=0 trk=72 swDrag=0 PROXY
+Y1a variant=ours medium offset0 upSlow250 yield=api                            det=large   top=62..415 off=0..0>0 both=0 trk=0 swDrag=0 -
+Y1b variant=ours large upSlow250 yield=api                                     det=large   top=62..62 off=0..240>240 both=0 trk=74 swDrag=0 PROXY
+Y4 variant=native medium offset0 upSlow250 interaction=default yield=none      det=large   top=62..415 off=0..0>0 both=0 trk=0 swDrag=0 -
+Y4 variant=ours medium offset0 upSlow250 interaction=default yield=api         det=large   top=62..415 off=0..0>0 both=0 trk=0 swDrag=0 -
+Y4 variant=native medium offset0 upSlow250 interaction=scrolls yield=none      det=medium  top=415..415 off=0..250>250 both=0 trk=0 swDrag=0 -
+Y4 variant=ours medium offset0 upSlow250 interaction=scrolls yield=none        det=medium  top=415..415 off=0..250>250 both=0 trk=73 swDrag=0 PROXY
+Y5a variant=ours medium (yielding) tap content button yield=api                det=medium  top=415..415 off=0..0>0 both=0 trk=0 swDrag=0 -
+Y5b variant=ours large (not yielding) tap content button yield=api             det=large   top=62..62 off=0..0>0 both=0 trk=0 swDrag=0 -

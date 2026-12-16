@@ -1,0 +1,71 @@
+##### on185.full.log
+A1 variant=ours medium offset0 downSlow250                                     det=medium  top=410..874 off=0..0>0 both=0 trk=75 swDrag=0 PROXY
+A2 variant=ours medium offset0 downFlick250                                    det=medium  top=410..874 off=0..0>0 both=0 trk=19 swDrag=0 PROXY
+A3 variant=ours large offset0 downSlow250                                      det=medium  top=72..410 off=0..0>0 both=0 trk=74 swDrag=0 PROXY
+A4 variant=ours largeOnly offset0 downSlow250                                  det=large   top=72..312 off=0..0>0 both=0 trk=74 swDrag=0 PROXY
+B1 variant=ours large offsetMid downSlow150                                    det=large   top=72..72 off=520..660>520 both=0 trk=50 swDrag=0 PROXY
+B2 variant=ours large offsetMid upSlow150                                      det=large   top=72..72 off=660..800>800 both=0 trk=51 swDrag=0 PROXY
+C1 variant=ours medium offset0 upSlow250 interaction=default                   det=large   top=72..410 off=0..0>0 both=0 trk=74 swDrag=0 PROXY
+C2 variant=native medium offset0 upSlow250 interaction=scrolls                 det=medium  top=410..410 off=0..240>240 both=0 trk=0 swDrag=0 -
+C2 variant=ours medium offset0 upSlow250 interaction=scrolls                   det=medium  top=410..410 off=0..240>240 both=0 trk=74 swDrag=0 PROXY
+C3 variant=ours medium offset0 upSlow250 interaction=resizes                   det=large   top=72..410 off=0..0>0 both=0 trk=73 swDrag=0 PROXY
+D1a variant=ours large offsetMid downSlow700 (content past the top)            det=large   top=72..72 off=-16..660>0 both=0 trk=182 swDrag=0 PROXY
+D1b variant=ours large offsetTop downSlow250 (from the top)                    det=large   top=72..72 off=-108..9>0 both=0 trk=74 swDrag=0 PROXY
+D2 variant=native large offset220 downSlow520 (one gesture past the top)       det=large   top=72..72 off=-132..220>0 both=0 trk=0 swDrag=0 -
+D2 variant=ours large offset220 downSlow520 (one gesture past the top)         det=large   top=72..72 off=-131..220>0 both=0 trk=139 swDrag=0 PROXY
+E1 variant=ours medium offset0 downSlow300 noDismiss                           det=medium  top=410..499 off=0..0>0 both=0 trk=87 swDrag=0 PROXY
+E2 variant=ours largeOnly offset0 downSlow250 noDismiss                        det=large   top=72..152 off=0..0>0 both=0 trk=74 swDrag=0 PROXY
+H1 variant=ours medium fromHeader dy=250                                       det=medium  top=410..874 off=0..0>0 both=0 trk=0 swDrag=0 -
+M1 variant=ours medium mid=false dy=250                                        det=medium  top=410..874 off=0..0>0 both=0 trk=73 swDrag=0 PROXY
+M2 variant=native medium mid=false dy=-250                                     det=large   top=72..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+M2 variant=ours medium mid=false dy=-250                                       det=large   top=72..410 off=0..0>0 both=0 trk=74 swDrag=0 PROXY
+M3 variant=ours large mid=true dy=150                                          det=large   top=72..72 off=520..660>520 both=0 trk=52 swDrag=0 PROXY
+P10a variant=plain-magnify medium drag250                                      det=medium  top=410..874 off=0..0>0 both=0 trk=0 swDrag=0 -
+P11a variant=plain-doubleTap medium drag250                                    det=medium  top=410..874 off=0..0>0 both=0 trk=0 swDrag=0 -
+P12a variant=plain-allMaskedAtMedium medium drag-250                           det=large   top=72..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+P12b variant=plain-allMaskedAtMedium (then) drag250                            det=medium  top=72..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+P1a variant=plain-simultaneous medium drag250                                  det=medium  top=410..874 off=0..0>0 both=0 trk=0 swDrag=0 -
+P2a variant=plain-simultaneous0 medium drag250                                 det=medium  top=410..874 off=0..0>0 both=0 trk=0 swDrag=0 -
+P3a variant=plain-gesture medium drag250                                       det=medium  top=410..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+P4a variant=plain-highPriority medium drag250                                  det=medium  top=410..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+P5a variant=plain-none medium drag250                                          det=medium  top=410..874 off=0..0>0 both=0 trk=0 swDrag=0 -
+P6a variant=plain-simultaneous medium drag250                                  det=medium  top=410..874 off=0..0>0 both=0 trk=0 swDrag=0 -
+P7a variant=plain-maskedSubviews medium drag-250                               det=large   top=72..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+P8a variant=plain-maskedAtMedium medium drag-250                               det=large   top=72..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+P8b variant=plain-maskedAtMedium (then) drag250                                det=medium  top=72..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+P9a variant=plain-spatial medium drag250                                       det=medium  top=410..874 off=0..0>0 both=0 trk=0 swDrag=0 -
+S1 variant=ours medium downSlow250                                             det=medium  top=410..874 off=0..0>0 both=0 trk=75 swDrag=0 PROXY
+S1 variant=plain-simultaneous medium downSlow250                               det=medium  top=410..874 off=0..0>0 both=0 trk=0 swDrag=0 -
+S1 variant=plain-gesture medium downSlow250                                    det=medium  top=410..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+V1a variant=ours medium offset0 upSlow250 yield=scrollDisabled                 det=large   top=72..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+V1b variant=ours (large now?) upSlow250 yield=scrollDisabled                   det=large   top=72..72 off=0..240>240 both=0 trk=74 swDrag=0 PROXY
+V1c variant=ours (scrolled) downSlow250 yield=scrollDisabled                   det=large   top=72..72 off=0..240>0 both=0 trk=74 swDrag=0 PROXY
+V2a variant=ours medium offset0 upSlow250 yield=hitTest                        det=large   top=72..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+V2b variant=ours (large now?) upSlow250 yield=hitTest                          det=large   top=72..72 off=0..240>240 both=0 trk=75 swDrag=0 PROXY
+V2c variant=ours (scrolled) downSlow250 yield=hitTest                          det=large   top=72..72 off=0..240>0 both=0 trk=73 swDrag=0 PROXY
+V3 variant=ours medium offset0 downSlow250 yield=pullRelease noDismiss=false   det=medium  top=410..874 off=0..0>0 both=0 trk=75 swDrag=0 PROXY
+V4 variant=ours large offset0 downSlow250 yield=pullRelease noDismiss=false    det=medium  top=72..410 off=0..0>0 both=0 trk=74 swDrag=0 PROXY
+V5 variant=ours medium offset0 downSlow250 yield=pullRelease noDismiss=true    det=medium  top=410..489 off=0..0>0 both=0 trk=75 swDrag=0 PROXY
+V6a variant=ours medium offset0 upSlow250 yield=ztronScrollDisabled            det=large   top=72..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+V6b variant=ours (large now?) upSlow250 yield=ztronScrollDisabled              det=large   top=72..72 off=0..240>240 both=0 trk=74 swDrag=0 PROXY
+V6c variant=ours (scrolled) downSlow250 yield=ztronScrollDisabled              det=large   top=72..72 off=0..240>0 both=0 trk=74 swDrag=0 PROXY
+V7a variant=ours medium offset0 upSlow250 yield=scrollDisabledAlways           det=large   top=72..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+V7b variant=ours (then) downSlow250 yield=scrollDisabledAlways                 det=medium  top=72..410 off=0..9>9 both=1 trk=0 swDrag=0 -
+V8a variant=ours medium offset0 upSlow250 yield=ztronScrollDisabledAlways      det=large   top=72..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+V8b variant=ours (then) downSlow250 yield=ztronScrollDisabledAlways            det=medium  top=72..410 off=0..9>9 both=1 trk=0 swDrag=0 -
+Y1a variant=ours medium offset0 upSlow250 yield=api                            det=large   top=72..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+Y1b variant=ours large upSlow250 yield=api                                     det=large   top=72..72 off=0..240>240 both=0 trk=73 swDrag=0 PROXY
+Y2a variant=ours large offset0 upSlow250 yield=api                             det=large   top=72..72 off=0..240>240 both=0 trk=74 swDrag=0 PROXY
+Y2b variant=ours large downSlow700 (to the top and past it) yield=api          det=large   top=72..72 off=-180..249>0 both=0 trk=182 swDrag=0 PROXY
+Y2c variant=ours large offsetTop downSlow250 yield=api                         det=medium  top=72..410 off=0..0>0 both=0 trk=74 swDrag=0 PROXY
+Y3 variant=ours large offset0 downSlow250 yield=api,pullRelease                det=medium  top=72..410 off=0..0>0 both=0 trk=74 swDrag=0 PROXY
+Y3b variant=ours medium offset0 downSlow300 noDismiss yield=api,pullRelease    det=medium  top=410..499 off=0..0>0 both=0 trk=0 swDrag=0 -
+Y3c variant=ours large-only noDismiss offset0 downSlow250 yield=api,pullReleas det=large   top=72..152 off=0..0>0 both=0 trk=74 swDrag=0 PROXY
+Y4 variant=native medium offset0 upSlow250 interaction=default yield=none      det=large   top=72..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+Y4 variant=ours medium offset0 upSlow250 interaction=default yield=api         det=large   top=72..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+Y4 variant=native medium offset0 upSlow250 interaction=scrolls yield=none      det=medium  top=410..410 off=0..240>240 both=0 trk=0 swDrag=0 -
+Y4 variant=ours medium offset0 upSlow250 interaction=scrolls yield=none        det=medium  top=410..410 off=0..240>240 both=0 trk=74 swDrag=0 PROXY
+Y5a variant=ours medium (yielding) tap content button yield=api                det=medium  top=410..410 off=0..0>0 both=0 trk=0 swDrag=0 -
+Y5b variant=ours large (not yielding) tap content button yield=api             det=large   top=72..72 off=0..0>0 both=0 trk=0 swDrag=0 -
+Y6a variant=ours (after the fling and the collapse) yield=api                  det=medium  top=410..410 off=632..632>632 both=0 trk=0 swDrag=0 -
+Y6b variant=ours medium upSlow250 yield=api                                    det=large   top=72..410 off=472..641>472 both=36 trk=0 swDrag=0 -
