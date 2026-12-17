@@ -1053,7 +1053,7 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
     `-ZTronSheetNative`): O1-O6 equal on gate on (O1 -, O2-O4 S, O5 C, O6 D); gate off O6 is C where native is D (the known gate-off row).
   - 18.5 gate on: reds Y1, Y4, Y5 and the three wheels, exactly the set of the step-7 run (`full185on`: 375 tests, 39 skipped, 6 failed, the
     baseline for this model, not a b0e8a51-era run on another one); rows equal that run except flick noise (A2, F2, F3, K14 within a few
-    points). O1-O6 equal native. Gate off: Y1-Y5, Y3c and the wheels (the known set).
+    points). O1-O5 equal native; O6 did NOT equal native on 18.5 (the sheet dismisses, `sp.made=0`: the placement race, §14.3d "OPEN, pre-existing"; run twice at 0b8d8dc and twice at HEAD, identical). Gate off: Y1-Y5, Y3c and the wheels (the known set).
   - 17.5 gate on: 0 failed (the mark does not exist there: `mk.made=0`, the proxy exists: `sp.made=1`). Full demo UI suite gate off
     (render-counter, body-evaluation and content suites included, the `SheetTouchMarkAttach` wrapper structure): 375 tests, 40 skipped, 0 failed.
   - A2 (a flick down at medium) leaves the dismissed sheet's content offset at 0 in native and at 0 / -12..-19 or, in one of four runs, 18 / 31 /
@@ -1076,11 +1076,12 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
   (0.1 ms) and place (0.5 pt). M3a (finger 1 held on an overlay in the proxy's frame, finger 2 on the viewport): the second finger is
   marked, the pan begins, as a `UIScrollView` tracks the finger that landed on it. M3b (one event, equal timestamps): the touches are told
   apart by place; the viewport's finger is marked, so the pan begins, as native does (the pan's centroid also counts the overlay finger, as it
-  did before step 7). O1 (an overlay finger alone) stays refused. A first touch outside the proxy's frame still refuses the sequence (as before
+  did before step 7: M3c (a)). O1 (an overlay finger alone) stays refused. A first touch outside the proxy's frame still refuses the sequence (as before
   step 7). Tests: `SheetTouchMarkTests` (M3a, the reverse order, M3b, bounded marks), `SheetProxyViewTests` (the stamp reports later fingers).
   **No UI row**: XCUITest has no "hold one finger, then touch with a second" primitive (`XCUICoordinate` presses are single-touch; only the
   two-finger gestures of `XCUIElement` exist), so native's answer for M3a / M3b is the UIKit contract, not a measurement; the unit rows are the
-  oracle. No demo probe was built.
+  oracle. No demo probe was built. **Scope of the claim (review, step 8 fix round):** M3a equals native only for a *held, still* overlay finger
+  inside the proxy's frame. Three variants are open rows, see M3c below.
 - **B: the UIKit warning "Adding 'SheetProxyView' as a subview of UIHostingController.view is not supported".** Found by logging the
   placement in a real sheet (27.0): the deepest view that holds the viewport is the sheet's `HostingView` itself (`_UIHostingView`, responder
   chain `UIKitKeyPressResponder` > `PresentationHostingController`; its superview is `_UIDropShadowClippingView` > `UIDropShadowView` >
@@ -1096,7 +1097,8 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
   frame is read in that view's coordinates (`refreshFrame` already converts through the host). The pan stays on the sheet's root view; the
   hit route, the viewport filter and the stamp are unchanged. Public `UIResponder.next` / `superview` only. Evidence: the warning read 112 times in the
   27.0 step 6 run, 71 in the first 92 tests of the next run, and **0** after the fix on 27.0 gate on in the sheet UI classes (see the run
-  table below). `SheetProxyPlacementTests` (19) cover the walk, the stale host, the root view with and without a container, a nested
+  table below). The 17.5 / 18.5 "warning 0" counts have no positive control (no pre-fix log of those OSes with a non-zero count exists), so
+  the claim is limited to 27.0. `SheetProxyPlacementTests` (19) cover the walk, the stale host, the root view with and without a container, a nested
   hosting view and a controller-less hosting view.
 - **C: step 8, `SheetRefreshHost.swift`.** The clear `UIRefreshControl` (`tintColor = .clear`, a `UIAction` for `.valueChanged`, not a
   target: UIKit routes a target through `UIApplication`) exists on the proxy exactly while `SheetRefreshBridge.needsRefreshControl` (a top
@@ -1140,14 +1142,18 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
   same wave as the 18.x medium-start rows (Y1, Y4, Y5, item 99). Owner: the 18.x D46 (b) step: an `.outside` verdict while the sheet's presentation is
   still in transition must not settle. **Fixed by D116 (item 99, §14.3e): such a walk now settles nothing and checks again at the
   presentation's end. On the merged tree R1 reads `sp.made=1`, the pull reaches the content (-139) and the sheet stays at 410, not dismissed.**
+  **O6 on 18.5, same cause and owner (D46 (b) / item 99):** the O6 readout dismisses the sheet (top 874, `sp.made=0`) where native stays at
+  medium; two runs at 0b8d8dc and two at HEAD, identical. §14.3c's "O1-O6 equal native" holds on 27.0 only.
+  **On the merged tree (item 99, D116) O6 on 18.5 reads `sp.made=1`: the proxy is placed now, and the sheet still dismisses (top 874,
+  `dismissed=1`) where native stays at medium. The placement was not the whole cause; still open, same owner.**
 - **Runs (private simulators, gate on, `-ZTronSheetProxy on` confirmed in the log).** Sheet / control UI classes (SheetUITests, SheetRowsUITests,
   SheetParityUITests, ScrollDisabledUITests, UIKitControlsUITests, ButtonDragUITests, ControlClaimUITests, UIKitPanUITests; 224 tests per lane):
   - 27.0 (iPhone 15 Pro): 22 skipped, 3 failed = the three picker wheels (pre-existing); the UIKit hosting-view warning reads 0 (it read 112 in
     the step 6 run). The first pass of this lane (before the responder-parent rule: sheet root only) still printed the warning in the pager and
     pushed-screen rows and had 29 `Critical process xctest crashed` failures that came from another project's xctest crashing on the same Mac; all
     29 pass on a re-run and the whole lane was repeated on the final build.
-  - 18.5 (iPhone 16 Pro): 8 skipped, 6 failed = Y1, Y4, Y5 (item 99) and the three wheels, the baseline set; warning 0.
-  - 17.5 (iPhone 15 Pro): 8 skipped, 0 failed; warning 0.
+  - 18.5 (iPhone 16 Pro): 8 skipped, 6 failed = Y1, Y4, Y5 (item 99) and the three wheels, the baseline set; warning count 0 (no positive control, see B).
+  - 17.5 (iPhone 15 Pro): 8 skipped, 0 failed; warning count 0 (no positive control, see B).
   - 27.0 `RefreshUITests` (gate off, refreshers outside sheets, `RefreshCoordinator` / engine changed): 14 pass.
   - Unit (whole `ZTronScrollViewTests`): 27.0 1162 tests in 93 suites pass; 17.5 1162, the only issue is `RefreshRetractTests`
     `aResetThatSwiftUIAnimatesCarriesTheIndicatorWithTheContent` under host load (the known flake: 21 / 21 pass alone).
@@ -1158,6 +1164,59 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
     with the 27.0 run is the gate, as for every OS-split path). Untouched files keep their step 7 gaps (ControlClaim 99 %, PickerProbeRoute 0 %).
 - **UI-only paths:** `SheetTouchMark` make / update (a real scene, O1 / O5), `SheetSceneWalk.foregroundScenes`, the hosting-view placement
   (a real `HostingView` / `TabView` page), the refresh control's real begin / end animation and `valueChanged` from a pull (R1 / R2).
+
+### 14.3d Step 8 (fix round, 2026-12-17)
+- **Built (step 8):** the refresh bridge (§14.3d C above): a clear `UIRefreshControl` on the proxy while a top refresher needs it; valueChanged
+  -> begin (deferred to the lift) -> `triggersAtLift` -> hold; our refreshing state drives the control back.
+- **Rows vs native:** the M7 table above (R1 / R2 on 27.0, 17.5; 18.5 R1 and O6 open, pre-existing).
+- **Fixes of the review:**
+  - *Begin before place (should-fix).* `updateRefreshControl` now passes our current top refreshing state to the bridge when it installs the
+    control (`ourRefreshChanged(isRefreshing: true)` -> `beginControlRefreshing`), so the control holds the inset the sync already subtracts
+    (`refresherHoldTop`). Unit: `SheetProxyBindingTests.aRefreshBegunBeforeTheControlWasInstalledBeginsTheControl`.
+  - *Accessibility begin (note, a behaviour change outside sheets).* `triggersAtLift` was set for every deferred begin with an action, so an
+    accessibility refresh begun during a touch fired at the lift (reveal false). `RefreshCoordinator.begin(_:runAction:decidedElsewhere:)`: only
+    the bridge's begin passes `decidedElsewhere: true`; every other begin runs after the touch as before the step. Unit:
+    `RefreshLiftTests.anAccessibilityBeginDuringATouchIsNotATriggerAtTheLift`.
+  - *A dropped deferred begin left the control refreshing (note).* `end`, `cancelAll` and a removed edge drop a decided begin through
+    `dropDeferredBegin`, which reports `onRefreshingChanged(edge, false)` so the bridge ends the control. Unit:
+    `RefreshLiftTests.aDroppedDecidedBeginEndsTheOwnersRefresh`.
+  - *`mirroredHold` (note).* It is read in tests only. The proxy's sync subtracts our engine's hold on the assumption that it equals the control's
+    inset (UIKit's ~60 pt). With a custom `holdOffset` / `indicatorHeight` the proxy's top bound differs from ours by the difference. **Open row
+    (M11; renamed from M8, which §14.3 already uses), owner: a later S3 step:** subtract the control's measured inset (`mirroredHold`) instead of our hold, with a test at a non-60 hold.
+  - Comments corrected (`SheetTouchStamp`, `SheetRefreshHost` header: the order is valueChanged -> hop -> begin (deferred) -> lift).
+- **M3c, open rows (found in review; M3a's claim narrowed to a held, still overlay finger inside the frame).** The pan sits on the sheet's root
+  view and receives every touch of an accepted sequence, native's pan receives only touches that landed on the scroll view: (a) finger 1 held on an
+  overlay, finger 2 moving on the viewport: our centroid moves at half of finger 2's speed, native's at full speed; (b) the overlay finger moves
+  past the pan's threshold before finger 2 lands: `shouldBegin` refuses for the whole sequence, native scrolls; (c) a first finger outside the
+  proxy's frame (header, toolbar) refuses the whole sequence, a second finger on the viewport does not scroll, native scrolls. No UI oracle exists
+  (XCUITest has no hold-and-touch primitive), the unit rows are the UIKit contract. Fix direction: the pan ignores unmarked touches (a stamp-side
+  `ignore(_:for:)` on the pan for later unmarked touches). Owner: the step that settles M3.
+- **Pre-existing, not caused by this step:** 18.5 R1 and O6 (placement race, above); 17.5 O1 / O4 differ from native (the M3 row: no mark exists there).
+- **17.5 `RefreshRetractTests.aResetThatSwiftUIAnimatesCarriesTheIndicatorWithTheContent`: not a flake, a test-isolation regression of step 8's
+  tests, narrowed but not closed.** Same device (iPhone 15 Pro, 17.5), same load: at 0b8d8dc the whole unit suite ran once with no RefreshRetract
+  failure (its one red was `AvailabilityTests.outlivingTaskDoesNotBypassTheGate`, another global-state test) and the 13 `Sheet*Tests` suites +
+  RefreshRetractTests ran 2 / 2 green; at HEAD the whole unit suite failed 3 / 3 on it and the same 13-suite group failed 5 / 5. Alone it passes
+  6 / 6 at HEAD and 3 / 3 at 0b8d8dc; with any one Sheet suite it passes (13 / 13 pairs, three 5-suite groups); the group minus
+  `SheetProxyBindingTests` passes, minus `SheetRefreshHostTests` it still fails. Cause (by reading and bisect): the test awaits for 3 s while
+  it reads the global `ZTronRenderCounters.events`; `SheetProxyBindingTests` (pre-existing synchronous tests) call `ZTronRenderCounters.reset()` and
+  other tests put `eventCapacity` back to 40 when the unit run interleaves suites at the test's awaits, and step 8's async binding tests widened the
+  interleaving. Production code is not involved (no finger, `onRefreshingChanged` nil, no external edges in the test). Fixes in this round: the step 8
+  tests no longer spin a nested run loop (they await), and the test collects the leaf lines as they appear and holds the capacity. Result on the
+  13-suite group: 4 issues -> 1 (the "from whole to nothing" expectation still loses a line to a reset in 5 of 5 group runs). **Open row (M12; renamed from M9, which §14.3 already uses),
+  owner: the next test-hygiene step:** a per-test event log (or a parent `.serialized` suite over the counter-resetting suites). Not
+  counted as a flake.
+- **Coverage (Gesture/UIKit/, `scripts/coverage-uikit.sh`):** after this round, 27.0, unit run + the two sheet UI rows (the step 7 recipe): SheetProxyBinding
+  207 / 207 lines, 115 / 115 regions, 66 / 66 functions; SheetRefreshHost 97 / 53 / 26; SheetProxyView 281 / 129 / 72; SheetProxyCore 237; SheetProxyPlacement 87;
+  SheetRefreshBridge 30; SheetSceneWalk 62; SheetTouchMark 24 / 9 / 7: all 100 %. `RefreshCoordinator.swift` is outside Gesture/UIKit/ (its new
+  branches are covered by `RefreshLiftTests`). Untouched files keep their gaps: ControlClaim 99.4 %, PickerProbeRoute 0 %, UIKitPanRecognizer 98.2 %,
+  and UIKitPanPath 98.6 % (68 / 69, line 61; the earlier "100 %" for UIKitPanPath after the 17.5 merge is unverified: the file is untouched since
+  0b8d8dc and the saved output shows 98.6 %). A note on the merge: the script's all-bundles merge printed SheetProxyBinding 207 / 217 (the demo UI
+  bundles list `updateRefreshControl` as executable-uncovered and the unit bundle does not list its lines); the union of the unit run and the sheet
+  UI run (the recipe of the earlier rounds) is 100 %.
+- **Lanes (private simulators, gate on confirmed by the launch argument in the log):** sheet / control UI classes, 224 tests each:
+  27.0 (iPhone 18 Pro): 22 skipped, 3 failed = the three wheels (baseline 3). 18.5 (iPhone 16 Pro): 8 skipped, 6 failed = Y1, Y4, Y5 + the three wheels
+  (baseline 6). 17.5 (iPhone 15 Pro): 8 skipped, 0 failed (baseline 0). `RefreshUITests` (gate off): 14 / 14 on 27.0 and on 17.5. Unit, 27.0: the
+  refresh / sheet suites 80 + 72 tests pass; 17.5 whole suite 1165 tests: only the RefreshRetract row above.
 
 ### 14.3e Item 99: the 18.x medium sheet, fixed (2026-12-16, branch `claude/item99-sheet-start`, D48 + D116)
 Diagnosis `docs/progress/ITEM99-diagnosis.md`, handoff `docs/progress/ITEM99-s1.md`. Two independent 18.x defects sat behind the same rows:

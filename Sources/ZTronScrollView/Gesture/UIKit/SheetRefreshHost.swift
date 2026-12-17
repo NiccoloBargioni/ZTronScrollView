@@ -7,12 +7,14 @@ import UIKit
 // top (SHEET-s4), and its pull and inset stay UIKit's. `SheetRefreshBridge` (pure, 100 % in `SheetRefreshBridgeTests`) decides what
 // each side's change means; this file reads UIKit into it and applies what it returns:
 // - the control is installed while `SheetRefreshBridge.needsRefreshControl` (a top refresher on a vertical view), removed after;
-// - on a pull the order is `valueChanged` -> `willEndDragging` -> the lift -> `RefreshCoordinator.begin(.top, runAction: true)`:
-//   `begin` waits while a finger is down (`RefreshCoordinator.deferredBegin`) and runs at the release, so the action starts where
-//   the pipeline springs the content to the hold;
+// - on a pull the order is `valueChanged` -> (one hop) `RefreshCoordinator.begin(.top, runAction: true, decidedElsewhere: true)` ->
+//   the lift: `begin` waits while a finger is down (`RefreshCoordinator.deferredBegin`) and fires at the lift, so the action starts
+//   where the pipeline springs the content to the hold; a begin dropped before the lift ends the control (`onRefreshingChanged`);
 // - our refresh state's changes (`RefreshCoordinator.onRefreshingChanged`) reach `ourRefreshChanged`: the end of our action ends the
 //   control, a refresh begun from code begins it;
-// - the control's inset is read back (`mirroredHold`) and never written to ours or to the proxy (§5 item 6).
+// - the control's inset is never written to ours or to the proxy (§5 item 6). `mirroredHold` reads it in tests only: the proxy's
+//   sync subtracts our engine's hold (`RefreshEngine.holdSize`) on the assumption that it equals the control's inset (~60 pt), so a
+//   custom `holdOffset` / `indicatorHeight` moves the proxy's top bound by the difference (open row, §14.3d).
 // Every UIKit action runs one main-queue hop out of whatever called it (§14.1). Public UIKit only. No per-frame work: control events.
 
 @MainActor

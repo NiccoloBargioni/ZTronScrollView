@@ -243,7 +243,7 @@ final class SheetProxyView: UIScrollView, UIGestureRecognizerDelegate {
 /// on a moving sheet's content, a finger that lifts before the pan's 10 pt) has no pan state to say it ended. Both recognizers get
 /// the same touch from the same event, so the timestamps match the mark's (`SheetTouchGate.timeTolerance`). It stays `.possible`
 /// until the last finger lifts and then fails: a pan that begins makes UIKit fail it (the pan reports its own end), and it blocks
-/// nothing, because nothing requires its failure. Only the first touch of a sequence is reported.
+/// nothing, because nothing requires its failure. The first touch of a sequence is reported by `onFirstTouch`, every later one by `onLaterTouch`.
 final class SheetTouchStamp: UIGestureRecognizer {
     /// The view the reported point is in.
     weak var proxy: UIView?

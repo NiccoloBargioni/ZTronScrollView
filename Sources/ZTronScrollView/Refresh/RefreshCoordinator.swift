@@ -77,6 +77,8 @@ final class RefreshCoordinator: ObservableObject {
     private var generations: [Edge: Int] = [:]
     private var holds: [Edge: CGFloat] = [:]
     private var deferredBegin: [Edge: Bool] = [:]
+    /// Deferred begins whose trigger was decided elsewhere (`begin(_:runAction:decidedElsewhere:)`): only these fire at the lift.
+    private var deferredDecidedElsewhere: Set<Edge> = []
     /// Holds opened at a lift that left the offset inside the hold band (pulled, but less than the hold): the release
     /// pipeline decays from there and never reaches the hold bound, so `finishRelease()` scrolls it there.
     private var revealAfterRelease: Set<Edge> = []
@@ -133,7 +135,7 @@ final class RefreshCoordinator: ObservableObject {
 
     private func remove(_ edge: Edge) {
         cancelTask(edge)
-        deferredBegin[edge] = nil
+        dropDeferredBegin(edge)
         revealAfterRelease.remove(edge)
         send(edge, .cancel)
         specs[edge] = nil
@@ -186,9 +188,9 @@ final class RefreshCoordinator: ObservableObject {
             // A begin that waited for the finger and asks for the action is a trigger decided elsewhere (the sheet proxy's control):
             // at this lift the edge fires as a pull past its trigger would, and the release springs the content to the hold.
             var i = input(edge)
-            i.triggersAtLift = deferredBegin[edge] == true
+            i.triggersAtLift = deferredBegin[edge] == true && deferredDecidedElsewhere.contains(edge)
             send(edge, .lift(i, cancelled: cancelled))
-            if i.triggersAtLift, engines[edge]?.phase != .idle { deferredBegin[edge] = nil }
+            if i.triggersAtLift, engines[edge]?.phase != .idle { deferredBegin[edge] = nil; deferredDecidedElsewhere.remove(edge) }
         }
         liftedThisTouch = true
         runDeferredBegins()
@@ -218,15 +220,21 @@ final class RefreshCoordinator: ObservableObject {
 
     /// `beginRefreshing()` (`runAction: false`, UIKit parity: no action) or the accessibility action (`true`). While a
     /// finger is down it waits for the lift: changing the bounds under a finger would make the content jump.
-    func begin(_ edge: Edge, runAction: Bool) {
+    /// `decidedElsewhere` is for a trigger something else already detected (the sheet proxy's control): a begin that waited for the
+    /// finger then fires at the lift as a pull past the trigger would. Accessibility and code begins never set it.
+    func begin(_ edge: Edge, runAction: Bool, decidedElsewhere: Bool = false) {
         guard engines[edge] != nil else { return }
-        if state.isTracking { deferredBegin[edge] = runAction; return }
+        if state.isTracking {
+            deferredBegin[edge] = runAction
+            if decidedElsewhere { deferredDecidedElsewhere.insert(edge) } else { deferredDecidedElsewhere.remove(edge) }
+            return
+        }
         send(edge, .begin(input(edge), runAction: runAction))
     }
 
     /// `endRefreshing()`: ends a refresh of either kind (a running action is cancelled). The minimum visible time applies.
     func end(_ edge: Edge) {
-        deferredBegin[edge] = nil
+        dropDeferredBegin(edge)
         guard engines[edge] != nil else { return }
         cancelTask(edge)
         send(edge, .done(input(edge)))
@@ -237,7 +245,7 @@ final class RefreshCoordinator: ObservableObject {
     /// indicators return to rest.
     func cancelAll() {
         for edge in Self.order { cancelTask(edge) }
-        deferredBegin.removeAll()
+        for edge in Self.order { dropDeferredBegin(edge) }
         revealAfterRelease.removeAll()
         wakeDeadline = nil
         for edge in Self.order where engines[edge] != nil { send(edge, .cancel) }
@@ -246,11 +254,20 @@ final class RefreshCoordinator: ObservableObject {
     private func runDeferredBegins() {
         guard !deferredBegin.isEmpty, !state.isTracking else { return }
         let pending = deferredBegin
+        let elsewhere = deferredDecidedElsewhere
         deferredBegin.removeAll()
+        deferredDecidedElsewhere.removeAll()
         for edge in Self.order {
             guard let runAction = pending[edge] else { continue }
-            begin(edge, runAction: runAction)
+            begin(edge, runAction: runAction, decidedElsewhere: elsewhere.contains(edge))
         }
+    }
+
+    /// A deferred begin that never ran (`end`, `cancelAll`, a removed edge): one an outside trigger decided (the proxy's control is
+    /// already refreshing for it) tells its owner the refresh is over, so the control lets go.
+    private func dropDeferredBegin(_ edge: Edge) {
+        deferredBegin[edge] = nil
+        if deferredDecidedElsewhere.remove(edge) != nil { onRefreshingChanged?(edge, false) }
     }
 
     // MARK: Engine plumbing

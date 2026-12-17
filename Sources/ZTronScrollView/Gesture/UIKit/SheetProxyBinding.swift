@@ -92,7 +92,7 @@ final class SheetProxyBinding {
 
     private func makeRefreshHost(for shell: SheetProxyShell) {
         refreshHost = SheetRefreshHost(shell: shell,
-                                       beginOurRefresh: { [weak self] in self?.coordinator?.refresh?.begin(.top, runAction: true) },
+                                       beginOurRefresh: { [weak self] in self?.coordinator?.refresh?.begin(.top, runAction: true, decidedElsewhere: true) },
                                        onSettled: { [weak self] in self?.sync() })
     }
 
@@ -117,6 +117,8 @@ final class SheetProxyBinding {
         refresh?.onRefreshingChanged = needs ? { [weak host] edge, isRefreshing in
             if edge == .top { host?.ourRefreshChanged(isRefreshing: isRefreshing) }
         } : nil
+        // A refresh that began before the control existed (code in onAppear, a rebind) is the control's too.
+        if needs, refresh?.states[.top]?.mode == .refreshing { host.ourRefreshChanged(isRefreshing: true) }
         return needs
     }
 

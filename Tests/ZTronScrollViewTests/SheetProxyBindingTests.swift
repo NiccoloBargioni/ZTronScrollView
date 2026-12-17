@@ -854,6 +854,27 @@ struct SheetProxyBindingTests {
         #expect(refresh.externallyTriggeredEdges.isEmpty && rig.binding.refreshHost == nil)
     }
 
+    /// A refresh that began before the control existed (beginRefreshing in onAppear, placed one hop later) is the control's too.
+    @Test func aRefreshBegunBeforeTheControlWasInstalledBeginsTheControl() {
+        let rig = Rig()
+        rig.state.setMetrics(ScrollMetrics(viewportSize: CGSize(width: 400, height: 200), contentSize: CGSize(width: 400, height: 1000),
+                                           displayScale: 2))
+        let refresh = RefreshCoordinator(state: rig.state)
+        refresh.schedule = { _, _ in }
+        rig.coord.refresh = refresh
+        refresh.setSpecs([.top: topRefresher()])
+        refresh.begin(.top, runAction: false)
+        #expect(refresh.states[.top]?.mode == .refreshing)
+        rig.place()
+        let host = try! #require(rig.binding.refreshHost)
+        rig.scene.window.isHidden = false
+        rig.scene.window.layoutIfNeeded()
+        ScrollViewWindows.keepIfScrolling(rig.scene.window)
+        rig.binding.sync()
+        pump(0.05)
+        #expect(host.hasControl && host.control?.isRefreshing == true, "the control holds the inset we already subtract")
+    }
+
     @Test func uiKitsTriggerRunsOurActionAndTheEndOfItEndsTheControl() async {
         let rig = Rig()
         rig.state.setMetrics(ScrollMetrics(viewportSize: CGSize(width: 400, height: 200), contentSize: CGSize(width: 400, height: 1000),
@@ -885,7 +906,7 @@ struct SheetProxyBindingTests {
         pump(0.05)
         #expect(refresh.states[.top]?.mode == .notRefreshing)
         #expect(!rc.isRefreshing, "our refresher's end ended the control")
-        pumpFor(SheetRefreshHost.insetAnimationTime + 0.2)
+        try? await Task.sleep(nanoseconds: UInt64((SheetRefreshHost.insetAnimationTime + 0.2) * 1_000_000_000))
         #expect(rig.shell?.isAnimatingRefreshInset == false)
     }
 }
