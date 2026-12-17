@@ -1177,7 +1177,7 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
     `RefreshLiftTests.aDroppedDecidedBeginEndsTheOwnersRefresh`.
   - *`mirroredHold` (note).* It is read in tests only. The proxy's sync subtracts our engine's hold on the assumption that it equals the control's
     inset (UIKit's ~60 pt). With a custom `holdOffset` / `indicatorHeight` the proxy's top bound differs from ours by the difference. **Open row
-    (M8), owner: a later S3 step:** subtract the control's measured inset (`mirroredHold`) instead of our hold, with a test at a non-60 hold.
+    (M11; renamed from M8, which §14.3 already uses), owner: a later S3 step:** subtract the control's measured inset (`mirroredHold`) instead of our hold, with a test at a non-60 hold.
   - Comments corrected (`SheetTouchStamp`, `SheetRefreshHost` header: the order is valueChanged -> hop -> begin (deferred) -> lift).
 - **M3c, open rows (found in review; M3a's claim narrowed to a held, still overlay finger inside the frame).** The pan sits on the sheet's root
   view and receives every touch of an accepted sequence, native's pan receives only touches that landed on the scroll view: (a) finger 1 held on an
@@ -1197,7 +1197,7 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
   other tests put `eventCapacity` back to 40 when the unit run interleaves suites at the test's awaits, and step 8's async binding tests widened the
   interleaving. Production code is not involved (no finger, `onRefreshingChanged` nil, no external edges in the test). Fixes in this round: the step 8
   tests no longer spin a nested run loop (they await), and the test collects the leaf lines as they appear and holds the capacity. Result on the
-  13-suite group: 4 issues -> 1 (the "from whole to nothing" expectation still loses a line to a reset in 5 of 5 group runs). **Open row (M9),
+  13-suite group: 4 issues -> 1 (the "from whole to nothing" expectation still loses a line to a reset in 5 of 5 group runs). **Open row (M12; renamed from M9, which §14.3 already uses),
   owner: the next test-hygiene step:** a per-test event log (or a parent `.serialized` suite over the counter-resetting suites). Not
   counted as a flake.
 - **Coverage (Gesture/UIKit/, `scripts/coverage-uikit.sh`):** after this round, 27.0, unit run + the two sheet UI rows (the step 7 recipe): SheetProxyBinding
