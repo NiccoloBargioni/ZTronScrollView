@@ -297,14 +297,25 @@ final class UIKitControlsUITests: XCTestCase {
         let v = waitValues(app) { (Int($0["slider"] ?? "") ?? 0) >= 40 }
         let i = info(app)
         record(t, "slider", v, i)
-        let follows = { XCTAssertGreaterThanOrEqual(Int(v["slider"] ?? "") ?? 0, 40, "the slider follows the drag") }
-        // Open item 128 (PICKER-s4, 2026-12-17): in the pager a horizontal drag on the slider moves neither the slider nor the page
-        // on ZTron (slider 0, ox 0 on 27.0, with the modifier on or off), where the native pager moves the slider (71, ox 0). The
-        // decline is not involved. Asserted on the native lane, a strict expected failure on the ZTron lanes until it is fixed.
+        // In the pager, native's outcome depends on the OS (PICKER-s4, 2026-12-17, 4 OSes): below 26 the pager takes a horizontal
+        // drag that starts on the slider (slider 0, ox 0 after the bounce), from 26 the slider does (71, ox 0). ZTron does the
+        // opposite on every OS measured, with the modifier on or off (17.5 / 18.5 slider 76; 26.5 / 27.0 slider 0): open item
+        // 128, not a wheel defect (the decline is not involved). The assertion is native's outcome: asserted on the native
+        // lane, a strict expected failure on the ZTron lanes until the item is fixed.
+        let slider = Int(v["slider"] ?? "") ?? 0
+        let pagerTakesIt = t == .pager
+            && !ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0))
+        let asNative = {
+            if pagerTakesIt {
+                XCTAssertLessThan(slider, 40, "below 26 the native pager takes a horizontal drag that starts on the slider")
+            } else {
+                XCTAssertGreaterThanOrEqual(slider, 40, "the slider follows the drag")
+            }
+        }
         if t == .pager, !native {
-            XCTExpectFailure("required fix, open item 128: a slider drag in a ZTron pager", strict: true, failingBlock: follows)
+            XCTExpectFailure("required fix, open item 128: a slider drag in a ZTron pager", strict: true, failingBlock: asNative)
         } else {
-            follows()
+            asNative()
         }
         XCTAssertEqual(i["y"], "0", "a slider drag does not scroll the content")
         XCTAssertEqual(i["oy"], "0", "a slider drag does not move the outer")
