@@ -47,4 +47,32 @@ struct HostWindowTests {
             pump(0.02)
         }
     }
+
+    /// PICKER-s4 fix round: a fake-scene rig's window (`SceneRig`) is kept from its creation, and a scroll view it held at a
+    /// `pump()` stays allocated after it left the window (the sheet proxy the library drops), so rig after rig never takes a
+    /// freed window's or proxy's address. Another test's `host()` retires the window.
+    @Test func aRigsWindowAndTheScrollViewsItHeldAtAPumpAreKept() throws {
+        var addresses = Set<UInt>()
+        var last: UIWindow?
+        for _ in 0..<5 {
+            autoreleasepool {
+                let rig = SceneRig.sheet()
+                #expect(ScrollViewWindows.isKept(rig.window), "kept before it holds a scroll view")
+                let proxy = UIScrollView(frame: CGRect(x: 0, y: 0, width: 400, height: 200))
+                rig.sheet.view.addSubview(proxy)
+                pump(0.02)
+                proxy.removeFromSuperview()
+                #expect(ScrollViewWindows.isKept(proxy), "it was in the window at a pump")
+                addresses.insert(UInt(bitPattern: Unmanaged.passUnretained(rig.window).toOpaque()))
+                addresses.insert(UInt(bitPattern: Unmanaged.passUnretained(proxy).toOpaque()))
+                #expect(!rig.window.isHidden, "the running test's rig stays live")
+                last = rig.window
+            }
+            pump(0.02)
+        }
+        #expect(addresses.count == 10)
+        let window = try #require(last)
+        ScrollViewWindows.retireFinished(running: nil)    // what host() does when another test runs
+        #expect(window.isHidden && window.rootViewController == nil && ScrollViewWindows.isKept(window))
+    }
 }

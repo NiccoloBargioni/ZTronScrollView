@@ -43,10 +43,13 @@ func makeState(_ path: OSPath) -> ZTronScrollState {
     withOSPath(path) { ZTronScrollState() }
 }
 
-/// Settles the main run loop so queued `Task { @MainActor }` hops and SwiftUI updates run.
+/// Settles the main run loop so queued `Task { @MainActor }` hops and SwiftUI updates run. Keeps the scroll views of the
+/// watched test windows on both sides of it (``ScrollViewWindows/keep(_:)``: a sheet proxy is placed and dropped in hops).
 @MainActor
 func pump(_ seconds: TimeInterval = 0.05) {
+    ScrollViewWindows.keepWatchedScrollViews()
     RunLoop.main.run(until: Date().addingTimeInterval(seconds))
+    ScrollViewWindows.keepWatchedScrollViews()
 }
 
 @MainActor

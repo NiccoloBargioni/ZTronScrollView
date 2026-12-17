@@ -27,6 +27,14 @@ func unhost(_ window: UIWindow?) {
 ///
 /// A kept window is retired (hidden, root controller dropped, so its content stops rendering) by `unhost` or by the
 /// first `host()` of a later test: every test that hosts a `UIScrollView` is synchronous, so it has finished by then.
+///
+/// A fake-scene rig's window (`SceneRig`) is kept from the start (``keep(_:)``), and so is every scroll view it holds at a
+/// `pump()`: the sheet proxy (`SheetProxyView`, a `UIScrollView`) that the library inserts and drops during a test (PICKER-s4
+/// fix round). Each rig test cost its window and its proxy one counted invalidation, and the 40-odd rig tests of
+/// `SheetProxyPlacementTests` and `SheetProxyBindingTests` run one after the other under `.claimHooks`, so their freed windows
+/// and proxies took the same few addresses again: 25 + 15 counted at the proxies' two addresses in one 26.5 run, 42 at one
+/// address (a warning) in another, and once such an address passed 40 every later window there warned as well, even one
+/// with a single counted invalidation (eight hosted 200 × 200 windows in a row).
 @MainActor
 enum ScrollViewWindows {
     /// Only UIKit with Observation tracking counts invalidations.
@@ -36,8 +44,12 @@ enum ScrollViewWindows {
     }
 
     private static var kept: [AnyObject] = []
+    /// The kept objects' identities (a kept object is never freed, so its identifier is never reused).
+    private static var keptIDs: Set<ObjectIdentifier> = []
     /// Kept windows that may still show their test's content, with the test that hosted them.
     private static var live: [(window: UIWindow, test: Test.ID?)] = []
+    /// Live kept windows whose scroll views are kept at every `pump()` (``keep(_:)``).
+    private static var watched: [UIWindow] = []
 
     /// Keeps `window` if its hierarchy holds a `UIScrollView` (iOS 26+); returns whether it is kept.
     @discardableResult
@@ -46,13 +58,38 @@ enum ScrollViewWindows {
         if isKept(window) { return true }
         let scrollViews = allScrollViews(in: window)
         guard !scrollViews.isEmpty else { return false }
-        kept.append(window)
-        kept.append(contentsOf: scrollViews as [AnyObject])
+        add(window)
+        scrollViews.forEach(add)
         live.append((window, Test.current?.id))
         return true
     }
 
-    static func isKept(_ object: AnyObject) -> Bool { kept.contains { $0 === object } }
+    /// Keeps a window whose scroll views come and go during its test (a fake-scene rig's: `SceneRig`) from its creation, scroll
+    /// view or not, and every scroll view it holds at a `pump()` until it is retired. Retires the windows of finished tests
+    /// first, as `host()` does.
+    static func keep(_ window: UIWindow) {
+        guard isNeeded, !isKept(window) else { return }
+        retireFinished()
+        add(window)
+        live.append((window, Test.current?.id))
+        watched.append(window)
+        keepWatchedScrollViews()
+    }
+
+    /// Keeps the scroll views the watched windows hold now (`pump()` calls it before and after it runs the loop), so a sheet
+    /// proxy the library drops and releases later in the test keeps its address.
+    static func keepWatchedScrollViews() {
+        for window in watched {
+            for view in allScrollViews(in: window) where !isKept(view) { add(view) }
+        }
+    }
+
+    static func isKept(_ object: AnyObject) -> Bool { keptIDs.contains(ObjectIdentifier(object)) }
+
+    private static func add(_ object: AnyObject) {
+        guard keptIDs.insert(ObjectIdentifier(object)).inserted else { return }
+        kept.append(object)
+    }
 
     /// Retires the live windows of every test but the running one.
     static func retireFinished(running: Test.ID? = Test.current?.id) {
@@ -65,8 +102,9 @@ enum ScrollViewWindows {
     static func retire(_ window: UIWindow) -> Bool {
         guard keepIfScrolling(window) else { return false }
         HostingViews.retire(window)
-        for view in allScrollViews(in: window) where !isKept(view) { kept.append(view) }
+        for view in allScrollViews(in: window) where !isKept(view) { add(view) }
         live.removeAll { $0.window === window }
+        watched.removeAll { $0 === window }
         window.isHidden = true
         window.rootViewController = nil
         return true

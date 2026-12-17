@@ -84,13 +84,15 @@ final class IdentityWindow: UIWindow {
     override var undoManager: UndoManager? { manager }
 }
 
-/// A 400 × 800 window whose root presents a 400 × 400 "sheet" in its lower half (the sheet's view above the root's).
+/// A 400 × 800 window whose root presents a 400 × 400 "sheet" in its lower half (the sheet's view above the root's). The
+/// window and the sheet proxies it holds at a `pump()` stay allocated on 26+ (``ScrollViewWindows/keep(_:)``, DBG-s9).
 @MainActor struct SceneRig {
     let window = IdentityWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
     let root = FakePresenterController()
     let sheet = FakePresentedController()
 
     init(_ presentation: (UIViewController, UIViewController) -> UIPresentationController) {
+        ScrollViewWindows.keep(window)
         window.rootViewController = root
         window.makeKeyAndVisible()
         root.view.frame = window.bounds
