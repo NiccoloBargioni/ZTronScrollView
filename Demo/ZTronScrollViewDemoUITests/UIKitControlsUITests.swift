@@ -267,7 +267,8 @@ final class UIKitControlsUITests: XCTestCase {
 
     /// The pick must equal native's (2), not only move. With the modifier off, 18+ lose it (pick 0, P1: the content gate's
     /// `.disabled` re-selects the bound row at the gate's open during the snap, R0): a strict required fix there, so the fix
-    /// announces itself as an unexpected pass. 17.5 keeps it (2): a hard assertion below 18.
+    /// announces itself as an unexpected pass. Not strict in the `ZS_PAN_MODE` attach lanes (gesture / high), where the gate may
+    /// never flip. 17.5 keeps it (2): a hard assertion below 18.
     private func wheelPicker(_ t: Topology, absorb: Bool = false) {
         let app = launchWheels(t, absorb: absorb)
         let wheel = element(app, "ctl.picker.wheel")
@@ -279,7 +280,8 @@ final class UIKitControlsUITests: XCTestCase {
         let pick = { XCTAssertEqual(v["pick"], "2", "dragging the wheel picker up 60 pt picks item 2, as natively") }
         if atLeast(18) {
             requiredFix(wheelItem(t) + ": the content gate re-selects the Picker's bound row at its open during the snap (R0, "
-                        + "PICKER-s4), so a wheel picker drag in the \(t.rawValue) topology loses its pick", strict: true, pick)
+                        + "PICKER-s4), so a wheel picker drag in the \(t.rawValue) topology loses its pick",
+                        strict: mode == nil, pick)
         } else {
             pick()
         }

@@ -203,7 +203,8 @@ struct UIKitControlsScreen: View {
     private static let optIn: ZTronUIKitPan = uikitPanN ? [.inSheet, .inNativeScrollView] : .standard
     private static let controlDrags: ZTronControlDrags = args.contains("-ZTronControlsClaimOptOut") ? .ancestorGestures : .control
     /// The modifier state for `plain`, `nested` and `pager` (PICKER-s4 S0): `-ZTronPickersAbsorb`, or the `--picker` lane's build,
-    /// whose root already sets it (an explicit `false` here would override that root for these topologies).
+    /// whose root already sets it. Applied only when on (`PickersAbsorbIfAsked`): an explicit `false` would override that root
+    /// and, since PICKER-s4 S1a, the unset state (DEBUG `-ZTronPickerProbeDefault on`, S2's flip measurement).
     private static let pickersAbsorb: Bool = {
         #if ZTRON_DEMO_PICKERS_ABSORB
         return true
@@ -288,7 +289,7 @@ struct UIKitControlsScreen: View {
             } else {
                 ZTronScrollView(.vertical, state: state) { content }
                     .ztronScrollUIKitPan(Self.optIn, controlDrags: Self.controlDrags)
-                    .ztronScrollPickersAbsorbDrags(Self.pickersAbsorb)
+                    .modifier(PickersAbsorbIfAsked(on: Self.pickersAbsorb))
                     .frame(maxHeight: .infinity)
                     .border(Color.gray)
             }
@@ -358,7 +359,7 @@ struct UIKitControlsScreen: View {
                     ZTronScrollView(.vertical, state: state) { content }
                         .frame(height: innerHeight)
                         .ztronScrollUIKitPan(Self.optIn, controlDrags: Self.controlDrags)
-                        .ztronScrollPickersAbsorbDrags(Self.args.contains("-ZTronPickersAbsorb"))
+                        .modifier(PickersAbsorbIfAsked(on: Self.args.contains("-ZTronPickersAbsorb")))
                     outerFillers(30)
                 }
             }
@@ -394,7 +395,7 @@ struct UIKitControlsScreen: View {
                     outerFillers(30)
                 }
             }
-            .ztronScrollPickersAbsorbDrags(Self.pickersAbsorb)
+            .modifier(PickersAbsorbIfAsked(on: Self.pickersAbsorb))
         } else {
             ZTronScrollView(.horizontal, state: outer) {
                 HStack(spacing: 0) {
@@ -404,7 +405,7 @@ struct UIKitControlsScreen: View {
                     }
                 }
             }
-            .ztronScrollPickersAbsorbDrags(Self.pickersAbsorb)
+            .modifier(PickersAbsorbIfAsked(on: Self.pickersAbsorb))
         }
     }
 
@@ -452,6 +453,16 @@ struct UIKitControlsScreen: View {
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
         }
+    }
+}
+
+/// `ztronScrollPickersAbsorbDrags()` when the screen's flag asks for it, else nothing: never an explicit `false`, which since
+/// PICKER-s4 S1a is `.off` and beats the unset state (so DEBUG `-ZTronPickerProbeDefault on` would never reach the screen) and
+/// the `--picker` lane's root. The flag is constant per process, so the structure never flips.
+struct PickersAbsorbIfAsked: ViewModifier {
+    let on: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if on { content.ztronScrollPickersAbsorbDrags() } else { content }
     }
 }
 

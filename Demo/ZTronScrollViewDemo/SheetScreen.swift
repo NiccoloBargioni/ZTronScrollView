@@ -44,7 +44,7 @@ enum SheetArgs {
     /// below 26 each outermost one builds the control claim's anchor (the 17.5 pager-sheet detents check, P2-style).
     static var uikitPanN: Bool { args.contains("-ZTronSheetUIKitPanN") }
     /// UIKITPAN-s5 (design UIKIT-control-claim.md §10.4): `-ZTronPickersAbsorb` adds `ztronScrollPickersAbsorbDrags()` to the
-    /// sheet's views (D88's probe in each page's outermost view).
+    /// sheet's views (D88's probe in each page's outermost view); without it nothing is applied (`PickersAbsorbIfAsked`).
     static var pickersAbsorb: Bool { args.contains("-ZTronPickersAbsorb") }
     /// `-ZTronSheetPageControl slider|toggle`: one SwiftUI control above the rows (P2: SwiftUI's own UIKit-backed controls).
     static var pageControl: String? { value("-ZTronSheetPageControl") }
@@ -772,7 +772,7 @@ private struct SheetContent: View {
             }
             .modifier(SheetYield(off: detent == "medium" && SheetArgs.detents.contains("large")))
             .ztronScrollUIKitPan(SheetArgs.uikitPanN ? [.inSheet, .inNativeScrollView] : .standard)
-            .ztronScrollPickersAbsorbDrags(SheetArgs.pickersAbsorb)
+            .modifier(PickersAbsorbIfAsked(on: SheetArgs.pickersAbsorb))
             .border(Color.gray)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("sheet.scroller")
