@@ -3,10 +3,10 @@ import UIKit
 
 // D88's picker probe on 17+ (PICKER-s4 S1b; design docs/design/PICKER-default-on.md §4, gap 5 of §3): one passive recognizer
 // per window, shared by every `ZTronScrollView` of the window on the SwiftUI path whose modifier is not off. Each view finds
-// its own window (`PickerProbeRoute`) and joins it here; the window's first member installs the recognizer and its last
-// removes it. A report goes to every live member of the window: safe, because a view reads a report only through its own
-// drag samples (docs/design/PICKER-decline.md §2). Views with an observer of their own (15-16's D31, D60's UIKit pan) report
-// through it and never join.
+// its own window (`PickerProbeRoute`) and its route joins it here (the route is the member, PICKER-s4 fix round); the window's
+// first member installs the recognizer and its last removes it. A report goes to every live member of the window: safe,
+// because a view reads a report only through its own drag samples (docs/design/PICKER-decline.md §2). Views with an observer
+// of their own (15-16's D31, D60's UIKit pan) report through it and never join; their anchor tells the tree its window.
 
 /// What a picker probe recognizer tells at a sequence's first finger down: D31's coordinator, or a window's members.
 @MainActor protocol PickerProbeSink: AnyObject {

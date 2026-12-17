@@ -145,14 +145,27 @@ final class UIKitTouchObserverRecognizer: UIGestureRecognizer, UIGestureRecogniz
     }
 }
 
-/// Zero-size view at the viewport's top-leading corner: installs the recognizer on its window, follows window moves.
+/// Zero-size view at the viewport's top-leading corner: installs the recognizer on its window, follows window moves. While its
+/// view reports pickers it also tells its tree's probe scope that window (PICKER-s4 fix round): a view nested in this one whose
+/// own window cannot be told waits for its tree's window (it never anchors, docs/design/PICKER-decline.md §5.1) and joins it.
 final class UIKitTouchAnchorView: UIView {
     var recognizer: UIKitTouchObserverRecognizer?
+    /// The tree's probe scope while the view reports pickers, else nil. A scope set while the anchor is in its window hears that
+    /// window at once (the modifier turned on after the anchor's `didMoveToWindow`).
+    weak var probeScope: PickerProbeScope? {
+        didSet { publishWindow() }
+    }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
         recognizer?.install(on: window)
+        publishWindow()
         ZTronWindowRegistry.note(window)
+    }
+
+    /// Idempotent: the scope tells its waiters a new window only.
+    private func publishWindow() {
+        if let window { probeScope?.publish(window) }
     }
 }
 
@@ -162,6 +175,8 @@ struct UIKitTouchObserverAnchor: UIViewRepresentable {
     let reportsPickers: Bool
     /// D60: the UIKit pan this observer feeds, which also reads viewport points in this anchor's space; nil elsewhere.
     let panShell: UIKitPanShell?
+    /// While `reportsPickers`: the tree's probe scope (the enclosing views', else this view's own), told the anchor's window.
+    let probeScope: PickerProbeScope?
 
     func makeUIView(context: Context) -> UIKitTouchAnchorView {
         let view = UIKitTouchAnchorView()
@@ -176,6 +191,7 @@ struct UIKitTouchObserverAnchor: UIViewRepresentable {
     func updateUIView(_ view: UIKitTouchAnchorView, context: Context) {
         view.recognizer?.reportsPickers = reportsPickers
         view.recognizer?.panShell = panShell
+        view.probeScope = probeScope
         panShell?.anchor = view
     }
 

@@ -159,9 +159,7 @@ struct PickerProbeTreeTests {
         return w
     }
 
-    private func coordinators(_ w: UIWindow) -> [PanCoordinator] {
-        PickerProbeRegistry.members(on: w).compactMap { $0 as? PanCoordinator }
-    }
+    private func coordinators(_ w: UIWindow) -> [PanCoordinator] { PickerProbeRouteTests.coordinators(on: w) }
 
     private func probeAnchors(_ w: UIWindow) -> Int { PickerProbeRouteTests.anchors(in: w).count }
 
@@ -197,6 +195,49 @@ struct PickerProbeTreeTests {
         let w = hosted(nested(outer, inner).ztronScrollPickersAbsorbDrags(), canTell: false)
         #expect(probeAnchors(w) == 1 && probeRecognizers(w).count == 1 && coordinators(w).count == 2)
         #expect(Set(coordinators(w).map { ObjectIdentifier($0.state) }) == [ObjectIdentifier(outer), ObjectIdentifier(inner)])
+        _ = w
+    }
+
+    /// Two windows that answer one identity (one undo manager): the leaf cannot tell them apart.
+    final class SharedIdentityWindow: UIWindow {
+        static let manager = UndoManager()
+        override var undoManager: UndoManager? { Self.manager }
+    }
+
+    /// A view with an observer of its own (here the forced 15-16 shape, D31; D60's UIKit pan uses the same anchor) reports
+    /// through it and joins no window, but its anchor tells the tree its window (PICKER-s4 fix round). A SwiftUI-path view
+    /// nested in it whose window cannot be told (two windows that answer one identity, or no candidate at all) never anchors:
+    /// it joins that window and hears a report. Before the fix round it waited for ever; before S1b it heard the outer view's
+    /// reports through the hub.
+    @Test(arguments: [true, false]) func aNestedViewJoinsTheWindowOfAnOuterViewWithItsOwnObserver(twoWindows: Bool) {
+        let outer: ZTronScrollState? = withOSPath(.forcedFallback) {
+            ZTronAvailability.forceUIKitTouchObserver(true)
+            defer { ZTronAvailability.forceUIKitTouchObserver(false) }
+            let s = ZTronScrollState()
+            return s.usesUIKitTouchObserver ? s : nil
+        }
+        let inner = makeState(.preferred)
+        // Release builds cannot force the outer's shape; a real 15-16 runtime gives every view its own D31 observer.
+        guard let outer, !inner.usesUIKitTouchObserver else { return }
+        let window = SharedIdentityWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 400))
+        let other = SharedIdentityWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 400))
+        if twoWindows {
+            ViewWindowFinder.sceneSource = { [ControlClaimCore.SceneWindows(windows: [window, other])] }
+        } else {
+            ViewWindowFinder.sceneSource = { nil }
+        }
+        ZTronRenderCounters.reset()
+        let w = host(nested(outer, inner).ztronScrollPickersAbsorbDrags(), in: window)
+        pump(0.15)
+        #expect(ZTronRenderCounters.value("probe.route.scope") == 1, "twoWindows=\(twoWindows): the nested view waited")
+        #expect(ZTronRenderCounters.value("probe.route.anchor") == 0 && ZTronRenderCounters.value("probe.route.none") == 0)
+        let own = probeRecognizers(w).filter(\.feedsCore), shared = probeRecognizers(w).filter { !$0.feedsCore }
+        #expect(own.count == 1 && own.first?.reportsPickers == true, "the outer view's own observer reports")
+        #expect(PickerProbeRouteTests.anchors(in: w).map { $0 is UIKitTouchAnchorView } == [true], "no probe anchor")
+        #expect(coordinators(w).map { $0.state === inner } == [true] && shared.count == 1, "\(coordinators(w).count) joined")
+        #expect(probeRecognizers(other).isEmpty)
+        PickerDeclineTests.report(w, onPicker: true)
+        #expect(coordinators(w).first?.sequenceBeganOnPicker == true && coordinators(w).first?.pickersAbsorbDrags == true)
         _ = w
     }
 

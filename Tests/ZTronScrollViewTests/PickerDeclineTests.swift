@@ -511,7 +511,7 @@ struct PickerDeclineTests {
             .modifier(PanGestureAdapter(coordinator: outer, axes: .vertical))
             .ztronScrollPickersAbsorbDrags())
         pump(0.1)
-        let members = PickerProbeRegistry.members(on: w)
+        let members = PickerProbeRouteTests.coordinators(on: w)
         #expect(recognizers(w).count == 1 && members.count == 2)
         #expect(members.contains { $0 === outer } && members.contains { $0 === inner })
         #expect(outer.pickersAbsorbDrags && inner.pickersAbsorbDrags)

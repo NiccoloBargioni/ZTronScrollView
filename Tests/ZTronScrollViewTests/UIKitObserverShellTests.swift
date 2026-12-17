@@ -73,6 +73,25 @@ import UIKit
         #expect(r.state == .possible)
     }
 
+    /// PICKER-s4 fix round: while its view reports pickers the anchor tells the tree's probe scope its window, when it moves
+    /// to one and when the scope is set while it is in one (the modifier turned on later); no window, nothing to tell.
+    @Test func theAnchorTellsItsTreeItsWindowWhileItReportsPickers() {
+        @MainActor final class Heard { var windows: [UIWindow] = [] }
+        let rig = Rig(), scope = PickerProbeScope(), heard = Heard(), waiter = Heard()
+        scope.wait(waiter) { (w: UIWindow) in heard.windows.append(w) }
+        rig.anchor.probeScope = scope                            // not in a window yet
+        #expect(heard.windows.isEmpty)
+        rig.window.addSubview(rig.anchor)
+        #expect(heard.windows.map { $0 === rig.window } == [true])
+        let later = PickerProbeScope(), laterHeard = Heard()
+        later.wait(waiter) { (w: UIWindow) in laterHeard.windows.append(w) }
+        rig.anchor.probeScope = later                            // set while in the window: told at once
+        #expect(laterHeard.windows.map { $0 === rig.window } == [true] && heard.windows.count == 1)
+        rig.anchor.probeScope = later                            // again: the same window, nothing new
+        rig.anchor.removeFromSuperview()
+        #expect(laterHeard.windows.count == 1 && rig.recognizer.view == nil)
+    }
+
     @Test func leavingTheWindowUninstalls() {
         let rig = Rig()
         rig.window.addSubview(rig.anchor)

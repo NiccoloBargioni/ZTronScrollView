@@ -500,8 +500,11 @@ struct UIKitObserverAttach: ViewModifier {
         #if canImport(UIKit) && os(iOS)
         content.background(alignment: .topLeading) {
             if observes {
+                // While it reports pickers, the anchor tells the tree its window: a nested SwiftUI-path view whose own window
+                // cannot be told joins that one (PICKER-s4 fix round).
                 UIKitTouchObserverAnchor(coordinator: coordinator, catchState: catchState, reportsPickers: reportsPickers,
-                                         panShell: panShell)
+                                         panShell: panShell,
+                                         probeScope: reportsPickers ? enclosingScope ?? coordinator.pickerProbeScope : nil)
                     .frame(width: 0, height: 0).allowsHitTesting(false)
             }
             if probe != .off {

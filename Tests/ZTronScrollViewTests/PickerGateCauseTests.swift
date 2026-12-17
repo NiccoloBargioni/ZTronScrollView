@@ -274,8 +274,13 @@ final class PickerGateRig {
 
 /// R0's scenarios. ZTron ones drive the gate through the state hooks the pan coordinator calls (`TransformHost` reads only the
 /// state); plain ones apply one means of the gate without ZTron.
+/// Opt-in (PICKER-s4 fix round): a diagnostic that asserts only its set-up, about 40 s, and hosts inside `withOSPath` (the
+/// AvailabilityTests race, ITEM99-s1 K4), so the full unit run skips it. Run it with
+/// `TEST_RUNNER_ZS_DIAG=1 ZS_DEST='platform=iOS Simulator,id=<udid>' scripts/test.sh -only-testing:ZTronScrollViewTests/PickerGateCauseTests`
+/// (xcodebuild passes `TEST_RUNNER_ZS_DIAG` to the test process as `ZS_DIAG`).
 @MainActor
-@Suite(.serialized, .claimHooks) struct PickerGateCauseTests {
+@Suite(.serialized, .claimHooks, .enabled(if: ProcessInfo.processInfo.environment["ZS_DIAG"] == "1", "diagnostic: set ZS_DIAG=1"))
+struct PickerGateCauseTests {
     /// No route override and no candidate window: nothing reads `UIApplication.shared` (as `PickerAbsorbModifierTests`).
     init() {
         ControlClaimRoutePolicy.override = nil

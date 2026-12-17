@@ -10,11 +10,14 @@ import UIKit
 // `PickerProbeMode.fallback(enclosed:)` decides (design docs/design/PICKER-default-on.md §4): the anchor once at the top of a
 // tree under an explicit `true`, the window the tree found inside another ZTron view (`PickerProbeScope`), else no probe.
 
-/// The probe's route: the leaf's identity, the window placement, the view's membership of its window's recognizer.
-@MainActor final class PickerProbeRoute: ObservableObject {
+/// The probe's route: the leaf's identity, the window placement, the view's membership of its window's recognizer. The route is
+/// the member and passes each report on to its view (PICKER-s4 fix round): two routes of one view live at once while the host's
+/// `.id(probe)` switches, and the stale one's leave must take its own membership only.
+@MainActor final class PickerProbeRoute: ObservableObject, PickerProbeSink {
     /// Set once, when the window cannot be told and the fallback is the anchor: the host then shows it.
     @Published private(set) var usesAnchor = false
     let finder = ViewWindowFinder()
+    /// The view's coordinator: it hears every report the route hears.
     let member: PanCoordinator
     let mode: PickerProbeMode
     /// The tree's scope when another ZTron view encloses this one, else nil.
@@ -97,17 +100,21 @@ import UIKit
         }
     }
 
+    /// The window's recognizer: a sequence began. A view whose two routes are both members hears it twice, harmless at a
+    /// touch-down (`touchSequenceBegan` sets the sequence's flags).
+    func touchSequenceBegan(onPicker: Bool) { member.touchSequenceBegan(onPicker: onPicker) }
+
     private func place(_ window: UIWindow) {
         guard window !== self.window else { return }
         self.window = window
-        PickerProbeRegistry.join(member, window)
+        PickerProbeRegistry.join(self, window)
         scope.publish(window)
         count("probe.route.window")
     }
 
     private func leave() {
         window = nil
-        PickerProbeRegistry.leave(member)
+        PickerProbeRegistry.leave(self)
     }
 
     private func count(_ key: String) {
@@ -132,9 +139,10 @@ struct PickerProbeLeaf: View {
 }
 
 /// The probe's anchor: zero-size and non-interactive, it learns its window and owns no recognizer (the view joins its
-/// window's, `PickerProbeRegistry`). Library anchors note their window for app extensions (`ZTronWindowRegistry`).
+/// window's, `PickerProbeRegistry`). Library anchors note their window for app extensions (`ZTronWindowRegistry`). It holds its
+/// route (the window's member): leaving the window tells the route even when the host's storage went first.
 final class PickerProbeAnchorView: UIView {
-    weak var route: PickerProbeRoute?
+    var route: PickerProbeRoute?
 
     override func didMoveToWindow() {
         super.didMoveToWindow()

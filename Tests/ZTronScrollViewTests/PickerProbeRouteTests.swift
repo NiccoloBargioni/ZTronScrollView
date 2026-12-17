@@ -9,7 +9,8 @@ import UIKit
 // window's recognizer (`PickerProbeRegistry`); when the window cannot be told, `PickerProbeMode.fallback(enclosed:)` decides:
 // the anchor once at the top of a tree under `.on`, the tree's window inside another ZTron view, no probe under `.onNoAnchor`.
 // Every OS runs these with the route forced. S1b changed what a placed view owns (a registry membership, where it owned a
-// recognizer): each test below reads the membership where it read `route.recognizer.view`.
+// recognizer): each test below reads the membership where it read `route.recognizer.view`. Since S1b's fix round the member is
+// the route, which passes reports on to its coordinator (two routes of one view may live at once).
 
 @MainActor
 @Suite(.serialized, .claimHooks)
@@ -27,10 +28,15 @@ struct PickerProbeRouteTests {
         { [ControlClaimCore.SceneWindows(windows: windows)] }
     }
 
-    /// The route's view is the one member of `window`'s recognizer.
+    /// The route is a member of `window`'s one recognizer.
     private func joined(_ probe: PickerProbeRoute, _ window: UIWindow) -> Bool {
-        probe.window === window && PickerProbeRegistry.members(on: window).contains { $0 === probe.member }
+        probe.window === window && PickerProbeRegistry.members(on: window).contains { $0 === probe }
             && recognizers(window).count == 1
+    }
+
+    /// The coordinators `window`'s routes tell.
+    static func coordinators(on window: UIWindow) -> [PanCoordinator] {
+        PickerProbeRegistry.members(on: window).compactMap { ($0 as? PickerProbeRoute)?.member }
     }
 
     @Test func theViewJoinsTheOneWindow() {
@@ -154,6 +160,32 @@ struct PickerProbeRouteTests {
         late.disappear()
     }
 
+    /// Two routes of one view live at once while the host's `.id(probe)` switches (the new one may join before the old leaf
+    /// disappears). Each is its own member: the stale one's leave keeps the live one's membership, and the view still hears a
+    /// report (with the coordinator as the member, the stale leave evicted the view for good). A report while both are members
+    /// reaches the view twice, harmless at a touch-down.
+    @Test func aStaleRouteOfTheSameViewLeavesOnlyItsOwnMembership() {
+        let window = IdentityWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        ViewWindowFinder.sceneSource = scene(window)
+        let c = PanCoordinator(state: ZTronScrollState(), axes: .vertical)
+        let stale = PickerProbeRoute(member: c, mode: .on, enclosing: nil)
+        let live = PickerProbeRoute(member: c, mode: .onNoAnchor, enclosing: nil)
+        live.appear(identity: nil)
+        stale.appear(identity: nil)
+        pump(0.05)
+        #expect(joined(stale, window) && joined(live, window) && PickerProbeRegistry.members(on: window).count == 2)
+        PickerDeclineTests.report(window, onPicker: true)
+        #expect(c.sequenceBeganOnPicker)
+        stale.disappear()
+        #expect(stale.window == nil && joined(live, window) && PickerProbeRegistry.members(on: window).count == 1)
+        PickerDeclineTests.report(window, onPicker: false)
+        #expect(!c.sequenceBeganOnPicker)
+        PickerDeclineTests.report(window, onPicker: true)
+        #expect(c.sequenceBeganOnPicker, "the view still hears its window")
+        live.disappear()
+        #expect(recognizers(window).isEmpty)
+    }
+
     /// The unset state once the default is on: where the window cannot be told there is no probe and nothing UIKit; where it
     /// can, the view joins as under `.on`.
     @Test func onNoAnchorHasNoProbeWhereTheWindowCannotBeTold() {
@@ -222,14 +254,14 @@ struct PickerProbeRouteTests {
         _ = host(Host(coordinator: c, mode: .on), in: window)
         pump(0.1)
         #expect(Self.anchors(in: window).isEmpty && recognizers(window).count == 1)
-        #expect(PickerProbeRegistry.members(on: window).contains { $0 === c })
+        #expect(Self.coordinators(on: window).contains { $0 === c })
         ViewWindowFinder.sceneSource = { nil }                               // an app extension with no known window (E1)
         let anchoredCoordinator = PanCoordinator(state: ZTronScrollState(), axes: .vertical)
         let anchored = host(Host(coordinator: anchoredCoordinator, mode: .on))
         pump(0.1)
         #expect(Self.anchors(in: anchored).count == 1 && Self.anchors(in: anchored).allSatisfy { $0 is PickerProbeAnchorView })
         #expect(recognizers(anchored).count == 1 && recognizers(anchored).first?.feedsCore == false)
-        #expect(PickerProbeRegistry.members(on: anchored).contains { $0 === anchoredCoordinator })
+        #expect(Self.coordinators(on: anchored).contains { $0 === anchoredCoordinator })
         #expect(ZTronWindowRegistry.windows.contains { $0 === anchored })
         let none = host(Host(coordinator: PanCoordinator(state: ZTronScrollState(), axes: .vertical), mode: .onNoAnchor))
         pump(0.1)
