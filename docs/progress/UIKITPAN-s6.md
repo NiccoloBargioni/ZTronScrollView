@@ -48,7 +48,8 @@ Design and plan: `docs/design/SHEET-parity.md` §14 (steps §14.2, open rows §1
     so a drag that starts on an overlay is left alone.
   - 0c1f9a6: the mark source is latched per view, and the O rows assert `sp.made` / `mk.made` / `mark`.
   - 0b8d8dc: §14.3c.
-  - Result: O1–O6, A1, B1, C1 and C4 equal native on 27.0 and 18.5.
+  - Result: O1–O6, A1, B1, C1 and C4 equal native on 27.0; on 18.5 O1–O5 equal, O6 depends on the placement race (sp.made=0: the sheet
+    dismisses where native stays; same at 0b8d8dc; D46 (b) / item 99).
 - Step 7 fix round 2:
   - 62fcb9a, M3a / M3b: a touch is known by its time and window position. A second finger on the viewport scrolls, as native does.
     An overlay-only touch is still refused. Unit tests only, because XCUI cannot hold one finger and touch with a second.
@@ -109,3 +110,14 @@ Design and plan: `docs/design/SHEET-parity.md` §14 (steps §14.2, open rows §1
 Scripts: `scripts/test.sh`, `scripts/test-demo-ui.sh`, `scripts/sheet-proxy-ui.sh`, `scripts/coverage-uikit.sh`, `scripts/sheet-parity-table.py`.
 Gate on: `ZS_EXTRA_ARGS="-ZTronSheetProxy on"` and the same in `TEST_RUNNER_ZS_EXTRA_ARGS`.
 Scratch logs: `/private/tmp/claude-501/s/246426363369/scratchpad/` (`s3ui`, `s3ui2`, `s7`, `s8`, `s9`). They may not survive a reboot.
+
+## Step 8 fix round (2026-12-17)
+- Code (b039561): the control is seeded with a refresh begun before it existed; `RefreshCoordinator.begin(_:runAction:decidedElsewhere:)` so only the
+  bridge's begin fires at the lift (accessibility begins are as before step 8); a deferred decided begin that is dropped (`end`, `cancelAll`, a removed
+  edge) reports `onRefreshingChanged(edge, false)` so the control lets go; stale comments fixed. Tests: RefreshLiftTests (2 new), SheetProxyBindingTests (1 new).
+- Docs: SHEET-parity §14.3c (O6 on 18.5 corrected), §14.3d (B: warning claim limited to 27.0; M3a claim narrowed; new "§14.3d Step 8": fixes, M3c / M8 / M9 open rows,
+  coverage, lanes). Line 51 above corrected.
+- Open rows: M3c (multi-touch variants a / b / c, no code fix: a stamp-side ignore of unmarked touches is the direction), M8 (`mirroredHold` is tests-only;
+  custom `holdOffset` / `indicatorHeight` shifts the proxy's top bound), M9 (17.5 RefreshRetractTests under the interleaved unit run: global event log),
+  18.5 R1 + O6 (placement race, D46 (b) / item 99), 17.5 O1 / O4 (M3).
+- Lanes: 27.0 gate on 224 / 22 skipped / 3 failed (wheels); 18.5 gate on 224 / 8 / 6 (Y1, Y4, Y5, wheels); 17.5 gate on 224 / 8 / 0; RefreshUITests 14 / 14 on 27.0 and 17.5.
