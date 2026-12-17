@@ -4,8 +4,10 @@ import Foundation
 
 /// The content gate (M3b, DBG-s3b): which touches the content takes, and by which means.
 @Suite struct ContentGatePolicyTests {
-    private func lock(_ phase: ZTronScrollPhase, tracking: Bool = false, dragging: Bool = false, editing: Bool = false) -> ContentLock {
-        ContentGatePolicy.lock(phase: phase, isTracking: tracking, isDragging: dragging, isEditingText: editing)
+    private func lock(_ phase: ZTronScrollPhase, tracking: Bool = false, dragging: Bool = false, editing: Bool = false,
+                      pulseOver: Bool = false) -> ContentLock {
+        ContentGatePolicy.lock(phase: phase, isTracking: tracking, isDragging: dragging, isEditingText: editing,
+                               disablePulseOver: pulseOver)
     }
 
     /// Every combination the state can be in (a drag needs a finger, so it implies tracking).
@@ -74,4 +76,56 @@ import Foundation
             #expect((plain.disables || plain.masksGestures) == (editing.disables || editing.masksGestures), "\(s)")
         }
     }
+
+    // MARK: PICKER-s4 G spike: `disablePulseOver` (DEBUG `-ZTronGatePulse`)
+
+    @Test func withoutThePulseArgumentTheGateIsTodays() {
+        for editing in [false, true] {
+            for s in states {
+                let byDefault = ContentGatePolicy.lock(phase: s.phase, isTracking: s.tracking, isDragging: s.dragging,
+                                                       isEditingText: editing)
+                #expect(byDefault == lock(s.phase, tracking: s.tracking, dragging: s.dragging, editing: editing), "\(s) \(editing)")
+            }
+        }
+    }
+
+    @Test func afterThePulseARecognizedDragBlocksHitsWithoutDisablingTheContent() {
+        for phase in [ZTronScrollPhase.interacting, .tracking] {
+            #expect(lock(phase, tracking: true, dragging: true, pulseOver: true) == ContentLock(blocksHits: true), "\(phase)")
+        }
+        // Which touches are taken never changes, only whether the content is disabled.
+        for s in states {
+            let today = lock(s.phase, tracking: s.tracking, dragging: s.dragging)
+            #expect(lock(s.phase, tracking: s.tracking, dragging: s.dragging, pulseOver: true)
+                    == ContentLock(blocksHits: today.blocksHits), "\(s)")
+        }
+    }
+
+    @Test func thePulseChangesNothingWithoutADrag() {
+        for editing in [false, true] {
+            for s in states where !s.dragging {
+                #expect(lock(s.phase, tracking: s.tracking, editing: editing, pulseOver: true)
+                        == lock(s.phase, tracking: s.tracking, editing: editing), "\(s) \(editing)")
+            }
+        }
+    }
+
+    @Test func thePulseLeavesTheTextPathAlone() {
+        for s in states {
+            #expect(lock(s.phase, tracking: s.tracking, dragging: s.dragging, editing: true, pulseOver: true)
+                    == lock(s.phase, tracking: s.tracking, dragging: s.dragging, editing: true), "\(s)")
+        }
+    }
+
+    #if DEBUG
+    @Test func theLaunchArgumentGivesThePulseInFrames() {
+        #expect(ContentGatePulse.parse(arguments: ["app"]) == nil, "absent: off")
+        #expect(ContentGatePulse.parse(arguments: ["app", "-ZTronGatePulse"]) == 2, "alone: 2 frames")
+        #expect(ContentGatePulse.parse(arguments: ["app", "-ZTronGatePulse", "3"]) == 3)
+        #expect(ContentGatePulse.parse(arguments: ["app", "-ZTronGatePulse", "0"]) == 0, "0: never disabled")
+        #expect(ContentGatePulse.parse(arguments: ["app", "-ZTronGatePulse", "-ZTronPanGestureMode", "high"]) == 2)
+        #expect(ContentGatePulse.parse(arguments: ["app", "-ZTronGatePulse", "-1"]) == 2)
+        #expect(ContentGatePulse.parse(arguments: ["app", "-ZTronGatePulse", "x"]) == 2)
+    }
+    #endif
 }

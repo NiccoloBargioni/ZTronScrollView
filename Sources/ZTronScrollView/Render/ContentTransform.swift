@@ -199,13 +199,22 @@ struct TransformHost: ViewModifier {
         // drag is recognized (a Button under the finger is cancelled instead of firing on lift). `ContentGatePolicy` says how:
         // while a text input is edited without `.disabled` and `allowsHitTesting(false)`, which make UIKit resign it. Leaf
         // modifier changes on the placeholder and an overlay: content bodies are not re-evaluated.
-        let lock = ContentGatePolicy.lock(phase: storage.phase, isTracking: storage.isTracking, isDragging: storage.isDragging,
-                                          isEditingText: TextEditingMonitor.shared.isEditing)
+        let isDragging = storage.isDragging
+        let isEditingText = TextEditingMonitor.shared.isEditing
+        #if DEBUG
+        let disablePulseOver = gatePulseOver(isDragging: isDragging)
+        #else
+        let disablePulseOver = false
+        #endif
+        let lock = ContentGatePolicy.lock(phase: storage.phase, isTracking: storage.isTracking, isDragging: isDragging,
+                                          isEditingText: isEditingText, disablePulseOver: disablePulseOver)
         #if DEBUG
         // Evaluations per means (the field tests of `PanUITests` check which path the gate took).
         if lock.shields { ZTronRenderCounters.increment("gate.shield") }
         if lock.disables { ZTronRenderCounters.increment("gate.disabled") }
         if lock.masksGestures { ZTronRenderCounters.increment("gate.mask") }
+        // G spike: a drag frame in which the pulse dropped `.disabled` (hits stay blocked).
+        if disablePulseOver, isDragging, !isEditingText { ZTronRenderCounters.increment("gate.pulseOver") }
         #endif
         return content
             .modifier(ContentGate(lock: lock))
@@ -215,6 +224,37 @@ struct TransformHost: ViewModifier {
             .modifier(CompletionObserver(state: state))
             .overlay(ContentShield(active: lock.shields))
     }
+
+    #if DEBUG
+    /// PICKER-s4 G spike (`ContentGatePulse`, DEBUG `-ZTronGatePulse [frames]`): the recognized drag has lasted its pulse, so the
+    /// gate drops `.disabled` and keeps only the hits blocked until the drag ends. The pulse runs `frames` sixtieths of a second
+    /// from the recognition, and never ends before an earlier evaluation of this drag applied `.disabled` and a frame (1/60 s)
+    /// passed since: a late first evaluation (a busy main thread) still applies it for a frame, so the press under the finger ends.
+    /// This body re-runs on every drag frame (the target offset changes) but not while the finger is still, so the evaluation that
+    /// applies `.disabled` schedules one re-evaluation for the pulse's end through the relay this host already owns (a
+    /// `@StateObject` on every OS and storage: its `objectWillChange` re-runs this body only, no content body, S4). So a finger
+    /// held still right after the recognition does not keep `.disabled` until it moves or lifts. `frames` 0: never disabled.
+    private func gatePulseOver(isDragging: Bool) -> Bool {
+        guard isDragging, let frames = ContentGatePulse.frames, var clock = state.gatePulse else { return false }
+        if frames == 0 { return true }
+        let now = state.now()
+        let applied = clock.appliedAt ?? now
+        let end = max(clock.recognizedAt + TimeInterval(frames) / 60, applied + 1.0 / 60)
+        if now >= end { return true }
+        clock.appliedAt = applied
+        if !clock.wakeScheduled {
+            clock.wakeScheduled = true
+            let wake: @MainActor () -> Void = { [weak relay = relay] in relay?.objectWillChange.send() }
+            // 2 ms past the end, so the re-evaluation reads the pulse as over on the state's (wall-clock) `now()`. A run-loop
+            // timer in the common modes (UIKit's tracking mode included), not a main-queue block: the hosted unit tests' `pump()`
+            // runs the run loop from inside a main-actor job, where main-queue blocks wait for the test to end.
+            let timer = Timer(timeInterval: (end - now) + 0.002, repeats: false) { _ in MainActor.assumeIsolated { wake() } }
+            RunLoop.main.add(timer, forMode: .common)
+        }
+        state.gatePulse = clock
+        return false
+    }
+    #endif
 }
 
 /// Transaction completion -> `finishTransactionMotion` (17+). 15-16 rely on the 2-frame settle detector.

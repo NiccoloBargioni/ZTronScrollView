@@ -1398,6 +1398,21 @@ public final class ZTronScrollState {
     /// fire a Button. Read by `TransformHost`, which re-renders on the phase change that always accompanies it.
     var catchLocksContent = false
 
+    #if DEBUG
+    /// PICKER-s4 G spike (`ContentGatePulse`): the current drag's pulse clock, on `now()`'s clock. Set when a drag is recognized
+    /// (`beginDragging()`), nil whenever `storage.isDragging` is false (cleared on every path that clears it: `endTracking()`,
+    /// `beginDeceleration`). Not observed; `TransformHost` reads and marks it.
+    struct GatePulseClock {
+        /// When the drag was recognized.
+        let recognizedAt: TimeInterval
+        /// When the first evaluation of the gate in this drag applied `.disabled`.
+        var appliedAt: TimeInterval?
+        /// `TransformHost` scheduled its one re-evaluation for the end of the pulse.
+        var wakeScheduled = false
+    }
+    var gatePulse: GatePulseClock?
+    #endif
+
     func beginTracking() {
         beginIntervention()
         batch {
@@ -1409,6 +1424,9 @@ public final class ZTronScrollState {
 
     /// Recognized drag: `willBeginDragging`, phase `.interacting`.
     func beginDragging() {
+        #if DEBUG
+        if gatePulse == nil { gatePulse = GatePulseClock(recognizedAt: now()) }
+        #endif
         holdingPhase {
             batch {
                 storage.isDragging = true
@@ -1421,6 +1439,9 @@ public final class ZTronScrollState {
     /// Sequence over without a deceleration (tap, ignored sequence, released at rest). No delegate.
     func endTracking() {
         catchLocksContent = false
+        #if DEBUG
+        gatePulse = nil
+        #endif
         batch {
             storage.isTracking = false
             storage.isDragging = false
@@ -1451,6 +1472,9 @@ public final class ZTronScrollState {
     /// left alone (it equals the presentation) so the transform host sees one write per tick, never a jump to the end.
     func beginDeceleration(x: AxisMotion, y: AxisMotion, at time: TimeInterval, displayScale: CGFloat? = nil) {
         catchLocksContent = false
+        #if DEBUG
+        gatePulse = nil
+        #endif
         holdingPhase {
             batch {
                 cancelMotion()
