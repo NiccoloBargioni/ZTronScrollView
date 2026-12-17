@@ -40,7 +40,7 @@ struct RefreshLiftTests {
         await r.pumpTasks()
         #expect(r.gate.started == 0 && r.engine().phase == .idle && r.refreshState().mode == .notRefreshing,
                 "the control's edge: our engine tracks no pull")
-        r.refresh.begin(.top, runAction: true)                                           // UIKit's valueChanged, the finger still down
+        r.refresh.begin(.top, runAction: true, decidedElsewhere: true)                   // UIKit's valueChanged, the finger still down
         #expect(r.engine().phase == .idle && r.gate.started == 0, "begin waits for the finger")
         r.lift()
         r.settle()
@@ -53,6 +53,42 @@ struct RefreshLiftTests {
         q.pullAndRelease(to: 260)
         await q.pumpTasks()
         #expect(q.gate.started == 0 && q.engine().phase == .idle)
+    }
+
+    /// An accessibility begin (action, trigger not decided elsewhere) during a touch does not fire at the lift: it runs after the
+    /// touch as ever.
+    @Test(arguments: OSPath.allCases) func anAccessibilityBeginDuringATouchIsNotATriggerAtTheLift(path: OSPath) async {
+        let r = RefreshRig(path)
+        r.touchDown()
+        r.finger(toPull: 30)
+        r.refresh.begin(.top, runAction: true)
+        r.lift()
+        await r.pumpTasks()
+        #expect(r.gate.started == 0, "the lift fires nothing: this trigger was not decided elsewhere")
+        r.refresh.sequenceEnded(isScrollEnabled: true)                   // the end of the touch
+        await r.pumpTasks()
+        #expect(r.gate.started == 1, "one action, begun after the touch")
+    }
+
+    /// A begin the control decided that is dropped before the lift tells its owner the refresh is over (the control lets go).
+    @Test(arguments: OSPath.allCases) func aDroppedDecidedBeginEndsTheOwnersRefresh(path: OSPath) async {
+        for drop in 0..<3 {
+            let r = RefreshRig(path)
+            r.refresh.externallyTriggeredEdges = [.top]
+            var changes: [Bool] = []
+            r.refresh.onRefreshingChanged = { _, on in changes.append(on) }
+            r.touchDown()
+            r.refresh.begin(.top, runAction: true, decidedElsewhere: true)
+            switch drop {
+            case 0: r.refresh.end(.top)
+            case 1: r.refresh.cancelAll()
+            default: r.refresh.setSpecs([:])
+            }
+            #expect(changes == [false], "drop \(drop): the owner is told")
+            r.refresh.begin(.top, runAction: true)                       // not decided elsewhere: dropping it tells nobody
+            r.refresh.end(.top)
+            #expect(changes == [false])
+        }
     }
 
     /// An accessibility-style begin without the action keeps waiting for the end of the touch, as before.
