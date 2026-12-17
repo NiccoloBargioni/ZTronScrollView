@@ -5,6 +5,20 @@ the findings and their evidence are A1–A26 in `docs/progress/PICKER-s3.md`. No
 the item 108 kit, come first when they resume. Items 37–39; D84, D86, D88. Builds on `PICKER-decline.md` (mechanism, measurements) and
 `UIKIT-control-claim.md` §10 (finding the window without a UIKit view, D103).
 
+**As built (PICKER-s4, 2026-12-17, branch `claude/picker-s4`; handoff `docs/progress/PICKER-s4.md`).** R0 confirmed the gate, by the second of §1's
+two guesses: an update makes SwiftUI select the bound row again (§1's "Likely cause" is answered; PICKER-decline §5 has the correction).
+E0 / E1 ran at 1ab375f with the old rows (`pick > 0`, y = oy = 0); their readouts show pick 2 and 2026-05-15 in both, so the leaf route goes on
+18+ too. S0: built; eight of the nine absorbing rows are hard, the pager slider row is item 128's expected failure. G: measured and not
+shipped; it is partial and, by construction, gives the content the disabled look for 2 frames; DEBUG `-ZTronGatePulse` only. S1 was built as
+§4 (D117), with three differences:
+- The registry's member is the probe route, not the hub.
+- The hub only marks the outermost view (item 47).
+- A view inside another ZTron view uses its tree's window (`PickerProbeScope`) instead of an anchor of its own, when its own search fails
+  and the app asked (`true`).
+S2 measured E2 for plain, nested and pager only (not the native page, nor a carousel or wheel in a header). E3: the nine suites with the flip
+at 706bcbc, before the fix rounds; at ae2733f the three control suites with the flip, and the nine with the modifier on (4 OSes) and off
+(27.0 / 17.5); results in the handoff. Part of E7. E4, E5a / E5b and E6 were not run. S3 waits for the user.
+
 ## 1. What is known
 
 The rows are not a regression. They fail whenever `ztronScrollPickersAbsorbDrags` (D88, off by default) is off, and they failed the same way on
@@ -28,7 +42,7 @@ That is two product defects and one test defect:
 - **T. The test reports P1 as an unexpected failure.** `wheelPicker` asserts `pick > 0` outside `requiredFix` (`UIKitControlsUITests.swift:245`);
   only the "did not scroll" part is wrapped, although SPEC S12 says these rows stand as expected failures.
 
-**Likely cause of P1, not measured: our content gate.** When a drag is recognized, `TransformHost` puts `.disabled(true)` and
+**Likely cause of P1, not measured when written (measured since: PICKER-s4 R0, see the as-built note above): our content gate.** When a drag is recognized, `TransformHost` puts `.disabled(true)` and
 `allowsHitTesting(false)` on the whole content (`ContentTransform.swift:202`, policy in `ContentGate.swift`), so that a Button under the finger does
 not fire. This reaches every UIKit view in the content while the wheel is turning. It can lose the pick in two ways: the touch on the wheel is
 cancelled, or SwiftUI updates the picker's UIKit view and selects the bound row again.

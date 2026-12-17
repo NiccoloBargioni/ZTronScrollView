@@ -1,0 +1,103 @@
+R0 os=18.5 path=pref test=xClosedMoving stage=closed row=0 bound=0 date=2026-03-15 dEn=0 gate=1 lock=dis ph=interacting y=-62 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=0
+R0 os=18.5 path=pref test=xClosedMoving stage=movedWhileClosed row=2 bound=0 date=2026-05-15 dEn=0 gate=1 lock=dis ph=interacting y=-62 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=pref test=xClosedMoving stage=dragged row=2 bound=0 date=2026-05-15 dEn=0 gate=31 lock=dis ph=interacting y=-2 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=pref test=xClosedMoving stage=opened row=0 bound=0 date=2026-05-15 dEn=1 gate=31 lock=open ph=idle y=-2 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=0
+R0 os=18.5 path=forced test=xClosedMoving stage=closed row=0 bound=0 date=2026-03-15 dEn=0 gate=1 lock=dis ph=interacting y=-62 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=0
+R0 os=18.5 path=forced test=xClosedMoving stage=movedWhileClosed row=2 bound=0 date=2026-05-15 dEn=0 gate=1 lock=dis ph=interacting y=-62 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=forced test=xClosedMoving stage=dragged row=2 bound=0 date=2026-05-15 dEn=0 gate=31 lock=dis ph=interacting y=-2 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=forced test=xClosedMoving stage=opened row=0 bound=0 date=2026-05-15 dEn=1 gate=31 lock=open ph=idle y=-2 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=0
+R0 os=18.5 path=pref test=xClosedMovingSpin stage=closed row=0 bound=0 date=2026-03-15 dEn=0 gate=1 lock=dis ph=interacting y=-62 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=0
+R0 os=18.5 path=pref test=xClosedMovingSpin stage=spunWhileClosed row=2 bound=0 date=2026-03-15 dEn=0 gate=1 lock=dis ph=interacting y=-62 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=72
+R0 os=18.5 path=pref test=xClosedMovingSpin stage=dragged row=2 bound=0 date=2026-03-15 dEn=0 gate=31 lock=dis ph=interacting y=-2 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=72
+R0 os=18.5 path=pref test=xClosedMovingSpin stage=opened row=0 bound=0 date=2026-03-15 dEn=1 gate=31 lock=open ph=idle y=-2 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=0
+R0 os=18.5 path=forced test=xClosedMovingSpin stage=closed row=0 bound=0 date=2026-03-15 dEn=0 gate=1 lock=dis ph=interacting y=-62 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=0
+R0 os=18.5 path=forced test=xClosedMovingSpin stage=spunWhileClosed row=2 bound=0 date=2026-03-15 dEn=0 gate=1 lock=dis ph=interacting y=-62 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=72
+R0 os=18.5 path=forced test=xClosedMovingSpin stage=dragged row=2 bound=0 date=2026-03-15 dEn=0 gate=31 lock=dis ph=interacting y=-2 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=72
+R0 os=18.5 path=forced test=xClosedMovingSpin stage=opened row=0 bound=0 date=2026-03-15 dEn=1 gate=31 lock=open ph=idle y=-2 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=0
+R0 os=18.5 path=pref test=xHitsOnly0 stage=moved row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=pref test=xHitsOnly0 stage=decelerating row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=hit ph=decelerating y=-35 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=pref test=xHitsOnly0 stage=movedMidDecel row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=hit ph=decelerating y=33 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=pref test=xHitsOnly0 stage=settled row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=open ph=idle y=38 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=pref test=xHitsOnly1 stage=moved row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=pref test=xHitsOnly1 stage=decelerating row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=hit ph=decelerating y=-39 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=pref test=xHitsOnly1 stage=movedMidDecel row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=hit ph=decelerating y=34 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=pref test=xHitsOnly1 stage=settled row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=open ph=idle y=38 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=pref test=xHitsOnly2 stage=moved row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=pref test=xHitsOnly2 stage=decelerating row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=hit ph=decelerating y=-35 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=pref test=xHitsOnly2 stage=movedMidDecel row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=hit ph=decelerating y=33 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=pref test=xHitsOnly2 stage=settled row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=open ph=idle y=38 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=pref test=xHitsOnly3 stage=moved row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=pref test=xHitsOnly3 stage=decelerating row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=hit ph=decelerating y=-39 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=pref test=xHitsOnly3 stage=movedMidDecel row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=hit ph=decelerating y=34 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=pref test=xHitsOnly3 stage=settled row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=open ph=idle y=38 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=forced test=xHitsOnly0 stage=moved row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=forced test=xHitsOnly0 stage=decelerating row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=hit ph=decelerating y=-32 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=forced test=xHitsOnly0 stage=movedMidDecel row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=hit ph=decelerating y=34 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=forced test=xHitsOnly0 stage=settled row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=open ph=idle y=38 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=forced test=xHitsOnly1 stage=moved row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=forced test=xHitsOnly1 stage=decelerating row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=hit ph=decelerating y=-39 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=forced test=xHitsOnly1 stage=movedMidDecel row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=hit ph=decelerating y=34 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=forced test=xHitsOnly1 stage=settled row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=open ph=idle y=38 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=forced test=xHitsOnly2 stage=moved row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=forced test=xHitsOnly2 stage=decelerating row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=hit ph=decelerating y=-35 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=forced test=xHitsOnly2 stage=movedMidDecel row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=hit ph=decelerating y=33 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=forced test=xHitsOnly2 stage=settled row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=open ph=idle y=38 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=forced test=xHitsOnly3 stage=moved row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=forced test=xHitsOnly3 stage=decelerating row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=hit ph=decelerating y=-39 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=forced test=xHitsOnly3 stage=movedMidDecel row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=hit ph=decelerating y=33 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=forced test=xHitsOnly3 stage=settled row=2 bound=0 date=2026-05-15 dEn=1 gate=0 lock=open ph=idle y=38 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0X delegate=UIPickerTableView table=UIPickerTableView
+R0 os=18.5 path=pref test=xFinger-control stage=at10 row=0 bound=0 date=2026-03-15 dEn=1 gate=0 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=10
+R0 os=18.5 path=pref test=xFinger-control stage=at60 row=2 bound=0 date=2026-03-15 dEn=1 gate=0 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=pref test=xFinger-control stage=held row=2 bound=0 date=2026-03-15 dEn=1 gate=0 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=pref test=xFinger-control stage=lift row=2 bound=2 date=2026-03-15 dEn=1 gate=0 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=2 pY=60
+R0 os=18.5 path=pref test=xFinger-control stage=lifted row=2 bound=2 date=2026-03-15 dEn=1 gate=0 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=2 pY=60
+R0X delegate=UIPickerTableView table=UIPickerTableView
+R0 os=18.5 path=pref test=xFinger-late stage=at10 row=0 bound=0 date=2026-03-15 dEn=0 gate=1 lock=dis ph=interacting y=-62 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=10
+R0 os=18.5 path=pref test=xFinger-late stage=at60 row=2 bound=0 date=2026-03-15 dEn=0 gate=26 lock=dis ph=interacting y=-12 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=pref test=xFinger-late stage=held row=2 bound=0 date=2026-03-15 dEn=0 gate=26 lock=dis ph=interacting y=-12 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=pref test=xFinger-late stage=lift row=2 bound=2 date=2026-03-15 dEn=1 gate=26 lock=open ph=idle y=-12 pAnc=1 dAnc=1 pHit=1 dHit=1 body=2 pY=60
+R0 os=18.5 path=pref test=xFinger-late stage=lifted row=2 bound=2 date=2026-03-15 dEn=1 gate=26 lock=open ph=idle y=-12 pAnc=1 dAnc=1 pHit=1 dHit=1 body=2 pY=60
+R0X delegate=UIPickerTableView table=UIPickerTableView
+R0 os=18.5 path=pref test=xFinger-lateStatic stage=at10 row=0 bound=0 date=2026-03-15 dEn=0 gate=1 lock=dis ph=interacting y=-62 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=10
+R0 os=18.5 path=pref test=xFinger-lateStatic stage=at60 row=2 bound=0 date=2026-03-15 dEn=0 gate=1 lock=dis ph=interacting y=-62 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=pref test=xFinger-lateStatic stage=held row=2 bound=0 date=2026-03-15 dEn=0 gate=1 lock=dis ph=interacting y=-62 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=pref test=xFinger-lateStatic stage=lift row=2 bound=2 date=2026-03-15 dEn=1 gate=1 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=2 pY=60
+R0 os=18.5 path=pref test=xFinger-lateStatic stage=lifted row=2 bound=2 date=2026-03-15 dEn=1 gate=1 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=2 pY=60
+R0X delegate=UIPickerTableView table=UIPickerTableView
+R0 os=18.5 path=pref test=xFinger-early stage=at10 row=0 bound=0 date=2026-03-15 dEn=1 gate=1 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=10
+R0 os=18.5 path=pref test=xFinger-early stage=at60 row=2 bound=0 date=2026-03-15 dEn=1 gate=1 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=pref test=xFinger-early stage=held row=2 bound=0 date=2026-03-15 dEn=1 gate=1 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=pref test=xFinger-early stage=lift row=2 bound=2 date=2026-03-15 dEn=1 gate=1 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=2 pY=60
+R0 os=18.5 path=pref test=xFinger-early stage=lifted row=2 bound=2 date=2026-03-15 dEn=1 gate=1 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=2 pY=60
+R0X delegate=UIPickerTableView table=UIPickerTableView
+R0 os=18.5 path=pref test=xFinger-pulse stage=at10 row=0 bound=0 date=2026-03-15 dEn=1 gate=1 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=10
+R0 os=18.5 path=pref test=xFinger-pulse stage=at60 row=2 bound=0 date=2026-03-15 dEn=1 gate=1 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=pref test=xFinger-pulse stage=held row=2 bound=0 date=2026-03-15 dEn=1 gate=1 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=1 pY=60
+R0 os=18.5 path=pref test=xFinger-pulse stage=lift row=2 bound=2 date=2026-03-15 dEn=1 gate=1 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=2 pY=60
+R0 os=18.5 path=pref test=xFinger-pulse stage=lifted row=2 bound=2 date=2026-03-15 dEn=1 gate=1 lock=open ph=idle y=-62 pAnc=1 dAnc=1 pHit=1 dHit=1 body=2 pY=60
+R0X delegate=UIPickerTableView table=UIPickerTableView
+R0 os=18.5 path=pref test=xFinger-delayedOpen stage=at10 row=0 bound=0 date=2026-03-15 dEn=0 gate=1 lock=dis ph=interacting y=-62 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=10
+R0 os=18.5 path=pref test=xFinger-delayedOpen stage=at60 row=2 bound=0 date=2026-03-15 dEn=0 gate=26 lock=dis ph=interacting y=-12 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=pref test=xFinger-delayedOpen stage=held row=2 bound=0 date=2026-03-15 dEn=0 gate=26 lock=dis ph=interacting y=-12 pAnc=0 dAnc=0 pHit=0 dHit=0 body=1 pY=60
+R0 os=18.5 path=pref test=xFinger-delayedOpen stage=lift row=2 bound=2 date=2026-03-15 dEn=0 gate=26 lock=dis ph=interacting y=-12 pAnc=0 dAnc=0 pHit=0 dHit=0 body=2 pY=60
+R0 os=18.5 path=pref test=xFinger-delayedOpen stage=lifted row=2 bound=2 date=2026-03-15 dEn=0 gate=26 lock=dis ph=interacting y=-12 pAnc=0 dAnc=0 pHit=0 dHit=0 body=2 pY=60
+R0 os=18.5 path=pref test=xFinger-delayedOpen stage=openedLate row=2 bound=2 date=2026-03-15 dEn=1 gate=26 lock=open ph=idle y=-12 pAnc=1 dAnc=1 pHit=1 dHit=1 body=2 pY=60
+R0X os=18.5 test=xPlainSpins stage=spun0 row=2 bound=0 pY=72
+R0X os=18.5 test=xPlainSpins stage=flip0 row=0 bound=0 pY=0
+R0X os=18.5 test=xPlainSpins stage=spun1 row=2 bound=0 pY=72
+R0X os=18.5 test=xPlainSpins stage=flip1 row=2 bound=0 pY=72
+R0X os=18.5 test=xPlainSpins stage=spun2 row=2 bound=0 pY=72
+R0X os=18.5 test=xPlainSpins stage=flip2 row=2 bound=0 pY=72
+R0X os=18.5 test=xPlainSpins stage=selected row=2 bound=0 pY=60
+R0X os=18.5 test=xPlainSpins stage=flipS row=2 bound=0 pY=60
+R0X os=18.5 test=xPlainSpins stage=spun3 row=2 bound=0 pY=72
+R0X os=18.5 test=xPlainSpins stage=flip3 row=2 bound=0 pY=72
+R0X os=18.5 test=xPlainLevers-mask stage=moved row=2 bound=0 dEn=1 body=1
+R0X os=18.5 test=xPlainLevers-mask stage=off row=2 bound=0 dEn=1 body=1
+R0X os=18.5 test=xPlainLevers-mask stage=movedOff row=2 bound=0 dEn=1 body=1
+R0X os=18.5 test=xPlainLevers-mask stage=on row=2 bound=0 dEn=1 body=1
+R0X os=18.5 test=xPlainLevers-shield stage=moved row=2 bound=0 dEn=1 body=1
+R0X os=18.5 test=xPlainLevers-shield stage=off row=2 bound=0 dEn=1 body=1
+R0X os=18.5 test=xPlainLevers-shield stage=movedOff row=2 bound=0 dEn=1 body=1
+R0X os=18.5 test=xPlainLevers-shield stage=on row=2 bound=0 dEn=1 body=1

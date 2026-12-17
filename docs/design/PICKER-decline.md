@@ -123,13 +123,19 @@ page 0 of a horizontal pager):
 | native, every topology, both wheels | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
 | ZTron + flag, every topology, both wheels | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
 | ZTron today, date wheel | y = 1 | y = 50 | y = 50 | y = 50 |
-| ZTron today, `Picker(.wheel)` | y = 1, turns | **does not turn** | **does not turn** | **does not turn** |
+| ZTron today, `Picker(.wheel)` | y = 1, pick kept | **pick lost** | **pick lost** | **pick lost** |
 
-On 18.5 / 26.5 / 27.0 today, a `Picker(.wheel)` drag in a `ZTronScrollView` does not change the selection at all. The content follows
-the finger, so the wheel sees about 10 pt of the 60. The 150 pt wheel then snaps back. This is the same in all three topologies. With the
-flag the wheel turns.
-**Doubtful since 2026-12-15 (PICKER-s3 audit):** the date wheel turns as far as natively under the same drag and the same 50 pt of scrolling, so this does
-not explain why `Picker` keeps its row. Likely cause, not measured: `PICKER-default-on.md` §1.
+On 18.5 / 26.5 / 27.0 today, a `Picker(.wheel)` drag in a `ZTronScrollView` does not change the selection at all, in all three
+topologies. With the flag the selection changes as natively. (Was, superseded by the correction below: "The content follows the finger,
+so the wheel sees about 10 pt of the 60. The 150 pt wheel then snaps back.")
+**Corrected 2026-12-17 (PICKER-s4 R0, measured; doubted since the PICKER-s3 audit):** the "about 10 pt" explanation is wrong. The date wheel turns
+as far as natively under the same drag. The wheel turns, and then SwiftUI selects the bound row again. A SwiftUI update that reaches the `Picker(.wheel)`
+representable while UIKit's row differs from the binding selects the bound row: on 18.5 and later only the first such update does, on 17.5 every
+one does. The content gate's `.disabled` triggers it, as do `.tint` and content body re-runs. `allowsHitTesting` alone and content motion do
+not trigger it on 17.5 / 18.5 / 26.5 (on 27.0 the hit flip does, intermittently); the mask and the shield did not either, in a scratch probe on
+18.5 and 27.0. For P1 the harmful update is the gate's open at the lift, during the wheel's snap. A `DatePicker` keeps its date under the
+gate's `.disabled` and under `.tint` on all four OSes; on 27.0 a content body re-run resets it to the bound date. Test: `PickerGateCauseTests`
+(opt-in, `ZS_DIAG=1`); handoff `docs/progress/PICKER-s4.md`.
 
 **Things the decline must leave alone**, measured on all four OSes (both lanes agree):
 - A drag that starts on a compact `DatePicker` scrolls: native y = 105 (27.0) / 110, ZTron y = 110. The date does not change.

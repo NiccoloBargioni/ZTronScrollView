@@ -207,9 +207,11 @@ final class UIKitControlsUITests: XCTestCase {
     // y = ox = oy = 0. Those are the oracles, with the modifier on and off. With `ztronScrollPickersAbsorbDrags` off, 18.5 / 26.5 /
     // 27.0 lose the pick (0, P1) and scroll the content (y = 50, P2); 17.5 keeps the pick (2) and scrolls by 1. R0 (PICKER-s4,
     // `PickerGateCauseTests`) found P1's cause: the content gate's `.disabled` re-selects the Picker's bound row, and the harmful
-    // flip is the gate's open at the lift, during the wheel's snap, before UIPickerView commits. The date wheel keeps its value.
+    // flip is the gate's open at the lift, during the wheel's snap, before UIPickerView commits. The date wheel keeps its value
+    // under the gate.
     // Every row prints `UICTL wheels topo=... absorb=... kind=... pick=... date=... y=... ox=... oy=...` before it asserts.
-    // The `...Absorbing` rows launch with `-ZTronPickersAbsorb` (the modifier on the outermost ZTron view): hard in every lane.
+    // The `...Absorbing` rows launch with `-ZTronPickersAbsorb` (the modifier on the outermost ZTron view): hard in every lane,
+    // except `testWheelsPagerSliderAbsorbing`, which is open item 128's strict expected failure on the ZTron lanes (`slider`).
 
     private enum Topology: String { case plain, nested, pager }
 
