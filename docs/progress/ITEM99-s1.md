@@ -1,5 +1,5 @@
 # ITEM99-s1 handoff · 2026-12-16 · Opus 5.5 (after Fable 5.2's diagnosis, `docs/progress/ITEM99-diagnosis.md`)
-Status: done; merged into `claude/uikitpan-u3-u5-dcb75f` on 2026-12-16 (user: "Sì, fai il merge"; branch `claude/item99-merge`, K11-K12)
+Status: done; merged into `claude/uikitpan-u3-u5-dcb75f` on 2026-12-17 (user: "Sì, fai il merge"; branch `claude/item99-merge`, K11-K13)
 Changed:
 - b89b1ae D48 ported (S7 "First layout": a size change in the first viewport's run-loop turn is the first layout again) with its
   `FirstLayoutTests`, the strict `testSheetMediumStartsAtTheTop`, the disabled-view row without its 18.x anchor; SPEC S7, parity rows, D48.
@@ -105,3 +105,10 @@ Not in that branch's worktree: another session (S3 step 7) runs UI lanes from it
   18.5 gate off 19 run, red Y1 (Y1b) and Y4 (C2): D46's shared drag, as on this branch; 17.5 gate off (ControlClaimUITests +
   ScrollDisabledUITests) 33 / 33, gate on 28 / 28; 27.0 gate on 12 / 12. Landing: fast-forward of `claude/uikitpan-u3-u5-dcb75f` in its
   worktree to `claude/item99-merge` at the S3 session's next pause, then `claude/item99-sheet-start` to the same commit.
+- K13. 2026-12-17: the S3 session kept working until 09:01 (4 more commits: step 8's fix round b039561 / 8765ef1, docs 46371db, handoff
+  c6a5087), then went idle ("unread", its handoff: nothing running). Merged into `claude/item99-merge` (2970931): conflicts in Orchestration
+  (status line), SHEET-parity (R1 / O6 notes, sections) and RefreshRetractTests, where both branches had fixed the same shared-log race; kept
+  the tap (S3's polling left its M12 open), so M12 is closed. Verified: 17.5 13-suite group + RefreshRetractTests 3 / 3 (S3: 5 / 5 red);
+  unit 1186 / 1186 on 17.5, 18.5, 27.0; 18.5 gate on SheetParityUITests + SheetRowsUITests + Y and medium rows 97 run, 0 red (R1 / R2 as
+  native, O6 still dismisses: open, S3's). Landed by fast-forward of `claude/uikitpan-u3-u5-dcb75f` in its worktree while that session was
+  idle; `claude/item99-sheet-start` moved to the same commit.

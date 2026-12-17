@@ -1204,7 +1204,9 @@ Native oracle = SwiftUI's own `ScrollView` in the same sheet, measured on 27.0 a
   tests no longer spin a nested run loop (they await), and the test collects the leaf lines as they appear and holds the capacity. Result on the
   13-suite group: 4 issues -> 1 (the "from whole to nothing" expectation still loses a line to a reset in 5 of 5 group runs). **Open row (M12; renamed from M9, which §14.3 already uses),
   owner: the next test-hygiene step:** a per-test event log (or a parent `.serialized` suite over the counter-resetting suites). Not
-  counted as a flake.
+  counted as a flake. **Closed by the item 99 merge (2026-12-17): the test reads the trace through `RefreshTrace.tap`, its own copy of every line
+  (55f9a35 on `claude/item99-sheet-start`), so no reset elsewhere can drop one; on the merged tree the 13-suite group + RefreshRetractTests
+  on 17.5: 3 / 3 green; full unit suite 1186 / 1186 on 17.5, 18.5 and 27.0.**
 - **Coverage (Gesture/UIKit/, `scripts/coverage-uikit.sh`):** after this round, 27.0, unit run + the two sheet UI rows (the step 7 recipe): SheetProxyBinding
   207 / 207 lines, 115 / 115 regions, 66 / 66 functions; SheetRefreshHost 97 / 53 / 26; SheetProxyView 281 / 129 / 72; SheetProxyCore 237; SheetProxyPlacement 87;
   SheetRefreshBridge 30; SheetSceneWalk 62; SheetTouchMark 24 / 9 / 7: all 100 %. `RefreshCoordinator.swift` is outside Gesture/UIKit/ (its new
@@ -1233,10 +1235,12 @@ Diagnosis `docs/progress/ITEM99-diagnosis.md`, handoff `docs/progress/ITEM99-s1.
   green; Y1 and Y4 now fail only at Y1b / Y4 C2, 18.x's shared drag (D46 a), which only the proxy fixes. 18.5 forced: 16 run (3 skipped), 0 red.
   27.0 and 17.5: gate off `ScrollDisabledUITests` 16 / 16, gate on Y1, Y4, Y5, A1, C1, C2, M2 and the medium-sheet rows 11 / 11. Unit, full
   suite: 1161 / 1161 on 17.5, 18.5 and 27.0.
-- **Merged with S3's steps 7-8 (2026-12-16, `claude/item99-merge`).** 18.5 gate on, SheetUITests + ScrollDisabledUITests + SheetParityUITests +
+- **Merged with S3's steps 7-8 (2026-12-17, `claude/item99-merge`; first with cd71ad8, then with step 8's fix round up to c6a5087).** 18.5 gate on, SheetUITests + ScrollDisabledUITests + SheetParityUITests +
   SheetRowsUITests + ControlClaimUITests: 186 run, 5 skipped, 0 red, so the 18.5 gate-on baseline of §14.3c / §14.3d (Y1, Y4, Y5 and the three
   wheels) is now the three wheels (UIKitControlsUITests, not run here); R1 fixed (§14.3d). 18.5 gate off: Y1b / Y4 C2 (D46). 17.5 off / on
-  with ControlClaimUITests: 33 / 33, 28 / 28. 27.0 on (Y, medium rows, R1): 12 / 12. Unit 1183 / 1183 on 18.5, 27.0 and 17.5.
+  with ControlClaimUITests: 33 / 33, 28 / 28. 27.0 on (Y, medium rows, R1): 12 / 12. Unit 1183 / 1183 on 18.5, 27.0 and 17.5. After step 8's fix round: unit 1186 / 1186 on the three OSes;
+  18.5 gate on SheetParityUITests + SheetRowsUITests + Y and medium rows 97 run, 5 skipped, 0 red (R1 / R2 as native; O6 still dismisses,
+  §14.3c); M12 closed (§14.3d Step 8).
 - §11's anchor (`ZS_SP_ANCHOR`, `-ZTronSheetAnchorTop` on the non-native parity variants) is no longer needed for the start offset. It also
   pins every later resize to the top, so dropping it changes other rows: a separate call (follow-up in the handoff).
 

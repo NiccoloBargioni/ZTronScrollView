@@ -1,7 +1,8 @@
 # UIKITPAN-s6 handoff · 2026-12-15 → 2026-12-16 23:30 · Opus 5.5 (side session of local_f8af3d20…; D87 S3 steps 6–8)
 Status: partial. S3 steps 6 and 7 are done with their fix rounds. Step 8 (the refresh bridge) is built, confirmed, reviewed and has had
 its fix round (workflow wf_a6023601-3e3 finished 2026-12-17; no workflow or lane is running). ONE regression step 8 caused is still open,
-so step 8 is NOT done: M12 (below). Branch `claude/uikitpan-u3-u5-dcb75f`, worktree `.claude/worktrees/uikitpan-u3-u5-dcb75f`.
+so step 8 is NOT done: M12 (below). [2026-12-17, ITEM99-s1: M12 is closed by the merge of item 99 into this branch, see SHEET-parity
+§14.3d Step 8 and `docs/progress/ITEM99-s1.md` K13; resume step 2 needs only a confirmation run.] Branch `claude/uikitpan-u3-u5-dcb75f`, worktree `.claude/worktrees/uikitpan-u3-u5-dcb75f`.
 Nothing is pushed. Main stays at df708fb: the user has not approved a fast-forward.
 Design and plan: `docs/design/SHEET-parity.md` §14 (steps §14.2, open rows §14.3, step notes §14.3a–§14.3d).
 
