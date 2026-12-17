@@ -297,6 +297,17 @@ final class FakeSheetNode: SheetPresentationNode {
         #expect(!SheetSceneSource.isAppExtension(bundleURL: Bundle.main.bundleURL))
     }
 
+    /// PICKER-s4 S1 (gap 3): `UIApplication.shared` is read only in an `.app`. This process runs the tests without a host app.
+    @Test func anAppIsAnAppBundleAndThisTestProcessIsNone() {
+        #expect(SheetSceneSource.isApp(bundleURL: URL(fileURLWithPath: "/x/Demo.app")))
+        #expect(SheetSceneSource.isApp(bundleURL: URL(fileURLWithPath: "/x/Demo.APP/")))
+        #expect(!SheetSceneSource.isApp(bundleURL: URL(fileURLWithPath: "/x/Share.appex")))
+        #expect(!SheetSceneSource.isApp(bundleURL: URL(fileURLWithPath: "/x/ZTronScrollViewTests.xctest")))
+        #expect(!SheetSceneSource.isApp(bundleURL: URL(fileURLWithPath: "/x/Developer/Library/Xcode/Agents")))
+        #expect(!SheetSceneSource.isApp(bundleURL: URL(fileURLWithPath: "/usr/bin")))
+        #expect(!SheetSceneSource.isApp(bundleURL: Bundle.main.bundleURL), "main bundle \(Bundle.main.bundleURL.path)")
+    }
+
     // MARK: Re-attribution
 
     @Test func rebuildsOnlyWhenTheSheetChanges() {

@@ -256,11 +256,17 @@ extension View {
     }
 }
 
-private struct PickersAbsorbDragsKey: EnvironmentKey { static let defaultValue = false }
+/// `View.ztronScrollPickersAbsorbDrags(_:)`'s three states (PICKER-s4 S1, design docs/design/PICKER-default-on.md §4): no
+/// modifier on the way up (`.unset`), `true` (`.on`), `false` (`.off`). `PickerProbeMode.resolve` turns it into what a view does.
+enum PickerAbsorbSetting: Equatable, Sendable {
+    case unset, on, off
+}
+
+private struct PickersAbsorbDragsKey: EnvironmentKey { static let defaultValue = PickerAbsorbSetting.unset }
 
 extension EnvironmentValues {
-    /// `View.ztronScrollPickersAbsorbDrags(_:)`; read by the pan adapter only (spike PICKER-s1, D84).
-    var ztronPickersAbsorbDrags: Bool {
+    /// `View.ztronScrollPickersAbsorbDrags(_:)`; read by the pan adapter only (spike PICKER-s1, D84; three states since PICKER-s4 S1).
+    var ztronPickersAbsorbDrags: PickerAbsorbSetting {
         get { self[PickersAbsorbDragsKey.self] }
         set { self[PickersAbsorbDragsKey.self] = newValue }
     }
@@ -271,11 +277,14 @@ extension View {
     /// keep a drag that starts on it, as in a native `ScrollView`: the wheel turns and the scroll view stays put. A drag
     /// within 45° of the horizontal still scrolls a horizontal view or pager; Buttons, sliders and other controls are
     /// unaffected. While `true` the outermost such scroll view installs one passive window recognizer (UIKit, scoped to
-    /// `Gesture/UIKit/`) that only reads where a touch sequence begins, and the views nested in it hear it; `false`,
-    /// the default, installs nothing on iOS 17+.
+    /// `Gesture/UIKit/`) that only reads where a touch sequence begins, and the views nested in it hear it; `false`
+    /// installs nothing on iOS 17+.
+    /// The setting has three states: unset (no modifier above the view, the default), `true` and `false`; the nearest
+    /// modifier wins. Unset behaves as `false`; an explicit value always keeps its own meaning, whatever the unset state does.
+    /// Switching it at run time changes only what the scroll view installs: the content keeps its state and its bodies.
     /// Environment-backed and propagating. Apply it at or above the outermost `ZTronScrollView`: on iOS 17+ a nested
     /// view that has it, under an outermost view that does not, behaves as off. SPEC S2 / S12 amendment 2026-11-08 (D88).
     public func ztronScrollPickersAbsorbDrags(_ absorbs: Bool = true) -> some View {
-        environment(\.ztronPickersAbsorbDrags, absorbs)
+        environment(\.ztronPickersAbsorbDrags, absorbs ? .on : .off)
     }
 }

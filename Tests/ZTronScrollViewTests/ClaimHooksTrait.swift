@@ -10,7 +10,8 @@ import Testing
 // `.anchor` and its body, which then built route A's leaf instead of the anchor).
 //
 // `.claimHooks` runs the suites that carry it one at a time, and after each one puts the hooks back: no override, no
-// candidate window (the unit tests' process has no `UIApplication`, so the library's own scene source would trap), an empty
+// candidate window yet (`{ [] }`: the routes wait; the unit tests' process is not an app, so since PICKER-s4 S1 the library's
+// own scene source answers nil there, which would take the anchor, where it used to trap on `UIApplication.shared`), an empty
 // registry.
 
 /// FIFO mutual exclusion across suites, held for a whole suite.

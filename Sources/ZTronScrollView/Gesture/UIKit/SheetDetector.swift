@@ -108,6 +108,11 @@ enum SheetSceneSource: Equatable, Sendable {
     static func isAppExtension(bundleURL: URL) -> Bool {
         bundleURL.pathExtension.lowercased() == "appex"
     }
+
+    /// An app's main bundle is an `.app`; a test bundle's process without a host app, or a command-line host, has none.
+    static func isApp(bundleURL: URL) -> Bool {
+        bundleURL.pathExtension.lowercased() == "app"
+    }
 }
 
 @MainActor

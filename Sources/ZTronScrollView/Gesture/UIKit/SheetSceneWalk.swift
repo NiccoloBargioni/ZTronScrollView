@@ -31,18 +31,25 @@ extension UIViewController: SheetPresentationNode {
 @MainActor
 enum SheetSceneWalk {
     /// The view's candidate windows (design docs/design/UIKIT-control-claim.md §10.2, §10.3): in an app, each foreground window
-    /// scene's; in an app extension, the windows the library has seen (`ZTronWindowRegistry`), or nil when it has seen none.
-    static func candidateScenes(inExtension: Bool = isAppExtension) -> [ControlClaimCore.SceneWindows<UIWindow>]? {
-        guard inExtension else { return foregroundScenes() }
-        let known = ZTronWindowRegistry.windows
-        return known.isEmpty ? nil : [ControlClaimCore.SceneWindows(windows: known)]
+    /// scene's; in an app extension, the windows the library has seen (`ZTronWindowRegistry`), or nil when it has seen none. In
+    /// any other process (a test bundle without a host app, a command-line host) nil, as an extension that has seen no window:
+    /// `UIApplication.shared` is read only where the main bundle is an `.app` (PICKER-s4 S1, gap 3 of PICKER-default-on.md §3).
+    static func candidateScenes(inExtension: Bool = isAppExtension,
+                                inApp: Bool = isApp) -> [ControlClaimCore.SceneWindows<UIWindow>]? {
+        if inExtension {
+            let known = ZTronWindowRegistry.windows
+            return known.isEmpty ? nil : [ControlClaimCore.SceneWindows(windows: known)]
+        }
+        return inApp ? foregroundScenes() : nil
     }
 
     /// An app extension's main bundle is an `.appex`: no `UIApplication.shared` there. Per process.
     static let isAppExtension = SheetSceneSource.isAppExtension(bundleURL: Bundle.main.bundleURL)
+    /// An app's main bundle is an `.app`: the only process where `UIApplication.shared` is read. Per process.
+    static let isApp = SheetSceneSource.isApp(bundleURL: Bundle.main.bundleURL)
 
     /// D91's app source: each window scene in the foreground (active or inactive), in `connectedScenes`' order, its windows key
-    /// window first; `interactive` from its session's role. Never called in an app extension (`candidateScenes`).
+    /// window first; `interactive` from its session's role. Called in an app only (`candidateScenes`).
     static func foregroundScenes() -> [ControlClaimCore.SceneWindows<UIWindow>] {
         let foreground: [UIScene.ActivationState] = [.foregroundActive, .foregroundInactive]
         return UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }

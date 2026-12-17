@@ -468,6 +468,25 @@ struct ControlClaimRouteTests {
         #expect(!SheetSceneWalk.answers(bare, identity: own))                // no root controller
     }
 
+    /// PICKER-s4 S1 (gap 3): a process that is neither an app nor an app extension (this test process, a command-line host)
+    /// has no candidate window, as an extension that has seen none: no `UIApplication.shared` read, which would trap here.
+    @Test func aProcessWithoutAnAppHasNoCandidateWindow() {
+        ZTronWindowRegistry.reset()
+        defer { ZTronWindowRegistry.reset() }
+        #expect(!SheetSceneWalk.isApp && !SheetSceneWalk.isAppExtension)
+        #expect(SheetSceneWalk.candidateScenes(inExtension: false, inApp: false) == nil)
+        #expect(SheetSceneWalk.candidateScenes() == nil, "the defaults read this process's bundle")
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 10, height: 10))
+        window.isHidden = false
+        ZTronWindowRegistry.note(window)
+        #expect(SheetSceneWalk.candidateScenes() == nil, "the registry is an extension's source only")
+        #expect(SheetSceneWalk.candidateScenes(inExtension: true).map { $0[0].windows.contains { $0 === window } } == true)
+        // nil places the claim's and the probe's routes as in an extension that has seen no window: the anchor, no scene wait.
+        #expect(ControlClaimCore.place(scenes: SheetSceneWalk.candidateScenes(), identity: .known,
+                                       answers: { (_: UIWindow) in true }) == .anchor)
+        #expect(!ControlClaimCore.waitsForScene(SheetSceneWalk.candidateScenes()))
+    }
+
     @Test func anExtensionsWindowsAreTheOnesTheLibrarySaw() {
         ZTronWindowRegistry.reset()
         defer { ZTronWindowRegistry.reset() }

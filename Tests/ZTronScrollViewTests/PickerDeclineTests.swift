@@ -268,6 +268,35 @@ struct PickerDeclineTests {
     }
 }
 
+/// PICKER-s4 S1 (design docs/design/PICKER-default-on.md §4): the modifier's three states and what each makes a view do.
+@Suite struct PickerProbeModeTests {
+    @Test func theResolutionTable() {
+        #expect(PickerProbeMode.resolve(.on, unsetMeansOn: false) == .on)
+        #expect(PickerProbeMode.resolve(.on, unsetMeansOn: true) == .on)
+        #expect(PickerProbeMode.resolve(.off, unsetMeansOn: false) == .off)
+        #expect(PickerProbeMode.resolve(.off, unsetMeansOn: true) == .off, "an explicit false wins over the default")
+        #expect(PickerProbeMode.resolve(.unset, unsetMeansOn: false) == .off, "D88 today: unset is off")
+        #expect(PickerProbeMode.resolve(.unset, unsetMeansOn: true) == .onNoAnchor)
+    }
+
+    @Test func everyModeButOffAbsorbs() {
+        #expect(!PickerProbeMode.off.absorbs)
+        #expect(PickerProbeMode.onNoAnchor.absorbs && PickerProbeMode.on.absorbs)
+    }
+
+    /// DEBUG `-ZTronPickerProbeDefault on` turns the unset state on (S2's lanes); nothing else does, and this process has no
+    /// such argument, so unset is off here.
+    @Test func theDefaultIsOffUnlessTheLaunchArgumentSaysOn() {
+        #expect(PickerProbeDefault.isOn(arguments: ["-ZTronPickerProbeDefault", "on"]))
+        #expect(PickerProbeDefault.isOn(arguments: ["x", "-ZTronPickerProbeDefault", "on", "y"]))
+        #expect(!PickerProbeDefault.isOn(arguments: []))
+        #expect(!PickerProbeDefault.isOn(arguments: ["-ZTronPickerProbeDefault", "off"]))
+        #expect(!PickerProbeDefault.isOn(arguments: ["-ZTronPickerProbeDefault"]), "no value")
+        #expect(!PickerProbeDefault.isOn(arguments: ["-ZTronPickerProbeDefault", "ON"]))
+        #expect(!PickerProbeDefault.unsetMeansOn)
+    }
+}
+
 #if canImport(UIKit) && os(iOS)
 /// The probe's two pure answers on real UIKit views (the touch overrides are the demo UI tests').
 @MainActor
@@ -329,11 +358,12 @@ struct PickerDeclineTests {
 }
 
 /// `ztronScrollPickersAbsorbDrags(_:)`: an environment value the pan adapter mirrors into the coordinator and into the
-/// window recognizer (hosted, real window).
+/// window recognizer (hosted, real window). Three states since PICKER-s4 S1: unset (the default) and an explicit `false` install
+/// nothing on 17+ while `PickerProbeDefault.unsetMeansOn` is false (every build without DEBUG `-ZTronPickerProbeDefault on`).
 @MainActor
 @Suite(.serialized, .claimHooks) struct PickerAbsorbModifierTests {
     /// The probe's launch route per OS (17.x: the leaf, D103; elsewhere the anchor), with the hosted window as the only
-    /// candidate (the unit tests have no `UIApplication.shared`).
+    /// candidate (the unit tests' process is not an app: the library's own source answers nil there).
     init() {
         ControlClaimRoutePolicy.override = nil
         ViewWindowFinder.sceneSource = { [] }
@@ -345,40 +375,44 @@ struct PickerDeclineTests {
         return host(view, in: window)
     }
 
-    @MainActor final class Seen { var values: [String: Bool] = [:] }
+    @MainActor final class Seen { var values: [String: PickerAbsorbSetting] = [:] }
     struct EnvProbe: View {
         let seen: Seen
         let tag: String
-        @Environment(\.ztronPickersAbsorbDrags) private var absorbs
+        @Environment(\.ztronPickersAbsorbDrags) private var setting
         var body: some View {
-            seen.values[tag] = absorbs
+            seen.values[tag] = setting
             return Color.clear.frame(width: 1, height: 1)
         }
     }
 
-    @Test func theEnvironmentValueDefaultsToFalsePropagatesAndTheNearestWins() {
+    @Test func theEnvironmentValueDefaultsToUnsetPropagatesAndTheNearestWins() {
         let seen = Seen()
         let w = host(VStack {
             EnvProbe(seen: seen, tag: "none")
             VStack { VStack { EnvProbe(seen: seen, tag: "grandchild") } }.ztronScrollPickersAbsorbDrags()
+            VStack { EnvProbe(seen: seen, tag: "explicitTrue") }.ztronScrollPickersAbsorbDrags(true)
             VStack { EnvProbe(seen: seen, tag: "explicitFalse") }.ztronScrollPickersAbsorbDrags(false)
             VStack { EnvProbe(seen: seen, tag: "nearestFalse") }
                 .ztronScrollPickersAbsorbDrags(false).ztronScrollPickersAbsorbDrags()
+            VStack { EnvProbe(seen: seen, tag: "nearestTrue") }
+                .ztronScrollPickersAbsorbDrags().ztronScrollPickersAbsorbDrags(false)
         })
-        #expect(seen.values["none"] == false && seen.values["grandchild"] == true)
-        #expect(seen.values["explicitFalse"] == false && seen.values["nearestFalse"] == false)
+        #expect(seen.values["none"] == .unset && seen.values["grandchild"] == .on && seen.values["explicitTrue"] == .on)
+        #expect(seen.values["explicitFalse"] == .off && seen.values["nearestFalse"] == .off && seen.values["nearestTrue"] == .on)
         _ = w
     }
 
-    @MainActor final class Model: ObservableObject { @Published var absorbs = false }
+    @MainActor final class Model: ObservableObject { @Published var setting = PickerAbsorbSetting.unset }
 
+    /// The adapter alone; `setting` is written as the environment value, so `.unset` is the default's own state.
     private struct AdapterHost: View {
         @ObservedObject var model: Model
         let coordinator: PanCoordinator
         var body: some View {
             Color.clear.frame(width: 200, height: 200)
                 .modifier(PanGestureAdapter(coordinator: coordinator, axes: .vertical))
-                .ztronScrollPickersAbsorbDrags(model.absorbs)
+                .environment(\.ztronPickersAbsorbDrags, model.setting)
         }
     }
 
@@ -386,19 +420,37 @@ struct PickerDeclineTests {
         (w.gestureRecognizers ?? []).compactMap { $0 as? UIKitTouchObserverRecognizer }
     }
 
-    /// 17+: off (the default) installs nothing; on installs one probe-only recognizer that reports; off removes it.
+    /// 17+: unset (the default) installs nothing while `unsetMeansOn` is false; on installs one probe-only recognizer that
+    /// reports; an explicit off removes it, and unset again keeps it away.
     @Test func onTheSwiftUIObserverPathTheModifierAddsAndRemovesAProbeOnlyRecognizer() {
         let s = makeState(.preferred)
         guard !s.usesUIKitTouchObserver else { return }   // a real 15-16 runtime: the next test's shape
+        #expect(!PickerProbeDefault.unsetMeansOn)
         let c = PanCoordinator(state: s, axes: .vertical)
         let model = Model()
         let w = hosted(AdapterHost(model: model, coordinator: c))
-        #expect(recognizers(w).isEmpty && !c.pickersAbsorbDrags)
-        model.absorbs = true
+        #expect(recognizers(w).isEmpty && !c.pickersAbsorbDrags, "unset")
+        model.setting = .on
         pump(0.15)
         let r = recognizers(w)
         #expect(r.count == 1 && r.first?.feedsCore == false && r.first?.reportsPickers == true && c.pickersAbsorbDrags)
-        model.absorbs = false
+        model.setting = .off
+        pump(0.15)
+        #expect(recognizers(w).isEmpty && !c.pickersAbsorbDrags, "explicit off")
+        model.setting = .unset
+        pump(0.15)
+        #expect(recognizers(w).isEmpty && !c.pickersAbsorbDrags, "unset again")
+        _ = w
+    }
+
+    /// 17+: an explicit off from the first body installs nothing, as unset does.
+    @Test func anExplicitOffFromTheStartInstallsNothing() {
+        let s = makeState(.preferred)
+        guard !s.usesUIKitTouchObserver else { return }
+        let c = PanCoordinator(state: s, axes: .vertical)
+        let model = Model()
+        model.setting = .off
+        let w = hosted(AdapterHost(model: model, coordinator: c))
         pump(0.15)
         #expect(recognizers(w).isEmpty && !c.pickersAbsorbDrags)
         _ = w
@@ -442,7 +494,8 @@ struct PickerDeclineTests {
         }
     }
 
-    /// 15-16 shape (D31, forced on a 17+ simulator): the recognizer is there either way, feeds the core, mirrors the flag.
+    /// 15-16 shape (D31, forced on a 17+ simulator): the recognizer is there in every state, feeds the core, mirrors the
+    /// setting (unset and off report nothing).
     @Test func onTheUIKitObserverPathTheRecognizerStaysAndMirrorsTheFlag() {
         withOSPath(.forcedFallback) {
             ZTronAvailability.forceUIKitTouchObserver(true)
@@ -453,15 +506,84 @@ struct PickerDeclineTests {
             let model = Model()
             let w = host(AdapterHost(model: model, coordinator: c))
             #expect(recognizers(w).map(\.feedsCore) == [true] && recognizers(w).first?.reportsPickers == false)
-            model.absorbs = true
+            model.setting = .on
             pump(0.15)
             #expect(recognizers(w).map(\.reportsPickers) == [true] && recognizers(w).first?.feedsCore == true)
             #expect(c.pickersAbsorbDrags)
-            model.absorbs = false
+            model.setting = .off
+            pump(0.15)
+            #expect(recognizers(w).map(\.reportsPickers) == [false] && !c.pickersAbsorbDrags)
+            model.setting = .unset
             pump(0.15)
             #expect(recognizers(w).map(\.reportsPickers) == [false] && !c.pickersAbsorbDrags)
             _ = w
         }
+    }
+
+    // MARK: Switching at run time (PICKER-s4 S1, gap 6 of PICKER-default-on.md §3; SPEC S12: the switch changes nothing else)
+
+    @MainActor final class FlipCount { static var bodies = 0; static var appears = 0; static var marks = Set<Int>() }
+    /// Input-free and stateful, with a constant initial value: every rebuild of the parent makes a byte-identical value (SwiftUI
+    /// compares a newly met view type's bytes, so a fresh `UUID()` per init would re-run the body at any update of the parent).
+    /// The first appearance writes a mark into the `@State`: a new identity shows as a second appearance and a new mark.
+    struct FlipContent: View {
+        @State private var mark = 0
+        var body: some View {
+            FlipCount.bodies += 1
+            FlipCount.marks.insert(mark)
+            return Color.red.frame(height: 1000).onAppear {
+                FlipCount.appears += 1
+                if mark == 0 { mark = FlipCount.appears }
+            }
+        }
+    }
+
+    /// A parent whose body re-runs with the setting and rebuilds the scroll view around the content. `explicit`: through
+    /// the public modifier (`true` / `false`); else the environment value itself, so `.unset` is reachable.
+    private struct Flipping: View {
+        @ObservedObject var model: Model
+        let state: ZTronScrollState
+        let explicit: Bool
+        var body: some View {
+            if explicit {
+                ZTronScrollView(.vertical, state: state) { FlipContent() }.ztronScrollPickersAbsorbDrags(model.setting == .on)
+            } else {
+                ZTronScrollView(.vertical, state: state) { FlipContent() }.environment(\.ztronPickersAbsorbDrags, model.setting)
+            }
+        }
+    }
+
+    /// Before S1 the 17+ content moved between `content` and `content.background { probe }` when the modifier flipped: a new
+    /// identity, its `@State` lost, its body and `onAppear` run again. Now only the background's contents change. The
+    /// recognizer count shows each switch took effect (17+: one probe while on; a real 15-16 runtime: the D31 recognizer
+    /// throughout). The preferred path only, outside any `withOSPath` scope: a run-loop pump inside a forced scope races the
+    /// async `AvailabilityTests` (ITEM99-s1 K4), and the switch's structure is the same on both paths.
+    @Test(arguments: [true, false]) func switchingAtRunTimeKeepsTheContentsStateAndRunsNoContentBody(explicit: Bool) {
+        let s = makeState(.preferred)
+        let model = Model()
+        model.setting = explicit ? .on : .unset
+        FlipCount.bodies = 0; FlipCount.appears = 0; FlipCount.marks = []
+        let w = hosted(Flipping(model: model, state: s, explicit: explicit))
+        pump(0.15)
+        let uikit = s.usesUIKitTouchObserver
+        func expectProbe(_ on: Bool, _ step: String) {
+            let r = recognizers(w)
+            #expect(r.count == (uikit || on ? 1 : 0) && r.allSatisfy { $0.reportsPickers == on && $0.feedsCore == uikit },
+                    "explicit=\(explicit) \(step): \(r.count) recognizers")
+        }
+        expectProbe(explicit, "first")
+        let bodies = FlipCount.bodies, marks = FlipCount.marks
+        #expect(FlipCount.appears == 1 && marks == [0, 1], "appears \(FlipCount.appears), marks \(marks)")
+        let steps: [PickerAbsorbSetting] = explicit ? [.off, .on, .off, .on] : [.on, .unset, .on, .unset]
+        for setting in steps {
+            model.setting = setting
+            pump(0.15)
+            expectProbe(setting == .on, "\(setting)")
+        }
+        #expect(FlipCount.bodies == bodies, "explicit=\(explicit): content bodies \(bodies) -> \(FlipCount.bodies)")
+        #expect(FlipCount.appears == 1 && FlipCount.marks == marks,
+                "explicit=\(explicit): the content keeps its state (appears \(FlipCount.appears), marks \(FlipCount.marks))")
+        _ = w
     }
 }
 #endif

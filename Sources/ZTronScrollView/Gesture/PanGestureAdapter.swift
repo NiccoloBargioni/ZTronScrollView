@@ -29,8 +29,9 @@ struct PanGestureAdapter: ViewModifier {
     @Environment(\.ztronVerticalBounce) private var bounceY
     /// `View.ztronScrollYieldsToSheet(_:)`: while true every gesture below attaches with `GestureMask.subviews`.
     @Environment(\.ztronYieldsToSheet) private var yields
-    /// `View.ztronScrollPickersAbsorbDrags(_:)` (spike PICKER-s1): installs the probe-only window recognizer on 17+.
-    @Environment(\.ztronPickersAbsorbDrags) private var pickersAbsorb
+    /// `View.ztronScrollPickersAbsorbDrags(_:)` (spike PICKER-s1): installs the probe-only window recognizer on 17+. Three
+    /// states since PICKER-s4 S1, resolved per body (`PickerProbeMode`).
+    @Environment(\.ztronPickersAbsorbDrags) private var pickerSetting
     /// The outermost enclosing `ZTronScrollView`'s probe hub; nil when this view is the outermost (PICKER-s2).
     @Environment(\.ztronPickerProbeHub) private var outerProbeHub
     @Environment(\.displayScale) private var displayScale
@@ -69,6 +70,7 @@ struct PanGestureAdapter: ViewModifier {
         coordinator.settings.bounceY = bounceY.physics
         coordinator.settings.displayScale = displayScale
         coordinator.yieldsToSheet = yields
+        let pickersAbsorb = PickerProbeMode.resolve(pickerSetting, unsetMeansOn: PickerProbeDefault.unsetMeansOn).absorbs
         coordinator.pickersAbsorbDrags = pickersAbsorb
         let scenarios = dragPath.latch(uikitPanScenarios)
         var pathInput = ZTronDragPathInput()
@@ -473,7 +475,8 @@ struct ControlClaimBackground: View {
 /// (`Gesture/UIKit/UIKitTouchObserver.swift`). `feedsCore: false` = the probe-only recognizer of
 /// `ztronScrollPickersAbsorbDrags` (17+); `reportsPickers` = that modifier's value. On 17.x the probe takes its route instead
 /// (`Gesture/UIKit/PickerProbeRoute.swift`, D103): no UIKit view in the content.
-/// Anywhere else the content passes through.
+/// The background is always there and only its contents follow `enabled` (PICKER-s4 S1, gap 6 of PICKER-default-on.md §3), so
+/// switching the modifier at run time never moves the content between two structures: it keeps its state, no content body runs.
 struct UIKitObserverAttach: ViewModifier {
     let enabled: Bool
     let feedsCore: Bool
@@ -502,19 +505,19 @@ struct UIKitObserverAttach: ViewModifier {
                         .frame(width: 0, height: 0).allowsHitTesting(false)
                 }
             }
-        } else if enabled {
+        } else {
             content.background(alignment: .topLeading) {
-                if !feedsCore, ControlClaimRoutePolicy.route == .sheetCheck {
-                    // D88's probe on 17.x (D103): a pure SwiftUI leaf finds the window, no UIKit view in the content.
-                    PickerProbeHost(coordinator: coordinator, catchState: catchState).allowsHitTesting(false)
-                } else {
-                    UIKitTouchObserverAnchor(coordinator: coordinator, catchState: catchState, feedsCore: feedsCore,
-                                             reportsPickers: reportsPickers)
-                        .frame(width: 0, height: 0).allowsHitTesting(false)
+                if enabled {
+                    if !feedsCore, ControlClaimRoutePolicy.route == .sheetCheck {
+                        // D88's probe on 17.x (D103): a pure SwiftUI leaf finds the window, no UIKit view in the content.
+                        PickerProbeHost(coordinator: coordinator, catchState: catchState).allowsHitTesting(false)
+                    } else {
+                        UIKitTouchObserverAnchor(coordinator: coordinator, catchState: catchState, feedsCore: feedsCore,
+                                                 reportsPickers: reportsPickers)
+                            .frame(width: 0, height: 0).allowsHitTesting(false)
+                    }
                 }
             }
-        } else {
-            content
         }
         #else
         content
