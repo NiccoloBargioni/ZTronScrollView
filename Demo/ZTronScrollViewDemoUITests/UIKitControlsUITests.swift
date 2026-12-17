@@ -16,6 +16,9 @@ final class UIKitControlsUITests: XCTestCase {
     /// `ZS_PICKER=1` (`scripts/test-demo-ui.sh --picker`): every demo screen runs under `ztronScrollPickersAbsorbDrags()`
     /// (spike PICKER-s1), so the required fixes of open items 37-39 are asserted, not expected to fail.
     private var picker: Bool { ProcessInfo.processInfo.environment["ZS_PICKER"] == "1" }
+    /// This launch runs under `ztronScrollPickersAbsorbDrags(true)` in any lane (`launchWheels(_:absorb: true)`, PICKER-s4 S0), so
+    /// its required fixes are asserted. Set per launch: XCTestCase instances are per test, so it never leaks into another row.
+    private var absorbing = false
 
     override func setUp() { continueAfterFailure = false }
 
@@ -88,10 +91,12 @@ final class UIKitControlsUITests: XCTestCase {
         if native { assertion() } else { XCTExpectFailure(reason, strict: strict, failingBlock: assertion) }
     }
 
-    /// A required fix that has not landed yet (D84: not a limitation): asserted on the native baseline, an expected failure on the
-    /// ZTron lanes that names its open item, until that item is fixed.
+    /// A required fix that has not landed yet (D84: not a limitation): asserted on the native baseline and wherever the launch runs
+    /// under `ztronScrollPickersAbsorbDrags` (the `--picker` lane, or a row launched with `absorb: true`), an expected failure
+    /// elsewhere that names its open item, until that item is fixed. Keyed by the launch, not by the lane (PICKER-s4 S0): a
+    /// modifier-on row in the default lane must fail loudly, not turn into an expected failure.
     private func requiredFix(_ item: String, strict: Bool = true, _ assertion: () -> Void) {
-        if native || picker { assertion() } else { XCTExpectFailure("required fix, \(item)", strict: strict, failingBlock: assertion) }
+        if native || picker || absorbing { assertion() } else { XCTExpectFailure("required fix, \(item)", strict: strict, failingBlock: assertion) }
     }
 
     private func steps(_ v: Values) -> Int { Int(v["stepper"] ?? "") ?? -1 }
@@ -196,25 +201,46 @@ final class UIKitControlsUITests: XCTestCase {
         }
     }
 
-    // MARK: Wheels in every topology (PICKER-s1, open items 37-39)
+    // MARK: Wheels in every topology (PICKER-s1, open items 37-39; PICKER-s4 S0)
+
+    // One 60 pt drag up (`dragUp`) gives, natively on every OS and topology: Picker(.wheel) pick 2, the date wheel 2026-05-15,
+    // y = ox = oy = 0. Those are the oracles, with the modifier on and off. With `ztronScrollPickersAbsorbDrags` off, 18.5 / 26.5 /
+    // 27.0 lose the pick (0, P1) and scroll the content (y = 50, P2); 17.5 keeps the pick (2) and scrolls by 1. R0 (PICKER-s4,
+    // `PickerGateCauseTests`) found P1's cause: the content gate's `.disabled` re-selects the Picker's bound row, and the harmful
+    // flip is the gate's open at the lift, during the wheel's snap, before UIPickerView commits. The date wheel keeps its value.
+    // Every row prints `UICTL wheels topo=... absorb=... kind=... pick=... date=... y=... ox=... oy=...` before it asserts.
+    // The `...Absorbing` rows launch with `-ZTronPickersAbsorb` (the modifier on the outermost ZTron view): hard in every lane.
 
     private enum Topology: String { case plain, nested, pager }
 
-    private func launchWheels(_ t: Topology) -> XCUIApplication {
-        launch(["-ZTronControlsWheels", "-ZTronControlsTopology", t.rawValue])
+    private func launchWheels(_ t: Topology, absorb: Bool = false) -> XCUIApplication {
+        absorbing = absorb
+        return launch(["-ZTronControlsWheels", "-ZTronControlsTopology", t.rawValue] + (absorb ? ["-ZTronPickersAbsorb"] : []))
     }
 
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
+    private func atLeast(_ major: Int) -> Bool {
+        ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: major, minorVersion: 0, patchVersion: 0))
+    }
+
+    /// The open item a wheel row's required fix names: 38 nested / paged, 39 on 26+, 37 below 26.
+    private func wheelItem(_ t: Topology) -> String {
+        t != .plain ? "open item 38 (D84)" : atLeast(26) ? "open item 39 (D84, D86)" : "open item 37 (D84)"
+    }
+
+    /// One line per wheel row with the readout and the offsets, read before any assertion so a failing row still records them.
+    private func record(_ t: Topology, _ kind: String, _ v: Values, _ i: Values) {
+        print("UICTL wheels topo=\(t.rawValue) absorb=\(picker || absorbing ? 1 : 0) kind=\(kind) pick=\(v["pick"] ?? "?") "
+              + "date=\(v["wheel"] ?? "?") y=\(i["y"] ?? "?") ox=\(i["ox"] ?? "?") oy=\(i["oy"] ?? "?")")
+    }
+
     /// The drag is the wheel's: neither the scroll view nor its outer moved (open item 37 below 26, 39 on 26+, 38 nested / paged).
-    private func assertNothingScrolled(_ app: XCUIApplication, _ t: Topology, _ what: String, file: StaticString = #filePath, line: UInt = #line) {
-        let i = info(app)
-        let item = t != .plain ? "open item 38 (D84)"
-            : ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0))
-            ? "open item 39 (D84, D86)" : "open item 37 (D84)"
-        requiredFix(item + ": \(what) in the \(t.rawValue) topology must not scroll (as in a native ScrollView)", strict: false) {
+    /// `i` is the `Info` reading the row took before its first assertion.
+    private func assertNothingScrolled(_ i: Values, _ t: Topology, _ what: String, file: StaticString = #filePath, line: UInt = #line) {
+        requiredFix(wheelItem(t) + ": \(what) in the \(t.rawValue) topology must not scroll (as in a native ScrollView)", strict: false) {
             XCTAssertEqual(i["y"], "0", "\(what) did not scroll the content", file: file, line: line)
             XCTAssertEqual(i["ox"], "0", "\(what) did not move the outer along x", file: file, line: line)
             XCTAssertEqual(i["oy"], "0", "\(what) did not move the outer along y", file: file, line: line)
@@ -226,37 +252,52 @@ final class UIKitControlsUITests: XCTestCase {
         a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: 0, dy: -60)), withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 
-    private func wheelDate(_ t: Topology) {
-        let app = launchWheels(t)
+    /// The month wheel turns two months (2026-05-15), natively and on every lane and OS, modifier on or off: a hard assertion.
+    private func wheelDate(_ t: Topology, absorb: Bool = false) {
+        let app = launchWheels(t, absorb: absorb)
         let month = app.datePickers["ctl.date.wheel"].pickerWheels.matching(NSPredicate(format: "NOT (value MATCHES %@)", "[0-9]+")).firstMatch
         XCTAssertTrue(month.waitForExistence(timeout: 5), "the date picker has a month wheel")
         dragUp(month)
-        let v = waitValues(app) { $0["wheel"] != "2026-03-15" }
-        XCTAssertGreaterThan(v["wheel"] ?? "", "2026-03-15", "dragging the month wheel up turns it to a later month")
-        assertNothingScrolled(app, t, "a month wheel drag")
+        let v = waitValues(app) { $0["wheel"] == "2026-05-15" }
+        let i = info(app)
+        record(t, "date", v, i)
+        XCTAssertEqual(v["wheel"], "2026-05-15", "dragging the month wheel up 60 pt turns it to May, as natively")
+        assertNothingScrolled(i, t, "a month wheel drag")
     }
 
-    private func wheelPicker(_ t: Topology) {
-        let app = launchWheels(t)
+    /// The pick must equal native's (2), not only move. With the modifier off, 18+ lose it (pick 0, P1: the content gate's
+    /// `.disabled` re-selects the bound row at the gate's open during the snap, R0): a strict required fix there, so the fix
+    /// announces itself as an unexpected pass. 17.5 keeps it (2): a hard assertion below 18.
+    private func wheelPicker(_ t: Topology, absorb: Bool = false) {
+        let app = launchWheels(t, absorb: absorb)
         let wheel = element(app, "ctl.picker.wheel")
         XCTAssertTrue(wheel.waitForExistence(timeout: 5), "the wheel picker exists")
         dragUp(wheel)
-        let v = waitValues(app) { $0["pick"] != "0" }
-        XCTAssertGreaterThan(Int(v["pick"] ?? "") ?? 0, 0, "dragging the wheel picker up picks a later item")
-        assertNothingScrolled(app, t, "a wheel picker drag")
+        let v = waitValues(app) { $0["pick"] == "2" }
+        let i = info(app)
+        record(t, "picker", v, i)
+        let pick = { XCTAssertEqual(v["pick"], "2", "dragging the wheel picker up 60 pt picks item 2, as natively") }
+        if atLeast(18) {
+            requiredFix(wheelItem(t) + ": the content gate re-selects the Picker's bound row at its open during the snap (R0, "
+                        + "PICKER-s4), so a wheel picker drag in the \(t.rawValue) topology loses its pick", strict: true, pick)
+        } else {
+            pick()
+        }
+        assertNothingScrolled(i, t, "a wheel picker drag")
     }
 
     /// The decline is per sequence and only for picker touches: a slider drag still moves the slider, never the content.
-    private func slider(_ t: Topology) {
-        let app = launchWheels(t)
+    private func slider(_ t: Topology, absorb: Bool = false) {
+        let app = launchWheels(t, absorb: absorb)
         let s = element(app, "ctl.slider")
         XCTAssertTrue(s.waitForExistence(timeout: 5))
         s.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: s.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)), withVelocity: .slow,
                    thenHoldForDuration: 0.2)
         let v = waitValues(app) { (Int($0["slider"] ?? "") ?? 0) >= 40 }
-        XCTAssertGreaterThanOrEqual(Int(v["slider"] ?? "") ?? 0, 40, "the slider follows the drag")
         let i = info(app)
+        record(t, "slider", v, i)
+        XCTAssertGreaterThanOrEqual(Int(v["slider"] ?? "") ?? 0, 40, "the slider follows the drag")
         XCTAssertEqual(i["y"], "0", "a slider drag does not scroll the content")
         XCTAssertEqual(i["oy"], "0", "a slider drag does not move the outer")
     }
@@ -269,6 +310,17 @@ final class UIKitControlsUITests: XCTestCase {
     func testWheelsNestedSlider() { slider(.nested) }
     func testWheelsPagerDatePicker() { wheelDate(.pager) }
     func testWheelsPagerPicker() { wheelPicker(.pager) }
+
+    // Modifier on in the default lane (PICKER-s4 S0): hard rows, every required fix asserted. Breaking the decline turns them red.
+    func testWheelsPlainPickerAbsorbing() { wheelPicker(.plain, absorb: true) }
+    func testWheelsPlainDatePickerAbsorbing() { wheelDate(.plain, absorb: true) }
+    func testWheelsPlainSliderAbsorbing() { slider(.plain, absorb: true) }
+    func testWheelsNestedPickerAbsorbing() { wheelPicker(.nested, absorb: true) }
+    func testWheelsNestedDatePickerAbsorbing() { wheelDate(.nested, absorb: true) }
+    func testWheelsNestedSliderAbsorbing() { slider(.nested, absorb: true) }
+    func testWheelsPagerPickerAbsorbing() { wheelPicker(.pager, absorb: true) }
+    func testWheelsPagerDatePickerAbsorbing() { wheelDate(.pager, absorb: true) }
+    func testWheelsPagerSliderAbsorbing() { slider(.pager, absorb: true) }
 
     /// Sanity of the readouts (native ones included): a drag on the fillers scrolls, a swipe on page 0's fillers pages.
     func testWheelsPlainFillerDragScrolls() {

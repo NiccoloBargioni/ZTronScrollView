@@ -177,6 +177,9 @@ private struct NativeOuterOffsetKey: PreferenceKey {
 /// D60 N: `-ZTronControlsTopology nativePage` puts the ZTron view (520 pt tall) in SwiftUI's own vertical `ScrollView` with
 /// fillers below, and `-ZTronUIKitPanN` opts it into `.ztronScrollUIKitPan([.inSheet, .inNativeScrollView])`; the page's
 /// offset is `oy`; `-ZTronPickersAbsorb` adds `ztronScrollPickersAbsorbDrags()` to that view.
+/// PICKER-s4 S0: `-ZTronPickersAbsorb` also puts the modifier on the outermost ZTron view of `plain`, `nested` and `pager` (the
+/// nested views hear it through the environment and the outermost's probe hub), so the wheel rows run with it on in the default
+/// lane; the native branches ignore it.
 /// Item 47 (the control claim): `nativePageNested` nests the ZTron view in an outer vertical ZTron view (`zo` = its offset),
 /// `nativePageCarousel` puts the content on page 0 of a horizontal ZTron carousel inside an outer vertical ZTron view (`x` =
 /// the carousel's offset), both in the native page; with `-ZTronNativeScroll` the same nestings are native. `-ZTronUIKitPanN`
@@ -199,6 +202,15 @@ struct UIKitControlsScreen: View {
     private static let coverOnSheet = args.contains("-ZTronControlsCoverOnSheet")
     private static let optIn: ZTronUIKitPan = uikitPanN ? [.inSheet, .inNativeScrollView] : .standard
     private static let controlDrags: ZTronControlDrags = args.contains("-ZTronControlsClaimOptOut") ? .ancestorGestures : .control
+    /// The modifier state for `plain`, `nested` and `pager` (PICKER-s4 S0): `-ZTronPickersAbsorb`, or the `--picker` lane's build,
+    /// whose root already sets it (an explicit `false` here would override that root for these topologies).
+    private static let pickersAbsorb: Bool = {
+        #if ZTRON_DEMO_PICKERS_ABSORB
+        return true
+        #else
+        return args.contains("-ZTronPickersAbsorb")
+        #endif
+    }()
     private static var inPage: Bool { topology.hasPrefix("nativePage") }
     private static let topology: String = {
         if let i = args.firstIndex(of: "-ZTronControlsTopology"), i + 1 < args.count { return args[i + 1] }
@@ -276,6 +288,7 @@ struct UIKitControlsScreen: View {
             } else {
                 ZTronScrollView(.vertical, state: state) { content }
                     .ztronScrollUIKitPan(Self.optIn, controlDrags: Self.controlDrags)
+                    .ztronScrollPickersAbsorbDrags(Self.pickersAbsorb)
                     .frame(maxHeight: .infinity)
                     .border(Color.gray)
             }
@@ -381,6 +394,7 @@ struct UIKitControlsScreen: View {
                     outerFillers(30)
                 }
             }
+            .ztronScrollPickersAbsorbDrags(Self.pickersAbsorb)
         } else {
             ZTronScrollView(.horizontal, state: outer) {
                 HStack(spacing: 0) {
@@ -390,6 +404,7 @@ struct UIKitControlsScreen: View {
                     }
                 }
             }
+            .ztronScrollPickersAbsorbDrags(Self.pickersAbsorb)
         }
     }
 
