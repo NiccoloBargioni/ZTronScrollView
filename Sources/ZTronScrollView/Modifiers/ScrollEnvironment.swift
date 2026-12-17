@@ -276,14 +276,14 @@ extension View {
     /// Lets a wheel picker (`Picker` with `.wheel`, `DatePicker` with `.wheel`) inside a `ZTronScrollView` in this view
     /// keep a drag that starts on it, as in a native `ScrollView`: the wheel turns and the scroll view stays put. A drag
     /// within 45° of the horizontal still scrolls a horizontal view or pager; Buttons, sliders and other controls are
-    /// unaffected. While `true` the outermost such scroll view installs one passive window recognizer (UIKit, scoped to
-    /// `Gesture/UIKit/`) that only reads where a touch sequence begins, and the views nested in it hear it; `false`
-    /// installs nothing on iOS 17+.
+    /// unaffected. While `true` each window has one passive recognizer (UIKit, scoped to `Gesture/UIKit/`), shared by
+    /// every such scroll view in it, that only reads where a touch sequence begins; `false` installs nothing on iOS 17+.
     /// The setting has three states: unset (no modifier above the view, the default), `true` and `false`; the nearest
     /// modifier wins. Unset behaves as `false`; an explicit value always keeps its own meaning, whatever the unset state does.
     /// Switching it at run time changes only what the scroll view installs: the content keeps its state and its bodies.
     /// Environment-backed and propagating. Apply it at or above the outermost `ZTronScrollView`: on iOS 17+ a nested
-    /// view that has it, under an outermost view that does not, behaves as off. SPEC S2 / S12 amendment 2026-11-08 (D88).
+    /// view that has it, under an outermost view that does not, behaves as off where its window cannot be told without a
+    /// UIKit view (a nested view never builds one). SPEC S2 / S12 amendment 2026-11-08 (D88).
     public func ztronScrollPickersAbsorbDrags(_ absorbs: Bool = true) -> some View {
         environment(\.ztronPickersAbsorbDrags, absorbs ? .on : .off)
     }

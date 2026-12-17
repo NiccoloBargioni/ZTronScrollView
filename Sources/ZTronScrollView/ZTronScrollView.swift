@@ -87,6 +87,8 @@ struct ScrollContainer<Content: View>: View {
     @Environment(\.ztronProxyScope) private var proxyScope
     /// The outermost enclosing `ZTronScrollView`'s picker probe hub, passed down; nil at the top (PICKER-s2).
     @Environment(\.ztronPickerProbeHub) private var outerProbeHub
+    /// The probe scope of the enclosing ZTron views' tree; nil when none encloses this one (PICKER-s4 S1b).
+    @Environment(\.ztronPickerProbeScope) private var enclosingProbeScope
     @StateObject private var coordinator: PanCoordinator
     @StateObject private var observerStore = ObserverStore()
 
@@ -129,6 +131,9 @@ struct ScrollContainer<Content: View>: View {
         // layout already reserves the resting height); a change after that is applied by `headerSpecChanged()` below.
         let header = config.header
         state.headerSpec = header?.sizing
+        // D88's probe (PICKER-s4 S1b): the tree's scope reaches the content and the header and refresh overlays, so a ZTron
+        // view in any of them waits for the tree's window instead of building an anchor. Constant per identity.
+        let probeScope = enclosingProbeScope ?? coordinator.pickerProbeScope
         return content
             // Content-integral overlays (M6b): laid out from the content's own size, inside both content spaces and under
             // the transform; twins below members. Always applied (an empty list draws nothing).
@@ -138,6 +143,7 @@ struct ScrollContainer<Content: View>: View {
             .environment(\.ztronTargetRegistry, state.targets)
             .environment(\.scrollArbiter, nested)
             .environment(\.ztronPickerProbeHub, outerProbeHub ?? coordinator.pickerProbe)   // constant per identity
+            .environment(\.ztronPickerProbeScope, probeScope)
             .modifier(ContentSizeMeasure(state: state))
             .modifier(NamedSpaceModifier(name: "ztronScroll.content", useNew: state.usesNamedCoordinateSpace))
             .modifier(NamedSpaceModifier(name: nested.coordinateSpaceName, useNew: state.usesNamedCoordinateSpace))
@@ -145,8 +151,11 @@ struct ScrollContainer<Content: View>: View {
             .modifier(ContentLayoutHost(axes: axes, useLayout: state.usesLayoutProtocol))
             .modifier(TransformHost(state: state, axes: axes))
             .modifier(NamedSpaceModifier(name: "ztronScroll.viewport", useNew: state.usesNamedCoordinateSpace))
-            .overlay(alignment: .top) { HeaderOverlay(spec: header, state: state) }   // scaling header (M8b-3)
-            .overlay(RefreshOverlay(state: state, pan: coordinator, axes: axes, member: config.refreshers))   // refresh indicators (M8b)
+            .overlay(alignment: .top) {   // scaling header (M8b-3)
+                HeaderOverlay(spec: header, state: state).environment(\.ztronPickerProbeScope, probeScope)
+            }
+            .overlay(RefreshOverlay(state: state, pan: coordinator, axes: axes, member: config.refreshers)   // refresh indicators (M8b)
+                .environment(\.ztronPickerProbeScope, probeScope))
             .overlay(ScrollIndicatorsOverlay(state: state, member: chrome))   // chrome leaves: the viewport's own frame (M8)
             .ignoresSafeArea(.all, edges: edges)
             .modifier(ViewportObserver(state: state, edges: edges))

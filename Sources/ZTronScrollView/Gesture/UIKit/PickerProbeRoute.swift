@@ -2,25 +2,35 @@
 import SwiftUI
 import UIKit
 
-// D88's picker probe without a UIKit view in SwiftUI's content on iOS 17.x (D103; design docs/design/UIKIT-control-claim.md
-// §10.4). The probe's anchor is a platform view in the outermost view's background, so in a `TabView(.page)` page in a sheet
-// it makes the 17.x sheet large-only, as the claim's anchor did (§9). The probe needs its window only: it reports every
-// sequence's first touch-down in the window and reads no viewport. So a pure SwiftUI leaf finds the window by SwiftUI's
-// `undoManager` (W1, §10.2) and the probe recognizer goes there: no frame and nothing per frame. When the window cannot be
-// told, the host switches to the anchor once.
+// D88's picker probe without a UIKit view in SwiftUI's content (D103 on 17.x, design docs/design/UIKIT-control-claim.md §10.4;
+// every 17+ OS since PICKER-s4 S1b, whose E1 read the same wheels, dates and offsets with it as with the anchor on 18.5, 26.5
+// and 27.0). The probe needs its window only: it reports every sequence's first touch-down in the window and reads no
+// viewport. So a pure SwiftUI leaf finds the window by SwiftUI's `undoManager` (W1, §10.2) and the view joins that window's
+// one recognizer (`PickerProbeRegistry`): no frame and nothing per frame. When the window cannot be told without a UIKit view,
+// `PickerProbeMode.fallback(enclosed:)` decides (design docs/design/PICKER-default-on.md §4): the anchor once at the top of a
+// tree under an explicit `true`, the window the tree found inside another ZTron view (`PickerProbeScope`), else no probe.
 
-/// The probe's route: the leaf's identity, the window placement, the recognizer.
+/// The probe's route: the leaf's identity, the window placement, the view's membership of its window's recognizer.
 @MainActor final class PickerProbeRoute: ObservableObject {
-    /// Set once, when the window cannot be told: the host then shows the anchor.
+    /// Set once, when the window cannot be told and the fallback is the anchor: the host then shows it.
     @Published private(set) var usesAnchor = false
-    let recognizer: UIKitTouchObserverRecognizer
     let finder = ViewWindowFinder()
+    let member: PanCoordinator
+    let mode: PickerProbeMode
+    /// The tree's scope when another ZTron view encloses this one, else nil.
+    let enclosing: PickerProbeScope?
+    /// Where this view tells its tree the window it joined: the enclosing scope, or its own at the top of the tree.
+    let scope: PickerProbeScope
+    /// The window whose recognizer this view hears.
+    private(set) weak var window: UIWindow?
     private var appeared = false
     private var checkPending = false
 
-    init(coordinator: PanCoordinator, catchState: CatchObserverState) {
-        recognizer = UIKitTouchObserverRecognizer(anchor: nil, coordinator: coordinator, catchState: catchState,
-                                                  feedsCore: false, reportsPickers: true)
+    init(member: PanCoordinator, mode: PickerProbeMode, enclosing: PickerProbeScope?) {
+        self.member = member
+        self.mode = mode
+        self.enclosing = enclosing
+        scope = enclosing ?? member.pickerProbeScope
         finder.onRecheck = { [weak self] in self?.scheduleCheck() }
     }
 
@@ -30,15 +40,18 @@ import UIKit
         scheduleCheck()
     }
 
+    /// The leaf went away. Once the host shows the anchor, the anchor's window decides the membership.
     func disappear() {
         appeared = false
-        recognizer.install(on: nil)
+        enclosing?.stopWaiting(self)
+        if !usesAnchor { leave() }
     }
 
-    /// The leaf's `undoManager` changed (a sheet's root content gets it one update late).
+    /// The leaf's `undoManager` changed: a sheet's root content gets it one update late, and a view moved to another window
+    /// reads that window's. Placed or not, the view checks again: a new window moves its membership.
     func noteIdentity(_ identity: UndoManager?) {
         finder.identity = identity
-        if appeared, recognizer.view == nil { scheduleCheck() }
+        if appeared { scheduleCheck() }
     }
 
     /// Out of SwiftUI's update, as the claim's route.
@@ -48,28 +61,59 @@ import UIKit
         RunLoop.main.perform(inModes: [.common]) { [weak self] in MainActor.assumeIsolated { self?.check() } }
     }
 
-    /// One window: the recognizer goes there. The window cannot be told: the anchor. No candidate yet, or an identity still
+    /// One window: the view joins it. The window cannot be told: the fallback. No candidate yet, or an identity still
     /// pending: wait for the next appearance or identity report, or for the finder's recheck (a scene's activation, the end
-    /// of the identity wait).
+    /// of the identity wait). DEBUG `-ZTronClaimRoute anchor` skips the search (the A/B rows' anchor).
     func check() {
         checkPending = false
-        guard appeared, !usesAnchor, recognizer.view == nil else { return }
-        switch ControlClaimCore.probePlacement(finder.placement()) {
-        case .wait:
-            #if DEBUG
-            ZTronRenderCounters.increment("probe.route.wait")
-            #endif
-        case .anchor:
-            usesAnchor = true
-            #if DEBUG
-            ZTronRenderCounters.increment("probe.route.anchor")
-            #endif
-        case let .windows(windows):
-            recognizer.install(on: windows[0])
-            #if DEBUG
-            ZTronRenderCounters.increment("probe.route.window")
-            #endif
+        guard appeared, !usesAnchor else { return }
+        let placement: ControlClaimCore.Placement<UIWindow> = PickerProbeRoutePolicy.forcesAnchor
+            ? .anchor : ControlClaimCore.probePlacement(finder.placement())
+        switch placement {
+        case .wait: count("probe.route.wait")
+        case .anchor: fallBack()
+        case let .windows(windows): place(windows[0])
         }
+    }
+
+    /// The anchor's window (`didMoveToWindow`): the view joins it, or leaves when the anchor left its window.
+    func anchorMoved(to window: UIWindow?) {
+        guard let window else { return leave() }
+        place(window)
+    }
+
+    private func fallBack() {
+        switch mode.fallback(enclosed: enclosing != nil) {
+        case .enclosingWindow:
+            enclosing?.wait(self) { [weak self] (window: UIWindow) in self?.place(window) }
+            count("probe.route.scope")
+        case .anchor:
+            leave()
+            usesAnchor = true
+            count("probe.route.anchor")
+        case .none:
+            leave()
+            count("probe.route.none")
+        }
+    }
+
+    private func place(_ window: UIWindow) {
+        guard window !== self.window else { return }
+        self.window = window
+        PickerProbeRegistry.join(member, window)
+        scope.publish(window)
+        count("probe.route.window")
+    }
+
+    private func leave() {
+        window = nil
+        PickerProbeRegistry.leave(member)
+    }
+
+    private func count(_ key: String) {
+        #if DEBUG
+        ZTronRenderCounters.increment(key)
+        #endif
     }
 }
 
@@ -87,26 +131,60 @@ struct PickerProbeLeaf: View {
     }
 }
 
-/// 17.x: the probe's leaf until the window is placed, or the anchor once when it cannot be. The switch runs this host's body,
-/// never the content's.
+/// The probe's anchor: zero-size and non-interactive, it learns its window and owns no recognizer (the view joins its
+/// window's, `PickerProbeRegistry`). Library anchors note their window for app extensions (`ZTronWindowRegistry`).
+final class PickerProbeAnchorView: UIView {
+    weak var route: PickerProbeRoute?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        route?.anchorMoved(to: window)
+        ZTronWindowRegistry.note(window)
+    }
+}
+
+struct PickerProbeAnchor: UIViewRepresentable {
+    /// A class reference: stable across body evaluations.
+    let route: PickerProbeRoute
+
+    func makeUIView(context: Context) -> PickerProbeAnchorView {
+        let view = PickerProbeAnchorView()
+        view.isUserInteractionEnabled = false
+        view.route = route
+        return view
+    }
+
+    func updateUIView(_ view: PickerProbeAnchorView, context: Context) {}
+}
+
+/// 17+: the probe's leaf until the window is placed, or the anchor once when the fallback is the anchor. The switch runs this
+/// host's body, never the content's.
 struct PickerProbeHost: View {
-    let coordinator: PanCoordinator
-    let catchState: CatchObserverState
     @StateObject private var route: PickerProbeRoute
 
-    init(coordinator: PanCoordinator, catchState: CatchObserverState) {
-        self.coordinator = coordinator
-        self.catchState = catchState
-        _route = StateObject(wrappedValue: PickerProbeRoute(coordinator: coordinator, catchState: catchState))
+    init(coordinator: PanCoordinator, mode: PickerProbeMode, enclosing: PickerProbeScope?) {
+        _route = StateObject(wrappedValue: PickerProbeRoute(member: coordinator, mode: mode, enclosing: enclosing))
     }
 
     var body: some View {
         if route.usesAnchor {
-            UIKitTouchObserverAnchor(coordinator: coordinator, catchState: catchState, feedsCore: false, reportsPickers: true)
-                .frame(width: 0, height: 0)
+            PickerProbeAnchor(route: route).frame(width: 0, height: 0)
         } else {
             PickerProbeLeaf(route: route)
         }
     }
+}
+
+/// The probe's route per process: the leaf on every 17+ OS (PICKER-s4 S1b). DEBUG `-ZTronClaimRoute anchor`, and the unit
+/// tests' `ControlClaimRoutePolicy.override = .anchor`, skip the window search and take the fallback (the A/B rows' anchor).
+enum PickerProbeRoutePolicy {
+    @MainActor static var forcesAnchor: Bool { (ControlClaimRoutePolicy.override ?? forced) == .anchor }
+    static let forced: ControlClaimCore.Route? = {
+        #if DEBUG
+        return ControlClaimRoutePolicy.forcedRoute(arguments: ProcessInfo.processInfo.arguments)
+        #else
+        return nil
+        #endif
+    }()
 }
 #endif

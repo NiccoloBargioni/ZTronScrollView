@@ -12,7 +12,8 @@ import Testing
 // `.claimHooks` runs the suites that carry it one at a time, and after each one puts the hooks back: no override, no
 // candidate window yet (`{ [] }`: the routes wait; the unit tests' process is not an app, so since PICKER-s4 S1 the library's
 // own scene source answers nil there, which would take the anchor, where it used to trap on `UIApplication.shared`), an empty
-// registry.
+// window registry, D88's unset state as the process reads it (`PickerProbeDefault.override`, PICKER-s4 S1b) and no probe
+// recognizer (`PickerProbeRegistry`).
 
 /// FIFO mutual exclusion across suites, held for a whole suite.
 actor ClaimHooksGate {
@@ -58,6 +59,8 @@ struct ClaimHooksTrait: SuiteTrait, TestScoping {
         ZTronWindowRootPolicy.override = nil
         ViewWindowFinder.sceneSource = { [] }
         ZTronWindowRegistry.reset()
+        PickerProbeDefault.override = nil
+        PickerProbeRegistry.reset()
     }
 }
 

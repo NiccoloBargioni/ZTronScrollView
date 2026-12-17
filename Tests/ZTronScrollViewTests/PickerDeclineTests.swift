@@ -166,38 +166,60 @@ struct PickerDeclineTests {
         #expect(!v.coord.isSequenceActive && v.state.phase == .idle)
     }
 
-    // MARK: Probe hub (PICKER-s2)
+    // MARK: One recognizer per window (PICKER-s4 S1b; the outermost view's hub of PICKER-s2 before)
+    // Synchronous bodies: no other suite's main-actor job (a `.claimHooks` restore resets the registry) runs in between.
 
-    /// One report reaches the hub's owner and every member; joining is idempotent and the owner never joins itself.
-    @Test func aHubReportReachesItsOwnerAndEveryMember() {
+    #if canImport(UIKit) && os(iOS)
+    /// One report on a window reaches every view of it that joined, and joining twice is joining once. Was the hub's test
+    /// (`aHubReportReachesItsOwnerAndEveryMember`): the window's recognizer replaced the outermost view's hub.
+    @Test func aWindowReportReachesEveryMember() {
         let clock = Clock()
         let outer = vertical(.preferred, clock), inner = vertical(.preferred, clock)
-        let hub = outer.coord.pickerProbe
-        hub.join(inner.coord)
-        hub.join(inner.coord)
-        hub.join(outer.coord)
-        #expect(hub.memberCount == 1)
-        hub.report(onPicker: true)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
+        PickerProbeRegistry.join(outer.coord, window)
+        PickerProbeRegistry.join(inner.coord, window)
+        PickerProbeRegistry.join(inner.coord, window)
+        #expect(PickerProbeRegistry.members(on: window).count == 2)
+        let probe = (window.gestureRecognizers ?? []).compactMap { $0 as? UIKitTouchObserverRecognizer }
+        #expect(probe.count == 1 && probe.first?.feedsCore == false && probe.first?.reportsPickers == true)
+        Self.report(window, onPicker: true)
         drag([outer, inner], clock, step: CGSize(width: 0, height: -20))
         #expect(outer.offset.y == 300 && inner.offset.y == 300, "both heard the picker")
-        hub.report(onPicker: false)
+        Self.report(window, onPicker: false)
         drag([outer, inner], clock, step: CGSize(width: 0, height: -20))
         #expect(outer.offset.y > 300 && inner.offset.y > 300)
+        PickerProbeRegistry.leave(outer.coord)
+        PickerProbeRegistry.leave(inner.coord)
+        #expect(!(window.gestureRecognizers ?? []).contains { $0 is UIKitTouchObserverRecognizer })
     }
 
-    /// A member that went away is dropped at the next join.
+    /// A member that went away hears nothing and is dropped; the window keeps its recognizer for the live ones. Was the
+    /// hub's `aMemberThatWentAwayIsDropped`.
     @Test func aMemberThatWentAwayIsDropped() {
-        let hub = PanCoordinator(state: ZTronScrollState(), axes: .vertical).pickerProbe
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
+        let kept = PanCoordinator(state: ZTronScrollState(), axes: .vertical)
         do {
             let gone = PanCoordinator(state: ZTronScrollState(), axes: .vertical)
-            hub.join(gone)
-            #expect(hub.memberCount == 1)
+            PickerProbeRegistry.join(gone, window)
+            #expect(PickerProbeRegistry.members(on: window).count == 1)
         }
-        let kept = PanCoordinator(state: ZTronScrollState(), axes: .vertical)
-        hub.join(kept)
-        #expect(hub.memberCount == 1)
-        hub.report(onPicker: false)   // the owner is gone too: nothing to call, nothing breaks
+        PickerProbeRegistry.join(kept, window)
+        #expect(PickerProbeRegistry.members(on: window).count == 1)
+        Self.report(window, onPicker: true)
+        #expect(kept.sequenceBeganOnPicker)
+        PickerProbeRegistry.leave(kept)
+        #expect(PickerProbeRegistry.members(on: window).isEmpty
+                && !(window.gestureRecognizers ?? []).contains { $0 is UIKitTouchObserverRecognizer })
     }
+
+    /// What the window's recognizer tells at a sequence's first touch-down (no `UITouch` can be made here; the hit-view rule
+    /// is `PickerProbeRuleTests`'): `onPicker` to its sink, the window's members.
+    static func report(_ window: UIWindow, onPicker: Bool) {
+        for r in (window.gestureRecognizers ?? []).compactMap({ $0 as? UIKitTouchObserverRecognizer }) {
+            r.sink?.touchSequenceBegan(onPicker: onPicker)
+        }
+    }
+    #endif
 
     // MARK: Nested (open item 38)
 
@@ -284,6 +306,16 @@ struct PickerDeclineTests {
         #expect(PickerProbeMode.onNoAnchor.absorbs && PickerProbeMode.on.absorbs)
     }
 
+    /// S1b: where the window cannot be told without a UIKit view, only an explicit `true` falls back: to an anchor at the top
+    /// of a tree, never inside another ZTron view (PICKER-decline §5.1), where it takes the tree's window instead.
+    @Test func onlyAnExplicitOnFallsBackAndNeverToANestedAnchor() {
+        #expect(PickerProbeMode.on.fallback(enclosed: false) == .anchor)
+        #expect(PickerProbeMode.on.fallback(enclosed: true) == .enclosingWindow)
+        #expect(PickerProbeMode.onNoAnchor.fallback(enclosed: false) == PickerProbeFallback.none)
+        #expect(PickerProbeMode.onNoAnchor.fallback(enclosed: true) == PickerProbeFallback.none)
+        #expect(PickerProbeMode.off.fallback(enclosed: false) == PickerProbeFallback.none)
+    }
+
     /// DEBUG `-ZTronPickerProbeDefault on` turns the unset state on (S2's lanes); nothing else does, and this process has no
     /// such argument, so unset is off here.
     @Test func theDefaultIsOffUnlessTheLaunchArgumentSaysOn() {
@@ -337,23 +369,31 @@ struct PickerDeclineTests {
         #expect(UIKitTouchObserverRecognizer.beginsSequence([], UIEvent()))
     }
 
-    /// Probe-only (17+): the recognizer reports, feeds nothing and writes no catch state; `install` neither.
+    @MainActor final class Heard: PickerProbeSink {
+        var reports: [Bool] = []
+        func touchSequenceBegan(onPicker: Bool) { reports.append(onPicker) }
+    }
+
+    /// Probe-only (17+, one per window since PICKER-s4 S1b): the recognizer reports a sequence's first touch-down to its sink
+    /// and feeds nothing (no anchor, no coordinator, no catch state); `install` neither. D31's observer keeps its coordinator
+    /// as its sink.
     @Test func theProbeOnlyRecognizerFeedsNothing() {
-        let coordinator = PanCoordinator(state: ZTronScrollState(), axes: .vertical)
-        let catchState = CatchObserverState()
-        catchState.down = true
-        let anchor = UIKitTouchAnchorView()
-        let r = UIKitTouchObserverRecognizer(anchor: anchor, coordinator: coordinator, catchState: catchState, feedsCore: false,
-                                             reportsPickers: true)
+        let heard = Heard()
+        let r = UIKitTouchObserverRecognizer(probeFor: heard)
+        #expect(r.feedsCore == false && r.reportsPickers && r.sink === heard)
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
         r.install(on: window)
         r.touchesBegan([], with: UIEvent())
         r.touchesMoved([], with: UIEvent())
         r.touchesEnded([], with: UIEvent())
-        #expect(catchState.down, "probe-only never writes the SwiftUI observer's catch state")
-        #expect(!coordinator.isSequenceActive && !coordinator.declinedForPicker)
+        #expect(heard.reports == [false], "one report, at the touch-down")
         #expect(r.state == .possible && r.view === window)
         r.install(on: nil)
+        #expect(r.view == nil)
+        let coordinator = PanCoordinator(state: ZTronScrollState(), axes: .vertical)
+        let d31 = UIKitTouchObserverRecognizer(anchor: UIKitTouchAnchorView(), coordinator: coordinator,
+                                               catchState: CatchObserverState())
+        #expect(d31.feedsCore && !d31.reportsPickers && d31.sink === coordinator)
     }
 }
 
@@ -362,8 +402,8 @@ struct PickerDeclineTests {
 /// nothing on 17+ while `PickerProbeDefault.unsetMeansOn` is false (every build without DEBUG `-ZTronPickerProbeDefault on`).
 @MainActor
 @Suite(.serialized, .claimHooks) struct PickerAbsorbModifierTests {
-    /// The probe's launch route per OS (17.x: the leaf, D103; elsewhere the anchor), with the hosted window as the only
-    /// candidate (the unit tests' process is not an app: the library's own source answers nil there).
+    /// The probe's launch route (the leaf on every 17+ OS since PICKER-s4 S1b; D103 on 17.x before), with the hosted window as
+    /// the only candidate (the unit tests' process is not an app: the library's own source answers nil there).
     init() {
         ControlClaimRoutePolicy.override = nil
         ViewWindowFinder.sceneSource = { [] }
@@ -456,8 +496,9 @@ struct PickerDeclineTests {
         _ = w
     }
 
-    /// 17+: in a nested pair under the modifier only the outer view installs the probe; the inner joins the outer's hub.
-    @Test func aNestedAdapterJoinsTheOuterHubInsteadOfInstallingAProbe() {
+    /// 17+: in a nested pair under the modifier each view finds the window with its own leaf and joins the window's one
+    /// recognizer (PICKER-s4 S1b; before, only the outer view installed it and the inner joined the outer's hub).
+    @Test func aNestedAdapterJoinsTheSameWindowsRecognizer() {
         let s = makeState(.preferred)
         guard !s.usesUIKitTouchObserver else { return }   // a real 15-16 runtime: every view has its own D31 recognizer
         let outer = PanCoordinator(state: s, axes: .vertical)
@@ -465,16 +506,20 @@ struct PickerDeclineTests {
         let w = hosted(Color.clear.frame(width: 200, height: 200)
             .overlay(Color.clear.frame(width: 100, height: 100)
                 .modifier(PanGestureAdapter(coordinator: inner, axes: .horizontal))
-                .environment(\.ztronPickerProbeHub, outer.pickerProbe))
+                .environment(\.ztronPickerProbeHub, outer.pickerProbe)
+                .environment(\.ztronPickerProbeScope, outer.pickerProbeScope))
             .modifier(PanGestureAdapter(coordinator: outer, axes: .vertical))
             .ztronScrollPickersAbsorbDrags())
-        #expect(recognizers(w).count == 1 && outer.pickerProbe.memberCount == 1)
+        pump(0.1)
+        let members = PickerProbeRegistry.members(on: w)
+        #expect(recognizers(w).count == 1 && members.count == 2)
+        #expect(members.contains { $0 === outer } && members.contains { $0 === inner })
         #expect(outer.pickersAbsorbDrags && inner.pickersAbsorbDrags)
         _ = w
     }
 
-    /// The real plumbing: `ZTronScrollView` hands the outermost hub to its content, so nested views install one probe on 17+
-    /// and keep one D31 recognizer each in the 15-16 shape.
+    /// The real plumbing: one recognizer on 17+ that both views joined, and one D31 recognizer per view in the 15-16 shape
+    /// (which joins nothing).
     @Test(arguments: [false, true]) func nestedScrollViewsInstallOneProbeOn17AndLater(uikitShape: Bool) {
         withOSPath(uikitShape ? .forcedFallback : .preferred) {
             if uikitShape { ZTronAvailability.forceUIKitTouchObserver(true) }
@@ -490,6 +535,7 @@ struct PickerDeclineTests {
             }.ztronScrollPickersAbsorbDrags())
             #expect(recognizers(w).count == (uikit ? 2 : 1))
             #expect(recognizers(w).allSatisfy { $0.reportsPickers && $0.feedsCore == uikit })
+            #expect(PickerProbeRegistry.members(on: w).count == (uikit ? 0 : 2))
             _ = w
         }
     }

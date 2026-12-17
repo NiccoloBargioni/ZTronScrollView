@@ -19,8 +19,26 @@ enum PickerProbeMode: Equatable, Sendable {
         }
     }
 
-    /// Wheels keep their drags: the coordinator's decline switch, the probe and the hub join read this.
+    /// Wheels keep their drags: the coordinator's decline switch and the probe read this.
     var absorbs: Bool { self != .off }
+
+    /// Where the probe goes when its view's window cannot be told without a UIKit view (PICKER-s4 S1b). Only `.on` falls
+    /// back: to the view's own anchor at the top of a tree, to the window its tree found inside another ZTron view.
+    func fallback(enclosed: Bool) -> PickerProbeFallback {
+        guard self == .on else { return .none }
+        return enclosed ? .enclosingWindow : .anchor
+    }
+}
+
+/// `PickerProbeMode.fallback(enclosed:)`'s answers (design docs/design/PICKER-default-on.md §4).
+enum PickerProbeFallback: Equatable, Sendable {
+    /// A zero-size anchor in the view's background learns its window (the app asked, and no ZTron view encloses this one).
+    case anchor
+    /// The window another view of the tree joined (`PickerProbeScope`): an anchor inside another ZTron view breaks that
+    /// view's drags (docs/design/PICKER-decline.md §5.1).
+    case enclosingWindow
+    /// No probe: the view behaves as with the modifier off (`.onNoAnchor`: no UIKit view is ever built for it).
+    case none
 }
 
 /// The unset state's meaning, per process. `false` in every build (D88: nothing unless the app asks) until the user flips the
@@ -28,6 +46,10 @@ enum PickerProbeMode: Equatable, Sendable {
 enum PickerProbeDefault {
     /// Read once.
     static let unsetMeansOn = isOn(arguments: ProcessInfo.processInfo.arguments)
+    /// The unit tests' seam (`.claimHooks` puts it back to nil).
+    @MainActor static var override: Bool?
+    /// What the pan adapter reads.
+    @MainActor static var current: Bool { override ?? unsetMeansOn }
 
     static func isOn(arguments: [String]) -> Bool {
         #if DEBUG

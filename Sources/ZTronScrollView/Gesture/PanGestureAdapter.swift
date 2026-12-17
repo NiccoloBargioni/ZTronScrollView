@@ -29,11 +29,13 @@ struct PanGestureAdapter: ViewModifier {
     @Environment(\.ztronVerticalBounce) private var bounceY
     /// `View.ztronScrollYieldsToSheet(_:)`: while true every gesture below attaches with `GestureMask.subviews`.
     @Environment(\.ztronYieldsToSheet) private var yields
-    /// `View.ztronScrollPickersAbsorbDrags(_:)` (spike PICKER-s1): installs the probe-only window recognizer on 17+. Three
-    /// states since PICKER-s4 S1, resolved per body (`PickerProbeMode`).
+    /// `View.ztronScrollPickersAbsorbDrags(_:)` (spike PICKER-s1): on 17+ the view joins its window's probe-only recognizer.
+    /// Three states since PICKER-s4 S1, resolved per body (`PickerProbeMode`).
     @Environment(\.ztronPickersAbsorbDrags) private var pickerSetting
-    /// The outermost enclosing `ZTronScrollView`'s probe hub; nil when this view is the outermost (PICKER-s2).
+    /// The outermost enclosing `ZTronScrollView`'s hub; nil when this view is the outermost (PICKER-s2; item 47 reads it).
     @Environment(\.ztronPickerProbeHub) private var outerProbeHub
+    /// The probe scope of the enclosing ZTron views' tree (content, header, refresh overlays); nil when none encloses this view.
+    @Environment(\.ztronPickerProbeScope) private var enclosingProbeScope
     @Environment(\.displayScale) private var displayScale
     /// `View.ztronScrollUIKitPan(_:)`, latched at the first body (D60 §3).
     @Environment(\.ztronUIKitPan) private var uikitPanScenarios
@@ -70,8 +72,8 @@ struct PanGestureAdapter: ViewModifier {
         coordinator.settings.bounceY = bounceY.physics
         coordinator.settings.displayScale = displayScale
         coordinator.yieldsToSheet = yields
-        let pickersAbsorb = PickerProbeMode.resolve(pickerSetting, unsetMeansOn: PickerProbeDefault.unsetMeansOn).absorbs
-        coordinator.pickersAbsorbDrags = pickersAbsorb
+        let probeMode = PickerProbeMode.resolve(pickerSetting, unsetMeansOn: PickerProbeDefault.current)
+        coordinator.pickersAbsorbDrags = probeMode.absorbs
         let scenarios = dragPath.latch(uikitPanScenarios)
         var pathInput = ZTronDragPathInput()
         pathInput.sheet.yieldsToSheet = yields
@@ -106,12 +108,11 @@ struct PanGestureAdapter: ViewModifier {
         // iOS 15-16 (D31): the window recognizer replaces the SwiftUI observer gesture, so nothing is armed or gated.
         let uikit = coordinator.state.usesUIKitTouchObserver
         let gated = !coordinator.state.usesSpatialEvents && !uikit
-        // 17+: only the outermost view installs the window probe; a nested one joins its hub (an anchor inside a nested
-        // view breaks that view's drags, PICKER-s2). 15-16: every view reports through its own D31 recognizer.
-        // A view on the UIKit pan reports through its own D31 recognizer, as on 15-16.
+        // D88's probe (PICKER-s4 S1b): a view with an observer of its own (15-16's D31, D60's UIKit pan) reports through it;
+        // every other view, nested or not, finds its own window and joins that window's one recognizer (PickerProbeRegistry).
         let ownObserver = uikit || onUIKitPan
-        let reportsPickers = pickersAbsorb && (ownObserver || outerProbeHub == nil)
-        if pickersAbsorb, !ownObserver, let outerProbeHub { outerProbeHub.join(coordinator) }
+        let reportsPickers = probeMode.absorbs && ownObserver
+        let probe: PickerProbeMode = ownObserver ? .off : probeMode
         let obs = observer
         let tap = doubleTap.map { PinchGestureAdapter.doubleTap(coordinator: coordinator, observer: obs, config: $0) }
         return content
@@ -124,10 +125,9 @@ struct PanGestureAdapter: ViewModifier {
                                          doubleTap: tap, yields: yields))
             .modifier(CatchArmingProbe(state: gated ? coordinator.state : nil, arming: arming, observer: observer))
             .modifier(uikitPanAttach(latches: latchesNativePage, active: onUIKitPan, cones: path, input: pathInput))
-            .modifier(UIKitObserverAttach(enabled: ownObserver || reportsPickers, feedsCore: ownObserver,
-                                          reportsPickers: reportsPickers, coordinator: coordinator, catchState: observer,
-                                          anchorForm: latchesNativePage, panShell: panShell(latches: latchesNativePage,
-                                                                                          active: onUIKitPan)))
+            .modifier(UIKitObserverAttach(observes: ownObserver, reportsPickers: reportsPickers, probe: probe,
+                                          enclosingScope: enclosingProbeScope, coordinator: coordinator, catchState: observer,
+                                          panShell: panShell(latches: latchesNativePage, active: onUIKitPan)))
             .modifier(ControlClaimAttach(enabled: claimsControls, owner: coordinator, shared: proxyRoute))
             .modifier(SheetProxyAttach(route: proxyRoute, owner: coordinator, claimOwnsLeaf: claimOwnsLeaf(claimsControls)))
             .modifier(SheetTouchMarkAttach(binding: sheetMarkBinding(wanted: proxyRoute != nil), enabled: onProxy))
@@ -472,51 +472,42 @@ struct ControlClaimBackground: View {
 #endif
 
 /// iOS 15-16 observer path (D31): a zero-size anchor at the viewport's top-leading corner installs the window recognizer
-/// (`Gesture/UIKit/UIKitTouchObserver.swift`). `feedsCore: false` = the probe-only recognizer of
-/// `ztronScrollPickersAbsorbDrags` (17+); `reportsPickers` = that modifier's value. On 17.x the probe takes its route instead
-/// (`Gesture/UIKit/PickerProbeRoute.swift`, D103): no UIKit view in the content.
-/// The background is always there and only its contents follow `enabled` (PICKER-s4 S1, gap 6 of PICKER-default-on.md §3), so
+/// (`Gesture/UIKit/UIKitTouchObserver.swift`); `reportsPickers` = `ztronScrollPickersAbsorbDrags`'s value. On 17+ the probe of
+/// that modifier takes its route instead (`Gesture/UIKit/PickerProbeRoute.swift`, D103, PICKER-s4 S1b): no UIKit view in the
+/// content where the window is found, and one recognizer per window (`PickerProbeRegistry`).
+/// The background is always there and only its contents follow the flags (PICKER-s4 S1, gap 6 of PICKER-default-on.md §3), so
 /// switching the modifier at run time never moves the content between two structures: it keeps its state, no content body runs.
 struct UIKitObserverAttach: ViewModifier {
-    let enabled: Bool
-    let feedsCore: Bool
+    /// 15-16 (D31) or D60's UIKit pan: the view's own observer, which feeds the core and reports pickers while `reportsPickers`.
+    let observes: Bool
     let reportsPickers: Bool
+    /// 17+ on the SwiftUI path (PICKER-s4 S1b): D88's probe; `.off` for none. The view joins its window's recognizer.
+    let probe: PickerProbeMode
+    /// The tree's probe scope when another ZTron view encloses this one.
+    let enclosingScope: PickerProbeScope?
     let coordinator: PanCoordinator
     let catchState: CatchObserverState
-    /// D60: a view that latched N keeps the anchor in its background whatever `enabled` says, so the observer's flips
-    /// never change the content's structure (review C-8). Every other view keeps the form below.
-    var anchorForm = false
+    /// D60: the UIKit pan this observer feeds (a view that latched N, while the pan is active), else nil.
     #if canImport(UIKit) && os(iOS)
     var panShell: UIKitPanShell? = nil
     #else
     var panShell: Never? = nil
     #endif
 
-    @ViewBuilder
+    /// Constant structure (S4, S12; review C-8 for D60): the background is always there, only its contents follow the
+    /// observer and the probe, so neither flip changes the content's identity or runs a content body.
     func body(content: Content) -> some View {
         #if canImport(UIKit) && os(iOS)
-        if anchorForm {
-            content.background(alignment: .topLeading) {
-                if enabled {
-                    // A new recognizer when the observer starts or stops feeding the core (the old one uninstalls).
-                    UIKitTouchObserverAnchor(coordinator: coordinator, catchState: catchState, feedsCore: feedsCore,
-                                             reportsPickers: reportsPickers, panShell: panShell)
-                        .id(feedsCore)
-                        .frame(width: 0, height: 0).allowsHitTesting(false)
-                }
+        content.background(alignment: .topLeading) {
+            if observes {
+                UIKitTouchObserverAnchor(coordinator: coordinator, catchState: catchState, reportsPickers: reportsPickers,
+                                         panShell: panShell)
+                    .frame(width: 0, height: 0).allowsHitTesting(false)
             }
-        } else {
-            content.background(alignment: .topLeading) {
-                if enabled {
-                    if !feedsCore, ControlClaimRoutePolicy.route == .sheetCheck {
-                        // D88's probe on 17.x (D103): a pure SwiftUI leaf finds the window, no UIKit view in the content.
-                        PickerProbeHost(coordinator: coordinator, catchState: catchState).allowsHitTesting(false)
-                    } else {
-                        UIKitTouchObserverAnchor(coordinator: coordinator, catchState: catchState, feedsCore: feedsCore,
-                                                 reportsPickers: reportsPickers)
-                            .frame(width: 0, height: 0).allowsHitTesting(false)
-                    }
-                }
+            if probe != .off {
+                // A new route when the mode changes (`.on` falls back to an anchor, `.onNoAnchor` never).
+                PickerProbeHost(coordinator: coordinator, mode: probe, enclosing: enclosingScope)
+                    .id(probe).allowsHitTesting(false)
             }
         }
         #else

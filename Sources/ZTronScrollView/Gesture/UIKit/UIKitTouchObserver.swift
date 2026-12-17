@@ -8,7 +8,8 @@ import UIKit.UIGestureRecognizerSubclass
 // the pure `TouchObserverCore`; its outputs reach the same coordinator entry points as `SpatialCatchGesture`'s. Every line
 // here is a straight forward or a one-branch guard (100 % line coverage gate, scripts/coverage-uikit.sh).
 // Spike PICKER-s1 (open items 37-39, `ztronScrollPickersAbsorbDrags`): the same recognizer, probe-only on 17+, tells the
-// coordinator whether a sequence's first finger landed inside a wheel picker (public classes, a `superview` walk).
+// coordinator whether a sequence's first finger landed inside a wheel picker (public classes, a `superview` walk). Since
+// PICKER-s4 S1b the probe-only one is one per window, and tells every view of the window (`PickerProbeRegistry`).
 
 /// Passive observer: stays `.possible`, never cancels, delays or blocks another recognizer, and cannot be blocked.
 final class UIKitTouchObserverRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
@@ -16,23 +17,38 @@ final class UIKitTouchObserverRecognizer: UIGestureRecognizer, UIGestureRecogniz
     private weak var anchor: UIView?
     private weak var coordinator: PanCoordinator?
     private weak var catchState: CatchObserverState?
-    /// D31 (15-16): touches feed `TouchObserverCore`. False = probe only (17+): the picker check and nothing else.
+    /// D31 (15-16, D60's UIKit pan): touches feed `TouchObserverCore`. False = D88's probe (17+): the picker check only.
     let feedsCore: Bool
-    /// `ztronScrollPickersAbsorbDrags`: at a sequence's first touch-down, the coordinator's hub (it and the views nested
-    /// in it, `PickerProbeHub`) learns whether it began on a picker.
+    /// `ztronScrollPickersAbsorbDrags`: at a sequence's first touch-down, `sink` learns whether it began on a picker. D31's
+    /// observer mirrors the modifier; the probe always reports.
     var reportsPickers: Bool
+    /// D31's coordinator, or the probe's window members (`PickerProbeRegistry`).
+    private(set) weak var sink: (any PickerProbeSink)?
     /// D60's UIKit pan of this view: it sees every output before the coordinator (U2's shell contract).
     weak var panShell: UIKitPanShell?
 
-    /// `anchor`: the view whose space the core's samples use; nil for D88's probe route on 17.x (probe only, no samples).
-    init(anchor: UIView?, coordinator: PanCoordinator, catchState: CatchObserverState, feedsCore: Bool = true,
-         reportsPickers: Bool = false) {
+    /// D31's observer. `anchor`: the view whose space the core's samples use.
+    init(anchor: UIView, coordinator: PanCoordinator, catchState: CatchObserverState, reportsPickers: Bool = false) {
         self.anchor = anchor
         self.coordinator = coordinator
         self.catchState = catchState
-        self.feedsCore = feedsCore
+        sink = coordinator
+        feedsCore = true
         self.reportsPickers = reportsPickers
         super.init(target: nil, action: nil)
+        configure()
+    }
+
+    /// D88's probe (17+): one per window, made by `PickerProbeRegistry`; it reports to `sink` and feeds nothing.
+    init(probeFor sink: any PickerProbeSink) {
+        self.sink = sink
+        feedsCore = false
+        reportsPickers = true
+        super.init(target: nil, action: nil)
+        configure()
+    }
+
+    private func configure() {
         cancelsTouchesInView = false
         delaysTouchesBegan = false
         delaysTouchesEnded = false
@@ -52,7 +68,7 @@ final class UIKitTouchObserverRecognizer: UIGestureRecognizer, UIGestureRecogniz
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesBegan(touches, with: event)
         if reportsPickers, Self.beginsSequence(touches, event) {
-            coordinator?.pickerProbe.report(onPicker: touches.contains { Self.isInPicker($0.view) })
+            sink?.touchSequenceBegan(onPicker: touches.contains { Self.isInPicker($0.view) })
         }
         forward(touches, .began)
     }
@@ -143,21 +159,20 @@ final class UIKitTouchAnchorView: UIView {
 struct UIKitTouchObserverAnchor: UIViewRepresentable {
     let coordinator: PanCoordinator
     let catchState: CatchObserverState
-    let feedsCore: Bool
     let reportsPickers: Bool
-    /// D60: the UIKit pan this observer feeds, which also reads viewport points in this anchor's space.
-    var panShell: UIKitPanShell? = nil
+    /// D60: the UIKit pan this observer feeds, which also reads viewport points in this anchor's space; nil elsewhere.
+    let panShell: UIKitPanShell?
 
     func makeUIView(context: Context) -> UIKitTouchAnchorView {
         let view = UIKitTouchAnchorView()
         view.isUserInteractionEnabled = false
         view.recognizer = UIKitTouchObserverRecognizer(anchor: view, coordinator: coordinator, catchState: catchState,
-                                                       feedsCore: feedsCore, reportsPickers: reportsPickers)
+                                                       reportsPickers: reportsPickers)
         updateUIView(view, context: context)
         return view
     }
 
-    /// 15-16: the recognizer stays while the modifier flips (17+ adds and removes the anchor instead).
+    /// The recognizer stays while the modifier flips; it reports only while on.
     func updateUIView(_ view: UIKitTouchAnchorView, context: Context) {
         view.recognizer?.reportsPickers = reportsPickers
         view.recognizer?.panShell = panShell

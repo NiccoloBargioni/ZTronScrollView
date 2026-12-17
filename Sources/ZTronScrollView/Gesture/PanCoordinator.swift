@@ -66,11 +66,13 @@ final class PanCoordinator: ObservableObject {
     private var heldRelease: (request: ReleaseRequest, env: PanEnvironment)?
     /// `View.ztronScrollPickersAbsorbDrags(_:)` (spike PICKER-s1, open items 37-39), mirrored by the pan adapter.
     var pickersAbsorbDrags = false
-    /// What this view's window probe reports to: this coordinator and the views nested in it (17+, PICKER-s2).
-    private(set) lazy var pickerProbe = PickerProbeHub(owner: self)
+    /// This view's marker for the views in its content (item 47's "outermost", PICKER-s2), when it is the outermost.
+    private(set) lazy var pickerProbe = PickerProbeHub()
+    /// The probe scope this view hands its content, header and refresh overlays when it is the outermost (PICKER-s4 S1b).
+    private(set) lazy var pickerProbeScope = PickerProbeScope()
     /// The window probe saw this sequence's first finger land inside a wheel picker. Read once, at the first drag
     /// sample, and only while `pickersAbsorbDrags` (a report left from before the modifier turned false never declines).
-    private var sequenceBeganOnPicker = false
+    private(set) var sequenceBeganOnPicker = false
     /// The picker owns this sequence's drag: its drag samples never reach the session (cleared at its `.dragEnded` or by
     /// the next sequence).
     private(set) var declinedForPicker = false
