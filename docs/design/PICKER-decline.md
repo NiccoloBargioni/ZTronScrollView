@@ -128,6 +128,8 @@ page 0 of a horizontal pager):
 On 18.5 / 26.5 / 27.0 today, a `Picker(.wheel)` drag in a `ZTronScrollView` does not change the selection at all. The content follows
 the finger, so the wheel sees about 10 pt of the 60. The 150 pt wheel then snaps back. This is the same in all three topologies. With the
 flag the wheel turns.
+**Doubtful since 2026-12-15 (PICKER-s3 audit):** the date wheel turns as far as natively under the same drag and the same 50 pt of scrolling, so this does
+not explain why `Picker` keeps its row. Likely cause, not measured: `PICKER-default-on.md` §1.
 
 **Things the decline must leave alone**, measured on all four OSes (both lanes agree):
 - A drag that starts on a compact `DatePicker` scrolls: native y = 105 (27.0) / 110, ZTron y = 110. The date does not change.
