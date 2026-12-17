@@ -297,7 +297,15 @@ final class UIKitControlsUITests: XCTestCase {
         let v = waitValues(app) { (Int($0["slider"] ?? "") ?? 0) >= 40 }
         let i = info(app)
         record(t, "slider", v, i)
-        XCTAssertGreaterThanOrEqual(Int(v["slider"] ?? "") ?? 0, 40, "the slider follows the drag")
+        let follows = { XCTAssertGreaterThanOrEqual(Int(v["slider"] ?? "") ?? 0, 40, "the slider follows the drag") }
+        // Open item 128 (PICKER-s4, 2026-12-17): in the pager a horizontal drag on the slider moves neither the slider nor the page
+        // on ZTron (slider 0, ox 0 on 27.0, with the modifier on or off), where the native pager moves the slider (71, ox 0). The
+        // decline is not involved. Asserted on the native lane, a strict expected failure on the ZTron lanes until it is fixed.
+        if t == .pager, !native {
+            XCTExpectFailure("required fix, open item 128: a slider drag in a ZTron pager", strict: true, failingBlock: follows)
+        } else {
+            follows()
+        }
         XCTAssertEqual(i["y"], "0", "a slider drag does not scroll the content")
         XCTAssertEqual(i["oy"], "0", "a slider drag does not move the outer")
     }
@@ -310,6 +318,7 @@ final class UIKitControlsUITests: XCTestCase {
     func testWheelsNestedSlider() { slider(.nested) }
     func testWheelsPagerDatePicker() { wheelDate(.pager) }
     func testWheelsPagerPicker() { wheelPicker(.pager) }
+    func testWheelsPagerSlider() { slider(.pager) }
 
     // Modifier on in the default lane (PICKER-s4 S0): hard rows, every required fix asserted. Breaking the decline turns them red.
     func testWheelsPlainPickerAbsorbing() { wheelPicker(.plain, absorb: true) }
