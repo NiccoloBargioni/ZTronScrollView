@@ -1,0 +1,27 @@
+# ITEM128-s1 demo UI lanes, 2026-12-17 (iOS: 175 = 17.5, 185 = 18.5, 265 = 26.5, 27 = 27.0; private clones i128-<os> of the
+# stock iPhone 15 Pro / 16 Pro / 17 Pro / 18 Pro; one lane at a time under .git/ztron-ui-lane.lock)
+# lane | commit | flags; rows | result (passed / failed / skipped, failing rows)
+# Commit "wt-diag" = 08ab393 (claude/picker-s4) + spike-and-trace.patch (demo only: the drag trace, and SliderSpike.swift,
+# which only -ZTronSliderSpike installs). The flags travel in TEST_RUNNER_ZS_EXTRA_ARGS (chain scripts in scripts/).
+# Rows D = testWheelsPagerSlider, testWheelsPagerSliderAbsorbing, testWheelsPlainSlider, testWheelsNestedSlider.
+# Rows S = testWheelsPagerSlider, testWheelsPagerSliderAbsorbing, testWheelsPagerFillerSwipePages,
+#          testWheelsPagerHorizontalSwipeOnTheWheelMeasure, testWheelsPagerPicker, testWheelsPagerDatePicker, testWheelsPlainSlider.
+dg-d-27 | wt-diag | default; D | exit 0; 4 / 0 / 0 (the pager rows' strict expected failures held: slider 0)
+dg-n-27 | wt-diag | --native; D | exit 0; 4 / 0 / 0 (slider 71)
+dg-d-175 | wt-diag | default; D | exit 0; 4 / 0 / 0 (expected failures held: slider 76)
+dg-n-175 | wt-diag | --native; D | exit 0; 4 / 0 / 0 (pager rows: slider 0)
+dg-d-185 | wt-diag | default; D | exit 0; 4 / 0 / 0 (expected failures held: slider 76)
+dg-n-185 | wt-diag | --native; D | exit 0; 4 / 0 / 0 (pager rows: slider 0)
+dg-d-265 | wt-diag | default; D | exit 0; 4 / 0 / 0 (expected failures held: slider 0)
+dg-n-265 | wt-diag | --native; D | exit 0; 4 / 0 / 0 (slider 71)
+sp-27 | wt-diag | default -ZTronSliderSpike; S | exit 65; 5 / 2 / 0; failed: testWheelsPagerSlider, testWheelsPagerSliderAbsorbing (strict expected failure did not fail = native's slider value)
+sp-175 | wt-diag | default -ZTronSliderSpike; S | exit 65; 5 / 2 / 0; same two rows, same reason
+sp-185 | wt-diag | default -ZTronSliderSpike; S | exit 65; 0 / 0 / 0, harness error before any test ("Failed to create a bundle instance" in a dead container)
+sp2-185 | wt-diag | default -ZTronSliderSpike; S (rerun) | exit 65; 5 / 2 / 0; same two rows, same reason
+sp-265 | wt-diag | default -ZTronSliderSpike; S | exit 65; 5 / 2 / 0; same two rows, same reason
+# nk lanes: wt-diag plus NativePagerKVO (UIKit KVO of the native pager's contentOffset during the drag; in the patch); rows
+# testWheelsPagerSlider, testWheelsPagerSliderAbsorbing, testWheelsPagerFillerSwipePages (the sampler's sanity row: it pages).
+nk-27 | wt-diag + KVO | --native; 3 rows | exit 0; 3 / 0 / 0; slider rows xr 0..0 (no nX: the pager never moved), filler 0..386
+nk-175 | wt-diag + KVO | --native; 3 rows | exit 0; 3 / 0 / 0; slider rows nX, xr -97..0, the slider never touched; filler 0..377
+nk-185 | wt-diag + KVO | --native; 3 rows | exit 0; 3 / 0 / 0; slider rows nX, xr -99..0, the slider never touched; filler 0..386
+nk-265 | wt-diag + KVO | --native; 3 rows | exit 0; 3 / 0 / 0; slider rows xr 0..0 (no nX), slider s+@0 .. s-@1518; filler 0..386

@@ -1,0 +1,20 @@
+== ui-sp-265.log exit=65
+  UICTL info phase=0 y=50 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0 gd=14 ev=0.26.2.0.1.0 tr=iB@0 xr=0..0
+  UICTL wheels topo=pager absorb=0 kind=date pick=0 date=2026-05-15 y=50 ox=0 oy=0
+-- testWheelsPagerDatePicker passed
+  UICTL info phase=0 y=0 x=0 ox=384 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0 gd=16 ev=0.16.1.0.2.0 tr=oB@0,oD@268 xr=0..384
+-- testWheelsPagerFillerSwipePages passed
+  UICTL info phase=0 y=0 x=0 ox=385 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0 gd=17 ev=0.17.1.0.2.0 tr=oB@0,oD@268 xr=0..385
+-- testWheelsPagerHorizontalSwipeOnTheWheelMeasure passed
+  UICTL info phase=0 y=50 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0 gd=13 ev=0.24.2.0.1.0 tr=iB@0 xr=0..0
+  UICTL wheels topo=pager absorb=0 kind=picker pick=0 date=2026-03-15 y=50 ox=0 oy=0
+-- testWheelsPagerPicker passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0 gd=0 ev=0.110.2.0.1.0 tr=kN@0,s-@142,s+@159,sv@159,kN-@1291,kE@1291,iB@1292,s-@1681 xr=0..0
+  UICTL wheels topo=pager absorb=0 kind=slider pick=0 date=2026-03-15 y=0 ox=0 oy=0
+-- testWheelsPagerSlider failed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=2 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=4 pa=0 pw=0 gd=0 ev=0.116.2.0.1.0 tr=kN@0,s-@128,s+@145,sv@145,kN-@1277,kE@1277,iB@1279,s-@1667 xr=0..0
+  UICTL wheels topo=pager absorb=1 kind=slider pick=0 date=2026-03-15 y=0 ox=0 oy=0
+-- testWheelsPagerSliderAbsorbing failed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0 gd=0 ev=0.58.1.0.1.0 tr=s-@0,s+@17,sv@17,s-@1535 xr=0..0
+  UICTL wheels topo=plain absorb=0 kind=slider pick=0 date=2026-03-15 y=0 ox=0 oy=0
+-- testWheelsPlainSlider passed

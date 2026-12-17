@@ -1,0 +1,272 @@
+diff --git a/Demo/ZTronScrollViewDemo/Probes/SliderSpike.swift b/Demo/ZTronScrollViewDemo/Probes/SliderSpike.swift
+new file mode 100644
+index 0000000..161e7fc
+--- /dev/null
++++ b/Demo/ZTronScrollViewDemo/Probes/SliderSpike.swift
+@@ -0,0 +1,126 @@
++#if canImport(UIKit)
++import SwiftUI
++import UIKit
++import UIKit.UIGestureRecognizerSubclass
++
++/// ITEM128 spike (scratch, demo only, `-ZTronSliderSpike`, pager topology): one window recognizer applies native's per-OS rule
++/// to a drag that starts on a `UISlider`. Below 26 it holds the slider's touches back as UIScrollView's delayed touches do
++/// (until 150 ms or 4 pt) and discards them when the drag turns mostly horizontal; from 26 it switches the pager's scrolling off
++/// for the sequence (the coordinator's decline, emulated). Trace tags: kD / kN engaged (delay / no delay), kR discarded (the
++/// drag is the pager's), kT 150 ms, kV vertical, kE / kC the touch ended / was cancelled first, kF not a slider touch.
++final class SliderSpikeRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
++    private let delays: Bool
++    private var start: CGPoint?
++    private var timer: Timer?
++    private let decline: @MainActor (Bool) -> Void
++
++    init(delays: Bool, decline: @escaping @MainActor (Bool) -> Void) {
++        self.delays = delays
++        self.decline = decline
++        super.init(target: nil, action: nil)
++        delegate = self
++        cancelsTouchesInView = delays
++        delaysTouchesBegan = delays
++        delaysTouchesEnded = false
++    }
++
++    static func slider(at view: UIView?) -> UISlider? {
++        var v = view
++        for _ in 0..<5 {
++            if let s = v as? UISlider { return s.isEnabled ? s : nil }
++            v = v?.superview
++        }
++        return nil
++    }
++
++    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesBegan(touches, with: event)
++        guard start == nil, touches.count == 1, (event.allTouches?.count ?? 1) == 1, let t = touches.first,
++              Self.slider(at: t.view) != nil else {
++            if start == nil { state = .failed }
++            return
++        }
++        start = t.location(in: view)
++        PagerTrace.note(delays ? "kD" : "kN")
++        if delays {
++            timer = Timer.scheduledTimer(withTimeInterval: 0.15, repeats: false) { [weak self] _ in
++                MainActor.assumeIsolated { self?.finish(.failed, "kT") }
++            }
++        } else {
++            decline(true)
++        }
++    }
++
++    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesMoved(touches, with: event)
++        guard delays, state == .possible, let s = start, let t = touches.first else { return }
++        let p = t.location(in: view)
++        let dx = p.x - s.x, dy = p.y - s.y
++        guard hypot(dx, dy) >= 4 else { return }
++        if abs(dx) > abs(dy) { finish(.ended, "kR") } else { finish(.failed, "kV") }
++    }
++
++    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesEnded(touches, with: event)
++        end("kE")
++    }
++
++    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesCancelled(touches, with: event)
++        end("kC")
++    }
++
++    private func end(_ tag: String) {
++        if !delays, start != nil { decline(false); PagerTrace.note("kN-") }
++        if state == .possible { finish(.failed, tag) }
++    }
++
++    private func finish(_ s: UIGestureRecognizer.State, _ tag: String) {
++        timer?.invalidate()
++        timer = nil
++        if start != nil { PagerTrace.note(tag) }
++        state = s
++    }
++
++    override func reset() {
++        super.reset()
++        timer?.invalidate()
++        timer = nil
++        start = nil
++    }
++
++    override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
++    override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
++    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
++                           shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool { true }
++}
++
++/// Installs the spike's recognizer on its window, once.
++struct SliderSpikeInstaller: UIViewRepresentable {
++    let decline: @MainActor (Bool) -> Void
++    func makeUIView(context: Context) -> SliderSpikeAnchor { SliderSpikeAnchor(decline: decline) }
++    func updateUIView(_ uiView: SliderSpikeAnchor, context: Context) {}
++}
++
++final class SliderSpikeAnchor: UIView {
++    private let decline: @MainActor (Bool) -> Void
++    private var recognizer: SliderSpikeRecognizer?
++
++    init(decline: @escaping @MainActor (Bool) -> Void) {
++        self.decline = decline
++        super.init(frame: .zero)
++        isUserInteractionEnabled = false
++    }
++
++    required init?(coder: NSCoder) { nil }
++
++    override func didMoveToWindow() {
++        super.didMoveToWindow()
++        guard let window, recognizer == nil else { return }
++        let below26 = !ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0))
++        let r = SliderSpikeRecognizer(delays: below26, decline: decline)
++        window.addGestureRecognizer(r)
++        recognizer = r
++    }
++}
++#endif
+diff --git a/Demo/ZTronScrollViewDemo/UIKitControlsScreen.swift b/Demo/ZTronScrollViewDemo/UIKitControlsScreen.swift
+index ce95963..9898ac8 100644
+--- a/Demo/ZTronScrollViewDemo/UIKitControlsScreen.swift
++++ b/Demo/ZTronScrollViewDemo/UIKitControlsScreen.swift
+@@ -26,7 +26,7 @@ final class UIKitControlsModel: ObservableObject {
+     @Published var colorChanges = 0
+     /// `-ZTronControlsWheels` (PICKER-s1): the `Picker(.wheel)` row and the slider of the wheels content.
+     @Published var pick = 0
+-    @Published var slider = 0.0
++    @Published var slider = 0.0 { didSet { if oldValue == 0, slider != 0 { MainActor.assumeIsolated { PagerTrace.note("sv") } } } }
+     /// Item 47 (the control claim): the switch row of the wheels content.
+     @Published var flag = false
+     /// `-ZTronControlsAncestorDrag`: an app `.simultaneousGesture` drag above the page saw a change (anc) / an end (ancEnd).
+@@ -105,7 +105,7 @@ struct WheelsContent: View {
+             .frame(height: 150)
+             .clipped()
+             .accessibilityIdentifier("ctl.picker.wheel")
+-            Slider(value: $model.slider).accessibilityIdentifier("ctl.slider")
++            Slider(value: $model.slider, onEditingChanged: { PagerTrace.note($0 ? "s+" : "s-") }).accessibilityIdentifier("ctl.slider")
+             Toggle("Switch", isOn: $model.flag).labelsHidden().accessibilityIdentifier("ctl.toggle")
+             ForEach(0..<30, id: \.self) { Text("Filler \($0)").frame(maxWidth: .infinity).padding(.vertical, 10) }
+         }
+@@ -137,6 +137,9 @@ private struct NativeOffsetKey: PreferenceKey {
+     /// (inside the ZTron view), so `read()` takes it for the inner one and reports the outer as zero.
+     static func page() -> CGPoint { rest(outermost(candidates())) }
+ 
++    /// ITEM128 diag: the outermost candidate itself (the native pager).
++    static func outerScrollView() -> UIScrollView? { outermost(candidates()) }
++
+     /// The carousel's offset in `nativePageCarousel` (item 47): the one candidate wider than its bounds.
+     static func carousel() -> CGPoint { rest(candidates().first { $0.contentSize.width > $0.bounds.width + 0.5 }) }
+ 
+@@ -262,10 +265,13 @@ struct UIKitControlsScreen: View {
+                     + "hit=\(c("picker.hit")) miss=\(c("picker.miss")) decl=\(c("picker.declined")) "
+                     + "claims=\(c("claim.made")) claimed=\(c("claim.began")) "
+                     + "rs=\(c("claim.route.sheet")) ra=\(c("claim.route.anchor")) rw=\(c("claim.route.wait")) "
+-                    + "pwin=\(c("probe.route.window")) pa=\(c("probe.route.anchor")) pw=\(c("probe.route.wait"))"
++                    + "pwin=\(c("probe.route.window")) pa=\(c("probe.route.anchor")) pw=\(c("probe.route.wait")) "
++                    + "gd=\(c("gate.disabled")) ev=\(c("pan.ev.down")).\(c("pan.ev.drag")).\(c("pan.ev.dragEnd")).\(c("pan.ev.up")).\(c("pan.ev.cancel")).\(c("pan.ev.declined")) "
++                    + PagerTrace.line
+                 chain = "chain=\(ZTronRenderCounters.notes["picker.chain"] ?? "-") missed=\(ZTronRenderCounters.notes["picker.miss"] ?? "-")"
+             }
+             .accessibilityIdentifier("Info")
++            .background(sliderSpike)
+             Text(info).font(.caption2).accessibilityIdentifier("stateInfo").accessibilityValue(info)
+             Text(chain).font(.system(size: 7)).lineLimit(2).accessibilityIdentifier("pickerChain").accessibilityValue(chain)
+             Text(model.readout).font(.system(size: 9, design: .monospaced)).lineLimit(2)
+@@ -297,6 +303,15 @@ struct UIKitControlsScreen: View {
+         .padding(8)
+     }
+ 
++    /// ITEM128 spike: `-ZTronSliderSpike` in the ZTron pager topology installs `SliderSpikeRecognizer` on the window.
++    @ViewBuilder private var sliderSpike: some View {
++        #if canImport(UIKit)
++        if Self.args.contains("-ZTronSliderSpike"), !Self.native, Self.topology == "pager" {
++            SliderSpikeInstaller(decline: { [outer] off in outer.isScrollEnabled = !off }).frame(width: 0, height: 0)
++        }
++        #endif
++    }
++
+     /// Page 0 of the `nativePageCarousel` carousels: the slider and the switch at the top, short enough to fit the page.
+     private var carouselControls: some View {
+         VStack(spacing: 14) {
+@@ -349,7 +364,7 @@ struct UIKitControlsScreen: View {
+                     })
+                 }
+                 .coordinateSpace(name: "nativeOuter")
+-                .onPreferenceChange(NativeOuterOffsetKey.self) { nativeOuter = $0 }
++                .onPreferenceChange(NativeOuterOffsetKey.self) { v in nativeOuter = v; MainActor.assumeIsolated { PagerTrace.x(v.x) } }
+             } else {
+                 nativePager(page: page)
+             }
+@@ -399,12 +414,17 @@ struct UIKitControlsScreen: View {
+         } else {
+             ZTronScrollView(.horizontal, state: outer) {
+                 HStack(spacing: 0) {
+-                    ZTronScrollView(.vertical, state: state) { content }.frame(width: page.width, height: page.height)
++                    ZTronScrollView(.vertical, state: state) { content }
++                        .onZTronScrollWillBeginDragging { _ in PagerTrace.note("iB") }
++                        .frame(width: page.width, height: page.height)
+                     ForEach(1..<3, id: \.self) { _ in
+                         ZTronScrollView(.vertical) { VStack { outerFillers(30) } }.frame(width: page.width, height: page.height)
+                     }
+                 }
+             }
++            .onZTronScrollWillBeginDragging { _ in PagerTrace.note("oB") }
++            .onZTronScrollDidScroll { s in PagerTrace.x(s.contentOffset.x) }
++            .onZTronScrollWillBeginDecelerating { _ in PagerTrace.note("oD") }
+             .modifier(PickersAbsorbIfAsked(on: Self.pickersAbsorb))
+         }
+     }
+@@ -445,7 +465,8 @@ struct UIKitControlsScreen: View {
+             }
+             .coordinateSpace(name: "nativeOuter")
+             .scrollTargetBehavior(.paging)
+-            .onPreferenceChange(NativeOuterOffsetKey.self) { nativeOuter = $0 }
++            .onAppear { NativePagerKVO.start() }
++            .onPreferenceChange(NativeOuterOffsetKey.self) { v in nativeOuter = v; MainActor.assumeIsolated { PagerTrace.x(v.x) } }
+         } else {
+             TabView {
+                 nativeInner.tag(0)
+@@ -481,3 +502,38 @@ private struct AncestorDragProbe: ViewModifier {
+         }
+     }
+ }
++
++/// ITEM128 diag (scratch only): a sequence's events in ms since the first, and the pager's x range.
++@MainActor enum PagerTrace {
++    static var t0: TimeInterval?
++    static var items: [String] = []
++    static var minX: CGFloat = 0
++    static var maxX: CGFloat = 0
++    static func note(_ s: String) {
++        let now = ProcessInfo.processInfo.systemUptime
++        if t0 == nil { t0 = now }
++        items.append("\(s)@\(Int(((now - (t0 ?? now)) * 1000).rounded()))")
++    }
++    static func x(_ v: CGFloat) { minX = min(minX, v); maxX = max(maxX, v) }
++    static var line: String { "tr=\(items.isEmpty ? "-" : items.joined(separator: ",")) xr=\(Int(minX.rounded()))..\(Int(maxX.rounded()))" }
++}
++
++#if canImport(UIKit)
++/// ITEM128 diag (scratch only): the native pager's x from UIKit's own `contentOffset` (KVO), into `PagerTrace` (`nX` = first move).
++@MainActor enum NativePagerKVO {
++    static var token: NSKeyValueObservation?
++    static var moved = false
++    static func start() {
++        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
++            guard let sv = NativeScrollProbe.outerScrollView() else { PagerTrace.note("nK0"); return }
++            token = sv.observe(\.contentOffset, options: [.new]) { sv, _ in
++                MainActor.assumeIsolated {
++                    let x = sv.contentOffset.x + sv.adjustedContentInset.left
++                    if abs(x) > 0.5, !moved { moved = true; PagerTrace.note("nX") }
++                    PagerTrace.x(x)
++                }
++            }
++        }
++    }
++}
++#endif
