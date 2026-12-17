@@ -36,6 +36,9 @@ if [ "$run" = 1 ]; then
           -only-testing:ZTronScrollViewTests/UIKitPanCoreTests    # D60's pure core (U2); U3 rewrites this gate for regions
           -only-testing:ZTronScrollViewTests/PickerProbeRuleTests      # PICKER-s1's probe rule
           -only-testing:ZTronScrollViewTests/PickerAbsorbModifierTests   # PICKER-s2: the modifier installs / updates the recognizer
+          -only-testing:ZTronScrollViewTests/PickerProbeRouteTests -only-testing:ZTronScrollViewTests/PickerProbeModeTests   # D103's leaf route; S1's modes
+          -only-testing:ZTronScrollViewTests/PickerProbeRegistryTests -only-testing:ZTronScrollViewTests/PickerProbeScopeTests   # PICKER-s4 S1b: one recognizer
+          -only-testing:ZTronScrollViewTests/PickerProbeTreeTests -only-testing:ZTronScrollViewTests/PickerDeclineTests   # per window, the tree's scope
           -only-testing:ZTronScrollViewTests/SheetDetectorTests -only-testing:ZTronScrollViewTests/SheetPathTests
           -only-testing:ZTronScrollViewTests/SheetProxyCoreTests -only-testing:ZTronScrollViewTests/SheetRefreshBridgeTests   # D87's pure core (SHEET-s6)
           -only-testing:ZTronScrollViewTests/UIKitPanPathTests -only-testing:ZTronScrollViewTests/UIKitPanShellTests   # D60 U3: path, latch, shell
