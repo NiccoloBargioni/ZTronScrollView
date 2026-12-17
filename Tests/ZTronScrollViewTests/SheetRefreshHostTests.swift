@@ -10,12 +10,6 @@ import ZTronScrollPhysics
 // control, and the control's inset is only read. The bridge's decisions are `SheetRefreshBridgeTests`'; the binding's wiring (the
 // coordinator's flags, the sync) is `SheetProxyBindingTests`'.
 
-/// `pump` returns at once when the run loop has no source (a dispatch timer is none): this one keeps turning until `seconds` passed.
-@MainActor func pumpFor(_ seconds: TimeInterval) {
-    let end = Date().addingTimeInterval(seconds)
-    while Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
-}
-
 @MainActor
 @Suite(.serialized)
 struct SheetRefreshHostTests {
@@ -81,7 +75,7 @@ struct SheetRefreshHostTests {
         #expect(!r.shell.isAnimatingRefreshInset && r.settled == 1)
     }
 
-    @Test func aRefreshBegunFromCodeBeginsTheControlAndRevealsIt() {
+    @Test func aRefreshBegunFromCodeBeginsTheControlAndRevealsIt() async {
         let r = Rig()
         r.install()
         r.shell.view.contentOffset = CGPoint(x: 0, y: 30)
@@ -89,7 +83,7 @@ struct SheetRefreshHostTests {
         #expect(r.control.isRefreshing && r.began == 0, "ours began: nobody asks our refresher to begin again")
         #expect(r.shell.isAnimatingRefreshInset && r.timers.count == 1)
         r.fireTimers()
-        pumpFor(0.6)
+        try? await Task.sleep(nanoseconds: 600_000_000)       // awaited, not spun: a nested run loop starves other suites' timers
         #expect(r.settled == 1)
         #expect(r.shell.view.contentOffset.y <= -r.shell.view.adjustedContentInset.top + 0.5,
                 "the proxy goes to where the control's inset shows (offset \(r.shell.view.contentOffset.y), inset \(r.shell.view.adjustedContentInset.top))")
@@ -199,7 +193,7 @@ struct SheetRefreshHostTests {
     }
 
     /// The defaults a lane runs: the hop is one run-loop turn, the timer is real time.
-    @Test func theDefaultHopAndTimerRunTheActionsLater() {
+    @Test func theDefaultHopAndTimerRunTheActionsLater() async {
         let r = Rig()
         var began = 0, settled = 0
         let host = SheetRefreshHost(shell: r.shell, beginOurRefresh: { began += 1 }, onSettled: { settled += 1 })
@@ -213,7 +207,7 @@ struct SheetRefreshHostTests {
         host.ourRefreshChanged(isRefreshing: false)
         pump(0.05)
         #expect(!host.control!.isRefreshing && r.shell.isAnimatingRefreshInset)
-        pumpFor(SheetRefreshHost.insetAnimationTime + 0.2)
+        try? await Task.sleep(nanoseconds: UInt64((SheetRefreshHost.insetAnimationTime + 0.2) * 1_000_000_000))
         #expect(!r.shell.isAnimatingRefreshInset, "flag")
         #expect(settled == 1, "settled \(settled)")
         host.remove()

@@ -906,7 +906,7 @@ struct SheetProxyBindingTests {
         pump(0.05)
         #expect(refresh.states[.top]?.mode == .notRefreshing)
         #expect(!rc.isRefreshing, "our refresher's end ended the control")
-        pumpFor(SheetRefreshHost.insetAnimationTime + 0.2)
+        try? await Task.sleep(nanoseconds: UInt64((SheetRefreshHost.insetAnimationTime + 0.2) * 1_000_000_000))
         #expect(rig.shell?.isAnimatingRefreshInset == false)
     }
 }

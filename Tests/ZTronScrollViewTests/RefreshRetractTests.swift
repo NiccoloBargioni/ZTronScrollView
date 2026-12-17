@@ -361,8 +361,8 @@ struct RefreshRetractTests {
     // MARK: Hosted: the animated reset, drawn for real
 
     /// `look=` and `vis=` of the leaf lines of the DEBUG trace (`RefreshTrace`: one line per change of what the leaf draws).
-    func leafLines() -> [(look: String, vis: Double)] {
-        ZTronRenderCounters.events.filter { $0.contains(" rf leaf ") }.map { line in
+    func leafLines(from events: [String] = ZTronRenderCounters.events) -> [(look: String, vis: Double)] {
+        events.filter { $0.contains(" rf leaf ") }.map { line in
             func field(_ key: String) -> String {
                 line.components(separatedBy: " ").first { $0.hasPrefix(key + "=") }.map { String($0.dropFirst(key.count + 1)) } ?? ""
             }
@@ -390,12 +390,23 @@ struct RefreshRetractTests {
         await wait(1.2)                                                   // revealed at the hold, shown past the minimum time
         #expect(s.refreshHoldInset.top == 60 && refresh.states[.top]?.mode == .refreshing)
         let bodies = counts.bodies
-        let before = leafLines().count
+        // The event log is a global: a synchronous suite that runs while this test awaits may `reset()` it or put its capacity back
+        // to 40 (the unit run interleaves suites at every await), which dropped the retraction's lines from a one-shot read at the
+        // end. The lines are collected as they appear instead, from the end of the refresh on, and the capacity is held.
+        var collected: [(look: String, vis: Double)] = []
+        var seen = Set<String>()
+        func collect() {
+            ZTronRenderCounters.eventCapacity = 3000
+            for line in ZTronRenderCounters.events where line.contains(" rf leaf ") && seen.insert(line).inserted {
+                collected.append(leafLines(from: [line])[0])
+            }
+        }
+        for line in ZTronRenderCounters.events where line.contains(" rf leaf ") { seen.insert(line) }   // drawn before the end: not counted
         s.endRefreshing()
-        await wait(0.1)
+        for _ in 0..<5 { await wait(0.02); collect() }
         #expect(s.refreshHoldInset.top == 0 && refresh.states[.top]?.mode == .notRefreshing, "the refresh is over")
-        await wait(1.5)
-        let retracting = leafLines().dropFirst(before).filter { $0.look == "spinner" }
+        for _ in 0..<75 { await wait(0.02); collect() }
+        let retracting = collected.filter { $0.look == "spinner" }
         #expect(retracting.count >= 4, "the indicator thins out over several frames: \(retracting.map { Int($0.vis) })")
         #expect(zip(retracting, retracting.dropFirst()).allSatisfy { $1.vis <= $0.vis + 0.001 }, "never grows back")
         #expect((retracting.first?.vis ?? 0) >= 59 && (retracting.last?.vis ?? 99) < 4, "from whole to nothing")
