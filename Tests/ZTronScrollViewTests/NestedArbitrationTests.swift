@@ -398,6 +398,9 @@ struct NestedArbitrationTests {
              innerLimits: 1...1)
     }
 
+    /// The static off-axis tolerance (45°, 45° itself off-axis: UIKit's tie is the inner's).
+    static let slow = 45 - NestedScrollArbiter.OffAxisRule.tieMargin
+
     /// Rule 1's tolerance in the sequence's deciding input.
     func decidedTolerance(_ r: Rig) -> Double? {
         for entry in r.arbiter.log {
@@ -408,10 +411,11 @@ struct NestedArbitrationTests {
 
     /// A slow drag: ZTron decides on the first sample past its 10 pt, where neither component has reached UIKit's 10 pt
     /// hysteresis, so neither native pan has begun; the one that will is the one whose axis the drag is closer to. Below 45°
-    /// the pager takes it (34° natively on four OSes: item 131), above 45° the list; 45° itself stays on-axis.
+    /// the pager takes it (34° natively on four OSes: item 131), from 45° the list (45° itself: both cross in one sample,
+    /// a tie, the list's natively on 17.5 / 18.5 / 27.0).
     @Test(arguments: OSPath.allCases, [Order.innerFirst, .outerFirst])
     func slowDiagonalGoesToTheAxisItIsCloserTo(path: OSPath, order: Order) {
-        for (degrees, listTakes) in [(15.0, false), (30, false), (34, false), (44, false), (45, false), (46, true), (60, true)] {
+        for (degrees, listTakes) in [(15.0, false), (30, false), (34, false), (44, false), (45, true), (46, true), (60, true)] {
             let r = listInPager(path)
             let d = diagonal(degrees, 11)
             swipe(r, dx: d.dx, dy: d.dy, order: order)
@@ -422,7 +426,7 @@ struct NestedArbitrationTests {
                 #expect(r.outer.dragged && r.outer.offset.x > 0, "\(degrees)°")
                 expectLoser(r.inner, offset: CGPoint(x: 0, y: 200), "\(degrees)°")
             }
-            #expect(decidedTolerance(r) == 45 && r.decisions == 1, "\(degrees)°")
+            #expect(decidedTolerance(r) == Self.slow && r.decisions == 1, "\(degrees)°")
         }
     }
 
@@ -445,7 +449,7 @@ struct NestedArbitrationTests {
                 #expect(r.outer.dragged && r.outer.offset.x > 0, "\(degrees)°")
                 expectLoser(r.inner, offset: CGPoint(x: 0, y: 200), "\(degrees)°")
             }
-            #expect(decidedTolerance(r) == (across ? min(45, tie) : 45), "\(degrees)°")
+            #expect(decidedTolerance(r) == (across ? min(45, tie) : Self.slow), "\(degrees)°")
         }
     }
 
@@ -461,7 +465,7 @@ struct NestedArbitrationTests {
         r = make(path, innerOffset: CGPoint(x: 100, y: 100), innerZoom: 2)
         d = diagonal(20, 11)                                                       // slow: closer to the pager's axis
         swipe(r, dx: d.dx, dy: d.dy, order: order)
-        #expect(r.outer.dragged && r.outer.offset.x > 0 && decidedTolerance(r) == 45)
+        #expect(r.outer.dragged && r.outer.offset.x > 0 && decidedTolerance(r) == Self.slow)
         expectLoser(r.inner, offset: CGPoint(x: 100, y: 100), zoom: 2)
     }
 
@@ -506,7 +510,7 @@ struct NestedArbitrationTests {
         swipe(r, dx: d.dx, dy: d.dy, order: order)
         #expect(r.inner.dragged && r.inner.offset.x > 100)
         expectLoser(r.outer, offset: CGPoint(x: 0, y: 200))
-        #expect(decidedTolerance(r) == 45)
+        #expect(decidedTolerance(r) == Self.slow)
     }
 
     /// Same axis (a vertical list in a vertical outer): both pans begin on the same vertical travel, so the horizontal part of
@@ -536,7 +540,7 @@ struct NestedArbitrationTests {
         r.inner.coord.dragPath = .uikitPan
         let d = diagonal(34, 40)                                                 // the list's by the sample test
         swipe(r, dx: d.dx, dy: d.dy, order: .innerFirst)
-        #expect(decidedTolerance(r) == 45)
+        #expect(decidedTolerance(r) == Self.slow)
         #expect(r.outer.dragged)
         expectLoser(r.inner, offset: CGPoint(x: 0, y: 200))
     }
@@ -567,7 +571,7 @@ struct NestedArbitrationTests {
         // The zoomer declined this sequence: passed over, the list is resolved and takes the steep diagonal (45°).
         r.clearLogs()
         outerSwipe(declining: zoomer.coord.participant?.token)
-        #expect(decidedTolerance(r) == 45 && r.arbiter.currentOwner == .participant && !r.outer.dragged)
+        #expect(decidedTolerance(r) == Self.slow && r.arbiter.currentOwner == .participant && !r.outer.dragged)
         r.outer.coord.handle(.touchesEnded(time: r.now))
     }
 
@@ -577,16 +581,16 @@ struct NestedArbitrationTests {
             Rule.tolerance(translation: CGSize(width: w, height: h), pagingAxis: axis, innerMovesAcross: across, isTranslation: translation,
                            innerCone: cone)
         }
-        #expect(t(-9, -6, .horizontal) == 45)                                     // slow: neither pan has begun
+        #expect(t(-9, -6, .horizontal) == Self.slow)                                     // slow: neither pan has begun
         #expect(t(-30, -10, .horizontal) == 0 && t(-30, 10, .horizontal) == 0)  // 10 pt across: the inner's (tie included)
-        #expect(t(-30, -9.99, .horizontal) == 45)
-        #expect(t(-30, -10, .horizontal, translation: false) == 45)            // not a translation: the angle alone
-        #expect(t(10, -30, .vertical) == 0 && t(9.99, -30, .vertical) == 45)
+        #expect(t(-30, -9.99, .horizontal) == Self.slow)
+        #expect(t(-30, -10, .horizontal, translation: false) == Self.slow)            // not a translation: the angle alone
+        #expect(t(10, -30, .vertical) == 0 && t(9.99, -30, .vertical) == Self.slow)
         #expect(t(-30, -30, .horizontal, across: false) == 90 && t(0, 0, .vertical, across: false) == 90)
         // The inner's cone bounds a tie: 90 - cone, never above the static boundary nor below 0.
         #expect(t(-30, -10, .horizontal, cone: 60) == 30 && t(-30, -10, .horizontal, cone: 85) == 5)
         #expect(t(-30, -10, .horizontal, cone: 40) == 45 && t(-30, -10, .horizontal, cone: 120) == 0)
-        #expect(t(-9, -6, .horizontal, cone: 60) == 45)
+        #expect(t(-9, -6, .horizontal, cone: 60) == Self.slow)
         #expect(Rule.hysteresis == 10 && Rule.boundary == 45)
         // The cone per OS (27+: 60°, earlier: none).
         #expect(Rule.innerCone(osMajor: 15) == 90 && Rule.innerCone(osMajor: 17) == 90 && Rule.innerCone(osMajor: 18) == 90)
@@ -626,7 +630,7 @@ struct NestedArbitrationTests {
         swipe(r, dx: d.dx, dy: d.dy, order: order, end: false)
         #expect(r.inner.dragged && r.inner.offset.y > 0, "rubber band \(r.inner.offset)")
         expectLoser(r.outer, offset: .zero)
-        #expect(decidedTolerance(r) == 45)
+        #expect(decidedTolerance(r) == Self.slow)
         lift(r, dx: d.dx * 1.5, dy: d.dy * 1.5, order: order)
     }
 

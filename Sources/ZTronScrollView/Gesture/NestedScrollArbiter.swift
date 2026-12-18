@@ -235,20 +235,23 @@ final class NestedScrollArbiter: ScrollArbiter {
     /// - an inner that can, with the translation at least `hysteresis` across the axis, has begun natively, alone or in a
     ///   tie, if the drag lies in its cone: off-axis means more than `90 - innerCone` (a fast drag's first sample);
     /// - otherwise neither pan has begun, and the one that will is the one whose axis the drag is closer to (45°; a
-    ///   drag at exactly 45° stays on-axis). The angle alone also decides for a heading that is not the finger's
-    ///   translation (`isTranslation` false: D60's UIKit pan, the sheet proxy, a foreign participant).
+    ///   drag at exactly 45° crosses both in one sample, a tie, the inner's: `boundary` minus `tieMargin`, as rule 1 needs
+    ///   more than its tolerance). The angle alone also decides for a heading that is not the finger's translation
+    ///   (`isTranslation` false: D60's UIKit pan, the sheet proxy, a foreign participant).
     enum OffAxisRule {
         /// UIScrollView's pan hysteresis along an axis (`PanSession.hysteresis`).
         static let hysteresis: CGFloat = 10
         /// The static boundary, degrees from the outer's axis.
         static let boundary: Double = 45
+        /// How far below `boundary` the static tolerance sits, so that 45° itself is off-axis (rule 1 adds a 1e-9° slack).
+        static let tieMargin: Double = 1e-6
 
         static func tolerance(translation: CGSize, pagingAxis: Axis, innerMovesAcross: Bool, isTranslation: Bool,
                               innerCone: Double) -> Double {
             guard innerMovesAcross else { return 90 }
             let across = pagingAxis == .horizontal ? translation.height : translation.width
             if isTranslation, across.magnitude >= hysteresis { return min(boundary, max(0, 90 - innerCone)) }
-            return boundary
+            return boundary - tieMargin
         }
 
         /// The half-angle, in degrees, of a one-axis `UIScrollView` pan's acceptance cone around its axis (an inner that also
