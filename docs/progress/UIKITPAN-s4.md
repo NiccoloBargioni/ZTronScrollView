@@ -31,6 +31,8 @@ Tests (private devices u3-27 / u3-265 / u3-185 / u3-175 and u3c-*; one UI lane m
   - 27.0 / 26.5 / 18.5: `UIKitControlsUITests.testWheels{Plain,Nested,Pager}Picker` fail (pick stays 0) in every mode.
     **Pre-existing on main**: they fail identically at 426cb4d (main), 98ebadc (S2 merge) and 0efa652 (U3) (bisect on 27.0
     and 18.5); PICKER-s2's logs had them green, so something on main or in the runtime changed since. Not this branch's.
+    **Corrected 2026-12-15 (PICKER-s3):** nothing changed. Those green logs ran with `--picker` (the modifier on); with it off the
+    same 3 rows already failed on 2026-11-04. No bisect needed: `docs/design/PICKER-default-on.md` §1.
   - 18.5: `SheetUITests` Y1 / Y2 / Y3 / Y5 (+ Y4 preferred) fail; Y1 / Y5 **also fail at 426cb4d (main)**: pre-existing.
   - Singles, not reproduced: 27.0 preferred `ProofUITests.testNoClockTicksAtRest` (2 ticks), `ResizeUITests` "Zoom" tap;
     18.5 preferred `ObservationUITests.testDelegateModifiersAndPhasesShareOneOrder`.
