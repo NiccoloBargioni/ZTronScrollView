@@ -29,6 +29,10 @@ final class PanCoordinator: ObservableObject {
     /// `dragPath` latched at this sequence's touch-down (D60 §3 "Per sequence"): the pinch takes its values from the
     /// D31 observer instead of its own gesture while true (recognition only).
     private(set) var sequenceUsesUIKitPan = false
+    /// This sequence's owner asks carry the finger's translation since touch-down (`PanSession`'s pending translation on the
+    /// SwiftUI path), not D60's direction (maybe a velocity) or the sheet proxy's heading (past its hysteresis): the nested
+    /// arbiter's sample test reads it (item 131, `NestedScrollArbiter.OffAxisRule`). Latched with `sequenceUsesUIKitPan`.
+    private(set) var sequenceAsksWithTranslation = true
     private(set) var session = PanSession()
     private var tracker = PointVelocityTracker()
     private var pendingBegin = false
@@ -355,6 +359,7 @@ final class PanCoordinator: ObservableObject {
         // DragGesture fallback), so `touchDuration` is never negative or decades long.
         if case let .touchDown(location, _, touchCount) = incoming {
             sequenceUsesUIKitPan = dragPath.usesUIKitPan
+            sequenceAsksWithTranslation = !dragPath.usesUIKitPan
             event = .touchDown(location: location, time: state.now(), touchCount: touchCount)
             // Container role: the sequence begins at the first finger down (before the catch below stops our motion,
             // so the snapshot sees it). Without inners, or while we cannot scroll, nothing is asked and nothing begins.
@@ -672,6 +677,7 @@ final class PanCoordinator: ObservableObject {
         guard !pickerAbsorbsUIKitPan(direction: direction) else { return false }
         // The touch-down stamps and the new-sequence resets of `handle(.touchDown)`.
         sequenceUsesUIKitPan = dragPath.usesUIKitPan
+        sequenceAsksWithTranslation = false   // the proxy's direction, then its offset's motion
         pinchOwnedPan = false; panContinuedFromPinch = false; heldRelease = nil
         let env = peekEnvironment()
         guard env.isScrollEnabled, !env.axes.isEmpty, touchCount < 2 else { return false }

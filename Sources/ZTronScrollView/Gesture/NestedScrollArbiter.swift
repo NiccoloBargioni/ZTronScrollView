@@ -108,10 +108,10 @@ final class NestedScrollArbiter: ScrollArbiter {
         // Rule 6 must not hand a swipe to a container that ignores it (see `isArbitrating`).
         guard isArbitrating else { return .participant }
         let asking = participants[participant]?.value
-        // A ZTron inner's heading is its translation unless its sequence runs D60's UIKit pan (a direction, maybe a
-        // velocity); a foreign participant's is its own (UIKit's translation lacks the hysteresis): angle only.
+        // A ZTron inner's heading is the finger's translation on the SwiftUI path only; a foreign participant's is its own
+        // (UIKit's translation lacks the hysteresis): the angle alone decides for those.
         let coordinator = (asking as? ArbitrationParticipant)?.coordinator
-        prepare(translation, participant: asking, isTranslation: coordinator.map { !$0.sequenceUsesUIKitPan } ?? false)
+        prepare(translation, participant: asking, isTranslation: coordinator?.sequenceAsksWithTranslation ?? false)
         return reference.owner(ofDragFrom: start, translation: translation, touchCount: touchCount, participant: participant)
     }
 
@@ -119,7 +119,7 @@ final class NestedScrollArbiter: ScrollArbiter {
 
     /// The outer's own question, through the same rules and cache. `start` is in the outer's content space.
     func containerOwner(ofDragFrom start: CGPoint, translation: CGSize, touchCount: Int) -> ScrollOwner {
-        prepare(translation, participant: resolvedParticipant(at: start), isTranslation: !(container?.sequenceUsesUIKitPan ?? false))
+        prepare(translation, participant: resolvedParticipant(at: start), isTranslation: container?.sequenceAsksWithTranslation ?? false)
         return reference.containerOwner(ofDragFrom: start, translation: translation, touchCount: touchCount)
     }
 
@@ -231,7 +231,7 @@ final class NestedScrollArbiter: ScrollArbiter {
     ///   fast drag's first sample, from any angle but the axis itself;
     /// - otherwise neither pan has begun, and the one that will is the one whose axis the drag is closer to (45°; a
     ///   drag at exactly 45° stays on-axis). The angle alone also decides for a heading that is not the finger's
-    ///   translation (`isTranslation` false: D60's UIKit pan, a foreign participant).
+    ///   translation (`isTranslation` false: D60's UIKit pan, the sheet proxy, a foreign participant).
     enum OffAxisRule {
         /// UIScrollView's pan hysteresis along an axis (`PanSession.hysteresis`).
         static let hysteresis: CGFloat = 10
