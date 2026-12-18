@@ -129,13 +129,23 @@ import ZTronScrollPhysics
         guard case let .release(r) = fx.last else { Issue.record("no release"); return }
         #expect(r.zeroVelocity && r.origin == Self.p0 && r.liftTime == 1.5 && r.dragStart == Self.p0)
 
+        // UIKit's pan never begins on the lift: a lift whose own translation reaches 10 pt along y engages nothing either.
         var g = PanSession(), f = Self.env(.vertical)
         Self.down(&g, f)
         _ = Self.sample(&g, &f, 9.9, -1.3)
-        // The lift's own sample engages it: the content moves there, and the release keeps its velocity.
-        let gx = g.handle(.dragEnded(translation: CGSize(width: 60, height: -12), time: 1.5, fallbackVelocity: nil), env: f)
+        let gx = g.handle(.dragEnded(translation: CGSize(width: 60, height: -12), time: 1.5,
+                                     fallbackVelocity: CGVector(dx: 2400, dy: -480)), env: f)
+        #expect(Self.offset(gx) == Self.p0)
         guard case let .release(r2) = gx.last else { Issue.record("no release"); return }
-        #expect(!r2.zeroVelocity && r2.origin == CGPoint(x: 100, y: 252))
+        #expect(r2.zeroVelocity && r2.origin == Self.p0)
+        // An engaged drag keeps its velocity, and its lift sample still moves it.
+        var k = PanSession(), ke = Self.env(.vertical)
+        Self.down(&k, ke)
+        _ = Self.sample(&k, &ke, 9.9, -1.3)
+        _ = Self.sample(&k, &ke, 20, -12)
+        let kx = k.handle(.dragEnded(translation: CGSize(width: 40, height: -30), time: 1.5, fallbackVelocity: nil), env: ke)
+        guard case let .release(r3) = kx.last else { Issue.record("no release"); return }
+        #expect(!r3.zeroVelocity && r3.origin == CGPoint(x: 100, y: 270))
     }
 
     // MARK: Which axes count

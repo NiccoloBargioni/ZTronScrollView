@@ -211,10 +211,12 @@ struct PanSession: Equatable {
                 phase = .dragging(drag)
                 return [.setOffset(p)]
             case let .dragEnded(translation, time, fallback):
-                let p = follow(&drag, translation, direction: nil, env: env)
+                // UIKit's pan never begins on the lift: a drag still waiting (or failed) stays where it is and flings nothing
+                // (D121), even when the lift's own translation reaches the hysteresis.
+                let engaged = drag.engaged
+                let p = engaged ? follow(&drag, translation, direction: nil, env: env) : env.presentationOffset
                 phase = .released
-                // A drag that never engaged moved nothing, and UIKit's pan never began: the lift flings nothing (D121).
-                return [.setOffset(p), .release(request(drag, origin: p, time: time, fallback: fallback, zero: !drag.engaged))]
+                return [.setOffset(p), .release(request(drag, origin: p, time: time, fallback: fallback, zero: !engaged))]
             case .cancelled:
                 phase = .released
                 return [.release(request(drag, origin: drag.current, time: .nan, fallback: nil, zero: true))]
