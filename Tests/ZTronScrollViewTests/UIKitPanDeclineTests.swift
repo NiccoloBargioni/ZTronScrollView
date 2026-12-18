@@ -117,12 +117,13 @@ struct UIKitPanDeclineTests {
         var token: ScrollArbitrationToken { inner.coord.participant!.token! }
     }
 
-    /// Outer: horizontal pager, three 100 pt pages. Inner: a 1× zoomer that fits (it cannot move), page 0.
-    func make(_ path: OSPath) -> Rig {
+    /// Outer: horizontal pager, three 100 pt pages. Inner, page 0: a vertical list (`fitted`: a 1× zoomer that fits).
+    func make(_ path: OSPath, fitted: Bool = false) -> Rig {
         let clock = Clock()
         let outer = makeSide(path, axes: .horizontal, content: CGSize(width: 300, height: 200), paging: true, clock: clock)
-        let inner = makeSide(path, axes: [.horizontal, .vertical], content: CGSize(width: 100, height: 200), limits: 1...4,
-                             clock: clock)
+        let inner = fitted
+            ? makeSide(path, axes: [.horizontal, .vertical], content: CGSize(width: 100, height: 200), limits: 1...4, clock: clock)
+            : makeSide(path, axes: .vertical, content: CGSize(width: 100, height: 600), clock: clock)
         inner.coord.setArbiter(outer.coord.nestedArbiter)
         inner.coord.participant?.register(frame: CGRect(x: 0, y: 0, width: 100, height: 200))
         outer.delegate.log.removeAll(); inner.delegate.log.removeAll()
@@ -130,8 +131,10 @@ struct UIKitPanDeclineTests {
     }
 
     let start = CGPoint(x: 50, y: 100)
-    /// 35° above horizontal: more than the pager's 30° tolerance, so the arbiter's rule 1 gives it to the inner view,
-    /// which cannot move and declines it (the "30–45° hole" on a 1× zoomer page).
+    /// 35° above horizontal, 28 pt across the pager's axis: natively both pans began in this sample, a tie inside the list's
+    /// cone, so the arbiter's rule 1 gives it to the list (D120, item 131), whose UIKit pan declines it all the same (outside
+    /// its 45° cone): the inconsistency `participantDeclined` resolves. (Before D120 the inner here was a 1× zoomer, which
+    /// rule 1 no longer reaches: `aFittedZoomerNeverGetsTheSteepSwipe`.)
     func steep(_ k: CGFloat) -> CGSize { CGSize(width: -40 * k, height: -28 * k) }
 
     func touchDown(_ r: Rig) {
@@ -154,14 +157,27 @@ struct UIKitPanDeclineTests {
         #expect(!r.inner.state.isTracking && !r.inner.state.isDragging && !r.inner.state.isDecelerating)
     }
 
-    /// Without a decline the arbiter hands the steep swipe to the inner view, which cannot follow it: nothing moves.
-    @Test(arguments: OSPath.allCases) func baselineTheSteepSwipeDiesOnTheInnerView(path: OSPath) {
+    /// Without a decline the arbiter hands the steep swipe to the list: the outer never moves.
+    @Test(arguments: OSPath.allCases) func baselineTheSteepSwipeIsTheListsWithoutADecline(path: OSPath) {
         let r = make(path)
         touchDown(r)
         outerDrag(r, 1); outerDrag(r, 1.5)
         #expect(r.arbiter.currentOwner == .participant)
         lift(r, 1.5)
         #expect(r.outer.offset == .zero && r.outer.dragCallbacks.isEmpty)
+    }
+
+    /// D120: a 1× zoomer cannot move across the pager's axis, so rule 1 never hands it the steep swipe (the former "30–45° hole",
+    /// which its UIKit pan's decline closed): the pager takes it at once, as natively only its pan can begin.
+    @Test(arguments: OSPath.allCases) func aFittedZoomerNeverGetsTheSteepSwipe(path: OSPath) {
+        let r = make(path, fitted: true)
+        touchDown(r)
+        outerDrag(r, 1)
+        #expect(r.arbiter.currentOwner == .container && r.outer.state.isTracking)
+        outerDrag(r, 1.5)
+        lift(r, 1.5)
+        #expect(r.outer.dragCallbacks.first == "willBeginDragging" && r.outer.offset.x > 0)
+        expectInnerUntouched(r)
     }
 
     /// The order `participantDeclined` assumes: the inner's `shouldBegin` declines before the outer's `.began` asks.
