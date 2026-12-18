@@ -522,6 +522,36 @@ struct NestedArbitrationTests {
         expectLoser(r.inner, offset: CGPoint(x: 0, y: 200))
     }
 
+    /// The outer's own ask reads rule 1's capability from the participant the reference resolves the touch to: the latest
+    /// registered on equal areas, a declined one passed over.
+    @Test(arguments: OSPath.allCases) func theOutersAskReadsTheResolvedParticipant(path: OSPath) {
+        let r = listInPager(path)                                                // the list, registered at (0, 0, 100, 200)
+        let zoomer = makeSide(path, axes: [.horizontal, .vertical], content: CGSize(width: 100, height: 200), offset: .zero,
+                              limits: 1...4, clock: r.clock)
+        zoomer.coord.setArbiter(r.arbiter)
+        zoomer.coord.participant?.register(frame: CGRect(x: 0, y: 0, width: 100, height: 200))
+        let d = diagonal(60, 11)
+        func outerSwipe(declining token: ScrollArbitrationToken? = nil) {
+            r.outer.coord.handle(.touchDown(location: start, time: r.now, touchCount: 1))
+            if let token { r.arbiter.participantDeclined(token) }
+            r.now += 0.02
+            r.outer.coord.handle(.dragChanged(translation: CGSize(width: d.dx, height: d.dy), startLocation: start, time: r.now))
+        }
+        // Equal areas: the zoomer, registered last, is resolved. It cannot move across: rule 1 is off and the outer drags.
+        outerSwipe()
+        #expect(decidedTolerance(r) == 90 && r.arbiter.currentOwner == .container && r.outer.dragged)
+        r.outer.coord.handle(.dragEnded(translation: CGSize(width: d.dx, height: d.dy), time: r.now, fallbackVelocity: nil))
+        r.outer.coord.handle(.touchesEnded(time: r.now))
+        var settle = 0
+        while r.outer.state.phase != .idle, settle < 600 { r.tick(); settle += 1 }
+        #expect(!r.arbiter.isSequenceActive)
+        // The zoomer declined this sequence: passed over, the list is resolved and takes the steep diagonal (45°).
+        r.clearLogs()
+        outerSwipe(declining: zoomer.coord.participant?.token)
+        #expect(decidedTolerance(r) == 45 && r.arbiter.currentOwner == .participant && !r.outer.dragged)
+        r.outer.coord.handle(.touchesEnded(time: r.now))
+    }
+
     @Test func offAxisRuleTable() {
         typealias Rule = NestedScrollArbiter.OffAxisRule
         func t(_ w: CGFloat, _ h: CGFloat, _ axis: Axis, across: Bool = true, translation: Bool = true) -> Double {
