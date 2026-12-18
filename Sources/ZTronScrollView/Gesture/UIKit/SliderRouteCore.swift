@@ -63,8 +63,8 @@ enum SliderRouteCore {
     /// A touch that reaches the slider at the interval stays the slider's, whatever the drag does next: UIScrollView never takes
     /// back a touch a control got (`touchesShouldCancel(in:)` is false for a `UIControl`). Measured on 17.5 / 18.5 / 26.5 / 27.0
     /// (ITEM130-s1): a 0.4 s press on the slider, thumb or bare track, then a drag: nothing scrolls, no pager pages. The views
-    /// drop it.
-    static func viewsDropAtTheInterval(_ mode: Mode) -> Bool { mode != .off }
+    /// drop it, unless another finger went down meanwhile (`otherFinger`): a pinch or a two-finger drag is the views'.
+    static func viewsDropAtTheInterval(_ mode: Mode, otherFinger: Bool) -> Bool { mode != .off && !otherFinger }
 
     /// Travel from the touch-down point (window coordinates) at which the route decides, as the claim.
     static let decisionDistance = ControlClaimCore.decisionDistance
@@ -108,17 +108,17 @@ enum SliderRouteCore {
     /// took the touch, whatever the direction: the drag is the slider's, and SwiftUI's recognizers are stopped. Otherwise it stays
     /// possible until the touch's end: it holds every routed touch until then, because UIKit resets a recognizer that ends or
     /// fails at once, mid-touch, and the block's reset is what ends the views' drop.
-    static func blockBegins(_ decision: Decision, mode: Mode, sliderTakes: Bool) -> Bool {
-        guard decision != .undecided, mode == .hold(blocks: true) else { return false }
+    static func blockBegins(_ decision: Decision, mode: Mode, sliderTakes: Bool, otherFinger: Bool) -> Bool {
+        guard decision != .undecided, mode == .hold(blocks: true), !otherFinger else { return false }
         return sliderTakes
     }
 
     /// A drag that is the slider's: the ZTron views under the touch drop it (item 47's `controlClaimed`). From 26, one its own
     /// recognizers took. Below 26, one along an axis the views do not scroll (the hold fails and the slider gets the touch):
     /// natively the scroll view's pan never begins, but on 17.5 SwiftUI's recognizer still delivers one sample before the
-    /// tracking slider cancels it.
-    static func viewsDrop(_ decision: Decision, mode: Mode, sliderTakes: Bool) -> Bool {
-        guard decision != .undecided else { return false }
+    /// tracking slider cancels it. Never once another finger went down (`otherFinger`): a multi-finger gesture is the views'.
+    static func viewsDrop(_ decision: Decision, mode: Mode, sliderTakes: Bool, otherFinger: Bool) -> Bool {
+        guard decision != .undecided, !otherFinger else { return false }
         switch mode {
         case .off: return false
         case .discard: return holdStep(decision, mode: mode) == .fail

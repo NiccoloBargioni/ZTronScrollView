@@ -48,6 +48,11 @@ e7b69ed), native and ZTron with D118, 17.5 / 18.5 / 26.5 / 27.0, plain / nested 
   and D118 undid the drop at either recognizer's reset. The block now receives every routed touch and holds it to its end
   (continuous where it blocks, possible otherwise); only its reset ends the drop. This also closes the same hole in D118's
   `.ancestorGestures` mode, which no UI row covers.
+- An independent review (a fresh agent on 2ae22fe) found no bug in the single-finger paths and two ways the longer drop could
+  outlive its touch, fixed in the fix round: another finger while a touch is routed (the sequence notes it; then no drop and no
+  block, so a pinch stays the views'), and a removal of the recognizers mid-touch (it now ends the routed touch, as the claim's
+  recognizer does). Its third finding, a double drop by the claim and the route on one view below 26 in a native page with
+  `.inNativeScrollView`, re-declines a declined sequence and ends with the touch: left as is, recorded in design §8.4.
 
 ## Open
 - Item 131 (new): ZTron's nested arbitration gives a 34° swipe in a pager to the vertical page; native gives it to the pager.

@@ -196,6 +196,12 @@ Every topology gives the same row except where the table says otherwise.
   SwiftUI's recognizer; under `.ancestorGestures` nothing would have. Now the block receives every routed touch, in every mode, and
   holds it to its end: a continuous recognizer that begins where it blocks (`.hold(blocks: true)` and the slider took the touch)
   and otherwise stays possible, preventing nothing, until the touch ends or is cancelled. Its reset alone ends the drop.
+- **Another finger, a removal.** An independent review of the first build found two ways the longer drop could outlive its
+  touch, both fixed: a finger that goes down while a touch is routed is never received, but the sequence notes it, and from then
+  on nothing is the slider's (no drop at the decision or the interval, no block), as a native scroll view's pinch takes the held
+  touch; and a move or removal of the recognizers mid-touch (the view left) ends the routed touch, as the claim's recognizer
+  does, whether or not UIKit resets removed recognizers. A double drop (the claim and the route on the same view below 26, in a
+  native page with `.inNativeScrollView`) re-declines an already declined sequence and both end at the touch's end; left as is.
 - Unchanged: the members, the leaf, the window route, the opt-out, what ends the hold.
 
 ### 8.5 Left out, and why

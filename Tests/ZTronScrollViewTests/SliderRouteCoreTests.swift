@@ -40,10 +40,11 @@ struct SliderRouteCoreTests {
 
     /// A touch that reaches the slider at the interval stays the slider's (a 0.4 s press, then a drag: native never scrolls).
     @Test func theViewsDropAHeldTouchAtTheInterval() {
-        #expect(SliderRouteCore.viewsDropAtTheInterval(.discard(scrollsX: true, scrollsY: false)))
-        #expect(SliderRouteCore.viewsDropAtTheInterval(.hold(blocks: true)))
-        #expect(SliderRouteCore.viewsDropAtTheInterval(.hold(blocks: false)))
-        #expect(!SliderRouteCore.viewsDropAtTheInterval(.off))
+        #expect(SliderRouteCore.viewsDropAtTheInterval(.discard(scrollsX: true, scrollsY: false), otherFinger: false))
+        #expect(SliderRouteCore.viewsDropAtTheInterval(.hold(blocks: true), otherFinger: false))
+        #expect(SliderRouteCore.viewsDropAtTheInterval(.hold(blocks: false), otherFinger: false))
+        #expect(!SliderRouteCore.viewsDropAtTheInterval(.off, otherFinger: false))
+        #expect(!SliderRouteCore.viewsDropAtTheInterval(.hold(blocks: true), otherFinger: true), "a pinch is the views'")
     }
 
     @Test func onlyAOneFingerSequenceIsTracked() {
@@ -87,34 +88,43 @@ struct SliderRouteCoreTests {
     }
 
     /// With `ZTronControlDrags.control` the block begins on a drag the slider's own recognizers took, in any direction; on any
-    /// other drag, and in every other mode, it stays possible to the touch's end.
+    /// other drag, in every other mode, and once another finger went down, it stays possible to the touch's end.
     @Test func theBlockBeginsOnADragTheSliderTookInAnyDirection() {
         let block = SliderRouteCore.Mode.hold(blocks: true)
-        #expect(!SliderRouteCore.blockBegins(.undecided, mode: block, sliderTakes: true))
-        #expect(SliderRouteCore.blockBegins(.horizontal, mode: block, sliderTakes: true))
-        #expect(SliderRouteCore.blockBegins(.vertical, mode: block, sliderTakes: true), "item 130: the thumb's vertical drag")
-        #expect(!SliderRouteCore.blockBegins(.horizontal, mode: block, sliderTakes: false), "the bare track's drag is the views'")
-        #expect(!SliderRouteCore.blockBegins(.vertical, mode: block, sliderTakes: false))
-        #expect(!SliderRouteCore.blockBegins(.horizontal, mode: .hold(blocks: false), sliderTakes: true), "`.ancestorGestures`")
-        #expect(!SliderRouteCore.blockBegins(.vertical, mode: .discard(scrollsX: true, scrollsY: false), sliderTakes: true))
+        func begins(_ d: SliderRouteCore.Decision, _ mode: SliderRouteCore.Mode, takes: Bool, finger: Bool = false) -> Bool {
+            SliderRouteCore.blockBegins(d, mode: mode, sliderTakes: takes, otherFinger: finger)
+        }
+        #expect(!begins(.undecided, block, takes: true))
+        #expect(begins(.horizontal, block, takes: true))
+        #expect(begins(.vertical, block, takes: true), "item 130: the thumb's vertical drag")
+        #expect(!begins(.horizontal, block, takes: false), "the bare track's drag is the views'")
+        #expect(!begins(.vertical, block, takes: false))
+        #expect(!begins(.horizontal, .hold(blocks: false), takes: true), "`.ancestorGestures`")
+        #expect(!begins(.vertical, .discard(scrollsX: true, scrollsY: false), takes: true))
+        #expect(!begins(.vertical, block, takes: true, finger: true), "a pinch is the views'")
     }
 
     /// The views drop a drag that is the slider's: from 26 one its own recognizers took, in any direction; below 26 one along
-    /// an axis they do not scroll (17.5's one stray sample, natively none).
+    /// an axis they do not scroll (17.5's one stray sample, natively none); never once another finger went down.
     @Test func theViewsDropADragThatIsTheSliders() {
-        for decision in [SliderRouteCore.Decision.horizontal, .vertical] {
-            #expect(SliderRouteCore.viewsDrop(decision, mode: .hold(blocks: true), sliderTakes: true))
-            #expect(SliderRouteCore.viewsDrop(decision, mode: .hold(blocks: false), sliderTakes: true))
-            #expect(!SliderRouteCore.viewsDrop(decision, mode: .hold(blocks: true), sliderTakes: false), "the bare track's drag")
-            #expect(!SliderRouteCore.viewsDrop(decision, mode: .discard(scrollsX: true, scrollsY: true), sliderTakes: false),
-                    "below 26 a drag along an axis the views scroll is theirs")
-            #expect(!SliderRouteCore.viewsDrop(decision, mode: .off, sliderTakes: true))
+        func drops(_ d: SliderRouteCore.Decision, _ mode: SliderRouteCore.Mode, takes: Bool, finger: Bool = false) -> Bool {
+            SliderRouteCore.viewsDrop(d, mode: mode, sliderTakes: takes, otherFinger: finger)
         }
-        #expect(SliderRouteCore.viewsDrop(.horizontal, mode: .discard(scrollsX: false, scrollsY: true), sliderTakes: false),
-                "below 26 a mostly horizontal drag in a vertical view is the slider's")
-        #expect(SliderRouteCore.viewsDrop(.vertical, mode: .discard(scrollsX: true, scrollsY: false), sliderTakes: false))
-        #expect(!SliderRouteCore.viewsDrop(.undecided, mode: .hold(blocks: true), sliderTakes: true))
-        #expect(!SliderRouteCore.viewsDrop(.undecided, mode: .discard(scrollsX: false, scrollsY: true), sliderTakes: false))
+        let column = SliderRouteCore.Mode.discard(scrollsX: false, scrollsY: true)
+        for decision in [SliderRouteCore.Decision.horizontal, .vertical] {
+            #expect(drops(decision, .hold(blocks: true), takes: true))
+            #expect(drops(decision, .hold(blocks: false), takes: true))
+            #expect(!drops(decision, .hold(blocks: true), takes: false), "the bare track's drag")
+            #expect(!drops(decision, .discard(scrollsX: true, scrollsY: true), takes: false),
+                    "below 26 a drag along an axis the views scroll is theirs")
+            #expect(!drops(decision, .off, takes: true))
+            #expect(!drops(decision, .hold(blocks: true), takes: true, finger: true), "another finger: the views' gesture")
+        }
+        #expect(drops(.horizontal, column, takes: false), "below 26 a mostly horizontal drag in a vertical view is the slider's")
+        #expect(drops(.vertical, .discard(scrollsX: true, scrollsY: false), takes: false))
+        #expect(!drops(.horizontal, column, takes: false, finger: true))
+        #expect(!drops(.undecided, .hold(blocks: true), takes: true))
+        #expect(!drops(.undecided, column, takes: false))
     }
 
     /// From 26 the slider's own pan, SwiftUI's recognizer and a scroll view's end the hold; the window's never do, and below 26

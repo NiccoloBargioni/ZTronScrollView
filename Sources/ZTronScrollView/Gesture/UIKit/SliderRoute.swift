@@ -119,6 +119,9 @@ extension PanCoordinator: SliderRouteOwner {}
     private(set) var decision = SliderRouteCore.Decision.undecided
     /// From 26, read at the decision: the slider's own recognizers took the touch (a touch on the thumb, item 130).
     private(set) var sliderTakes = false
+    /// Another finger went down while this touch was routed (a pinch, a two-finger drag): the gesture is the views', so nothing
+    /// is the slider's from then on (no drop, no block).
+    private(set) var otherFinger = false
     /// The views under the touch drop this sequence (`controlClaimed`); its end tells them (`controlClaimEnded`).
     private(set) var dropped = false
 
@@ -143,13 +146,18 @@ extension PanCoordinator: SliderRouteOwner {}
             let began = slider?.gestureRecognizers?.map { $0.state == .began || $0.state == .changed } ?? []
             sliderTakes = SliderRouteCore.sliderTakes(ownBegan: began)
         }
-        if SliderRouteCore.viewsDrop(decision, mode: mode, sliderTakes: sliderTakes) { yieldToSlider() }
+        if SliderRouteCore.viewsDrop(decision, mode: mode, sliderTakes: sliderTakes, otherFinger: otherFinger) { yieldToSlider() }
         return decision
     }
 
     /// The hold's interval ran out undecided: the touch reaches the slider and stays its.
     func intervalElapsed() {
-        if SliderRouteCore.viewsDropAtTheInterval(mode) { yieldToSlider() }
+        if SliderRouteCore.viewsDropAtTheInterval(mode, otherFinger: otherFinger) { yieldToSlider() }
+    }
+
+    /// A recognizer that holds this sequence was asked about `other`, a touch that went down after it.
+    func noteFinger(_ other: UITouch) {
+        if other !== touch { otherFinger = true }
     }
 
     /// The drag is the slider's: the views under the touch drop the sequence, once.
@@ -333,15 +341,26 @@ final class SliderHoldRecognizer: UIGestureRecognizer, UIGestureRecognizerDelega
         delegate = self
     }
 
+    /// A move or a removal mid-touch (the view left) ends the routed touch whether or not UIKit resets the recognizer then: the
+    /// views it marked take drags again (the claim's rule).
     func install(on window: UIWindow?) {
         guard view !== window else { return }
+        timer?.invalidate()
+        timer = nil
+        sequence?.end()
+        sequence = nil
         view?.removeGestureRecognizer(self)
         window?.addGestureRecognizer(self)
     }
 
-    /// Only a touch that starts on a slider in a member's viewport, in a mode: every other touch never meets this recognizer.
+    /// Only a touch that starts on a slider in a member's viewport, in a mode: every other touch never meets this recognizer. A
+    /// finger that goes down while a touch is held is never received; the sequence notes it.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        guard sequence == nil, let next = entry?.sequence(for: touch), next.mode != .off else { return false }
+        if let sequence {
+            sequence.noteFinger(touch)
+            return false
+        }
+        guard let next = entry?.sequence(for: touch), next.mode != .off else { return false }
         sequence = next
         return true
     }
@@ -432,14 +451,22 @@ final class SliderBlockRecognizer: UIGestureRecognizer, UIGestureRecognizerDeleg
         delegate = self
     }
 
+    /// A move or a removal mid-touch ends the routed touch, as the hold's.
     func install(on window: UIWindow?) {
         guard view !== window else { return }
+        sequence?.end()
+        sequence = nil
         view?.removeGestureRecognizer(self)
         window?.addGestureRecognizer(self)
     }
 
+    /// The touches the hold receives; another finger while one is routed is noted, never received.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        guard sequence == nil, let next = entry?.sequence(for: touch), next.mode != .off else { return false }
+        if let sequence {
+            sequence.noteFinger(touch)
+            return false
+        }
+        guard let next = entry?.sequence(for: touch), next.mode != .off else { return false }
         sequence = next
         return true
     }
@@ -455,7 +482,8 @@ final class SliderBlockRecognizer: UIGestureRecognizer, UIGestureRecognizerDeleg
         switch state {
         case .possible:
             let decision = sequence.decide(at: touch.location(in: nil))
-            guard SliderRouteCore.blockBegins(decision, mode: sequence.mode, sliderTakes: sequence.sliderTakes) else { return }
+            guard SliderRouteCore.blockBegins(decision, mode: sequence.mode, sliderTakes: sequence.sliderTakes,
+                                              otherFinger: sequence.otherFinger) else { return }
             #if DEBUG
             ZTronRenderCounters.increment("slider.block")
             #endif

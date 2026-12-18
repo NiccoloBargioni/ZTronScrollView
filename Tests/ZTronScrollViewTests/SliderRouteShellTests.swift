@@ -345,7 +345,7 @@ struct SliderRouteShellTests {
         if Self.statesMove { #expect(rig.hold.state == .ended) }
         #expect(rig.owner.claimedAt.isEmpty, "the views keep it")
         rig.reset()
-        let next = Rig(scrollsY: true)                                     // a fresh recognizer: UIKit resets the state, not reset()
+        let next = Rig(scrollsY: true)                                     // a fresh recognizer: UIKit resets states, not reset()
         let h = next.touch(next.slider, at: CGPoint(x: 50, y: 110))
         let rh = next.down(h)
         next.move(h, by: CGVector(dx: 6, dy: -4), receivers: rh)
@@ -389,6 +389,48 @@ struct SliderRouteShellTests {
         rig.block.touchesEnded([c], with: rig.event(c))
         rig.reset()
         if Self.statesMove { #expect(rig.owner.claimedAt.isEmpty) }
+    }
+
+    /// Another finger that goes down while a touch is routed (a pinch, a two-finger drag) is never received; the sequence notes
+    /// it, and from then on nothing is the slider's: no drop at the decision or the interval, no block.
+    @Test func anotherFingerMakesTheGestureTheViews() {
+        SliderRouteRegistry.holdInterval = 0.01
+        let rig = Rig(ownPan: true)
+        let t = rig.touch(rig.slider, at: CGPoint(x: 50, y: 110))
+        let r = rig.down(t)
+        #expect(rig.block.gestureRecognizer(rig.block, shouldReceive: t) == false && rig.block.sequence?.otherFinger == false,
+                "the routed touch itself is no other finger")
+        let second = rig.touch(rig.sibling, at: CGPoint(x: 30, y: 310))
+        #expect(!rig.hold.gestureRecognizer(rig.hold, shouldReceive: second))
+        #expect(!rig.block.gestureRecognizer(rig.block, shouldReceive: second))
+        #expect(rig.hold.sequence?.otherFinger == true)
+        pump(0.08)                                                         // the interval: no drop
+        rig.move(t, by: CGVector(dx: 0, dy: -6), receivers: r)            // the decision on the thumb: no drop, no block
+        if Self.statesMove { #expect(rig.block.state == .possible) }
+        #expect(rig.owner.claimedAt.isEmpty)
+        rig.reset()
+        #expect(rig.owner.ended == 0)
+        SliderRouteRegistry.holdInterval = SliderRouteCore.holdInterval
+    }
+
+    /// The view leaves mid-touch (its member leaves the window, which removes the recognizers): the routed touch ends there,
+    /// whether or not UIKit resets removed recognizers, so a drop never outlives them; a pending interval never fires.
+    @Test func aRemovalMidTouchEndsTheRoutedTouch() {
+        let rig = Rig(ownPan: true)
+        let t = rig.touch(rig.slider, at: CGPoint(x: 50, y: 110))
+        let r = rig.down(t)
+        rig.move(t, by: CGVector(dx: 0, dy: -6), receivers: r)            // the thumb's drag: dropped
+        #expect(rig.owner.claimedAt.count == 1)
+        let hold = rig.hold, block = rig.block
+        SliderRouteRegistry.leave(rig.member)
+        #expect(rig.owner.ended == 1 && hold.sequence == nil && block.sequence == nil && hold.view == nil && block.view == nil)
+        SliderRouteRegistry.holdInterval = 0.01
+        let next = Rig(ownPan: true)                                       // undecided: the interval is pending at the removal
+        next.down(next.touch(next.slider, at: CGPoint(x: 50, y: 110)))
+        SliderRouteRegistry.leave(next.member)
+        pump(0.08)
+        #expect(next.owner.claimedAt.isEmpty && next.owner.ended == 0, "the interval died with the removal")
+        SliderRouteRegistry.holdInterval = SliderRouteCore.holdInterval
     }
 
     /// UIScrollView's delay: an undecided touch reaches the slider after the interval and stays its, so the views drop the
@@ -456,7 +498,7 @@ struct SliderRouteShellTests {
         if Self.statesMove { #expect(rig.block.state == .ended) }
         rig.block.reset()
         #expect(rig.block.sequence == nil && rig.owner.ended == 1, "the touch's end undoes the drop, once")
-        ZTronRenderCounters.reset()                                        // 26+ shell tests keep the state `.possible`: the move recounts
+        ZTronRenderCounters.reset()                                        // 26+ shell tests keep `.possible`: the move recounts
         let next = Rig(ownPan: true)                                       // item 130: a vertical drag from the thumb too
         let v = next.touch(next.slider, at: CGPoint(x: 50, y: 110))
         let rv = next.down(v)
@@ -490,7 +532,7 @@ struct SliderRouteShellTests {
         if Self.statesMove { #expect(below.block.state == .failed) }
         below.block.reset()
         #expect(below.owner.ended == 1)
-        let opted = Rig(ownPan: true, blocks: false)                       // `.ancestorGestures`: the views drop, nothing is stopped
+        let opted = Rig(ownPan: true, blocks: false)                       // `.ancestorGestures`: the views drop, none stopped
         let u = opted.touch(opted.slider, at: CGPoint(x: 50, y: 110))
         let ru = opted.down(u)
         #expect(!opted.block.canPrevent(opted.recognizer(on: opted.host)))

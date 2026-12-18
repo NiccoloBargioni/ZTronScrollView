@@ -268,6 +268,9 @@ Requirements:
       (measured), so the block's reset, at the touch's end, is what undoes the drop. It is continuous: it begins where it blocks
       (`ZTronControlDrags.control`, from 26, when the slider's own recognizers took the touch) and otherwise stays possible until the
       touch ends, preventing nothing and simultaneous with every recognizer.
+    - **Another finger** that goes down while a touch is routed is never received by either recognizer; from then on nothing is the
+      slider's (no drop, no block): a pinch or a two-finger drag is the views'. A move or removal of the recognizers mid-touch ends
+      the routed touch (the drop with it), whether or not UIKit resets them.
     - **Still forbidden:** as D118's amendment. The new reads are public: the slider's own recognizers' `state`, and the views' own
       axes and nesting.
 - **Minimum deployment:** iOS/iPadOS 15.0, the lowest Xcode 27 accepts.
