@@ -1,0 +1,37 @@
+== ui-tN-27 passed 18 failed 0
+  topo=nested absorb=0 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+      noZ@0,niZ@0,hi:_UILiquidLensV,g1B@3325,g0B@3447,uD@3447,s+@3464,tE@4596,uU@4982,s-@4982
+  topo=nested absorb=1 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+      noZ@0,niZ@0,hi:_UILiquidLensV,g1B@3107,g0B@3225,uD@3225,s+@3242,tE@4391,uU@4776,s-@4776
+  topo=nested absorb=0 kind=sliderDV pick=0 date=2026-03-15 slider=8 edits=1.1 y=0 ox=0 oy=0
+      noZ@0,niZ@0,hi:_UILiquidLensV,g1B@3198,g0B@3327,uD@3327,s+@3360,tE@3775,uU@4127,s-@4127
+  topo=nested absorb=0 kind=sliderTV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+      noZ@0,niZ@0,hs:UISlider,niI@4688,tE@5084,niZ@5085
+  topo=nested absorb=0 kind=sliderV pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+      noZ@0,niZ@0,hi:_UILiquidLensV,g1B@3472,g0B@3566,uD@3566,tE@3965,uU@3983
+  topo=pager absorb=0 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+      noZ@0,niZ@0,hi:_UILiquidLensV,g1B@7998,g0B@8112,uD@8112,s+@8131,tE@9261,uU@9654,s-@9654
+  topo=pager absorb=1 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+      noZ@0,niZ@0,hi:_UILiquidLensV,g1B@3452,g0B@3577,uD@3577,s+@3594,tE@4726,uU@5119,s-@5119
+  topo=pager absorb=0 kind=sliderDV pick=0 date=2026-03-15 slider=9 edits=1.1 y=0 ox=0 oy=0
+      noZ@0,niZ@0,hi:_UILiquidLensV,g1B@3948,g0B@4074,uD@4074,s+@4091,tE@4523,uU@4875,s-@4875
+  topo=pager absorb=0 kind=sliderTrackSwipe pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=386 oy=0
+      noZ@0,niZ@0,hs:UISlider,noI@12363,tE@12657,noD@12659,noZ@12991
+  topo=pager absorb=0 kind=sliderTV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+      noZ@0,niZ@0,hs:UISlider,niI@6470,tE@6889,niZ@6901
+  topo=pager absorb=0 kind=sliderV pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+      noZ@0,niZ@0,hi:_UILiquidLensV,g1B@3577,g0B@3681,uD@3682,tE@4081,uU@4099
+  topo=plain absorb=0 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+      niZ@0,hi:_UILiquidLensV,g1B@2735,g0B@2865,uD@2865,s+@2882,tE@4014,uU@4400,s-@4400
+  topo=plain absorb=1 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+      niZ@0,hi:_UILiquidLensV,g1B@2967,g0B@3092,uD@3092,s+@3109,tE@4241,uU@4626,s-@4626
+  topo=plain absorb=0 kind=sliderDV pick=0 date=2026-03-15 slider=8 edits=1.1 y=0 ox=0 oy=0
+      niZ@0,hi:_UILiquidLensV,g1B@2766,g0B@2895,uD@2895,s+@2929,tE@3345,uU@3696,s-@3696
+  topo=plain absorb=0 kind=sliderPV pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+      niZ@0,hi:_UILiquidLensV,g1B@2948,uD@3084,g0B@3410,tE@3826,uU@3844
+  topo=plain absorb=0 kind=sliderPV pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+      niZ@0,hs:UISlider,tE@4240
+  topo=plain absorb=0 kind=sliderTV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+      niZ@0,hs:UISlider,niI@4626,tE@5023,niZ@5025
+  topo=plain absorb=0 kind=sliderV pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+      niZ@0,hi:_UILiquidLensV,g1B@2744,g0B@2847,uD@2848,tE@3246,uU@3263

@@ -23,3 +23,11 @@ before reuse.
   - `v2Z-*` / `v2N-*`: the verification of the built route, the 18 slider rows (`UICTL wheels` lines).
 - `scripts/`: `uilane.sh` (one lane under the machine-wide lock, on a private simulator), `m130.sh` / `probe.sh` (readouts),
   `chain-m.sh`, `chain-p.sh`, `chain-v.sh` (the chains above), `unitlane.sh`.
+- The gate (2026-12-18 afternoon):
+  - `readouts/gd-nine-*` (the nine suites, default lane, 28a527d), `readouts/g{p,f,k}-ctl-*` (`UIKitControlsUITests` in the
+    `--picker`, `--forced` and `--uikit` lanes), `readouts/nestedpager-reruns.txt` (the red row alone, fix and base),
+    `readouts/unit-full.txt` (the full unit suite), `readouts/coverage-017ca6b.txt` (the UIKit coverage gate, per file),
+    `readouts/picker-absorb-runs.txt` (item 133's runs, fix and base);
+  - `trace-callbacks.patch` (demo only, on 28a527d): every ZTron drag callback of the controls' view and its outer (`i` / `o` +
+    B / W / E / D / S) and native's iOS 18+ scroll phases (`ni` / `no` + T / I / D / A / Z) in the trace, the touch probe's
+    lift (`tE`); `readouts/tZ-*` / `tN-*`: the 18 slider rows with those, 27.0 and 26.5 (the coordinator's build check).

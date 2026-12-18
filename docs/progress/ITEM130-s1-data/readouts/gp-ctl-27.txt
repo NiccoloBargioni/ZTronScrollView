@@ -1,0 +1,33 @@
+== ui-gp-ctl-27.log exit=0
+passed 43 failed 0 skipped 0; restarts 0
+	 Executed 43 tests, with 0 failures (0 unexpected) in 428.304 (428.340) seconds
+UICTL wheels topo=nested absorb=1 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=nested absorb=1 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=nested absorb=1 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=nested absorb=1 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=nested absorb=1 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=nested absorb=1 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=nested absorb=1 kind=sliderDV pick=0 date=2026-03-15 slider=9 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=nested absorb=1 kind=sliderTV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+UICTL wheels topo=nested absorb=1 kind=sliderV pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=pager absorb=1 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=pager absorb=1 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=pager absorb=1 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=pager absorb=1 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=pager absorb=1 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=pager absorb=1 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=pager absorb=1 kind=sliderDV pick=0 date=2026-03-15 slider=9 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=pager absorb=1 kind=sliderTrackSwipe pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=386 oy=0
+UICTL wheels topo=pager absorb=1 kind=sliderTV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+UICTL wheels topo=pager absorb=1 kind=sliderV pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=1 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=1 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=1 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=1 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=1 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=1 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=1 kind=sliderDV pick=0 date=2026-03-15 slider=9 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=1 kind=sliderPV pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=1 kind=sliderPV pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=1 kind=sliderTV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+UICTL wheels topo=plain absorb=1 kind=sliderV pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
