@@ -247,14 +247,11 @@ final class NestedScrollArbiter: ScrollArbiter {
             return boundary
         }
 
-        /// The half-angle, in degrees, of a one-axis `UIScrollView` pan's acceptance cone around its axis, measured per OS
-        /// (ITEM131-s1, a vertical list in a paging `ScrollView`, ties of fast first samples): PROVISIONAL.
-        static func innerCone(osMajor: Int) -> Double {
-            switch osMajor {
-            case 27...: return 60
-            case 26: return 85
-            default: return 90
-            }
-        }
+        /// The half-angle, in degrees, of a one-axis `UIScrollView` pan's acceptance cone around its axis, per OS: 27.0 gives
+        /// a vertical list a tie 56° off its axis and the pager one 60° off it (ITEM131-s1, first samples of fast drags), as a
+        /// lone one-axis view scrolls at 56° and fails from 62° (ITEM132-s1, D121's `PanSession.offAxisCutoff`, the same 60°);
+        /// 17.5 / 18.5 / 26.5 give the list every tie measured (to 75° off its axis) and lone views scroll to 80°: no cone.
+        /// Later OSes take 27.0's until a newer runtime is measured; 15 / 16 are unmeasured and take 17.5's.
+        static func innerCone(osMajor: Int) -> Double { osMajor >= 27 ? 60 : 90 }
     }
 }

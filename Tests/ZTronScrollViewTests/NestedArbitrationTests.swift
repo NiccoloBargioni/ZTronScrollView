@@ -572,6 +572,9 @@ struct NestedArbitrationTests {
         #expect(t(-30, -10, .horizontal, cone: 40) == 45 && t(-30, -10, .horizontal, cone: 120) == 0)
         #expect(t(-9, -6, .horizontal, cone: 60) == 45)
         #expect(Rule.hysteresis == 10 && Rule.boundary == 45)
+        // The cone per OS (27+: 60°, earlier: none).
+        #expect(Rule.innerCone(osMajor: 15) == 90 && Rule.innerCone(osMajor: 17) == 90 && Rule.innerCone(osMajor: 18) == 90)
+        #expect(Rule.innerCone(osMajor: 26) == 90 && Rule.innerCone(osMajor: 27) == 60 && Rule.innerCone(osMajor: 28) == 60)
     }
 
     /// What rule 1 reads of an inner: scrolling enabled and the axis can move (scrollable, `.always` bounce, `alwaysBounce…`,
