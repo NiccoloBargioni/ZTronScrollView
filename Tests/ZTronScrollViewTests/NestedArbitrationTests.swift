@@ -449,6 +449,22 @@ struct NestedArbitrationTests {
         }
     }
 
+    /// A two-axis inner (a zoomed image) scrolls in every direction: no cone, a fast tie is its own at any angle, also at its
+    /// edge along the pager's axis, where a slow drag closer to that axis pages (rule 5).
+    @Test(arguments: OSPath.allCases, [Order.innerFirst, .outerFirst])
+    func aTwoAxisInnerHasNoCone(path: OSPath, order: Order) {
+        var r = make(path, innerOffset: CGPoint(x: 100, y: 100), innerZoom: 2)   // x at its max: cannot follow left
+        var d = diagonal(20, 40)                                                   // first sample (37.6, 13.7): a tie
+        swipe(r, dx: d.dx, dy: d.dy, order: order)
+        #expect(r.inner.dragged && decidedTolerance(r) == 0)
+        expectLoser(r.outer, offset: .zero)
+        r = make(path, innerOffset: CGPoint(x: 100, y: 100), innerZoom: 2)
+        d = diagonal(20, 11)                                                       // slow: closer to the pager's axis
+        swipe(r, dx: d.dx, dy: d.dy, order: order)
+        #expect(r.outer.dragged && r.outer.offset.x > 0 && decidedTolerance(r) == 45)
+        expectLoser(r.inner, offset: CGPoint(x: 100, y: 100), zoom: 2)
+    }
+
     /// A view whose pan cannot begin across the outer's axis (a 1× zoomer whose content fits, `.automatic` bounces) never
     /// takes a swipe by rule 1: natively only the pager's pan can begin (a `UIScrollView` at its minimum zoom), so a steep
     /// diagonal pages, slow or fast. Rules 2–6 still run (rule 5: the zoomer cannot follow).

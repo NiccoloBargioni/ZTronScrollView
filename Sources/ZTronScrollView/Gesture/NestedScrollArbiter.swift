@@ -202,10 +202,13 @@ final class NestedScrollArbiter: ScrollArbiter {
         case (true, false), (false, true):
             let paging: Axis = axes.contains(.horizontal) ? .horizontal : .vertical
             reference.pagingAxis = paging
+            // A one-axis inner's pan has a cone per OS; a two-axis one's has none (it scrolls in every direction).
+            let movesAlong = Self.movesAcross(participant, paging)
             reference.directionTolerance = OffAxisRule.tolerance(
                 translation: translation, pagingAxis: paging,
                 innerMovesAcross: Self.movesAcross(participant, paging == .horizontal ? .vertical : .horizontal),
-                isTranslation: isTranslation, innerCone: OffAxisRule.innerCone(osMajor: ZTronDragPathSelector.osMajor))
+                isTranslation: isTranslation,
+                innerCone: movesAlong ? 90 : OffAxisRule.innerCone(osMajor: ZTronDragPathSelector.osMajor))
         default:
             // Two axes: the outer follows any direction, so rule 1 is moot; the finger's dominant axis decides rule 5.
             reference.pagingAxis = abs(translation.width) >= abs(translation.height) ? .horizontal : .vertical
@@ -215,7 +218,8 @@ final class NestedScrollArbiter: ScrollArbiter {
 
     /// Whether a drag along `axis` can begin `participant`'s pan, as UIKit's would begin a scroll view's (item 131):
     /// `PanCoordinator.canMoveForArbitration(along:)` for a ZTron inner; true for a foreign participant (rule 1 as the
-    /// contract states it) or none.
+    /// contract states it) or none. Read for both axes: across the outer's (rule 1 at all) and along it (a two-axis pan,
+    /// no cone).
     private static func movesAcross(_ participant: (any ScrollArbitrationParticipant)?, _ axis: Axis) -> Bool {
         guard let coordinator = (participant as? ArbitrationParticipant)?.coordinator else { return true }
         return coordinator.canMoveForArbitration(along: axis)
@@ -247,7 +251,8 @@ final class NestedScrollArbiter: ScrollArbiter {
             return boundary
         }
 
-        /// The half-angle, in degrees, of a one-axis `UIScrollView` pan's acceptance cone around its axis, per OS: 27.0 gives
+        /// The half-angle, in degrees, of a one-axis `UIScrollView` pan's acceptance cone around its axis (an inner that also
+    /// moves along the outer's axis scrolls in every direction: 90), per OS: 27.0 gives
         /// a vertical list a tie 56° off its axis and the pager one 60° off it (ITEM131-s1, first samples of fast drags), as a
         /// lone one-axis view scrolls at 56° and fails from 62° (ITEM132-s1, D121's `PanSession.offAxisCutoff`, the same 60°);
         /// 17.5 / 18.5 / 26.5 give the list every tie measured (to 75° off its axis) and lone views scroll to 80°: no cone.
