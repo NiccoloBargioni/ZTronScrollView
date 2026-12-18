@@ -1,0 +1,231 @@
+diff --git a/Demo/ZTronScrollViewDemo/UIKitControlsScreen.swift b/Demo/ZTronScrollViewDemo/UIKitControlsScreen.swift
+index f200f63..f5436a1 100644
+--- a/Demo/ZTronScrollViewDemo/UIKitControlsScreen.swift
++++ b/Demo/ZTronScrollViewDemo/UIKitControlsScreen.swift
+@@ -142,7 +142,15 @@ private struct NativeOffsetKey: PreferenceKey {
+     /// (inside the ZTron view), so `read()` takes it for the inner one and reports the outer as zero.
+     static func page() -> CGPoint { rest(outermost(candidates())) }
+ 
+-    /// The carousel's offset in `nativePageCarousel` (item 47): the one candidate wider than its bounds.
++    /// `vnested` (item 132): the inner vertical view (the candidate inside another) and the outer one.
++    static func nested() -> (inner: CGPoint, outer: CGPoint) {
++        let all = candidates()
++        let inner = all.first { sv in all.contains { $0 !== sv && sv.isDescendant(of: $0) } }
++        return (rest(inner), rest(outermost(all)))
++    }
++
++    /// The carousel's offset in `nativePageCarousel` (item 47): the one candidate wider than its bounds. Also the horizontal
++    /// view of `hplain` and `hnested` and the two-axis view of `both` (item 132), whose `y` it gives too.
+     static func carousel() -> CGPoint { rest(candidates().first { $0.contentSize.width > $0.bounds.width + 0.5 }) }
+ 
+     private static func candidates() -> [UIScrollView] {
+@@ -169,6 +177,25 @@ private struct NativeOffsetKey: PreferenceKey {
+ }
+ #endif
+ 
++/// Item 132: the content of the horizontal and two-axis topologies (`hplain`, `hnested`, `both`): `columns` columns `width`
++/// wide of `rows` cells each, labelled `Cell <column>.<row>` (the UI tests' drag anchors).
++struct ColumnsContent: View {
++    let columns: Int
++    let rows: Int
++    let width: CGFloat
++
++    var body: some View {
++        HStack(spacing: 0) {
++            ForEach(0..<columns, id: \.self) { c in
++                VStack(spacing: 14) {
++                    ForEach(0..<rows, id: \.self) { r in Text("Cell \(c).\(r)").frame(maxWidth: .infinity).padding(.vertical, 10) }
++                }
++                .frame(width: width)
++            }
++        }
++    }
++}
++
+ private struct NativeOuterOffsetKey: PreferenceKey {
+     static let defaultValue: CGPoint = .zero
+     static func reduce(value: inout CGPoint, nextValue: () -> CGPoint) { value = nextValue() }
+@@ -193,6 +220,9 @@ private struct NativeOuterOffsetKey: PreferenceKey {
+ /// sheet (large), so the claim rows run in a sheet: on 17.x route A's leaf (`rs`, `ra`, `rw` = the sheet check's outcomes).
+ /// D103: `-ZTronControlsCoverOnSheet` puts the screen in a cover presented from that sheet, `-ZTronOverlayWindow` adds a key
+ /// pass-through window above the app's (`WindowIdentityProbe.swift`).
++/// Item 132: `-ZTronControlsTopology hplain|hnested|vnested|both` shows `ColumnsContent` in a horizontal view, in a horizontal
++/// carousel or a vertical view inside a vertical view, or in a two-axis view (`columnsView`), ZTron or native, for the
++/// diagonal drag rows.
+ /// `Info` adds the outer offset (`ox`, `oy`), the probe's counters (`hit`, `miss`, `decl`) and the claim's (`claims` built,
+ /// `claimed` sequences); `pickerChain` is the class chain the probe saw from the hit view up to the picker (observed names,
+ /// DEBUG).
+@@ -218,6 +248,8 @@ struct UIKitControlsScreen: View {
+         #endif
+     }()
+     private static var inPage: Bool { topology.hasPrefix("nativePage") }
++    /// Item 132: the topologies whose content is `ColumnsContent` (a horizontal view, one in a vertical view, a two-axis one).
++    private static var columns: Bool { ["hplain", "hnested", "vnested", "both"].contains(topology) }
+     private static let topology: String = {
+         if let i = args.firstIndex(of: "-ZTronControlsTopology"), i + 1 < args.count { return args[i + 1] }
+         return "plain"
+@@ -260,6 +292,10 @@ struct UIKitControlsScreen: View {
+                 if Self.native { (y, x, o) = { let r = NativeScrollProbe.read(); return (r.inner.y, r.inner.x, r.outer) }() }
+                 if Self.inPage { o = NativeScrollProbe.page() }   // the page, read from UIKit
+                 if Self.native, Self.topology == "nativePageCarousel" { x = NativeScrollProbe.carousel().x }
++                if Self.native, Self.columns, Self.topology != "vnested" {
++                    let w = NativeScrollProbe.carousel(); x = w.x; if Self.topology == "both" { y = w.y }
++                }
++                if Self.native, Self.topology == "vnested" { (y, o) = { let n = NativeScrollProbe.nested(); return (n.inner.y, n.outer) }() }
+                 #endif
+                 let c = { (k: String) in ZTronRenderCounters.value(k) }
+                 info = "phase=\(Self.native ? "n/a" : "\(state.phase.rawValue)") y=\(Int(y.rounded())) x=\(Int(x.rounded())) "
+@@ -325,7 +361,9 @@ struct UIKitControlsScreen: View {
+     /// The controls' scroll view inside an outer one (`nested`) or as page 0 of a pager (`pager`), ZTron or native.
+     @ViewBuilder private func topologyView(page: CGSize) -> some View {
+         let innerHeight = min(520, page.height)
+-        if Self.native, Self.topology == "nativePageNested" || Self.topology == "nativePageCarousel" {
++        if Self.columns {
++            columnsView(page: page)
++        } else if Self.native, Self.topology == "nativePageNested" || Self.topology == "nativePageCarousel" {
+             // Native counterparts of the claim's nestings: a vertical ScrollView in the page holding the controls' scroll
+             // view (vertical) or a horizontal carousel whose page 0 is the controls' content.
+             ScrollView(.vertical) {
+@@ -414,6 +452,58 @@ struct UIKitControlsScreen: View {
+         }
+     }
+ 
++    /// Item 132: `hplain` (a horizontal view, 4 columns of 10 cells), `hnested` (a horizontal carousel 300 pt tall, 4 columns
++    /// of 5 cells, above 30 fillers in a vertical outer: `ox` / `oy` = the outer's offset), `vnested` (the same with a vertical
++    /// inner of 20 cells: `y` is the inner's offset) and `both` (a two-axis view, 3 columns 0.8 of the page wide, 30 cells
++    /// each). `x` (and `y` in `both`) is the view's offset; ZTron or native.
++    @ViewBuilder private func columnsView(page: CGSize) -> some View {
++        if Self.topology == "hplain" {
++            if Self.native {
++                ScrollView(.horizontal) { ColumnsContent(columns: 4, rows: 10, width: page.width) }
++            } else {
++                ZTronScrollView(.horizontal, state: state) { ColumnsContent(columns: 4, rows: 10, width: page.width) }
++            }
++        } else if Self.topology == "vnested" {
++            if Self.native {
++                ScrollView(.vertical) {
++                    VStack(spacing: 0) {
++                        ScrollView(.vertical) { ColumnsContent(columns: 1, rows: 20, width: page.width) }.frame(height: 300)
++                        outerFillers(30)
++                    }
++                }
++            } else {
++                ZTronScrollView(.vertical, state: outer) {
++                    VStack(spacing: 0) {
++                        ZTronScrollView(.vertical, state: state) { ColumnsContent(columns: 1, rows: 20, width: page.width) }
++                            .frame(height: 300)
++                        outerFillers(30)
++                    }
++                }
++            }
++        } else if Self.topology == "hnested" {
++            if Self.native {
++                ScrollView(.vertical) {
++                    VStack(spacing: 0) {
++                        ScrollView(.horizontal) { ColumnsContent(columns: 4, rows: 5, width: page.width) }.frame(height: 300)
++                        outerFillers(30)
++                    }
++                }
++            } else {
++                ZTronScrollView(.vertical, state: outer) {
++                    VStack(spacing: 0) {
++                        ZTronScrollView(.horizontal, state: state) { ColumnsContent(columns: 4, rows: 5, width: page.width) }
++                            .frame(height: 300)
++                        outerFillers(30)
++                    }
++                }
++            }
++        } else if Self.native {
++            ScrollView([.horizontal, .vertical]) { ColumnsContent(columns: 3, rows: 30, width: page.width * 0.8) }
++        } else {
++            ZTronScrollView([.horizontal, .vertical], state: state) { ColumnsContent(columns: 3, rows: 30, width: page.width * 0.8) }
++        }
++    }
++
+     private var nativeInner: some View {
+         ScrollView(.vertical) {
+             content.background(GeometryReader { g in
+diff --git a/Demo/ZTronScrollViewDemoUITests/UIKitControlsUITests.swift b/Demo/ZTronScrollViewDemoUITests/UIKitControlsUITests.swift
+index 3e527f8..a694170 100644
+--- a/Demo/ZTronScrollViewDemoUITests/UIKitControlsUITests.swift
++++ b/Demo/ZTronScrollViewDemoUITests/UIKitControlsUITests.swift
+@@ -441,6 +441,79 @@ final class UIKitControlsUITests: XCTestCase {
+         XCTAssertEqual(v["edits"], "0.0", "no editing")
+     }
+ 
++    // ITEM132 measurement (scratch): a drag from `anchor`'s centre by `d` at `velocity`, held 0.3 s before the lift (no fling);
++    // readouts only.
++    private func m132(_ topo: String, _ tag: String, anchor: String, by d: CGVector, velocity: XCUIGestureVelocity,
++                      hold: TimeInterval = 0.3) {
++        let app = launch(["-ZTronControlsWheels", "-ZTronControlsTopology", topo])
++        let e = app.staticTexts[anchor]
++        XCTAssertTrue(e.waitForExistence(timeout: 5))
++        let a = e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
++        a.press(forDuration: 0.05, thenDragTo: a.withOffset(d), withVelocity: velocity, thenHoldForDuration: hold)
++        Thread.sleep(forTimeInterval: 0.8)
++        let i = info(app)
++        print("UICTL m132 tag=\(tag) topo=\(topo) dx=\(Int(d.dx)) dy=\(Int(d.dy)) v=\(Int(velocity.rawValue)) y=\(i["y"] ?? "?") "
++              + "x=\(i["x"] ?? "?") ox=\(i["ox"] ?? "?") oy=\(i["oy"] ?? "?") phase=\(i["phase"] ?? "?")")
++    }
++    private func m132v(_ tag: String, _ dx: CGFloat, _ dy: CGFloat, _ v: XCUIGestureVelocity = .slow) {
++        m132("plain", tag, anchor: "Filler 1", by: CGVector(dx: dx, dy: dy), velocity: v)
++    }
++    private func m132h(_ tag: String, _ dx: CGFloat, _ dy: CGFloat, _ v: XCUIGestureVelocity = .slow) {
++        m132("hplain", tag, anchor: "Cell 0.4", by: CGVector(dx: dx, dy: dy), velocity: v)
++    }
++    private func m132b(_ tag: String, _ dx: CGFloat, _ dy: CGFloat, _ v: XCUIGestureVelocity = .slow) {
++        m132("both", tag, anchor: "Cell 0.6", by: CGVector(dx: dx, dy: dy), velocity: v)
++    }
++    func testM132V90() { m132v("V90", 0, -60) }
++    func testM132V56() { m132v("V56", 40, -60) }
++    func testM132V45() { m132v("V45", 50, -50) }
++    func testM132V34() { m132v("V34", 60, -40) }
++    func testM132V18() { m132v("V18", 60, -20) }
++    func testM132V9() { m132v("V9", 60, -10) }
++    func testM132V34m() { m132v("V34m", 60, -40, XCUIGestureVelocity(rawValue: 600)) }
++    func testM132V34f() { m132v("V34f", 60, -40, XCUIGestureVelocity(rawValue: 2500)) }
++    func testM132V18f() { m132v("V18f", 60, -20, XCUIGestureVelocity(rawValue: 2500)) }
++    func testM132V56f() { m132v("V56f", 40, -60, XCUIGestureVelocity(rawValue: 2500)) }
++    func testM132H0() { m132h("H0", -60, 0) }
++    func testM132H34() { m132h("H34", -60, -40) }
++    func testM132H56() { m132h("H56", -40, -60) }
++    func testM132H72() { m132h("H72", -20, -60) }
++    func testM132H34f() { m132h("H34f", -60, -40, XCUIGestureVelocity(rawValue: 2500)) }
++    func testM132H56f() { m132h("H56f", -40, -60, XCUIGestureVelocity(rawValue: 2500)) }
++    func testM132N56() { m132("nested", "N56", anchor: "Filler 1", by: CGVector(dx: 40, dy: -60), velocity: .slow) }
++    func testM132N34() { m132("nested", "N34", anchor: "Filler 1", by: CGVector(dx: 60, dy: -40), velocity: .slow) }
++    func testM132P56() { m132("pager", "P56", anchor: "Filler 1", by: CGVector(dx: 40, dy: -60), velocity: .slow) }
++    func testM132P34() { m132("pager", "P34", anchor: "Filler 1", by: CGVector(dx: 60, dy: -40), velocity: .slow) }
++    func testM132C34() { m132("hnested", "C34", anchor: "Cell 0.2", by: CGVector(dx: -60, dy: -40), velocity: .slow) }
++    func testM132C56() { m132("hnested", "C56", anchor: "Cell 0.2", by: CGVector(dx: -40, dy: -60), velocity: .slow) }
++    func testM132C34f() { m132("hnested", "C34f", anchor: "Cell 0.2", by: CGVector(dx: -60, dy: -40), velocity: XCUIGestureVelocity(rawValue: 2500)) }
++    func testM132B45() { m132b("B45", -50, -50) }
++    func testM132B34() { m132b("B34", -60, -40) }
++    func testM132B18() { m132b("B18", -60, -20) }
++    func testM132B9() { m132b("B9", -60, -10) }
++    func testM132B34f() { m132b("B34f", -60, -40, XCUIGestureVelocity(rawValue: 2500)) }
++    func testM132B18f() { m132b("B18f", -60, -20, XCUIGestureVelocity(rawValue: 2500)) }
++    // Round 2: the off-axis cutoff of one-axis views (degrees off the view's axis), a vertical inner, 2D at 600, a flick.
++    func testM132W60() { m132v("W60", 69.28, -40) }
++    func testM132W62() { m132v("W62", 75.23, -40) }
++    func testM132W65() { m132v("W65", 85.78, -40) }
++    func testM132W67() { m132v("W67", 94.23, -40) }
++    func testM132W70() { m132v("W70", 109.9, -40) }
++    func testM132W75() { m132v("W75", 112.0, -30) }
++    func testM132W80() { m132v("W80", 170.1, -30) }
++    func testM132W65m() { m132v("W65m", 85.78, -40, XCUIGestureVelocity(rawValue: 600)) }
++    func testM132G60() { m132h("G60", -40, -69.28) }
++    func testM132G62() { m132h("G62", -40, -75.23) }
++    func testM132G65() { m132h("G65", -40, -85.78) }
++    func testM132G67() { m132h("G67", -40, -94.23) }
++    func testM132G70() { m132h("G70", -40, -109.9) }
++    func testM132VN34() { m132("vnested", "VN34", anchor: "Cell 0.2", by: CGVector(dx: 60, dy: -40), velocity: .slow) }
++    func testM132VN56() { m132("vnested", "VN56", anchor: "Cell 0.2", by: CGVector(dx: 40, dy: -60), velocity: .slow) }
++    func testM132VN18() { m132("vnested", "VN18", anchor: "Cell 0.2", by: CGVector(dx: 60, dy: -20), velocity: .slow) }
++    func testM132B18m() { m132b("B18m", -60, -20, XCUIGestureVelocity(rawValue: 600)) }
++    func testM132B34m() { m132b("B34m", -60, -40, XCUIGestureVelocity(rawValue: 600)) }
++    func testM132V9flick() { m132("plain", "V9flick", anchor: "Filler 1", by: CGVector(dx: 60, dy: -10), velocity: XCUIGestureVelocity(rawValue: 2500), hold: 0) }
++
+     func testWheelsPlainDatePicker() { wheelDate(.plain) }
+     func testWheelsPlainPicker() { wheelPicker(.plain) }
+     func testWheelsPlainSlider() { slider(.plain) }

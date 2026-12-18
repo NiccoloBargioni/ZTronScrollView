@@ -1,0 +1,51 @@
+== ui-gd-175.log exit=0
+passed 143 failed 0 skipped 3; restarts 0
+	 Executed 146 tests, with 3 tests skipped and 0 failures (0 unexpected) in 1266.741 (1266.860) seconds
+diagonal ztron tag=b18 topo=both dx=-60 dy=-20 y=17 x=50 ox=0 oy=0
+diagonal ztron tag=b34 topo=both dx=-60 dy=-40 y=32 x=50 ox=0 oy=0
+diagonal ztron tag=b45 topo=both dx=-50 dy=-50 y=40 x=40 ox=0 oy=0
+diagonal ztron tag=b9 topo=both dx=-60 dy=-10 y=8 x=50 ox=0 oy=0
+diagonal ztron tag=c34 topo=hnested dx=-60 dy=-40 y=0 x=50 ox=0 oy=0
+diagonal ztron tag=h34 topo=hplain dx=-60 dy=-40 y=0 x=50 ox=0 oy=0
+diagonal ztron tag=h56 topo=hplain dx=-40 dy=-60 y=0 x=30 ox=0 oy=0
+diagonal ztron tag=h72 topo=hplain dx=-20 dy=-60 y=0 x=10 ox=0 oy=0
+diagonal ztron tag=p56 topo=pager dx=40 dy=-60 y=50 x=0 ox=0 oy=0
+diagonal ztron tag=v34 topo=plain dx=60 dy=-40 y=30 x=0 ox=0 oy=0
+diagonal ztron tag=v34m topo=plain dx=60 dy=-40 y=30 x=0 ox=0 oy=0
+diagonal ztron tag=v45 topo=plain dx=50 dy=-50 y=40 x=0 ox=0 oy=0
+diagonal ztron tag=v56 topo=plain dx=40 dy=-60 y=50 x=0 ox=0 oy=0
+diagonal ztron tag=v65 topo=plain dx=85 dy=-40 y=30 x=0 ox=0 oy=0
+diagonal ztron tag=v72 topo=plain dx=60 dy=-20 y=10 x=0 ox=0 oy=0
+diagonal ztron tag=v9 topo=plain dx=60 dy=-10 y=0 x=0 ox=0 oy=0
+diagonal ztron tag=v9flick topo=plain dx=60 dy=-10 y=0 x=0 ox=0 oy=0
+diagonal ztron tag=vn34 topo=vnested dx=60 dy=-40 y=30 x=0 ox=0 oy=0
+wheels topo=nested absorb=0 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=1 ox=0 oy=0
+wheels topo=nested absorb=0 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=1 ox=0 oy=0
+wheels topo=nested absorb=0 kind=slider pick=0 date=2026-03-15 slider=76 edits=1.1 y=0 ox=0 oy=0
+wheels topo=nested absorb=0 kind=sliderDV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+wheels topo=nested absorb=0 kind=sliderTV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+wheels topo=nested absorb=0 kind=sliderV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+wheels topo=nested absorb=1 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+wheels topo=nested absorb=1 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+wheels topo=nested absorb=1 kind=slider pick=0 date=2026-03-15 slider=76 edits=1.1 y=0 ox=0 oy=0
+wheels topo=pager absorb=0 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=1 ox=0 oy=0
+wheels topo=pager absorb=0 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=1 ox=0 oy=0
+wheels topo=pager absorb=0 kind=slider pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+wheels topo=pager absorb=0 kind=sliderDV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+wheels topo=pager absorb=0 kind=sliderTV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+wheels topo=pager absorb=0 kind=sliderTrackSwipe pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=377 oy=0
+wheels topo=pager absorb=0 kind=sliderV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+wheels topo=pager absorb=1 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+wheels topo=pager absorb=1 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+wheels topo=pager absorb=1 kind=slider pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+wheels topo=plain absorb=0 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=1 ox=0 oy=0
+wheels topo=plain absorb=0 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=1 ox=0 oy=0
+wheels topo=plain absorb=0 kind=slider pick=0 date=2026-03-15 slider=76 edits=1.1 y=0 ox=0 oy=0
+wheels topo=plain absorb=0 kind=sliderDV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+wheels topo=plain absorb=0 kind=sliderPV pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+wheels topo=plain absorb=0 kind=sliderPV pick=0 date=2026-03-15 slider=0 edits=0.1 y=0 ox=0 oy=0
+wheels topo=plain absorb=0 kind=sliderTV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+wheels topo=plain absorb=0 kind=sliderV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+wheels topo=plain absorb=1 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+wheels topo=plain absorb=1 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+wheels topo=plain absorb=1 kind=slider pick=0 date=2026-03-15 slider=76 edits=1.1 y=0 ox=0 oy=0

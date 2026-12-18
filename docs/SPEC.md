@@ -403,6 +403,27 @@ The transform is driven by *target* values. The public `contentOffset`/`zoomScal
 - **Recognition:** DragGesture with ~10 pt hysteresis.
   - Set the baseline at recognition so the content doesn't jump.
   - offset = baseline − translation. Never accumulate deltas.
+  - **Amendment 2026-12-18 (ITEM132-s1, open item 132; D121): UIKit's per-axis start, measured on 17.5 / 18.5 / 26.5 / 27.0.**
+    Design `docs/design/ITEM132-diagonal-drags.md`. The recognition is unchanged (10 pt along the drag), and so is everything
+    that reads it: the nested owner ask (S12), the slider route and the pickers' decline (S2), `.beginDragging`. What changes is
+    when the content starts to follow and what it leaves behind:
+    - **The start.** The content starts to follow at the first sample whose travel along an axis it can move on (in the axes,
+      scrolling enabled, the lock's side, scrollable or bouncing) reaches 10 pt: `UIScrollView`'s pan begins there. Until then
+      it stays put.
+    - **What each axis leaves behind.** From that sample on, each axis lags by its travel there, up to 10 pt (clamped per axis),
+      not by 10 pt along the drag. A one-axis view so lags exactly 10 pt along its axis whatever the angle (60 right / 40 up
+      scrolls a vertical view 30, before 34; 40 / 60 scrolls 50, before 52); a two-axis view lags each axis by its travel when
+      the first axis reached 10 pt (60 left / 40 up: 50 and 32, before 52 and 35; 45°: 40 and 40).
+    - **The off-axis cutoff (27.0).** On a one-axis view a drag more than 60° off the axis at that sample never moves the
+      content: `UIScrollView`'s pan fails there on 27.0 (it scrolled at 56°, failed from 62°, split at 60°; later OSes take 27.0's
+      value until a newer runtime is swept). 17.5, 18.5 and 26.5 scroll at every angle measured (to 80°); 15 / 16 are
+      unmeasured and take 17.5's. `PanSession.offAxisCutoff(osMajor:)`.
+    - **A drag that never starts** releases with zero velocity: it never flings (natively the pan never began; a 60 right / 10
+      up flick scrolls nothing), and the lift's own sample never starts it (UIKit's pan does not begin on a lift). Its drag
+      callbacks still come at the lift, as for any drag that moves nothing (open item 134).
+    - **The UIKit pan (D60)** reads the finger's displacement by the same rule: its own translation lags per axis from its begin
+      on either axis, so a one-axis view in a wide cone (N from 26) lagged less than 10 pt. Its cones decide its drags: no cutoff
+      there. The sheet proxy's offsets are its `UIScrollView`'s own.
   - Support axes, scroll enabled and directional lock.
 - **Rubber band** past an edge: f(x) = (1 − 1/(x·c/d + 1))·d, with c = 0.55 and d = the viewport length on that axis.
   - When catching content mid-bounce, invert it (x = f·d / (c·(d − f))) to rebuild the baseline without a jump.
@@ -1402,10 +1423,14 @@ For each item, state how it was verified (counters, `Self._printChanges()`, the 
   - one `onEditingChanged` begin and one end per drag (none where the pager takes the drag).
   - D119 (item 130): the rows of a vertical and a mostly vertical drag from the thumb, a vertical drag from the bare track (plain,
     nested and pager), a swipe from the bare track in the pager, and a press, then a vertical drag (thumb and track, plain) assert
-    native's per-OS outcome in every lane: the offsets, the value and the editing reports. The mostly vertical rows assert that the
-    content scrolls below 26 (45–55), not native's 50: every diagonal ZTron drag scrolls 2–4 pt more (open item 132).
+    native's per-OS outcome in every lane: the offsets, the value and the editing reports. The mostly vertical rows assert native's
+    50 below 26 (D121, item 132; they asserted 45–55 while every diagonal ZTron drag scrolled 2–4 pt more).
 
   The route's rules and shell are unit-tested (`SliderRouteCoreTests`, `SliderRouteShellTests`) and sit inside both UIKit gates above.
+- **Diagonal drags** (D121, item 132): `UIKitControlsUITests`' `testDiagonal…` rows (slow drags held before the lift, a flick) assert
+  native's offsets in every lane, native included, on 17.5 / 18.5 / 26.5 / 27.0: a vertical and a horizontal view at 34° to 81° off
+  their axis (27.0's cutoff included), a vertical view in a vertical view, a carousel in a vertical view, a pager's page, a two-axis
+  view at 9.5° to 45° off its nearer axis, 600 pt/s, and a shallow flick. The rule is unit-tested (`PanEngagementTests`).
 - **Rotation:** keeps the visible center within 1 pt, with no jump frame. Check it at fit, zoomed in, near edges, in a pager, mid-deceleration, and with a scaling header.
 - **Targets:** a fling lands exactly on a target modified by the delegate, a behavior, or header snapping.
 - **Content-integral overlay** (Amendment 2026-10-21 (user)): in the user trees, rotate ×4 zoomed on a detail: the marker overlay's screen

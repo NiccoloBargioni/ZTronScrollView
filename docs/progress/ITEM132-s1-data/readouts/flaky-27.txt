@@ -1,0 +1,13 @@
+== ContentGatePulseTests + PickerDeclineTests alone, 27.0
+-- at 957065c (wt-g)
+run 1: ✔ Test run with 17 tests in 2 suites passed after 18.063 seconds.
+run 2: ✘ Test run with 17 tests in 2 suites failed after 38.093 seconds with 8 issues (including 6 known issues).
+   ✘ Test thePulseDropsDisabledAndTheLiftKeepsTheWheelsRow(path:) recorded an issue with 1 argument path → preferred at ContentGatePulseTests.swift:121:9: Expectation failed: firstDisabled == 0
+   ✘ Test thePulseDropsDisabledAndTheLiftKeepsTheWheelsRow(path:) recorded an issue with 1 argument path → preferred at ContentGatePulseTests.swift:122:9: Expectation failed: firstEnabledAgain != nil
+run 3: ━ Test run with 17 tests in 2 suites passed after 19.895 seconds with 4 known issues.
+-- at the base 849c4dc (wt-b)
+run 1: ━ Test run with 17 tests in 2 suites passed after 18.731 seconds with 4 known issues.
+run 2: ✘ Test run with 17 tests in 2 suites failed after 22.469 seconds with 7 issues (including 5 known issues).
+   ✘ Test thePulseDropsDisabledAndTheLiftKeepsTheWheelsRow(path:) recorded an issue with 1 argument path → preferred at ContentGatePulseTests.swift:121:9: Expectation failed: firstDisabled == 0
+   ✘ Test thePulseDropsDisabledAndTheLiftKeepsTheWheelsRow(path:) recorded an issue with 1 argument path → preferred at ContentGatePulseTests.swift:122:9: Expectation failed: firstEnabledAgain != nil
+run 3: ━ Test run with 17 tests in 2 suites passed after 18.991 seconds with 4 known issues.

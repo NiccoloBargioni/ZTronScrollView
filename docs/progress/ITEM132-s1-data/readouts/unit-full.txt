@@ -1,0 +1,14 @@
+== full unit suite at the snapshot before the cutoff change (wt-u, 37099d2's rule with a 65° cutoff)
+27: ✔ Test run with 1295 tests in 103 suites passed after 324.246 seconds.
+175: ✔ Test run with 1295 tests in 103 suites passed after 288.896 seconds.
+185: ✔ Test run with 1295 tests in 103 suites passed after 314.992 seconds.
+265: ✔ Test run with 1295 tests in 103 suites passed after 304.904 seconds.
+== full unit suite at 957065c (wt-g)
+27: ✘ Test run with 1295 tests in 103 suites failed after 313.560 seconds with 3 issues.
+   ✘ Test switchingAtRunTimeKeepsTheContentsStateAndRunsNoContentBody(explicit:) recorded an issue with 1 argument explicit → true at PickerDeclineTests.swift:629:9: Expectation failed: FlipCount.bod
+   ✘ Test thePulseDropsDisabledAndTheLiftKeepsTheWheelsRow(path:) recorded an issue with 1 argument path → forcedFallback at ContentGatePulseTests.swift:121:9: Expectation failed: firstDisabled == 0
+   ✘ Test thePulseDropsDisabledAndTheLiftKeepsTheWheelsRow(path:) recorded an issue with 1 argument path → forcedFallback at ContentGatePulseTests.swift:122:9: Expectation failed: firstEnabledAgain !
+   ✘ Test run with 1295 tests in 103 suites failed after 313.560 seconds with 3 issues.
+175: ✔ Test run with 1295 tests in 103 suites passed after 302.925 seconds.
+185: ✔ Test run with 1295 tests in 103 suites passed after 303.601 seconds.
+265: ✔ Test run with 1295 tests in 103 suites passed after 312.604 seconds.
