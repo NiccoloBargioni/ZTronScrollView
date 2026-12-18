@@ -1194,10 +1194,10 @@ starvation of the pager case does not apply, and no gesture names are needed.
   behaviour (both follow the same drag).
 - **Off-axis swipes — Amendment 2026-12-18 (item 131, D120; design `docs/design/NESTED-arbitration.md` §7).** UIKit races the two pans: each begins at
   the first touch sample that has moved 10 pt along an axis its view can scroll, the first to begin takes the touch, and a tie (both in one sample) is
-  the inner view's when its pan's cone holds the drag (one-axis views: 60° around the axis from iOS 27, no limit before). Measured on 17.5 and 27.0
-  (18.5 / 26.5 in the handoff), SwiftUI's paging `ScrollView` with a vertical page: a slow drag is the pager's to 40° above its axis and the page's from
-  45° (item 131: 34° went to the page here); medium and fast drags whose sample crosses both pans' 10 pt at once go to the page from 25° (17.5) or 34°
-  (27.0). The arbiter reproduces it per decision, through rule 1's tolerance (one-axis outer; a two-axis outer keeps the dominant axis, no rule 1):
+  the inner view's when its pan's cone holds the drag (one-axis views: 60° around the axis from iOS 27, no limit before). Measured on 17.5, 18.5,
+  26.5 and 27.0, SwiftUI's paging `ScrollView` with a vertical page: a slow drag is the pager's to 40° above its axis and the page's from 45° (item
+  131: 34° went to the page here); a fast drag's first sample crosses both pans' 10 pt at once and goes to the page from 25° below 27 and from 34° on
+  27.0. The arbiter reproduces it per decision, through rule 1's tolerance (one-axis outer; a two-axis outer keeps the dominant axis, no rule 1):
   - an inner whose pan cannot begin across the outer's axis takes no swipe by rule 1 (90°), so rules 2–6 decide: a zoomable view whose content fits that
     axis (a 1× zoomer in a pager: the pager takes a steep diagonal, as around a `UIScrollView` at its minimum zoom), a view without that axis (a vertical
     list in a vertical outer: the vertical part decides), a scroll-disabled inner. A view that cannot zoom counts its `.automatic` bounce, as SwiftUI's

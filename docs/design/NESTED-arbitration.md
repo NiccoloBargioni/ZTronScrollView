@@ -284,19 +284,22 @@ zoomer at its minimum scale). Who moved (pager O, page I):
 
 | OS | P / N1 slow | P medium | P / N1 fast | N0, any speed |
 |---|---|---|---|---|
-| 27.0 | O to 40°, I from 45° | O to 34°, I from 40° | O to 30°, I from 34° | TBD |
+| 27.0 | O to 40°, I from 45° | O to 34°, I from 40° | P: O to 30°, I from 34°; N1: O to 25°, I from 30° | O to 60°, nothing at 70° |
 | 17.5 | O to 40°, I from 45° | O to 34°, I from 40° | P: O at 15°, I from 25°; N1: I from 15° | O at every angle (15–70°) |
 | 18.5 | as 17.5 | as 17.5 | as 17.5 | as 17.5 |
-| 26.5 | TBD | TBD | TBD | TBD |
+| 26.5 | as 17.5 | as 17.5 | as 17.5 | as 17.5 |
 
 **The model** (every row above, from its samples): each pan begins at the first touch sample that has moved 10 pt along an axis its
 view can scroll, in a direction its acceptance cone holds; the first to begin takes the touch; a tie (both in one sample) is the
 inner view's, the deeper recognizer, when its cone holds the drag. A one-axis view's cone is 60° around its axis on 27.0 (a fast
 tie 56° off the list's axis went to the list, one 60° off it to the pager; ITEM132-s1 found the same 60° for lone views, D121's
 `offAxisCutoff`) and unbounded below 27 (17.5's list took a tie 75° off its axis; lone views scroll to 80°). A view that cannot
-scroll along an axis never begins there (N0: the fitted page never moves; the pager takes every angle).
+scroll along an axis never begins there (N0: the fitted page never moves; the pager takes every angle its own cone holds: to 70°
+below 27, to 60° on 27.0, where nothing moves at 70°).
 - Slow: the larger component reaches 10 pt first: 45°.
-- Medium: a sample crosses both at once from about 40°; 34° crosses the pager's first (13.5, 9).
+- Medium: a sample crosses both at once from about 40°; 34° crosses the pager's first (13.5, 9). Both sit about 1 pt from the
+  edge, so the outcome moves with the sample grid's phase between runs (a 330 pt drag at 40° paged natively on 27.0 where a
+  200 pt one scrolled; ZTron 18.5 scrolled at 34° once in six runs): no row asserts 600 pt/s.
 - Fast: the first sample (about 38 pt) crosses both from 15°: the list's when its cone holds it.
 
 **The rule** (`NestedScrollArbiter.OffAxisRule`, rule 1's tolerance per decision of a one-axis outer, through the frozen `decide`):
@@ -314,10 +317,11 @@ a foreign participant's) decides by 45° alone; D60's nested container passes 45
 **Not reproduced, and why.**
 - ZTron decides at its own recognition (10 pt along the drag), where UIKit's race may not have finished: a medium drag whose
   deciding native sample comes later is predicted by its angle. Predicted from each native row's recorded samples, the rule
-  names native's mover on every row measured (`predict.py` in the data folder: 27.0 30 / 30, 17.5 70 / 70, 18.5 70 / 70, 26.5
-  and 27.0's nested rows in the handoff); on a device, whose samples are not XCUI's, a drag near 45° or near a cone's edge is
-  a race either way.
+  names native's mover on 27.0 68 / 70 (the misses: the fitted page at 70°, below), 17.5 / 18.5 / 26.5 70 / 70 each
+  (`predict.py` in the data folder); ZTron with D120 equals native on 68 / 70 rows on 27.0 and on 18.5 (before D120: 50 / 70 on
+  27.0), its 18.5 misses exactly 45° at 150 pt/s, where a third of a point decides (natively too). On a device, whose samples
+  are not XCUI's, a drag near 45° or near a cone's edge is a race either way.
 - The cone boundaries (30° from 27) split in the sample grid (60° off a lone view's axis split in ITEM132-s1); the rows avoid them.
 - When neither pan's cone holds a drag (from 27, a drag more than 60° off both axes cannot happen with a one-axis pair; a fitted
-  inner and a drag more than 60° off the outer's axis can): the arbiter still names an owner (the outer), which then fails it by
-  D121's cutoff where that branch is merged; here it follows the drag along its axis.
+  inner and a drag more than 60° off the outer's axis can: N0 at 70° on 27.0, natively nothing moves): the arbiter still names an
+  owner (the outer), which then fails it by D121's cutoff where that branch is merged; here it follows the drag along its axis.

@@ -1,0 +1,10 @@
+== r-27 (NestedPagerUITests.testAutomaticVerticalListScrollsAndHorizontalPages alone, 3 iterations, wt-v2 15d6202)
+NestedPagerUITests testAutomaticVerticalListScrollsAndHorizontalPages]' passed (15.294 seconds).
+NestedPagerUITests testAutomaticVerticalListScrollsAndHorizontalPages]' passed (13.792 seconds).
+NestedPagerUITests testAutomaticVerticalListScrollsAndHorizontalPages]' passed (13.953 seconds).
+NESTED preferred policy=automatic page=1 ox=298.45 z=1.0000 ix=0.00 iy=0.00 ly=0.00 ophase=3 iphase=0 lphase=0 ocw=900 ovw=300 icw=300 conte
+NESTED preferred policy=automatic page=1 ox=300.00 z=1.0000 ix=0.00 iy=0.00 ly=144.00 ophase=0 iphase=0 lphase=0 ocw=900 ovw=300 icw=300 con
+NESTED preferred policy=automatic page=1 ox=298.84 z=1.0000 ix=0.00 iy=0.00 ly=0.00 ophase=3 iphase=0 lphase=0 ocw=900 ovw=300 icw=300 conte
+NESTED preferred policy=automatic page=1 ox=300.00 z=1.0000 ix=0.00 iy=0.00 ly=144.00 ophase=0 iphase=0 lphase=0 ocw=900 ovw=300 icw=300 con
+NESTED preferred policy=automatic page=1 ox=298.80 z=1.0000 ix=0.00 iy=0.00 ly=0.00 ophase=3 iphase=0 lphase=0 ocw=900 ovw=300 icw=300 conte
+NESTED preferred policy=automatic page=1 ox=300.00 z=1.0000 ix=0.00 iy=0.00 ly=144.00 ophase=0 iphase=0 lphase=0 ocw=900 ovw=300 icw=300 con

@@ -1,0 +1,19 @@
+== ui-vN-185 exit=0
+  passed NestedPagerUITests.testDiagonalFast40OnTheListScrolls
+  passed NestedPagerUITests.testDiagonalSlow34OnTheListPages
+  passed NestedPagerUITests.testDiagonalSlow50OnTheFittedZoomerPages
+  passed NestedPagerUITests.testDiagonalSlow55OnTheListScrolls
+  passed UIKitControlsUITests.testWheelsPagerFillerDiagonalFast25
+  passed UIKitControlsUITests.testWheelsPagerFillerDiagonalFast40Scrolls
+  passed UIKitControlsUITests.testWheelsPagerFillerDiagonalMedium34Pages
+  passed UIKitControlsUITests.testWheelsPagerFillerDiagonalSlow34Pages
+  passed UIKitControlsUITests.testWheelsPagerFillerDiagonalSlow55Scrolls
+   native page=1 deg=40 v=2500 -> page=1 ly=900.0 ix=0.0 iy=0.0
+   native page=1 deg=34 v=150 -> page=2 ly=0.0 ix=0.0 iy=0.0
+   native page=0 deg=50 v=150 -> page=1 ly=0.0 ix=0.0 iy=0.0
+   native page=1 deg=55 v=150 -> page=1 ly=203.0 ix=0.0 iy=0.0
+  kind=diag25v2500 y=689 ox=0 oy=0
+  kind=diag40v2500 y=982 ox=0 oy=0
+  kind=diag34v600 y=0 ox=386 oy=0
+  kind=diag34v150 y=0 ox=386 oy=0
+  kind=diag55v150 y=260 ox=0 oy=0

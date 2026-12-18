@@ -1,0 +1,4 @@
+== ui-g9-27.log exit=65
+passed 119 failed 1 skipped 17; restarts 0
+  FAIL testAutomaticVerticalListScrollsAndHorizontalPages
+	 Executed 137 tests, with 17 tests skipped and 1 failure (0 unexpected) in 1713.278 (1713.428) seconds
