@@ -1189,8 +1189,25 @@ code path as a ZTronPages pager. It is a pure-SwiftUI case (both recognizers are
 starvation of the pager case does not apply, and no gesture names are needed.
 
 - **Default on.** With no modifier the policy is `.automatic` (= `.innerWhileScrollable`, UIScrollView parity): the inner takes a swipe it can follow on the
-  outer's paging axis, the outer takes the rest; swipes more than 30° off the outer's axis and pinches are the inner's; a side that is moving keeps its catch.
-  Different axes (a vertical list in a horizontal pager) fall out of rule 1. `.independent` restores the former behaviour (both follow the same drag).
+  outer's paging axis, the outer takes the rest; swipes off the outer's axis that the inner's pan would win natively (below) and pinches are the inner's; a
+  side that is moving keeps its catch. Different axes (a vertical list in a horizontal pager) fall out of rule 1. `.independent` restores the former
+  behaviour (both follow the same drag).
+- **Off-axis swipes — Amendment 2026-12-18 (item 131, D120; design `docs/design/NESTED-arbitration.md` §7).** UIKit races the two pans: each begins at
+  the first touch sample that has moved 10 pt along an axis its view can scroll, the first to begin takes the touch, and a tie (both in one sample) is
+  the inner view's when its pan's cone holds the drag (one-axis views: 60° around the axis from iOS 27, no limit before). Measured on 17.5 and 27.0
+  (18.5 / 26.5 in the handoff), SwiftUI's paging `ScrollView` with a vertical page: a slow drag is the pager's to 40° above its axis and the page's from
+  45° (item 131: 34° went to the page here); medium and fast drags whose sample crosses both pans' 10 pt at once go to the page from 25° (17.5) or 34°
+  (27.0). The arbiter reproduces it per decision, through rule 1's tolerance (one-axis outer; a two-axis outer keeps the dominant axis, no rule 1):
+  - an inner whose pan cannot begin across the outer's axis takes no swipe by rule 1 (90°), so rules 2–6 decide: a zoomable view whose content fits that
+    axis (a 1× zoomer in a pager: the pager takes a steep diagonal, as around a `UIScrollView` at its minimum zoom), a view without that axis (a vertical
+    list in a vertical outer: the vertical part decides), a scroll-disabled inner. A view that cannot zoom counts its `.automatic` bounce, as SwiftUI's
+    own `ScrollView` always bounces along its axes (a short list still takes a steep swipe);
+  - when the ask's translation is already 10 pt across the outer's axis, the inner's pan has begun natively, alone or in a tie: off-axis is more than
+    90° minus the inner's cone (27+: 30°; before: any angle);
+  - otherwise neither pan has begun, and the one that will is the one whose axis the drag is closer to: off-axis is more than 45° (45° itself stays
+    on-axis, where UIKit's outcome is a tie).
+  The ask stays where it was (ZTron's recognition at 10 pt along the drag), so a medium drag whose native decision falls on a later sample is predicted
+  by its angle. D60's UIKit pan and the sheet proxy ask with a direction, not the finger's translation: 45° alone, in their axis rule too.
 - **Policy.** It replaces only the rule-5 answer inside the participant's `canFollow`; rules 1–4 always run. `.innerWhenZoomed` = the inner follows iff
   `zoomScale > minimumZoomScale`: at its edge while zoomed it rubber-bands and the page stays; at the minimum zoom the outer takes every on-axis swipe (the
   "pager unless zoomed" idiom). `.automatic` pages at the zoomed image's edge (UIScrollView). `.inner`, `.outer`, `.custom` (non-tracked

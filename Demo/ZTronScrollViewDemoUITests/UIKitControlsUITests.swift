@@ -482,6 +482,64 @@ final class UIKitControlsUITests: XCTestCase {
         XCTAssertGreaterThan(Int(info(app)["ox"] ?? "") ?? 0, 100, "a filler swipe pages")
     }
 
+    // MARK: Item 131 (D120): diagonal drags on page 0's fillers
+
+    /// A straight drag from the right of page 0's "Filler 2", `degrees` above the pager's axis, left (toward page 1) and up, 330 pt
+    /// at `speed` pt/s, held 0.2 s at the end, then the readout. Taken by the pager, it pages (330 × cos θ passes half a page);
+    /// taken by the page, the page scrolls. Who takes it natively is UIKit's race between the two pans (D120): a slow drag goes
+    /// to the axis it is closer to; a drag whose touch sample crosses both pans' 10 pt hysteresis at once goes to the page when
+    /// its pan's cone holds the drag (`docs/progress/ITEM131-s1.md`).
+    private func pagerFillerDiagonal(_ degrees: Double, speed: CGFloat) -> Values {
+        let app = launchWheels(.pager)
+        let f = app.staticTexts["Filler 2"]
+        XCTAssertTrue(f.waitForExistence(timeout: 5))
+        let a = f.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 150, dy: 0))
+        let r = degrees * .pi / 180
+        a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: -330 * cos(r), dy: -330 * sin(r))),
+                withVelocity: XCUIGestureVelocity(speed), thenHoldForDuration: 0.2)
+        Thread.sleep(forTimeInterval: 1.0)
+        let v = waitValues(app, timeout: 1) { _ in false }
+        let i = info(app)
+        record(.pager, "diag\(Int(degrees))v\(Int(speed))", v, i)
+        return i
+    }
+
+    private func assertPagerPaged(_ i: Values, _ what: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertGreaterThan(Int(i["ox"] ?? "") ?? 0, 100, "\(what): the pager takes the drag and pages", file: file, line: line)
+        XCTAssertEqual(i["y"], "0", "\(what): the page stays", file: file, line: line)
+    }
+
+    private func assertPageScrolled(_ i: Values, _ what: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(i["ox"], "0", "\(what): the pager stays", file: file, line: line)
+        XCTAssertGreaterThan(Int(i["y"] ?? "") ?? 0, 50, "\(what): the page takes the drag and scrolls", file: file, line: line)
+    }
+
+    /// Item 131's drag (34° above the axis), slow: the pager's 10 pt come first. Natively the pager on 17.5 / 18.5 / 26.5 / 27.0.
+    func testWheelsPagerFillerDiagonalSlow34Pages() { assertPagerPaged(pagerFillerDiagonal(34, speed: 150), "34°, 150 pt/s") }
+
+    /// 55° above the axis, slow: the page's 10 pt come first.
+    func testWheelsPagerFillerDiagonalSlow55Scrolls() { assertPageScrolled(pagerFillerDiagonal(55, speed: 150), "55°, 150 pt/s") }
+
+    /// 34° at 600 pt/s: the second touch sample is past the pager's 10 pt only (13.5, 9): the pager.
+    func testWheelsPagerFillerDiagonalMedium34Pages() { assertPagerPaged(pagerFillerDiagonal(34, speed: 600), "34°, 600 pt/s") }
+
+    /// 40° at 600 pt/s: the second sample is past both (12.5, 10.3), a tie inside the page's cone: the page.
+    func testWheelsPagerFillerDiagonalMedium40Scrolls() { assertPageScrolled(pagerFillerDiagonal(40, speed: 600), "40°, 600 pt/s") }
+
+    /// 40° at 2500 pt/s: the first sample is past both (29, 24): a tie inside the page's cone on every OS.
+    func testWheelsPagerFillerDiagonalFast40Scrolls() { assertPageScrolled(pagerFillerDiagonal(40, speed: 2500), "40°, 2500 pt/s") }
+
+    /// 25° at 2500 pt/s: the first sample is past both (34, 16), a tie: the page's when its pan's cone holds a drag 65° off its
+    /// axis (`NestedScrollArbiter.OffAxisRule.innerCone`), the pager's otherwise. Native per OS: PROVISIONAL.
+    func testWheelsPagerFillerDiagonalFast25() {
+        let i = pagerFillerDiagonal(25, speed: 2500)
+        if atLeast(27) {
+            assertPagerPaged(i, "25°, 2500 pt/s from 27 (outside the page's 60° cone)")
+        } else {
+            assertPageScrolled(i, "25°, 2500 pt/s below 27 (inside the page's cone)")
+        }
+    }
+
     /// Measurement (PICKER-s1): a horizontal swipe that starts on page 0's wheel picker. 27.0 native neither pages nor turns
     /// the wheel (ox = 0, pick = 0); ZTron's 45° cone pages. The lane logs record `ox` and `pick` per OS and lane.
     func testWheelsPagerHorizontalSwipeOnTheWheelMeasure() {

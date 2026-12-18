@@ -177,9 +177,10 @@ and at 50° on 27.0, and on 27.0 a fast 30° drag moves neither the list nor the
 Precedence, first match wins:
 1. **Decline everything** if the view is disabled, if it yields to the sheet, if `\.isEnabled` is false, or if the observer has counted ≥ 2
    touches in this sequence (see "Second finger").
-2. **Participant of a one-axis container** (nested ZTron view, `env.hasArbiter`): accept a drag more than the container's tolerance (30°)
-   off its paging axis when the view can move on the cross axis. Rule 1 gives that drag to this view, so declining it would leave it dead:
-   the review's 30–45° hole on a list page.
+2. **Participant of a one-axis container** (nested ZTron view, `env.hasArbiter`): accept a drag more than the container's tolerance (30°;
+   45° for a nested ZTron outer since D120, item 131, whose arbiter decides off-axis drags by UIKit's race, `NESTED-arbitration.md` §7: this
+   path's direction may be a velocity, so the static 45° alone) off its paging axis when the view can move on the cross axis. Rule 1 gives
+   that drag to this view, so declining it would leave it dead: the review's 30–45° hole on a list page.
 3. **Otherwise:** accept iff the view can move on an axis whose cone holds the drag. This is axis-level: at an edge the view keeps the drag
    and rubber-bands, so rule 5 still decides ZTron-in-ZTron. A view that can move on both axes accepts every drag in N, as a native
    two-axis scroller does.

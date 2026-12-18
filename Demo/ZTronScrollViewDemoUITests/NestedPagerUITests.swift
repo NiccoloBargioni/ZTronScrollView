@@ -4,11 +4,17 @@ import XCTest
 /// page 0 = zoomer (zoom 1…4, double tap), page 1 = vertical list. The inner's policy is the launch argument
 /// `-ZTronNestedPolicy`. The zoomer's content is 300 x 168.75 pt in a 300 x 220 viewport: at zoom 4 the offset ranges over
 /// x 0…900, y 0…455. Diagnostics: `TEST_RUNNER_ZS_NESTED_ARGS="-ZTronNestedPlain"` appends launch arguments.
+/// `ZS_NATIVE=1` (`scripts/test-demo-ui.sh --native`) is the native baseline (`-ZTronNativeScroll`, iOS 17+): it runs only the
+/// diagonal rows (item 131); every other row needs the zoomer, which SwiftUI's `ScrollView` does not have, and skips.
 final class NestedPagerUITests: XCTestCase {
     private var forced: Bool { ProcessInfo.processInfo.environment["ZS_DEMO_FORCED"] == "1" }
+    private var native: Bool { ProcessInfo.processInfo.environment["ZS_NATIVE"] == "1" }
     private static let maxX = 900.0
 
-    override func setUp() { continueAfterFailure = false }
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        try XCTSkipIf(native && !name.contains("Diagonal"), "the native baseline runs only the diagonal rows (no zoomer in SwiftUI's ScrollView)")
+    }
 
     private func launch(_ policy: String?) -> XCUIApplication {
         let app = XCUIApplication()
@@ -167,6 +173,65 @@ final class NestedPagerUITests: XCTestCase {
         XCTAssertEqual(i.z, 4.0, accuracy: 0.001, "the zoomed image is untouched")
         XCTAssertEqual(i.ix, Self.maxX, accuracy: 1)
         XCTAssertEqual(i.bodies, 0)
+    }
+
+    // MARK: item 131 (D120): diagonal drags, native's outcome (also in the native baseline, ZS_NATIVE=1)
+
+    /// A straight drag from (0.95, 0.95) of the outer on `page`, `degrees` above its axis, left (toward the next page) and up,
+    /// `length` pt at `speed` pt/s, held 0.2 s at the end, then the readout. Taken by the pager, it pages (the horizontal part
+    /// passes half a page); taken by the page, the list scrolls (a zoomer at 1× has nothing to scroll).
+    private func diagonal(page: Int, _ degrees: Double, speed: CGFloat, length: Double = 260) -> Info {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ZTronScreen", "nestedPager", "-ZTronNestedStartPage", "\(page)"] + (forced ? ["-ZTronForceAllFallbacks"] : [])
+            + (native ? ["-ZTronNativeScroll"] : [])
+        app.launchWithExtraArguments()
+        app.buttons["Reset"].tap()
+        Thread.sleep(forTimeInterval: 0.8)
+        // SwiftUI's paging ScrollView is a scroll view element, ours an other element: any type.
+        let o = app.descendants(matching: .any).matching(identifier: "nested.outer").firstMatch
+        XCTAssertTrue(o.waitForExistence(timeout: 5))
+        let a = o.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.95))
+        let r = degrees * .pi / 180
+        a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: -length * cos(r), dy: -length * sin(r))),
+                withVelocity: XCUIGestureVelocity(speed), thenHoldForDuration: 0.2)
+        Thread.sleep(forTimeInterval: 1.3)
+        let i = info(app)
+        print("NESTED diagonal \(native ? "native" : "ztron") page=\(page) deg=\(Int(degrees)) v=\(Int(speed)) -> page=\(i.page) ly=\(i.ly) ix=\(i.ix) iy=\(i.iy)")
+        return i
+    }
+
+    /// Item 131's drag, slow, on the list (page 1): the pager's 10 pt come first, so it pages, natively on every OS.
+    func testDiagonalSlow34OnTheListPages() {
+        let i = diagonal(page: 1, 34, speed: 150)
+        XCTAssertEqual(i.page, 2, "34° at 150 pt/s on the list pages")
+        XCTAssertEqual(i.ly, 0, accuracy: 0.5, "the list stays")
+        if !native { XCTAssertEqual(i.bodies, 0, "content bodies untouched") }
+    }
+
+    /// 55° slow on the list: the list's 10 pt come first.
+    func testDiagonalSlow55OnTheListScrolls() {
+        let i = diagonal(page: 1, 55, speed: 150)
+        XCTAssertEqual(i.page, 1, "55° at 150 pt/s on the list does not page")
+        XCTAssertGreaterThan(i.ly, 50, "the list scrolls")
+        if !native { XCTAssertEqual(i.bodies, 0, "content bodies untouched") }
+    }
+
+    /// 40° at 2500 pt/s on the list: the first sample is past both pans' 10 pt, a tie inside the list's cone: the list.
+    func testDiagonalFast40OnTheListScrolls() {
+        let i = diagonal(page: 1, 40, speed: 2500)
+        XCTAssertEqual(i.page, 1, "a fast 40° drag on the list does not page")
+        XCTAssertGreaterThan(i.ly, 50, "the list scrolls")
+        if !native { XCTAssertEqual(i.bodies, 0, "content bodies untouched") }
+    }
+
+    /// 50° slow on the zoomer at 1× (page 0): its content fits, so natively only the pager's pan can begin (a `UIScrollView`
+    /// zoomer at its minimum scale): the pager pages. Before D120 rule 1 gave the drag to the zoomer, which rubber-banded.
+    func testDiagonalSlow50OnTheFittedZoomerPages() {
+        let i = diagonal(page: 0, 50, speed: 150, length: 300)
+        XCTAssertEqual(i.page, 1, "50° at 150 pt/s on the 1× zoomer pages")
+        XCTAssertEqual(i.ix, 0, accuracy: 0.5)
+        XCTAssertEqual(i.iy, 0, accuracy: 0.5, "the zoomer stays")
+        if !native { XCTAssertEqual(i.bodies, 0, "content bodies untouched") }
     }
 
     // MARK: .innerWhenZoomed (outer iff zoom == min)
