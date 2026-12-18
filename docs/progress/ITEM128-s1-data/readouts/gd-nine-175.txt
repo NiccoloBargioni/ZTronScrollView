@@ -1,0 +1,162 @@
+== ui-gd-nine-175.log exit=0
+-- testDragFromAButtonMovesLikeFromTheBackground passed
+-- testDragRunningOffTheScreenEdgeFlingsLikeNative passed
+-- testNativeDragFromAButtonMovesLikeFromTheBackground passed
+-- testAncestorGestureWithoutTheOptOutGoesToTheControl passed
+-- testAncestorGestureWithTheOptOutMatchesNative passed
+-- testCarouselSliderDragMatchesNative passed
+-- testCoverOnASheetSliderDragKeepsRouteA passed
+-- testNestedControlsMatchNative passed
+-- testPageSlider30DegreeDrag passed
+-- testPageSlider60DegreeDragScrolls passed
+-- testPageSliderDrag passed
+-- testPageSliderFastDrag passed
+-- testPageToggleDrag passed
+-- testPageToggleFlick passed
+-- testPageToggleTap passed
+-- testPageVerticalDragFromTheSliderScrolls passed
+-- testPlainControlsAsToday passed
+-- testSheetSliderDragMatchesNative passed
+-- testSheetSliderDragWithAKeyOverlayWindow passed
+-- testSheetToggleFlickMatchesNative passed
+-- testAHeaderButtonWorksAtPartialHeightAndHidesAtZero passed
+-- testBannerOnAHorizontalViewIsAFixedBannerAbove passed
+-- testBannerOverlayRefresherOverTheStretchedBand passed
+-- testBannerRotationKeepsTheCollapseProgress passed
+-- testBannerStretchesWithThePullAndSpringsBack passed
+-- testFitMeasuresTheNaturalHeight passed
+-- testProfileCollapsesAndSnapsImmediately passed
+-- testProfileRefreshesInTheGapBelowTheHeader passed
+-- testProfileSnapsAfterTheDecelerationEnds passed
+-- testHorizontalDragOverTheCarousel passed
+-- testVerticalDragOverANativeBand passed
+-- testVerticalDragOverTheCarousel passed
+-- testVerticalDragOverTheList passed
+-- testZTronPageLeavesAHorizontalDragToTheCarousel passed
+-- testZTronPageLetsTheListTakeASameAxisDrag passed
+-- testZTronPageScrollsUnderAVerticalDragOverTheCarousel passed
+-- testAutomaticAtTrailingEdgePages passed
+-- testAutomaticPageBackFromListWithZoomedNeighbour passed
+-- testAutomaticPinchZoomsInner passed
+-- testAutomaticSwipeAtZoom1PagesAndBack passed
+-- testAutomaticVerticalAtZoom1DoesNotPage passed
+-- testAutomaticVerticalListScrollsAndHorizontalPages passed
+-- testAutomaticZoomedPansImageAndPageStays passed
+-- testIndependentZoomedSwipePagesAndImageBarelyMoves passed
+-- testInnerWhenZoomedAtTrailingEdgeRubberBandsAndStays passed
+-- testInnerWhenZoomedPinchZoomsInner passed
+-- testInnerWhenZoomedSwipeAtZoom1PagesAndBack passed
+-- testInnerWhenZoomedVerticalAtZoom1DoesNotPage passed
+-- testInnerWhenZoomedZoomedPansImageAndPageStays passed
+-- testPagerArbitration passed
+-- testAnimatedScrollKeepsFocusedTextField passed
+-- testButtonTapFires passed
+-- testCatchDuringDecelerationDoesNotFireButton passed
+-- testCatchOfAFlingThatStartedOffAButtonDoesNotFireButton passed
+-- testCatchWhileATextInputIsEditedDoesNotFireButton passed
+-- testControlsUsable passed
+-- testDragKeepsFocusedTextField passed
+-- testFlingKeepsFocusedTextField passed
+-- testFlingThenRest passed
+-- testFocusedTextFieldKeepsKeyboardInRotationEffectWrapper passed
+-- testFocusedTextFieldKeepsKeyboardInScaleEffectWrapper passed
+-- testFocusedTextFieldKeepsKeyboardThroughAvoidance passed
+-- testNativeScrollViewKeepsFocusedTextFieldOnDrag passed
+-- testPanStartingOnAButtonWhileATextInputIsEditedScrolls passed
+-- testPanStartingOnButtonScrollsWithoutFiring passed
+-- testRubberBandAtTopReturns passed
+-- testSliderDragWorksAgainAfterTheContentMoved passed
+-- testSliderHorizontalDragMovesSliderNotScroller passed
+-- testTapOnUIKitControlsIsBlockedWhileContentIsLocked passed
+-- testVerticalDragOnSliderScrolls passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testColorPickerOpensAndReportsAColor passed
+  UICTL info phase=0 y=110 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testCompactDatePickerDragMeasure passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testCompactDatePickerPicksADay passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testMenuPressDragReleasePicksAnItem passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testMenuTapPicksAnItem passed
+-- testSegmentedPickerDragBetweenSegments passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testSegmentedPickerTapSelectsSegment passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testStepperPressAndHoldAutoRepeats passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testStepperTapIncrementsAndDecrements passed
+  UICTL info phase=0 y=1 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testWheelDatePickerTurnsTheMonthWheel passed
+  UICTL info phase=0 y=1 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=nested absorb=0 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=1 ox=0 oy=0
+-- testWheelsNestedDatePicker passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=1 miss=1 decl=2 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=2 pa=0 pw=0
+  UICTL wheels topo=nested absorb=1 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+-- testWheelsNestedDatePickerAbsorbing passed
+  UICTL info phase=0 y=1 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=nested absorb=0 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=1 ox=0 oy=0
+-- testWheelsNestedPicker passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=1 miss=1 decl=2 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=2 pa=0 pw=0
+  UICTL wheels topo=nested absorb=1 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+-- testWheelsNestedPickerAbsorbing passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=nested absorb=0 kind=slider pick=0 date=2026-03-15 slider=76 edits=1.1 y=0 ox=0 oy=0
+-- testWheelsNestedSlider passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=2 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=2 pa=0 pw=0
+  UICTL wheels topo=nested absorb=1 kind=slider pick=0 date=2026-03-15 slider=76 edits=1.1 y=0 ox=0 oy=0
+-- testWheelsNestedSliderAbsorbing passed
+  UICTL info phase=0 y=1 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=pager absorb=0 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=1 ox=0 oy=0
+-- testWheelsPagerDatePicker passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=1 miss=1 decl=2 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=4 pa=0 pw=0
+  UICTL wheels topo=pager absorb=1 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+-- testWheelsPagerDatePickerAbsorbing passed
+  UICTL info phase=0 y=0 x=0 ox=376 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testWheelsPagerFillerSwipePages passed
+  UICTL info phase=0 y=0 x=0 ox=376 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testWheelsPagerHorizontalSwipeOnTheWheelMeasure passed
+  UICTL info phase=0 y=1 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=pager absorb=0 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=1 ox=0 oy=0
+-- testWheelsPagerPicker passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=1 miss=1 decl=2 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=4 pa=0 pw=0
+  UICTL wheels topo=pager absorb=1 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+-- testWheelsPagerPickerAbsorbing passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=pager absorb=0 kind=slider pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+-- testWheelsPagerSlider passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=2 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=4 pa=0 pw=0
+  UICTL wheels topo=pager absorb=1 kind=slider pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+-- testWheelsPagerSliderAbsorbing passed
+  UICTL info phase=0 y=1 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=plain absorb=0 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=1 ox=0 oy=0
+-- testWheelsPlainDatePicker passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=1 miss=1 decl=1 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=1 pa=0 pw=0
+  UICTL wheels topo=plain absorb=1 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+-- testWheelsPlainDatePickerAbsorbing passed
+  UICTL info phase=0 y=240 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testWheelsPlainFillerDragScrolls passed
+  UICTL info phase=0 y=1 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=plain absorb=0 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=1 ox=0 oy=0
+-- testWheelsPlainPicker passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=1 miss=1 decl=1 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=1 pa=0 pw=0
+  UICTL wheels topo=plain absorb=1 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+-- testWheelsPlainPickerAbsorbing passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=plain absorb=0 kind=slider pick=0 date=2026-03-15 slider=76 edits=1.1 y=0 ox=0 oy=0
+-- testWheelsPlainSlider passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=2 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=1 pa=0 pw=0
+  UICTL wheels topo=plain absorb=1 kind=slider pick=0 date=2026-03-15 slider=76 edits=1.1 y=0 ox=0 oy=0
+-- testWheelsPlainSliderAbsorbing passed
+-- testFillerDragScrollsTheZTronView passed
+-- testHorizontalDragFromAButtonScrollsTheCarousel passed
+-- testHorizontalDragOnTheCarouselScrollsTheCarousel passed
+-- testPageDragScrollsThePage passed
+-- testSliderDragMovesOnlyTheSlider passed
+-- testTapOnAButtonFires passed
+-- testVerticalDragFromAButtonScrollsThePage passed
+-- testVerticalDragOnANativeBand passed
+-- testVerticalDragOnTheCarouselScrollsThePage passed
+-- testVerticalDragOnTheList passed
+-- testWheelPickerAbsorbsTheDrag passed
+-- testWheelPickerWithoutAbsorbMeasure passed

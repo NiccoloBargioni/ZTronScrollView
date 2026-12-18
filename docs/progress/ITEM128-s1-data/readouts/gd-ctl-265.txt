@@ -1,0 +1,80 @@
+== ui-gd-ctl-265.log exit=0
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testColorPickerOpensAndReportsAColor passed
+  UICTL info phase=0 y=110 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testCompactDatePickerDragMeasure passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testCompactDatePickerPicksADay passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testMenuPressDragReleasePicksAnItem passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testMenuTapPicksAnItem passed
+-- testSegmentedPickerDragBetweenSegments passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testSegmentedPickerTapSelectsSegment passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testStepperPressAndHoldAutoRepeats passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testStepperTapIncrementsAndDecrements passed
+  UICTL info phase=0 y=50 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testWheelDatePickerTurnsTheMonthWheel passed
+  UICTL info phase=0 y=50 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=nested absorb=0 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+-- testWheelsNestedDatePicker passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=1 miss=1 decl=2 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=2 pa=0 pw=0
+  UICTL wheels topo=nested absorb=1 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+-- testWheelsNestedDatePickerAbsorbing passed
+  UICTL info phase=0 y=50 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=nested absorb=0 kind=picker pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+-- testWheelsNestedPicker passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=1 miss=1 decl=2 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=2 pa=0 pw=0
+  UICTL wheels topo=nested absorb=1 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+-- testWheelsNestedPickerAbsorbing passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=nested absorb=0 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+-- testWheelsNestedSlider passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=2 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=2 pa=0 pw=0
+  UICTL wheels topo=nested absorb=1 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+-- testWheelsNestedSliderAbsorbing passed
+  UICTL info phase=0 y=50 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=pager absorb=0 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+-- testWheelsPagerDatePicker passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=1 miss=1 decl=2 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=4 pa=0 pw=0
+  UICTL wheels topo=pager absorb=1 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+-- testWheelsPagerDatePickerAbsorbing passed
+  UICTL info phase=0 y=0 x=0 ox=385 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testWheelsPagerFillerSwipePages passed
+  UICTL info phase=0 y=0 x=0 ox=384 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testWheelsPagerHorizontalSwipeOnTheWheelMeasure passed
+  UICTL info phase=0 y=50 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=pager absorb=0 kind=picker pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+-- testWheelsPagerPicker passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=1 miss=1 decl=2 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=4 pa=0 pw=0
+  UICTL wheels topo=pager absorb=1 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+-- testWheelsPagerPickerAbsorbing passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=pager absorb=0 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+-- testWheelsPagerSlider passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=2 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=4 pa=0 pw=0
+  UICTL wheels topo=pager absorb=1 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+-- testWheelsPagerSliderAbsorbing passed
+  UICTL info phase=0 y=50 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=plain absorb=0 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+-- testWheelsPlainDatePicker passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=1 miss=1 decl=1 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=1 pa=0 pw=0
+  UICTL wheels topo=plain absorb=1 kind=date pick=0 date=2026-05-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+-- testWheelsPlainDatePickerAbsorbing passed
+  UICTL info phase=0 y=240 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+-- testWheelsPlainFillerDragScrolls passed
+  UICTL info phase=0 y=50 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=plain absorb=0 kind=picker pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+-- testWheelsPlainPicker passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=1 miss=1 decl=1 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=1 pa=0 pw=0
+  UICTL wheels topo=plain absorb=1 kind=picker pick=2 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+-- testWheelsPlainPickerAbsorbing passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0
+  UICTL wheels topo=plain absorb=0 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+-- testWheelsPlainSlider passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=2 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=1 pa=0 pw=0
+  UICTL wheels topo=plain absorb=1 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+-- testWheelsPlainSliderAbsorbing passed

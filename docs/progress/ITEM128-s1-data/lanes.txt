@@ -41,3 +41,14 @@ b1d-27 | R (the library route, uncommitted) | default; UIKitControlsUITests | ex
 b1n-27 | R | --native; the six slider rows | exit 0; 6 / 0 / 0; slider 70-71, edits 1.1
 b1d-175 | R | default; UIKitControlsUITests | exit 0; 31 / 0 / 0; pager slider 0 / edits 0.0, the rest 76 / 1.1
 b1n-175 | R | --native; the six slider rows | exit 0; 6 / 0 / 0; identical to b1d-175
+# Gate at 70bd764 (R = this worktree; the base for comparisons = wt-base at eb4101c, code identical to 08ab393). C = UIKitControlsUITests.
+cov-c1 | R before the coverage tests' additions | coverage-uikit --run (27.0 unit + UI, 17.5 forced UI) | FAIL: SliderRoute.swift 99.4 % (test gaps), the base's ControlClaim / UIKitPanRecognizer gaps
+cov-c2 | 70bd764 | coverage-uikit --run | SliderRoute.swift 100 % (333/333 lines, 219/219 regions, 108/108 functions), SliderRouteCore.swift 100 %, ZTronUIKitPanOptIn.swift 100 %; FAIL only for the inherited ControlClaim.swift 99.4 % and UIKitPanRecognizer.swift 98.2 % (files not touched, the same as at the base)
+gd-ctl-265 / gd-ctl-185 | 70bd764 | default; C | exit 0; 31 / 0 / 0 each
+gn-sl-265 / gn-sl-185 | 70bd764 | --native; the six slider rows | exit 0; 6 / 0 / 0 each (26.5: 71 / 1.1 everywhere; 18.5: 76 / 1.1, pager 0 / 0.0)
+gp-ctl-<os> | 70bd764 | --picker; C | exit 0; 31 / 0 / 0 on 27.0, 17.5, 18.5, 26.5
+gf-ctl-<os> | 70bd764 | --forced; C | exit 0; 31 / 0 / 0 on 27.0, 17.5, 18.5, 26.5
+gk-ctl-<os> | 70bd764 | --uikit; C | exit 0; 31 / 0 / 0 on 27.0, 17.5, 18.5, 26.5
+unit full-<os> | 70bd764 | scripts/test.sh, all suites, beside the UI lanes | 17.5 / 18.5 1272 / 1272; 26.5 and 27.0 1271 / 1272: ChromeLeafTests.aScriptedScrollAndZoomRunNoContentBodyAndOneLeafBodyPerFrame (preferred), chromeLeaf.body 28 for 20 (the known flake); 0 feedback-loop warnings
+chr-r / chr-b-<os>-<n> | 70bd764 / eb4101c | ChromeLeafTests alone, interleaved, 3 x 27.0 and 3 x 26.5 each | 13 / 13 in all 12 runs
+gd-nine-<os> | 70bd764 | default; the nine suites (UIKitControls MixedTopology NestedPager Pager Pan ButtonDrag UIKitPan Header ControlClaim) | 27.0 99 / 0 / 17 (base s2d-27 99 / 0 / 17), 17.5 113 / 0 / 3 (base s2d-175 113 / 0 / 3), 18.5 113 / 0 / 3, 26.5 99 / 0 / 17; no red row, so no base rerun
