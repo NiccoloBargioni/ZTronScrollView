@@ -1,0 +1,28 @@
+== vZ-27 exit=65 passed 17 failed 1
+testWheelsPlainSliderTrackPressThenVertical: XCTAssertEqual failed: ("Optional("50")") is not equal to ("Optional("0")") - after a press the drag is the slider's: the content stays
+ 51 |     return "\(n)[st=\(g.state.rawValue) en=\(g.isEnabled ? 1 : 0) cancels=\(g.cancelsTouchesInView ? 1 : 0) on=\(v) del=\(d)\(g.name.map { " name=\($0)" } ?? "")]"
+ 51 |     return "\(n)[st=\(g.state.rawValue) en=\(g.isEnabled ? 1 : 0) cancels=\(g.cancelsTouchesInView ? 1 : 0) on=\(v) del=\(d)\(g.name.map { " name=\($0)" } ?? "")]"
+ 51 |     return "\(n)[st=\(g.state.rawValue) en=\(g.isEnabled ? 1 : 0) cancels=\(g.cancelsTouchesInView ? 1 : 0) on=\(v) del=\(d)\(g.name.map { " name=\($0)" } ?? "")]"
+ 51 |     return "\(n)[st=\(g.state.rawValue) en=\(g.isEnabled ? 1 : 0) cancels=\(g.cancelsTouchesInView ? 1 : 0) on=\(v) del=\(d)\(g.name.map { " name=\($0)" } ?? "")]"
+ 51 |     return "\(n)[st=\(g.state.rawValue) en=\(g.isEnabled ? 1 : 0) cancels=\(g.cancelsTouchesInView ? 1 : 0) on=\(v) del=\(d)\(g.name.map { " name=\($0)" } ?? "")]"
+ 51 |     return "\(n)[st=\(g.state.rawValue) en=\(g.isEnabled ? 1 : 0) cancels=\(g.cancelsTouchesInView ? 1 : 0) on=\(v) del=\(d)\(g.name.map { " name=\($0)" } ?? "")]"
+ 44 |               + " fast=\(XCUIGestureVelocity.fast.rawValue) scroller=\(f)")
+ 44 |               + " fast=\(XCUIGestureVelocity.fast.rawValue) scroller=\(f)")
+UICTL wheels topo=nested absorb=0 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=nested absorb=1 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=nested absorb=0 kind=sliderDV pick=0 date=2026-03-15 slider=9 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=nested absorb=0 kind=sliderTV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+UICTL wheels topo=nested absorb=0 kind=sliderV pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=pager absorb=0 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=pager absorb=1 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=pager absorb=0 kind=sliderDV pick=0 date=2026-03-15 slider=9 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=pager absorb=0 kind=sliderTrackSwipe pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=386 oy=0
+UICTL wheels topo=pager absorb=0 kind=sliderTV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+UICTL wheels topo=pager absorb=0 kind=sliderV pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=0 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=1 kind=slider pick=0 date=2026-03-15 slider=71 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=0 kind=sliderDV pick=0 date=2026-03-15 slider=12 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=0 kind=sliderPV pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=0 kind=sliderPV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+UICTL wheels topo=plain absorb=0 kind=sliderTV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+UICTL wheels topo=plain absorb=0 kind=sliderV pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0

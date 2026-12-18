@@ -20,10 +20,14 @@ final class ClaimTouch: UITouch {
 /// The claim's owner as the tests see it: what it was asked, claimed and told.
 @MainActor final class FakeClaimOwner: ControlClaimOwner {
     var scrollsX = false
+    /// The slider route's y walk (D119, `SliderRouteOwner`).
+    var scrollsY = false
     private(set) var asked: [CGPoint] = []
+    private(set) var askedY: [CGPoint] = []
     private(set) var claimedAt: [CGPoint] = []
     private(set) var ended = 0
     func scrollsHorizontally(under local: CGPoint) -> Bool { asked.append(local); return scrollsX }
+    func scrollsVertically(under local: CGPoint) -> Bool { askedY.append(local); return scrollsY }
     func controlClaimed(under local: CGPoint) { claimedAt.append(local) }
     func controlClaimEnded() { ended += 1 }
 }

@@ -24,15 +24,16 @@ public struct ZTronUIKitPan: OptionSet, Sendable, Hashable {
     public static let standard: ZTronUIKitPan = [.inSheet]
 }
 
-/// Who takes a mostly horizontal drag that starts on a control while an app's own SwiftUI drag gesture sits above the view.
-/// - Below iOS 26, a `Slider` or a `Toggle` inside a `ZTronScrollView` in SwiftUI's vertical `ScrollView`, where
-///   `.inNativeScrollView`'s UIKit pan cannot run (iOS 15–25, or an SDK older than iOS 26): only views that opted into
-///   `.inNativeScrollView` (the control claim).
-/// - From iOS 26, a `Slider` inside any `ZTronScrollView`: the slider's own pan takes such a drag, as in SwiftUI's `ScrollView`
-///   (the slider route, D118). The value only decides whether SwiftUI's gestures above the slider may still see it.
+/// Who takes a drag that starts on a control while an app's own SwiftUI drag gesture sits above the view.
+/// - Below iOS 26, a mostly horizontal drag from a `Slider` or a `Toggle` inside a `ZTronScrollView` in SwiftUI's vertical
+///   `ScrollView`, where `.inNativeScrollView`'s UIKit pan cannot run (iOS 15–25, or an SDK older than iOS 26): only views that
+///   opted into `.inNativeScrollView` (the control claim).
+/// - From iOS 26, a drag in any direction from a `Slider`'s thumb inside any `ZTronScrollView`: the slider's own pan takes it, as
+///   in SwiftUI's `ScrollView` (the slider route, D118 and D119). The value only decides whether SwiftUI's gestures above the
+///   slider may still see it.
 public enum ZTronControlDrags: Sendable, Hashable {
     /// The control follows the drag and the page stays put, as in a native `ScrollView` (the default). From iOS 26 no SwiftUI
-    /// gesture sees a mostly horizontal drag that starts on a `Slider` in the view, an app's own included.
+    /// gesture sees a drag that starts on a `Slider`'s thumb in the view, an app's own included.
     case control
     /// SwiftUI's gestures decide, as before the control claim: an app drag gesture above the page takes the drag, as it
     /// does above a native `ScrollView`; with no such gesture the page takes it and the control does not move. From iOS 26

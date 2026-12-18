@@ -1,0 +1,23 @@
+== ui-pZ-175 passed 11 failed 0
+  tag=fH topo=pager slider=0 edits=0.0 y=34 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,iB@1177,h0B@1181,h0E@1641 xr=0..0 | chain=- missed=-
+  tag=hM topo=pager slider=0 edits=0.0 y=0 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx179/15,th0-31/0-31,b0,trk0@786,m1,trk0@870,h4E@887,oB@904,h0B@911,oD@1492,h0E@1493 xr=-44..0 | chain=- missed=-
+  tag=pH topo=pager slider=0 edits=0.0 y=0 ox=353
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx284/15,th0-31/0-31,b0,trk0@892,m1,trk0@1327,oB@1376,h0B@1385,oD@2397,h0E@2397 xr=0..353 | chain=- missed=-
+  tag=vT topo=pager slider=0 edits=0.1 y=1 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx37/15,th0-31/0-31,b0,trk0@900,m1,trk0@984,uD@1002,vT@1002,iB@1018,vF@1418,s-@1418,uU@1418 xr=0..0 | chain=- missed=-
+  tag=vM topo=pager slider=0 edits=0.0 y=50 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx179/15,th0-31/0-31,b0,trk0@967,m1,trk0@1046,iB@1080,h0B@1084,h0E@1489 xr=0..0 | chain=- missed=-
+  tag=fH topo=plain slider=0 edits=0.0 y=34 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,h0B@1020,h0E@1488 xr=0..0 | chain=- missed=-
+  tag=hM topo=plain slider=0 edits=0.0 y=0 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx179/15,th0-31/0-31,b0,trk0@903,m1,trk0@987,h0B@1021,h0E@1603 xr=0..0 | chain=- missed=-
+  tag=pT topo=plain slider=0 edits=0.1 y=1 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx37/15,th0-31/0-31,b0,trk0@839,uD@841,vT@841,m1,trk1@1272,vF@1721,s-@1722,uU@1722 xr=0..0 | chain=- missed=-
+  tag=pM topo=plain slider=0 edits=0.0 y=50 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx179/15,th0-31/0-31,b0,trk0@759,m1,trk0@1192,h0B@1240,h0E@1651 xr=0..0 | chain=- missed=-
+  tag=vT topo=plain slider=0 edits=0.1 y=1 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx37/15,th0-31/0-31,b0,trk0@769,uD@769,vT@769,m1,trk1@853,vF@1289,s-@1290,uU@1290 xr=0..0 | chain=- missed=-
+  tag=vM topo=plain slider=0 edits=0.0 y=50 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx179/15,th0-31/0-31,b0,trk0@927,m1,trk0@1012,h0B@1048,h0E@1451 xr=0..0 | chain=- missed=-

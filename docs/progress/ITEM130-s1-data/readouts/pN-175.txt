@@ -1,0 +1,23 @@
+== ui-pN-175 passed 11 failed 0
+  tag=fH topo=pager slider=0 edits=0.0 y=0 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,nX@1566 xr=-26..0 | chain=- missed=-
+  tag=hM topo=pager slider=0 edits=0.0 y=0 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx179/15,th0-31/0-31,b0,trk0@1037,m1,trk0@1123,nX@1175 xr=-45..0 | chain=- missed=-
+  tag=pH topo=pager slider=0 edits=0.0 y=0 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx284/15,th0-31/0-31,b0,trk0@1345,m1,trk0@1779 xr=0..0 | chain=- missed=-
+  tag=vT topo=pager slider=0 edits=0.0 y=50 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx37/15,th0-31/0-31,b0,trk0@890,m1,trk0@977 xr=0..0 | chain=- missed=-
+  tag=vM topo=pager slider=0 edits=0.0 y=50 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx179/15,th0-31/0-31,b0,trk0@863,m1,trk0@948 xr=0..0 | chain=- missed=-
+  tag=fH topo=plain slider=0 edits=0.0 y=30 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0, xr=0..0 | chain=- missed=-
+  tag=hM topo=plain slider=0 edits=0.0 y=0 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx179/15,th0-31/0-31,b0,trk0@871,m1,trk0@959 xr=0..0 | chain=- missed=-
+  tag=pT topo=plain slider=0 edits=0.1 y=0 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx37/15,th0-31/0-31,b0,trk0@959,uD@1111,vT@1111,m1,trk1@1391,vF@1842,s-@1843,uU@1843 xr=0..0 | chain=- missed=-
+  tag=pM topo=plain slider=0 edits=0.0 y=0 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx179/15,th0-31/0-31,b0,trk0@1079,m1,trk0@1515 xr=0..0 | chain=- missed=-
+  tag=vT topo=plain slider=0 edits=0.0 y=50 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx37/15,th0-31/0-31,b0,trk0@923,m1,trk0@1009 xr=0..0 | chain=- missed=-
+  tag=vM topo=plain slider=0 edits=0.0 y=50 ox=0
+      hc0:UIKitGestureRecogniz/_UIHostingVi@0,hs:UISlider,tx179/15,th0-31/0-31,b0,trk0@1027,m1,trk0@1114 xr=0..0 | chain=- missed=-

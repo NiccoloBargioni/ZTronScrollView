@@ -1,0 +1,23 @@
+== ui-pN-27 passed 11 failed 0
+  tag=fH topo=pager slider=0 edits=0.0 y=0 ox=0
+      hc0:UIKitHoverGestureRec/_UIHostingVi@0,gc0:UIPanGestureRecognizer/self/c0d0@0,nX@1836 xr=-27..0 | chain=- missed=-
+  tag=hM topo=pager slider=0 edits=0.0 y=0 ox=0
+      hc0:UIKitHoverGestureRec/_UIHostingVi@0,gc0:UIPanGestureRecognizer/self/c0d0@0,hs:UISlider,tx181/16,th0-37/4-28,b0n0=1.0.n1=1.5,trk0@1484,m1n0=1.0.n1=0.0,trk0@1557,nX@1607 xr=-45..0 | chain=- missed=-
+  tag=pH topo=pager slider=0 edits=0.0 y=0 ox=0
+      hc0:UIKitHoverGestureRec/_UIHostingVi@0,gc0:UIPanGestureRecognizer/self/c0d0@0,hs:UISlider,tx290/16,th0-37/4-28,b0n0=0.0.n1=0.0,trk0@1190,m1n0=1.0.n1=0.0,trk0@1631 xr=0..0 | chain=- missed=-
+  tag=vT topo=pager slider=0 edits=0.0 y=0 ox=0
+      hc0:UIKitHoverGestureRec/_UIHostingVi@0,gc0:UIPanGestureRecognizer/self/c0d0@0,hi:_UILiquidLensV,tx36/16,th0-37/4-28,b0n0=1.0.n1=1.1,trk0@1356,h6B@1357,g1B@1384,m1n0=1.0.n1=1.2,trk0@1431,g0B@1465,uD@1465,h6E@1864,g0E@1864,g1E@1867,uU@1881,vF@1881 xr=0..0 | chain=- missed=-
+  tag=vM topo=pager slider=0 edits=0.0 y=50 ox=0
+      hc0:UIKitHoverGestureRec/_UIHostingVi@0,gc0:UIPanGestureRecognizer/self/c0d0@0,hs:UISlider,tx181/16,th0-37/4-28,b0n0=1.0.n1=0.0,trk0@1961,m1n0=1.0.n1=0.0,trk0@2036 xr=0..0 | chain=- missed=-
+  tag=fH topo=plain slider=0 edits=0.0 y=30 ox=0
+      hc0:UIKitHoverGestureRec/_UIHostingVi@0,gc0:UIPanGestureRecognizer/self/c0d0@0
+  tag=hM topo=plain slider=0 edits=0.0 y=0 ox=0
+      hc0:UIKitHoverGestureRec/_UIHostingVi@0,gc0:UIPanGestureRecognizer/self/c0d0@0,hs:UISlider,tx181/16,th0-37/4-28,b0n0=0.0.n1=1.5,trk0@1459,m1n0=1.0.n1=0.0,trk0@1537 xr=0..0 | chain=- missed=-
+  tag=pT topo=plain slider=0 edits=0.0 y=0 ox=0
+      hc0:UIKitHoverGestureRec/_UIHostingVi@0,gc0:UIPanGestureRecognizer/self/c0d0@0,hi:_UILiquidLensV,tx36/16,th0-37/4-28,b0n0=0.0.n1=0.0,trk0@1514,h6B@1518,g1B@1531,uD@1666,m1n0=1.0.n1=1.2,trk1@1957,g0B@1991,h6E@2406,g0E@2407,g1E@2410,uU@2424,vF@2424 xr=0..0 | chain=- missed=-
+  tag=pM topo=plain slider=0 edits=0.0 y=0 ox=0
+      hc0:UIKitHoverGestureRec/_UIHostingVi@0,gc0:UIPanGestureRecognizer/self/c0d0@0,hs:UISlider,tx181/16,th0-37/4-28,b0n0=1.0.n1=0.0,trk0@1907,m1n0=1.0.n1=0.0,trk0@2340 xr=0..0 | chain=- missed=-
+  tag=vT topo=plain slider=0 edits=0.0 y=0 ox=0
+      hc0:UIKitHoverGestureRec/_UIHostingVi@0,gc0:UIPanGestureRecognizer/self/c0d0@0,hi:_UILiquidLensV,tx36/16,th0-37/4-28,b0n0=1.0.n1=1.1,trk0@1280,g1B@1296,h6B@1296,m1n0=1.0.n1=1.2,trk0@1372,g0B@1406,uD@1407,h6E@1806,g0E@1806,g1E@1809,uU@1823,vF@1823 xr=0..0 | chain=- missed=-
+  tag=vM topo=plain slider=0 edits=0.0 y=50 ox=0
+      hc0:UIKitHoverGestureRec/_UIHostingVi@0,gc0:UIPanGestureRecognizer/self/c0d0@0,hs:UISlider,tx181/16,th0-37/4-28,b0n0=0.0.n1=0.0,trk0@1190,m1n0=1.0.n1=0.0,trk0@1282 xr=0..0 | chain=- missed=-

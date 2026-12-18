@@ -322,6 +322,125 @@ final class UIKitControlsUITests: XCTestCase {
         XCTAssertEqual(i["oy"], "0", "a slider drag does not move the outer")
     }
 
+    // Open item 130 (D119): drags that start on the slider in other directions, slow, as `slider`. Native, the same in plain,
+    // nested and pager (ITEM128-s1 cont., 17.5 / 18.5 / 26.5 / 27.0; docs/design/ITEM128-slider-route.md §8):
+    // - below 26 the scroll views take a drag along an axis they scroll (their pan begins while the touch is held back): a
+    //   vertical or mostly vertical drag scrolls (y 50) and the slider is never touched;
+    // - from 26 a drag from the thumb is the slider's own pan's in any direction (nothing scrolls), and a drag from the bare track
+    //   never reaches the slider: it is the scroll views' (y 50 when vertical, the pager pages);
+    // - after a press longer than UIScrollView's 150 ms the touch is the slider's, whatever the drag does next: nothing scrolls;
+    // - a vertical drag from the thumb moves no value, so the slider reports no begin; 26.5 still reports one end, 27.0 none.
+    // Mostly horizontal diagonals are not asserted: at 60 right / 40 up UIKit's outcome is a race between its pan and the 150 ms
+    // delay (18.5 nested scrolls, the other rows give it to the slider), and in the pager below 26 ZTron's nested arbitration
+    // gives it to page 0 (open item 131).
+
+    private struct SliderDrag {
+        let v: Values
+        let i: Values
+        var slider: Int { Int(v["slider"] ?? "") ?? -1 }
+    }
+
+    /// One drag from the slider at `x` of its width, by `d`, after a `press`, then the readout once `done` holds or after 3 s
+    /// (the end of editing arrives up to ~400 ms after the lift from 26, so the row settles first).
+    private func sliderDrag(_ t: Topology, x: CGFloat, press: TimeInterval = 0.05, by d: CGVector, kind: String,
+                            _ done: (Values) -> Bool) -> SliderDrag {
+        let app = launchWheels(t)
+        let s = element(app, "ctl.slider")
+        XCTAssertTrue(s.waitForExistence(timeout: 5))
+        let a = s.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5))
+        a.press(forDuration: press, thenDragTo: a.withOffset(d), withVelocity: .slow, thenHoldForDuration: 0.2)
+        Thread.sleep(forTimeInterval: 0.8)
+        let v = waitValues(app, done)
+        let i = info(app)
+        record(t, kind, v, i)
+        return SliderDrag(v: v, i: i)
+    }
+
+    /// 60 pt up from the thumb: below 26 the content scrolls (y 50), from 26 nothing moves.
+    private func sliderVertical(_ t: Topology) {
+        let below26 = !atLeast(26)
+        let edits = below26 || atLeast(27) ? "0.0" : "0.1"
+        let r = sliderDrag(t, x: 0.1, by: CGVector(dx: 0, dy: -60), kind: "sliderV") { $0["edits"] == edits }
+        XCTAssertEqual(r.i["y"], below26 ? "50" : "0", below26 ? "below 26 the content takes a vertical drag from the slider"
+                       : "from 26 the slider's own pan takes a vertical drag from its thumb (open item 130)")
+        XCTAssertEqual(r.slider, 0, "a vertical drag moves no value")
+        XCTAssertEqual(r.v["edits"], edits, "the slider's editing reports, as natively")
+        XCTAssertEqual(r.i["ox"], "0", "the outer stays along x")
+        XCTAssertEqual(r.i["oy"], "0", "the outer stays along y")
+    }
+
+    /// 40 pt right and 60 up from the thumb: below 26 the content scrolls, from 26 the slider follows (~10) and nothing scrolls.
+    /// Below 26 native scrolls 50 and ZTron 52: its pan starts 10 pt along the drag, UIKit's 10 pt along the axis, on every diagonal
+    /// drag (a filler's too: open item 132), so the row asserts who takes the drag, not that distance.
+    private func sliderMostlyVertical(_ t: Topology) {
+        let below26 = !atLeast(26)
+        let edits = below26 ? "0.0" : "1.1"
+        let r = sliderDrag(t, x: 0.1, by: CGVector(dx: 40, dy: -60), kind: "sliderDV") { $0["edits"] == edits }
+        if below26 {
+            XCTAssertTrue((45...55).contains(Int(r.i["y"] ?? "") ?? -1), "below 26 a mostly vertical drag from the thumb scrolls, as natively")
+        } else {
+            XCTAssertEqual(r.i["y"], "0", "from 26 a mostly vertical drag from the thumb is the slider's, as natively")
+        }
+        if below26 {
+            XCTAssertEqual(r.slider, 0, "below 26 the slider never gets the touch")
+        } else {
+            XCTAssertGreaterThan(r.slider, 0, "from 26 the slider follows the drag's x")
+        }
+        XCTAssertEqual(r.v["edits"], edits, "the slider's editing reports, as natively")
+        XCTAssertEqual(r.i["oy"], "0", "the outer stays along y")
+    }
+
+    /// 60 pt up from the bare track (the middle; the thumb rests at the start): the content scrolls on every OS, the slider is
+    /// never touched.
+    private func sliderTrackVertical(_ t: Topology) {
+        let r = sliderDrag(t, x: 0.5, by: CGVector(dx: 0, dy: -60), kind: "sliderTV") { _ in false }
+        XCTAssertEqual(r.i["y"], "50", "a vertical drag from the slider's bare track scrolls the content")
+        XCTAssertEqual(r.slider, 0, "the slider is never touched")
+        XCTAssertEqual(r.v["edits"], "0.0", "no editing")
+        XCTAssertEqual(r.i["oy"], "0", "the outer stays along y")
+    }
+
+    /// A 0.4 s press, then 60 pt up: the touch reached the slider at 150 ms and stays its, from the thumb or the bare track: nothing
+    /// scrolls on any OS. The thumb's slider tracks without a value change, so it reports a lone end, except on 27.0; the bare
+    /// track's never tracks.
+    private func sliderPressThenVertical(_ t: Topology, x: CGFloat) {
+        let edits = x < 0.3 && !atLeast(27) ? "0.1" : "0.0"
+        let r = sliderDrag(t, x: x, press: 0.4, by: CGVector(dx: 0, dy: -60), kind: "sliderPV") { $0["edits"] == edits }
+        XCTAssertEqual(r.i["y"], "0", "after a press the drag is the slider's: the content stays")
+        XCTAssertEqual(r.slider, 0, "a vertical drag moves no value")
+        XCTAssertEqual(r.v["edits"], edits, "the slider's editing reports, as natively")
+        XCTAssertEqual(r.i["oy"], "0", "the outer stays along y")
+    }
+
+    func testWheelsPlainSliderPressThenVertical() { sliderPressThenVertical(.plain, x: 0.1) }
+    func testWheelsPlainSliderTrackPressThenVertical() { sliderPressThenVertical(.plain, x: 0.5) }
+    func testWheelsPlainSliderVertical() { sliderVertical(.plain) }
+    func testWheelsNestedSliderVertical() { sliderVertical(.nested) }
+    func testWheelsPagerSliderVertical() { sliderVertical(.pager) }
+    func testWheelsPlainSliderMostlyVertical() { sliderMostlyVertical(.plain) }
+    func testWheelsNestedSliderMostlyVertical() { sliderMostlyVertical(.nested) }
+    func testWheelsPagerSliderMostlyVertical() { sliderMostlyVertical(.pager) }
+    func testWheelsPlainSliderTrackVertical() { sliderTrackVertical(.plain) }
+    func testWheelsNestedSliderTrackVertical() { sliderTrackVertical(.nested) }
+    func testWheelsPagerSliderTrackVertical() { sliderTrackVertical(.pager) }
+
+    /// A swipe left from the slider's bare track pages, on every OS (D118 kept it from 26: its block took any horizontal drag
+    /// from a slider; item 130's fix leaves a drag the slider's own recognizers never see to the pager).
+    func testWheelsPagerSliderTrackSwipePages() {
+        let app = launchWheels(.pager)
+        let s = element(app, "ctl.slider")
+        XCTAssertTrue(s.waitForExistence(timeout: 5))
+        let a = s.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+        a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: -220, dy: 0)), withVelocity: .fast, thenHoldForDuration: 0)
+        Thread.sleep(forTimeInterval: 1.0)
+        let v = waitValues(app, timeout: 1) { _ in false }
+        let i = info(app)
+        record(.pager, "sliderTrackSwipe", v, i)
+        XCTAssertGreaterThan(Int(i["ox"] ?? "") ?? 0, 100, "a swipe from the slider's bare track pages, as natively")
+        XCTAssertEqual(v["slider"], "0", "the slider is never touched")
+        XCTAssertEqual(v["edits"], "0.0", "no editing")
+    }
+
     func testWheelsPlainDatePicker() { wheelDate(.plain) }
     func testWheelsPlainPicker() { wheelPicker(.plain) }
     func testWheelsPlainSlider() { slider(.plain) }

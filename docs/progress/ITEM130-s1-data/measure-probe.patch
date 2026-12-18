@@ -1,0 +1,734 @@
+diff --git a/Demo/ZTronScrollViewDemo/Probes/SliderEventProbe.swift b/Demo/ZTronScrollViewDemo/Probes/SliderEventProbe.swift
+new file mode 100644
+index 0000000..cb61665
+--- /dev/null
++++ b/Demo/ZTronScrollViewDemo/Probes/SliderEventProbe.swift
+@@ -0,0 +1,140 @@
++#if canImport(UIKit)
++import SwiftUI
++import UIKit
++import UIKit.UIGestureRecognizerSubclass
++
++/// ITEM129 diag (scratch, demo only, `-ZTronSliderProbe`): logs into `PagerTrace` what UIKit does with the window's `UISlider`s.
++/// uD / uU / uX = touchDown / touchUp(Inside|Outside) / touchCancel; vT / vF = a valueChanged with isTracking true / false (only
++/// when it differs from the previous one); g<i>B / g<i>E / g<i>X = the slider's own recognizer i began / ended / cancelled;
++/// h<i>B / h<i>E / h<i>X = recognizer i on the slider's non-scroll-view ancestors (SwiftUI's hosting-view recognizers).
++@MainActor final class SliderEventProbe: NSObject {
++    static let shared = SliderEventProbe()
++    private var lastTracking: Bool?
++    private var attached: Set<ObjectIdentifier> = []
++    private var names: [ObjectIdentifier: String] = [:]
++
++    func attach(in window: UIWindow) {
++        var sliders: [UISlider] = []
++        func walk(_ v: UIView) { if let s = v as? UISlider { sliders.append(s) }; v.subviews.forEach(walk) }
++        walk(window)
++        for s in sliders where !attached.contains(ObjectIdentifier(s)) {
++            attached.insert(ObjectIdentifier(s))
++            s.addTarget(self, action: #selector(down), for: .touchDown)
++            s.addTarget(self, action: #selector(up), for: [.touchUpInside, .touchUpOutside])
++            s.addTarget(self, action: #selector(cancel), for: .touchCancel)
++            s.addTarget(self, action: #selector(changed(_:)), for: .valueChanged)
++            var own: [UIGestureRecognizer] = []
++            func collect(_ v: UIView) { own += v.gestureRecognizers ?? []; v.subviews.forEach(collect) }
++            collect(s)
++            for (i, g) in own.enumerated() { watch(g, "g\(i)") }
++            var a: UIView? = s.superview, i = 0
++            while let v = a {
++                if !(v is UIScrollView) {
++                    for g in v.gestureRecognizers ?? [] {
++                        watch(g, "h\(i)")
++                        PagerTrace.note("hc\(i):" + String(String(describing: type(of: g)).prefix(20)) + "/"
++                            + String(String(describing: type(of: v)).prefix(12)))
++                        i += 1
++                    }
++                }
++                a = v.superview
++            }
++            PagerTrace.note("probe\(own.count).\(i)")
++            for (k, g) in own.enumerated() {
++                let rel = g.view === s ? "self" : "in"
++                PagerTrace.note("gc\(k):" + String(String(describing: type(of: g)).prefix(24)) + "/" + rel
++                    + "/c\(g.cancelsTouchesInView ? 1 : 0)d\(g.delaysTouchesBegan ? 1 : 0)")
++            }
++            if touchProbe.view == nil { window.addGestureRecognizer(touchProbe) }
++            touchProbe.slider = s
++            touchProbe.own = own
++        }
++    }
++    private let touchProbe = SliderTouchProbe()
++
++    private func watch(_ g: UIGestureRecognizer, _ name: String) {
++        names[ObjectIdentifier(g)] = name
++        g.addTarget(self, action: #selector(state(_:)))
++    }
++
++    @objc private func down() { PagerTrace.note("uD") }
++    @objc private func up() { PagerTrace.note("uU") }
++    @objc private func cancel() { PagerTrace.note("uX") }
++    @objc private func changed(_ s: UISlider) {
++        guard s.isTracking != lastTracking else { return }
++        lastTracking = s.isTracking
++        PagerTrace.note(s.isTracking ? "vT" : "vF")
++    }
++    @objc private func state(_ g: UIGestureRecognizer) {
++        let n = names[ObjectIdentifier(g)] ?? "?"
++        switch g.state {
++        case .began: PagerTrace.note(n + "B")
++        case .ended: PagerTrace.note(n + "E")
++        case .cancelled: PagerTrace.note(n + "X")
++        default: break
++        }
++    }
++}
++
++/// ITEM130 probe (scratch): for a touch that starts in the slider's frame, the hit view (hs = the slider, hi = inside it, ho =
++/// another view), the touch's x in the slider (tx), the thumb rect (th), and at the first move each own recognizer's
++/// numberOfTouches and state (n<i>=touches.state) and the slider's isTracking (trk). Never recognizes, prevents nothing.
++final class SliderTouchProbe: UIGestureRecognizer, UIGestureRecognizerDelegate {
++    weak var slider: UISlider?
++    var own: [UIGestureRecognizer] = []
++    private var watching = false
++    private var moved = false
++    init() {
++        super.init(target: nil, action: nil)
++        cancelsTouchesInView = false; delaysTouchesBegan = false; delaysTouchesEnded = false
++        delegate = self
++    }
++    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith o: UIGestureRecognizer) -> Bool { true }
++    override func canPrevent(_ p: UIGestureRecognizer) -> Bool { false }
++    override func canBePrevented(by p: UIGestureRecognizer) -> Bool { false }
++    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesBegan(touches, with: event)
++        guard let s = slider, let t = touches.first, s.window != nil else { return }
++        let p = t.location(in: s)
++        guard s.bounds.insetBy(dx: -4, dy: -20).contains(p) else { return }
++        watching = true; moved = false
++        let hv = t.view
++        let rel = hv === s ? "hs" : (hv?.isDescendant(of: s) == true ? "hi" : "ho")
++        let th = s.thumbRect(forBounds: s.bounds, trackRect: s.trackRect(forBounds: s.bounds), value: s.value)
++        let n = own.enumerated().map { "n\($0.offset)=\($0.element.numberOfTouches).\($0.element.state.rawValue)" }.joined(separator: ".")
++        PagerTrace.note("\(rel):" + String(String(describing: type(of: hv ?? UIView())).prefix(14))
++            + ",tx\(Int(p.x.rounded()))/\(Int(p.y.rounded())),th\(Int(th.minX.rounded()))-\(Int(th.maxX.rounded()))/\(Int(th.minY.rounded()))-\(Int(th.maxY.rounded())),b0\(n),trk\(s.isTracking ? 1 : 0)")
++    }
++    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesMoved(touches, with: event)
++        guard watching, !moved, let s = slider else { return }
++        moved = true
++        let n = own.enumerated().map { "n\($0.offset)=\($0.element.numberOfTouches).\($0.element.state.rawValue)" }.joined(separator: ".")
++        PagerTrace.note("m1\(n),trk\(s.isTracking ? 1 : 0)")
++    }
++    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesEnded(touches, with: event); watching = false; state = .failed
++    }
++    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesCancelled(touches, with: event); watching = false; state = .failed
++    }
++}
++
++struct SliderEventProbeInstaller: UIViewRepresentable {
++    func makeUIView(context: Context) -> SliderEventProbeAnchor { SliderEventProbeAnchor() }
++    func updateUIView(_ uiView: SliderEventProbeAnchor, context: Context) {}
++}
++
++final class SliderEventProbeAnchor: UIView {
++    override init(frame: CGRect) { super.init(frame: frame); isUserInteractionEnabled = false }
++    required init?(coder: NSCoder) { nil }
++    override func didMoveToWindow() {
++        super.didMoveToWindow()
++        guard let window else { return }
++        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak window] in
++            guard let window else { return }
++            MainActor.assumeIsolated { SliderEventProbe.shared.attach(in: window) }
++        }
++    }
++}
++#endif
+diff --git a/Demo/ZTronScrollViewDemo/Probes/SliderSpike.swift b/Demo/ZTronScrollViewDemo/Probes/SliderSpike.swift
+new file mode 100644
+index 0000000..332781c
+--- /dev/null
++++ b/Demo/ZTronScrollViewDemo/Probes/SliderSpike.swift
+@@ -0,0 +1,319 @@
++#if canImport(UIKit)
++import SwiftUI
++import UIKit
++import UIKit.UIGestureRecognizerSubclass
++
++/// ITEM128 / ITEM129 spike v4 (scratch, demo only, `-ZTronSliderSpike`). Recognizers for a touch that starts on a `UISlider`
++/// (they receive no other touch).
++/// Below 26 (the pager topology only), `SliderSpikeRecognizer`: it holds the slider's touches back and recognizes at 4 pt of
++/// mostly horizontal travel, so the held touches are discarded and the ZTron pan takes the drag unvetoed (v1).
++/// From 26 (every ZTron topology), two recognizers:
++/// - `SliderHoldRecognizer` holds the slider's touches back (UIScrollView's delayed touches) and never recognizes. The slider's
++///   own pan, SwiftUI's recognizers on the slider's ancestors or a scroll view's pan stop it when they recognize, so the held
++///   touch reaches the slider as its own pan begins (natively the same), or is dropped when another recognizer took the touch.
++///   150 ms or the touch's end: it fails and delivers them.
++/// - `SliderBlockRecognizer` recognizes at 4 pt of mostly horizontal travel, cancelling nothing, and stops SwiftUI's recognizers
++///   on the slider's ancestors (not a scroll view, not the window, not the slider's own): the ZTron pans never see the drag.
++/// Trace tags: kD held, kR v1 recognized, kT 150 ms, kV vertical, kE / kC ended / cancelled while possible, kX the hold was
++/// stopped by another recognizer; bH the block recognized (n prevented: bP<n>), bV / bT / bE the block failed.
++@MainActor enum SliderSpikeRules {
++    private static var asked: Set<String> = []
++    /// Diag: one trace entry per (question, recognizer class, its view's class, relation to the slider).
++    static func ask(_ q: String, _ other: UIGestureRecognizer, _ slider: UISlider?) {
++        let g = String(String(describing: type(of: other)).prefix(28))
++        let v = other.view.map { String(String(describing: type(of: $0)).prefix(18)) } ?? "nil"
++        var rel = "?"
++        if let s = slider, let ov = other.view {
++            rel = ov === s ? "self" : ov.isDescendant(of: s) ? "in" : s.isDescendant(of: ov) ? "anc" : "other"
++        }
++        let key = "\(q):\(g)/\(v)/\(rel)".replacingOccurrences(of: " ", with: "")
++        guard !asked.contains(key) else { return }
++        asked.insert(key)
++        PagerTrace.note(key)
++    }
++
++    static func slider(at view: UIView?) -> UISlider? {
++        var v = view
++        for _ in 0..<5 {
++            if let s = v as? UISlider { return s.isEnabled ? s : nil }
++            v = v?.superview
++        }
++        return nil
++    }
++
++    /// A recognizer of the slider itself or of a view inside it.
++    static func own(_ other: UIGestureRecognizer, _ slider: UISlider) -> Bool {
++        guard let v = other.view else { return false }
++        return v === slider || v.isDescendant(of: slider)
++    }
++
++    /// SwiftUI's recognizers: on a view that holds the slider and is neither the slider, a scroll view nor the window.
++    static func ancestorSwiftUI(_ other: UIGestureRecognizer, _ slider: UISlider) -> Bool {
++        guard let v = other.view, v !== slider, slider.isDescendant(of: v) else { return false }
++        return !(v is UIScrollView) && !(v is UIWindow)
++    }
++}
++
++final class SliderSpikeRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
++    private var start: CGPoint?
++    private var timer: Timer?
++    private var engaged = false
++
++    override init(target: Any?, action: Selector?) {
++        super.init(target: target, action: action)
++        delegate = self
++        cancelsTouchesInView = true
++        delaysTouchesBegan = true
++        delaysTouchesEnded = false
++    }
++
++    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
++        guard !engaged, SliderSpikeRules.slider(at: touch.view) != nil else { return false }
++        engaged = true
++        return true
++    }
++
++    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesBegan(touches, with: event)
++        guard start == nil, let t = touches.first else { return }
++        start = t.location(in: view)
++        PagerTrace.note("kD")
++        timer = Timer.scheduledTimer(withTimeInterval: 0.15, repeats: false) { [weak self] _ in
++            MainActor.assumeIsolated { self?.finish(.failed, "kT") }
++        }
++    }
++
++    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesMoved(touches, with: event)
++        guard state == .possible, let s = start, let t = touches.first else { return }
++        let p = t.location(in: view)
++        let dx = p.x - s.x, dy = p.y - s.y
++        guard hypot(dx, dy) >= 4 else { return }
++        if abs(dx) > abs(dy) { finish(.ended, "kR") } else { finish(.failed, "kV") }
++    }
++
++    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesEnded(touches, with: event)
++        if state == .possible { finish(.failed, "kE") }
++    }
++
++    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesCancelled(touches, with: event)
++        if state == .possible { finish(.failed, "kC") }
++    }
++
++    private func finish(_ s: UIGestureRecognizer.State, _ tag: String) {
++        timer?.invalidate()
++        timer = nil
++        if start != nil { PagerTrace.note(tag) }
++        state = s
++    }
++
++    override func reset() {
++        super.reset()
++        timer?.invalidate()
++        timer = nil
++        start = nil
++        engaged = false
++    }
++
++    override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
++    override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
++    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
++                           shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool { true }
++}
++
++/// 26+: holds the slider's touches until another recognizer takes the touch, 150 ms pass or the touch ends. Never recognizes.
++final class SliderHoldRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
++    private weak var slider: UISlider?
++    private var timer: Timer?
++    private var finished = false
++    private var noted = false
++
++    override init(target: Any?, action: Selector?) {
++        super.init(target: target, action: action)
++        delegate = self
++        cancelsTouchesInView = false
++        delaysTouchesBegan = true
++        delaysTouchesEnded = false
++    }
++
++    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
++        guard slider == nil, let s = SliderSpikeRules.slider(at: touch.view) else { return false }
++        slider = s
++        return true
++    }
++
++    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesBegan(touches, with: event)
++        guard timer == nil, !finished else { return }
++        PagerTrace.note("kD")
++        timer = Timer.scheduledTimer(withTimeInterval: 0.15, repeats: false) { [weak self] _ in
++            MainActor.assumeIsolated { self?.fail("kT") }
++        }
++    }
++
++    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesMoved(touches, with: event)
++        if state == .failed, !finished, !noted { noted = true; PagerTrace.note("kX") }
++    }
++
++    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesEnded(touches, with: event)
++        fail("kE")
++    }
++
++    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesCancelled(touches, with: event)
++        fail("kC")
++    }
++
++    private func fail(_ tag: String) {
++        timer?.invalidate()
++        timer = nil
++        guard state == .possible else {
++            if !finished, !noted { noted = true; PagerTrace.note("kX") }
++            return
++        }
++        finished = true
++        PagerTrace.note(tag)
++        state = .failed
++    }
++
++    override func reset() {
++        super.reset()
++        timer?.invalidate()
++        timer = nil
++        slider = nil
++        finished = false
++        noted = false
++    }
++
++    /// Stopped by the slider's own recognizers, SwiftUI's on its ancestors and scroll views' recognizers; never by the window's.
++    override func canBePrevented(by other: UIGestureRecognizer) -> Bool {
++        SliderSpikeRules.ask("hB", other, slider)
++        guard let s = slider else { return false }
++        if SliderSpikeRules.own(other, s) || SliderSpikeRules.ancestorSwiftUI(other, s) { return true }
++        return other.view is UIScrollView
++    }
++
++    override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
++
++    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
++                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
++        !canBePrevented(by: other)
++    }
++}
++
++/// 26+: recognizes at 4 pt of mostly horizontal travel and stops SwiftUI's recognizers on the slider's ancestors.
++final class SliderBlockRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
++    private weak var slider: UISlider?
++    private var start: CGPoint?
++    private var timer: Timer?
++    private var prevented = 0
++
++    override init(target: Any?, action: Selector?) {
++        super.init(target: target, action: action)
++        delegate = self
++        cancelsTouchesInView = false
++        delaysTouchesBegan = false
++        delaysTouchesEnded = false
++    }
++
++    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
++        guard slider == nil, let s = SliderSpikeRules.slider(at: touch.view) else { return false }
++        slider = s
++        return true
++    }
++
++    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesBegan(touches, with: event)
++        guard start == nil, let t = touches.first else { return }
++        start = t.location(in: view)
++        timer = Timer.scheduledTimer(withTimeInterval: 0.15, repeats: false) { [weak self] _ in
++            MainActor.assumeIsolated { self?.finish(.failed, "bT") }
++        }
++    }
++
++    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesMoved(touches, with: event)
++        guard state == .possible, let s = start, let t = touches.first else { return }
++        let p = t.location(in: view)
++        let dx = p.x - s.x, dy = p.y - s.y
++        guard hypot(dx, dy) >= 4 else { return }
++        if abs(dx) > abs(dy) { finish(.ended, "bH") } else { finish(.failed, "bV") }
++    }
++
++    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesEnded(touches, with: event)
++        if state == .possible { finish(.failed, "bE") }
++    }
++
++    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesCancelled(touches, with: event)
++        if state == .possible { finish(.failed, "bE") }
++    }
++
++    private func finish(_ s: UIGestureRecognizer.State, _ tag: String) {
++        timer?.invalidate()
++        timer = nil
++        if start != nil { PagerTrace.note(tag) }
++        state = s
++        if s == .ended { PagerTrace.note("bP\(prevented)") }
++    }
++
++    override func reset() {
++        super.reset()
++        timer?.invalidate()
++        timer = nil
++        start = nil
++        slider = nil
++        prevented = 0
++    }
++
++    override func canPrevent(_ other: UIGestureRecognizer) -> Bool {
++        SliderSpikeRules.ask("cP", other, slider)
++        guard let s = slider, SliderSpikeRules.ancestorSwiftUI(other, s) else { return false }
++        prevented += 1
++        return true
++    }
++
++    override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
++
++    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
++                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
++        SliderSpikeRules.ask("sS", other, slider)
++        guard let s = slider else { return true }
++        return !SliderSpikeRules.ancestorSwiftUI(other, s)
++    }
++}
++
++/// Installs the spike's recognizer on its window, once.
++struct SliderSpikeInstaller: UIViewRepresentable {
++    let from26: Bool
++    func makeUIView(context: Context) -> SliderSpikeAnchor { SliderSpikeAnchor(from26: from26) }
++    func updateUIView(_ uiView: SliderSpikeAnchor, context: Context) {}
++}
++
++final class SliderSpikeAnchor: UIView {
++    private let from26: Bool
++
++    init(from26: Bool) {
++        self.from26 = from26
++        super.init(frame: .zero)
++        isUserInteractionEnabled = false
++    }
++
++    required init?(coder: NSCoder) { nil }
++
++    private var installed: [UIGestureRecognizer] = []
++
++    override func didMoveToWindow() {
++        super.didMoveToWindow()
++        guard let window, installed.isEmpty else { return }
++        installed = from26 ? [SliderHoldRecognizer(target: nil, action: nil), SliderBlockRecognizer(target: nil, action: nil)]
++            : [SliderSpikeRecognizer(target: nil, action: nil)]
++        installed.forEach(window.addGestureRecognizer)
++    }
++}
++#endif
+diff --git a/Demo/ZTronScrollViewDemo/UIKitControlsScreen.swift b/Demo/ZTronScrollViewDemo/UIKitControlsScreen.swift
+index f200f63..09c08e1 100644
+--- a/Demo/ZTronScrollViewDemo/UIKitControlsScreen.swift
++++ b/Demo/ZTronScrollViewDemo/UIKitControlsScreen.swift
+@@ -26,8 +26,7 @@ final class UIKitControlsModel: ObservableObject {
+     @Published var colorChanges = 0
+     /// `-ZTronControlsWheels` (PICKER-s1): the `Picker(.wheel)` row and the slider of the wheels content.
+     @Published var pick = 0
+-    @Published var slider = 0.0
+-    /// Open item 129 (D118): the wheels slider's `onEditingChanged` begins (true) and ends (false) since launch.
++    @Published var slider = 0.0 { didSet { if oldValue == 0, slider != 0 { MainActor.assumeIsolated { PagerTrace.note("sv") } } } }
+     @Published var sliderBegins = 0
+     @Published var sliderEnds = 0
+     /// Item 47 (the control claim): the switch row of the wheels content.
+@@ -109,7 +108,9 @@ struct WheelsContent: View {
+             .frame(height: 150)
+             .clipped()
+             .accessibilityIdentifier("ctl.picker.wheel")
+-            Slider(value: $model.slider, onEditingChanged: { if $0 { model.sliderBegins += 1 } else { model.sliderEnds += 1 } })
++            Slider(value: $model.slider, onEditingChanged: {
++                PagerTrace.note($0 ? "s+" : "s-"); if $0 { model.sliderBegins += 1 } else { model.sliderEnds += 1 }
++            })
+                 .accessibilityIdentifier("ctl.slider")
+             Toggle("Switch", isOn: $model.flag).labelsHidden().accessibilityIdentifier("ctl.toggle")
+             ForEach(0..<30, id: \.self) { Text("Filler \($0)").frame(maxWidth: .infinity).padding(.vertical, 10) }
+@@ -142,6 +143,9 @@ private struct NativeOffsetKey: PreferenceKey {
+     /// (inside the ZTron view), so `read()` takes it for the inner one and reports the outer as zero.
+     static func page() -> CGPoint { rest(outermost(candidates())) }
+ 
++    /// ITEM128 diag: the outermost candidate itself (the native pager).
++    static func outerScrollView() -> UIScrollView? { outermost(candidates()) }
++
+     /// The carousel's offset in `nativePageCarousel` (item 47): the one candidate wider than its bounds.
+     static func carousel() -> CGPoint { rest(candidates().first { $0.contentSize.width > $0.bounds.width + 0.5 }) }
+ 
+@@ -218,6 +222,8 @@ struct UIKitControlsScreen: View {
+         #endif
+     }()
+     private static var inPage: Bool { topology.hasPrefix("nativePage") }
++    @MainActor static var gestureSeen = false
++    static let from26 = ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0))
+     private static let topology: String = {
+         if let i = args.firstIndex(of: "-ZTronControlsTopology"), i + 1 < args.count { return args[i + 1] }
+         return "plain"
+@@ -267,10 +273,14 @@ struct UIKitControlsScreen: View {
+                     + "hit=\(c("picker.hit")) miss=\(c("picker.miss")) decl=\(c("picker.declined")) "
+                     + "claims=\(c("claim.made")) claimed=\(c("claim.began")) "
+                     + "rs=\(c("claim.route.sheet")) ra=\(c("claim.route.anchor")) rw=\(c("claim.route.wait")) "
+-                    + "pwin=\(c("probe.route.window")) pa=\(c("probe.route.anchor")) pw=\(c("probe.route.wait"))"
++                    + "pwin=\(c("probe.route.window")) pa=\(c("probe.route.anchor")) pw=\(c("probe.route.wait")) "
++                    + "gd=\(c("gate.disabled")) ev=\(c("pan.ev.down")).\(c("pan.ev.drag")).\(c("pan.ev.dragEnd")).\(c("pan.ev.up")).\(c("pan.ev.cancel")).\(c("pan.ev.declined")) "
++                    + PagerTrace.line
+                 chain = "chain=\(ZTronRenderCounters.notes["picker.chain"] ?? "-") missed=\(ZTronRenderCounters.notes["picker.miss"] ?? "-")"
+             }
+             .accessibilityIdentifier("Info")
++            .background(sliderSpike)
++            .background(sliderProbe)
+             Text(info).font(.caption2).accessibilityIdentifier("stateInfo").accessibilityValue(info)
+             Text(chain).font(.system(size: 7)).lineLimit(2).accessibilityIdentifier("pickerChain").accessibilityValue(chain)
+             Text(model.readout).font(.system(size: 9, design: .monospaced)).lineLimit(2)
+@@ -280,6 +290,12 @@ struct UIKitControlsScreen: View {
+                     .frame(maxHeight: .infinity)
+                     .border(Color.gray)
+                     .modifier(AncestorDragProbe(on: Self.ancestorDrag, model: model))
++            } else if Self.diagVariant == "gesture" {
++                VStack { content; Spacer(minLength: 0) }
++                    .frame(maxHeight: .infinity)
++                    .contentShape(Rectangle())
++                    .simultaneousGesture(DragGesture(minimumDistance: 10).onChanged { _ in MainActor.assumeIsolated { if !Self.gestureSeen { Self.gestureSeen = true; PagerTrace.note("aD") } } })
++                    .border(Color.gray)
+             } else if Self.native {
+                 ScrollView(.vertical) {
+                     content
+@@ -290,6 +306,7 @@ struct UIKitControlsScreen: View {
+                 .coordinateSpace(name: "nativeScroll")
+                 .onPreferenceChange(NativeOffsetKey.self) { nativeY = $0 }
+                 .frame(maxHeight: .infinity)
++                .modifier(DiagAncestorGesture(on: Self.diagVariant == "nativeGesture"))
+                 .border(Color.gray)
+             } else {
+                 ZTronScrollView(.vertical, state: state) { content }
+@@ -302,6 +319,30 @@ struct UIKitControlsScreen: View {
+         .padding(8)
+     }
+ 
++    /// ITEM129 diag: `-ZTronSliderProbe` installs `SliderEventProbe`.
++    @ViewBuilder private var sliderProbe: some View {
++        #if canImport(UIKit)
++        if Self.args.contains("-ZTronSliderProbe") { SliderEventProbeInstaller().frame(width: 0, height: 0) }
++        #endif
++    }
++
++    /// ITEM129 diag variants of the plain topology (`-ZTronDiagVariant gesture | nativeGesture`): the content in a plain stack
++    /// under an ancestor simultaneous `DragGesture(minimumDistance: 10)`, or SwiftUI's `ScrollView` under the same gesture.
++    private static let diagVariant: String = {
++        if let i = args.firstIndex(of: "-ZTronDiagVariant"), i + 1 < args.count { return args[i + 1] }
++        return ""
++    }()
++
++    /// ITEM128 spike: `-ZTronSliderSpike` in the ZTron pager topology installs `SliderSpikeRecognizer` on the window.
++    @ViewBuilder private var sliderSpike: some View {
++        #if canImport(UIKit)
++        // v2: below 26 only in the pager (a horizontal view), from 26 in every ZTron topology.
++        if Self.args.contains("-ZTronSliderSpike"), !Self.native, Self.from26 || Self.topology == "pager" {
++            SliderSpikeInstaller(from26: Self.from26).frame(width: 0, height: 0)
++        }
++        #endif
++    }
++
+     /// Page 0 of the `nativePageCarousel` carousels: the slider and the switch at the top, short enough to fit the page.
+     private var carouselControls: some View {
+         VStack(spacing: 14) {
+@@ -354,7 +395,7 @@ struct UIKitControlsScreen: View {
+                     })
+                 }
+                 .coordinateSpace(name: "nativeOuter")
+-                .onPreferenceChange(NativeOuterOffsetKey.self) { nativeOuter = $0 }
++                .onPreferenceChange(NativeOuterOffsetKey.self) { v in nativeOuter = v; MainActor.assumeIsolated { PagerTrace.x(v.x) } }
+             } else {
+                 nativePager(page: page)
+             }
+@@ -404,12 +445,17 @@ struct UIKitControlsScreen: View {
+         } else {
+             ZTronScrollView(.horizontal, state: outer) {
+                 HStack(spacing: 0) {
+-                    ZTronScrollView(.vertical, state: state) { content }.frame(width: page.width, height: page.height)
++                    ZTronScrollView(.vertical, state: state) { content }
++                        .onZTronScrollWillBeginDragging { _ in PagerTrace.note("iB") }
++                        .frame(width: page.width, height: page.height)
+                     ForEach(1..<3, id: \.self) { _ in
+                         ZTronScrollView(.vertical) { VStack { outerFillers(30) } }.frame(width: page.width, height: page.height)
+                     }
+                 }
+             }
++            .onZTronScrollWillBeginDragging { _ in PagerTrace.note("oB") }
++            .onZTronScrollDidScroll { s in PagerTrace.x(s.contentOffset.x) }
++            .onZTronScrollWillBeginDecelerating { _ in PagerTrace.note("oD") }
+             .modifier(PickersAbsorbIfAsked(on: Self.pickersAbsorb))
+         }
+     }
+@@ -450,7 +496,8 @@ struct UIKitControlsScreen: View {
+             }
+             .coordinateSpace(name: "nativeOuter")
+             .scrollTargetBehavior(.paging)
+-            .onPreferenceChange(NativeOuterOffsetKey.self) { nativeOuter = $0 }
++            .onAppear { NativePagerKVO.start() }
++            .onPreferenceChange(NativeOuterOffsetKey.self) { v in nativeOuter = v; MainActor.assumeIsolated { PagerTrace.x(v.x) } }
+         } else {
+             TabView {
+                 nativeInner.tag(0)
+@@ -486,3 +533,54 @@ private struct AncestorDragProbe: ViewModifier {
+         }
+     }
+ }
++
++/// ITEM128 diag (scratch only): a sequence's events in ms since the first, and the pager's x range.
++@MainActor enum PagerTrace {
++    static var t0: TimeInterval?
++    static var items: [String] = []
++    static var minX: CGFloat = 0
++    static var maxX: CGFloat = 0
++    static func note(_ s: String) {
++        let now = ProcessInfo.processInfo.systemUptime
++        if t0 == nil { t0 = now }
++        items.append("\(s)@\(Int(((now - (t0 ?? now)) * 1000).rounded()))")
++    }
++    static func x(_ v: CGFloat) { minX = min(minX, v); maxX = max(maxX, v) }
++    static var line: String { "tr=\(items.isEmpty ? "-" : items.joined(separator: ",")) xr=\(Int(minX.rounded()))..\(Int(maxX.rounded()))" }
++}
++
++#if canImport(UIKit)
++/// ITEM128 diag (scratch only): the native pager's x from UIKit's own `contentOffset` (KVO), into `PagerTrace` (`nX` = first move).
++@MainActor enum NativePagerKVO {
++    static var token: NSKeyValueObservation?
++    static var moved = false
++    static func start() {
++        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
++            guard let sv = NativeScrollProbe.outerScrollView() else { PagerTrace.note("nK0"); return }
++            token = sv.observe(\.contentOffset, options: [.new]) { sv, _ in
++                MainActor.assumeIsolated {
++                    let x = sv.contentOffset.x + sv.adjustedContentInset.left
++                    if abs(x) > 0.5, !moved { moved = true; PagerTrace.note("nX") }
++                    PagerTrace.x(x)
++                }
++            }
++        }
++    }
++}
++#endif
++
++/// ITEM129 diag: an ancestor simultaneous drag gesture, only under the flag (constant per process).
++struct DiagAncestorGesture: ViewModifier {
++    let on: Bool
++    @ViewBuilder func body(content: Content) -> some View {
++        if on {
++            content.simultaneousGesture(DragGesture(minimumDistance: 10).onChanged { _ in
++                MainActor.assumeIsolated {
++                    if !UIKitControlsScreen.gestureSeen { UIKitControlsScreen.gestureSeen = true; PagerTrace.note("aD") }
++                }
++            })
++        } else {
++            content
++        }
++    }
++}
+diff --git a/Demo/ZTronScrollViewDemoUITests/UIKitControlsUITests.swift b/Demo/ZTronScrollViewDemoUITests/UIKitControlsUITests.swift
+index 1fecffa..02e4ff9 100644
+--- a/Demo/ZTronScrollViewDemoUITests/UIKitControlsUITests.swift
++++ b/Demo/ZTronScrollViewDemoUITests/UIKitControlsUITests.swift
+@@ -322,6 +322,53 @@ final class UIKitControlsUITests: XCTestCase {
+         XCTAssertEqual(i["oy"], "0", "a slider drag does not move the outer")
+     }
+ 
++    // ITEM130 measurement (scratch): a drag that starts on the slider at `x` of its width, by (dx, dy) points; readouts only.
++    private func m130(_ t: Topology, _ tag: String, x: CGFloat, dx: CGFloat, dy: CGFloat) {
++        let app = launchWheels(t)
++        let s = element(app, "ctl.slider")
++        XCTAssertTrue(s.waitForExistence(timeout: 5))
++        let a = s.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5))
++        a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: dx, dy: dy)), withVelocity: .slow, thenHoldForDuration: 0.2)
++        Thread.sleep(forTimeInterval: 0.8)
++        let v = waitValues(app, timeout: 1) { _ in false }
++        let i = info(app)
++        print("UICTL m130 tag=\(tag) topo=\(t.rawValue) slider=\(v["slider"] ?? "?") edits=\(v["edits"] ?? "?") y=\(i["y"] ?? "?") "
++              + "x=\(i["x"] ?? "?") ox=\(i["ox"] ?? "?") oy=\(i["oy"] ?? "?") w=\(Int(s.frame.width)) tr=\(i["tr"] ?? "?")")
++    }
++    // ITEM130 round 2 (scratch): a filler diagonal (nested arbitration), and a press of 0.4 s before a vertical drag.
++    private func m130b(_ t: Topology, _ tag: String, filler: Bool, x: CGFloat, press: TimeInterval, dx: CGFloat, dy: CGFloat) {
++        let app = launchWheels(t)
++        let e = filler ? app.staticTexts["Filler 1"] : element(app, "ctl.slider")
++        XCTAssertTrue(e.waitForExistence(timeout: 5))
++        let a = e.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5))
++        a.press(forDuration: press, thenDragTo: a.withOffset(CGVector(dx: dx, dy: dy)), withVelocity: .slow, thenHoldForDuration: 0.2)
++        Thread.sleep(forTimeInterval: 0.8)
++        let v = waitValues(app, timeout: 1) { _ in false }
++        let i = info(app)
++        print("UICTL m130 tag=\(tag) topo=\(t.rawValue) slider=\(v["slider"] ?? "?") edits=\(v["edits"] ?? "?") y=\(i["y"] ?? "?") "
++              + "x=\(i["x"] ?? "?") ox=\(i["ox"] ?? "?") oy=\(i["oy"] ?? "?") xr=\(i["xr"] ?? "?") tr=\(i["tr"] ?? "?")")
++    }
++    func testM130PagerFillerDiagH() { m130b(.pager, "fH", filler: true, x: 0.5, press: 0.05, dx: 60, dy: -40) }
++    func testM130PlainFillerDiagH() { m130b(.plain, "fH", filler: true, x: 0.5, press: 0.05, dx: 60, dy: -40) }
++    func testM130PlainPressVThumb() { m130b(.plain, "pT", filler: false, x: 0.1, press: 0.4, dx: 0, dy: -60) }
++    func testM130PlainPressVTrack() { m130b(.plain, "pM", filler: false, x: 0.5, press: 0.4, dx: 0, dy: -60) }
++    func testM130PagerPressHTrack() { m130b(.pager, "pH", filler: false, x: 0.8, press: 0.4, dx: -220, dy: 0) }
++    func testM130PlainVThumb() { m130(.plain, "vT", x: 0.1, dx: 0, dy: -60) }
++    func testM130PlainVTrack() { m130(.plain, "vM", x: 0.5, dx: 0, dy: -60) }
++    func testM130PlainHTrack() { m130(.plain, "hM", x: 0.5, dx: 100, dy: 0) }
++    func testM130PlainDiagV() { m130(.plain, "dV", x: 0.1, dx: 40, dy: -60) }
++    func testM130PlainDiagH() { m130(.plain, "dH", x: 0.1, dx: 60, dy: -40) }
++    func testM130NestedVThumb() { m130(.nested, "vT", x: 0.1, dx: 0, dy: -60) }
++    func testM130NestedVTrack() { m130(.nested, "vM", x: 0.5, dx: 0, dy: -60) }
++    func testM130NestedHTrack() { m130(.nested, "hM", x: 0.5, dx: 100, dy: 0) }
++    func testM130NestedDiagV() { m130(.nested, "dV", x: 0.1, dx: 40, dy: -60) }
++    func testM130NestedDiagH() { m130(.nested, "dH", x: 0.1, dx: 60, dy: -40) }
++    func testM130PagerVThumb() { m130(.pager, "vT", x: 0.1, dx: 0, dy: -60) }
++    func testM130PagerVTrack() { m130(.pager, "vM", x: 0.5, dx: 0, dy: -60) }
++    func testM130PagerHTrack() { m130(.pager, "hM", x: 0.5, dx: 100, dy: 0) }
++    func testM130PagerDiagV() { m130(.pager, "dV", x: 0.1, dx: 40, dy: -60) }
++    func testM130PagerDiagH() { m130(.pager, "dH", x: 0.1, dx: 60, dy: -40) }
++
+     func testWheelsPlainDatePicker() { wheelDate(.plain) }
+     func testWheelsPlainPicker() { wheelPicker(.plain) }
+     func testWheelsPlainSlider() { slider(.plain) }

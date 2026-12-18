@@ -1,8 +1,8 @@
 import Foundation
 
-// Pure core of the slider route (open items 128 and 129, D118; design docs/design/ITEM128-slider-route.md §5). No UIKit and no
-// `#if`: `SliderRouteCoreTests` covers it on every OS. The shell (`SliderRoute.swift`) forwards public UIKit values to these
-// rules and sets its recognizers' states.
+// Pure core of the slider route (open items 128-130, D118 and D119; design docs/design/ITEM128-slider-route.md §5, §8). No
+// UIKit and no `#if`: `SliderRouteCoreTests` covers it on every OS. The shell (`SliderRoute.swift`) forwards public UIKit values
+// to these rules and sets its recognizers' states.
 //
 // SwiftUI's `ScrollView` holds a touch back from the controls in its content for 150 ms (UIScrollView's delayed content touches);
 // a `ZTronScrollView` holds nothing back, so a `UISlider` in it gets its touch at once. Measured (ITEM128-s1):
@@ -12,8 +12,11 @@ import Foundation
 //   (native: the slider follows, the pager stays; item 128), and in any ZTron view the slider's pan cancels its touch tracking, so a
 //   drag reports `onEditingChanged` at every value change (27.0) or an end before its begin (26.5) (native: one begin, one end;
 //   item 129).
-// The route holds the slider's touch back as the native scroll view does and, from 26, keeps SwiftUI's recognizers out of a mostly
-// horizontal drag that starts on the slider.
+// - a drag that starts on the slider and moves along an axis the views scroll: below 26 the native scroll view takes it (its pan
+//   begins while the touch is held), from 26 the slider's own pan does when the touch is on the thumb, in any direction, and the
+//   scroll view does when it is on the bare track, where the slider's own recognizers do not begin (item 130).
+// The route holds the slider's touch back as the native scroll view does; below 26 it discards it for a drag along an axis the
+// views scroll, and from 26 it keeps the views and SwiftUI's recognizers out of a drag that the slider's own recognizers took.
 
 enum SliderRouteCore {
     /// The `UISlider` under a touch, as the shell reads it (its public `gestureRecognizers`).
@@ -28,12 +31,14 @@ enum SliderRouteCore {
     enum Mode: Equatable, Sendable {
         /// Nothing: the touch reaches the slider at once, as without the route.
         case off
-        /// A slider without a pan of its own, where the ZTron views under the touch scroll x: the slider's touch is held back,
-        /// and a mostly horizontal drag discards it, so the views' pan takes the drag unopposed (native, item 128 below 26).
-        case discard
+        /// A slider without a pan of its own, where the ZTron views under the touch scroll along an axis: the slider's touch is
+        /// held back, and a drag along an axis they scroll discards it, so the views' pan takes the drag unopposed (native, items
+        /// 128 and 130 below 26); along the other axis the slider gets the touch.
+        case discard(scrollsX: Bool, scrollsY: Bool)
         /// A slider with a pan of its own: its touch is held back until its pan takes it (then it tracks as natively, item 129),
-        /// and a mostly horizontal drag is the slider's: the views drop it, and with `blocks` SwiftUI's recognizers of the
-        /// slider's ancestors are stopped (item 128 from 26). `blocks` false is `ZTronControlDrags.ancestorGestures`.
+        /// and a drag its own recognizers took (a touch on the thumb), in any direction, is the slider's: the views drop it, and
+        /// with `blocks` SwiftUI's recognizers of the slider's ancestors are stopped (items 128 and 130 from 26). A drag they did
+        /// not take (a touch on the bare track) stays the views'. `blocks` false is `ZTronControlDrags.ancestorGestures`.
         case hold(blocks: Bool)
     }
 
@@ -42,10 +47,10 @@ enum SliderRouteCore {
 
     /// Touch-down: a touch in a member's viewport, on an enabled slider (the shell fails a sequence that starts with two
     /// fingers, `tracks(eventTouches:)`).
-    static func mode(inViewport: Bool, slider: Slider?, scrollsX: Bool, blocks: Bool) -> Mode {
+    static func mode(inViewport: Bool, slider: Slider?, scrollsX: Bool, scrollsY: Bool, blocks: Bool) -> Mode {
         guard inViewport, let slider else { return .off }
         if slider == .ownPan { return .hold(blocks: blocks) }
-        return scrollsX ? .discard : .off
+        return scrollsX || scrollsY ? .discard(scrollsX: scrollsX, scrollsY: scrollsY) : .off
     }
 
     /// A sequence the route holds starts with one finger: two at once are the views' (a pinch), and an event that lists no
@@ -54,6 +59,12 @@ enum SliderRouteCore {
 
     /// UIScrollView's delay of content touches: a touch still undecided then reaches the slider.
     static let holdInterval: TimeInterval = 0.15
+
+    /// A touch that reaches the slider at the interval stays the slider's, whatever the drag does next: UIScrollView never takes
+    /// back a touch a control got (`touchesShouldCancel(in:)` is false for a `UIControl`). Measured on 17.5 / 18.5 / 26.5 / 27.0
+    /// (ITEM130-s1): a 0.4 s press on the slider, thumb or bare track, then a drag: nothing scrolls, no pager pages. The views
+    /// drop it.
+    static func viewsDropAtTheInterval(_ mode: Mode) -> Bool { mode != .off }
 
     /// Travel from the touch-down point (window coordinates) at which the route decides, as the claim.
     static let decisionDistance = ControlClaimCore.decisionDistance
@@ -79,27 +90,40 @@ enum SliderRouteCore {
         case fail
     }
 
-    /// The hold at a decision. `.discard`: a horizontal drag is the views' (recognize: the held touch is discarded), a vertical
-    /// one the slider's (fail: it gets the touch). `.hold`: it waits for a recognizer to take the touch, whatever the direction.
+    /// The hold at a decision. `.discard`: a drag along an axis the views scroll is theirs (recognize: the held touch is
+    /// discarded), along the other axis the slider's (fail: it gets the touch). `.hold`: it waits for a recognizer to take the
+    /// touch, whatever the direction.
     static func holdStep(_ decision: Decision, mode: Mode) -> Step {
-        guard mode == .discard, decision != .undecided else { return .keep }
-        return decision == .horizontal ? .recognize : .fail
+        guard case let .discard(scrollsX, scrollsY) = mode, decision != .undecided else { return .keep }
+        return (decision == .horizontal ? scrollsX : scrollsY) ? .recognize : .fail
     }
 
-    /// The block at a decision: a horizontal drag is the slider's (recognize, stopping SwiftUI's recognizers), a vertical one
-    /// is not (fail).
-    static func blockStep(_ decision: Decision) -> Step {
-        switch decision {
-        case .undecided: return .keep
-        case .horizontal: return .recognize
-        case .vertical: return .fail
+    /// From 26, at the decision: whether the slider's own recognizers took the touch, from whether one of them has begun (its
+    /// public `state` is `.began` or `.changed`). Measured on 26.5 and 27.0 (ITEM130-s1): a touch on the thumb begins the
+    /// slider's own long-press recognizer at touch-down; on the bare track it fails at once, and the slider's pan, which receives
+    /// every touch, has not begun at 4 pt either way.
+    static func sliderTakes(ownBegan: [Bool]) -> Bool { ownBegan.contains(true) }
+
+    /// The block begins at a decision with `.hold(blocks: true)` (`ZTronControlDrags.control`) when the slider's own recognizers
+    /// took the touch, whatever the direction: the drag is the slider's, and SwiftUI's recognizers are stopped. Otherwise it stays
+    /// possible until the touch's end: it holds every routed touch until then, because UIKit resets a recognizer that ends or
+    /// fails at once, mid-touch, and the block's reset is what ends the views' drop.
+    static func blockBegins(_ decision: Decision, mode: Mode, sliderTakes: Bool) -> Bool {
+        guard decision != .undecided, mode == .hold(blocks: true) else { return false }
+        return sliderTakes
+    }
+
+    /// A drag that is the slider's: the ZTron views under the touch drop it (item 47's `controlClaimed`). From 26, one its own
+    /// recognizers took. Below 26, one along an axis the views do not scroll (the hold fails and the slider gets the touch):
+    /// natively the scroll view's pan never begins, but on 17.5 SwiftUI's recognizer still delivers one sample before the
+    /// tracking slider cancels it.
+    static func viewsDrop(_ decision: Decision, mode: Mode, sliderTakes: Bool) -> Bool {
+        guard decision != .undecided else { return false }
+        switch mode {
+        case .off: return false
+        case .discard: return holdStep(decision, mode: mode) == .fail
+        case .hold: return sliderTakes
         }
-    }
-
-    /// From 26 a horizontal drag is the slider's: the ZTron views under the touch drop it (item 47's `controlClaimed`).
-    static func viewsDrop(_ decision: Decision, mode: Mode) -> Bool {
-        guard case .hold = mode else { return false }
-        return decision == .horizontal
     }
 
     /// Another recognizer, as the shell classifies it from its `view`.
@@ -123,6 +147,6 @@ enum SliderRouteCore {
         return other == .slider || other == .swiftUI || other == .scrollView
     }
 
-    /// The block stops SwiftUI's recognizers of the slider's ancestors only.
-    static func blockStops(_ other: Other) -> Bool { other == .swiftUI }
+    /// The block stops SwiftUI's recognizers of the slider's ancestors only, and only where it blocks (`.hold(blocks: true)`).
+    static func blockStops(_ other: Other, mode: Mode) -> Bool { mode == .hold(blocks: true) && other == .swiftUI }
 }

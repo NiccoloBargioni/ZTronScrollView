@@ -1,0 +1,19 @@
+== v2N-175 exit=0 passed 18 failed 0
+UICTL wheels topo=nested absorb=0 kind=slider pick=0 date=2026-03-15 slider=76 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=nested absorb=1 kind=slider pick=0 date=2026-03-15 slider=76 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=nested absorb=0 kind=sliderDV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+UICTL wheels topo=nested absorb=0 kind=sliderTV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+UICTL wheels topo=nested absorb=0 kind=sliderV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+UICTL wheels topo=pager absorb=0 kind=slider pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=pager absorb=1 kind=slider pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=pager absorb=0 kind=sliderDV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+UICTL wheels topo=pager absorb=0 kind=sliderTrackSwipe pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=377 oy=0
+UICTL wheels topo=pager absorb=0 kind=sliderTV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+UICTL wheels topo=pager absorb=0 kind=sliderV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+UICTL wheels topo=plain absorb=0 kind=slider pick=0 date=2026-03-15 slider=76 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=1 kind=slider pick=0 date=2026-03-15 slider=76 edits=1.1 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=0 kind=sliderDV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+UICTL wheels topo=plain absorb=0 kind=sliderPV pick=0 date=2026-03-15 slider=0 edits=0.1 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=0 kind=sliderPV pick=0 date=2026-03-15 slider=0 edits=0.0 y=0 ox=0 oy=0
+UICTL wheels topo=plain absorb=0 kind=sliderTV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0
+UICTL wheels topo=plain absorb=0 kind=sliderV pick=0 date=2026-03-15 slider=0 edits=0.0 y=50 ox=0 oy=0

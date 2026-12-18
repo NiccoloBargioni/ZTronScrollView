@@ -5,10 +5,22 @@ import UIKit
 import UIKit.UIGestureRecognizerSubclass
 @testable import ZTronScrollView
 
-// D118 (open items 128 and 129): the slider route's UIKit shell on a real `UIWindow` (the claim's and the probe's shell-test
+// D118 and D119 (open items 128-130): the slider route's UIKit shell on a real `UIWindow` (the claim's and the probe's shell-test
 // precedent): the registry, the touch-down sequence and its modes, the hold and the block (settings, steps, what may end or stop
 // what), the member's window route, the leaves and the host, and the attach in a `ZTronScrollView` tree. The rules are
 // `SliderRouteCoreTests`'.
+
+extension FakeClaimOwner: SliderRouteOwner {}
+
+/// A slider's own recognizer whose state the test sets: began (natively, the slider's long press under a touch on the thumb) or
+/// possible (a touch on the bare track). Scripted touches never move a recognizer through UIKit's gesture environment.
+final class SliderOwnRecognizer: UILongPressGestureRecognizer {
+    var began = true
+    override var state: UIGestureRecognizer.State {
+        get { began ? .changed : .possible }
+        set {}
+    }
+}
 
 @MainActor
 @Suite(.serialized, .claimHooks)
@@ -26,7 +38,8 @@ struct SliderRouteShellTests {
     }()
 
     /// A window with a host view that holds a slider (its own hit view), a sibling and a scroll view, and one member over the
-    /// window's top half (0, 0, 400, 400). The slider's own recognizers are the test's: none, or one pan (`ownPan`).
+    /// window's top half (0, 0, 400, 400). The slider's own recognizers are the test's: none, or a pan and a recognizer that has
+    /// begun (`onThumb`, natively a touch on the thumb) or not (the bare track) (`ownPan`).
     @MainActor struct Rig {
         let window = IdentityWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
         let host = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
@@ -35,16 +48,22 @@ struct SliderRouteShellTests {
         let scroll = UIScrollView(frame: CGRect(x: 0, y: 500, width: 400, height: 200))
         let member = SliderRouteMember()
         let owner = FakeClaimOwner()
+        let own = SliderOwnRecognizer()
 
-        init(ownPan: Bool = false, blocks: Bool = true, scrollsX: Bool = false) {
+        init(ownPan: Bool = false, onThumb: Bool = true, blocks: Bool = true, scrollsX: Bool = false, scrollsY: Bool = false) {
             ScrollViewWindows.keep(window)
             window.addSubview(host)
             host.addSubview(slider)
             host.addSubview(sibling)
             host.addSubview(scroll)
             slider.gestureRecognizers?.forEach(slider.removeGestureRecognizer)
-            if ownPan { slider.addGestureRecognizer(UIPanGestureRecognizer()) }
+            own.began = onThumb
+            if ownPan {
+                slider.addGestureRecognizer(UIPanGestureRecognizer())
+                slider.addGestureRecognizer(own)
+            }
             owner.scrollsX = scrollsX
+            owner.scrollsY = scrollsY
             member.update(owner: owner, active: false, blocks: blocks)
             member.note(CGRect(x: 0, y: 0, width: 400, height: 400))
             SliderRouteRegistry.join(member, window)
@@ -168,16 +187,21 @@ struct SliderRouteShellTests {
         #expect(rig.entry?.sequence(for: rig.touch(outside, at: CGPoint(x: 50, y: 610))).mode == .off, "below the member")
         rig.slider.isEnabled = false
         #expect(rig.entry?.sequence(for: rig.touch(rig.slider, at: CGPoint(x: 50, y: 110))).mode == .off, "a disabled slider")
-        #expect(rig.owner.asked.isEmpty)
+        #expect(rig.owner.asked.isEmpty && rig.owner.askedY.isEmpty)
     }
 
-    @Test func aSliderThatTracksItsTouchesIsHeldOnlyWhereTheViewsScrollX() {
-        let rig = Rig(scrollsX: false)
-        #expect(rig.entry?.sequence(for: rig.touch(rig.slider, at: CGPoint(x: 50, y: 110))).mode == .off)
+    /// Below 26 the touch is held where the views under it scroll along an axis (item 128: x, item 130: y), never elsewhere.
+    @Test func aSliderThatTracksItsTouchesIsHeldWhereTheViewsScroll() {
+        let rig = Rig()
+        let at = CGPoint(x: 50, y: 110)
+        #expect(rig.entry?.sequence(for: rig.touch(rig.slider, at: at)).mode == .off, "neither axis")
         rig.owner.scrollsX = true
-        let sequence = rig.entry?.sequence(for: rig.touch(rig.slider, at: CGPoint(x: 50, y: 110)))
-        #expect(sequence?.mode == .discard && sequence?.local == CGPoint(x: 50, y: 110))
-        #expect(rig.owner.asked == [CGPoint(x: 50, y: 110), CGPoint(x: 50, y: 110)], "the axis walk, once per touch")
+        let pager = rig.entry?.sequence(for: rig.touch(rig.slider, at: at))
+        #expect(pager?.mode == .discard(scrollsX: true, scrollsY: false) && pager?.local == at)
+        rig.owner.scrollsX = false
+        rig.owner.scrollsY = true
+        #expect(rig.entry?.sequence(for: rig.touch(rig.slider, at: at)).mode == .discard(scrollsX: false, scrollsY: true))
+        #expect(rig.owner.asked == [at, at, at] && rig.owner.askedY == [at, at, at], "the axis walks, once per touch")
     }
 
     @Test func aSliderWithItsOwnPanIsHeldWithTheMembersBlock() {
@@ -185,7 +209,8 @@ struct SliderRouteShellTests {
         let rig = Rig(ownPan: true)
         let t = rig.touch(rig.slider, at: CGPoint(x: 50, y: 110))
         let sequence = rig.entry?.sequence(for: t)
-        #expect(sequence?.mode == .hold(blocks: true) && rig.owner.asked.isEmpty, "no axis walk where it decides nothing")
+        #expect(sequence?.mode == .hold(blocks: true) && rig.owner.asked.isEmpty && rig.owner.askedY.isEmpty,
+                "no axis walk where it decides nothing")
         #expect(rig.entry?.sequence(for: t) === sequence, "the second recognizer reads the same sequence")
         #expect(ZTronRenderCounters.value("slider.hold") == 1)
         rig.member.update(owner: rig.owner, active: false, blocks: false)
@@ -225,17 +250,34 @@ struct SliderRouteShellTests {
         let rig = Rig(ownPan: true)
         let t = rig.touch(rig.slider, at: CGPoint(x: 50, y: 110))
         let sequence = rig.entry!.sequence(for: t)
-        #expect(sequence.decide(at: CGPoint(x: 52, y: 110)) == .undecided && !sequence.dropped)
-        #expect(sequence.decide(at: CGPoint(x: 56, y: 111)) == .horizontal && sequence.dropped)
+        #expect(sequence.decide(at: CGPoint(x: 52, y: 110)) == .undecided && !sequence.dropped && !sequence.sliderTakes)
+        #expect(sequence.decide(at: CGPoint(x: 56, y: 111)) == .horizontal && sequence.dropped && sequence.sliderTakes)
         #expect(sequence.decide(at: CGPoint(x: 50, y: 140)) == .horizontal, "decided once")
         #expect(rig.owner.claimedAt == [CGPoint(x: 50, y: 110)], "the views under the touch drop it, once")
         sequence.end()
         sequence.end()
         #expect(rig.owner.ended == 1 && !sequence.dropped)
         let vertical = rig.entry!.sequence(for: rig.touch(rig.slider, at: CGPoint(x: 50, y: 110)))
-        #expect(vertical.decide(at: CGPoint(x: 50, y: 120)) == .vertical && !vertical.dropped)
+        #expect(vertical.decide(at: CGPoint(x: 50, y: 120)) == .vertical && vertical.dropped,
+                "item 130: the thumb's, any direction")
         vertical.end()
-        #expect(rig.owner.ended == 1)
+        #expect(rig.owner.ended == 2)
+    }
+
+    /// From 26 a touch the slider's own recognizers did not take (natively, one on the bare track) stays the views', whatever its
+    /// direction (item 130; D118 took a horizontal one, and a pager's drag from the track stopped).
+    @Test func aDragTheSlidersOwnRecognizersDidNotTakeStaysTheViews() {
+        let rig = Rig(ownPan: true, onThumb: false)
+        for to in [CGPoint(x: 60, y: 110), CGPoint(x: 50, y: 100)] {
+            let sequence = rig.entry!.sequence(for: rig.touch(rig.slider, at: CGPoint(x: 50, y: 110)))
+            #expect(sequence.decide(at: to) != .undecided && !sequence.sliderTakes && !sequence.dropped)
+        }
+        #expect(rig.owner.claimedAt.isEmpty)
+        // A slider gone, or with no recognizer left, by the decision: nothing tracks the touch.
+        let lone = SliderRouteSequence(touch: rig.touch(rig.slider, at: .zero), mode: .hold(blocks: true), member: rig.member,
+                                       slider: nil, start: .zero, local: .zero)
+        #expect(lone.decide(at: CGPoint(x: 0, y: 9)) == .vertical && !lone.sliderTakes && !lone.dropped)
+        #expect(rig.owner.claimedAt.isEmpty)
     }
 
     // MARK: The hold
@@ -245,7 +287,7 @@ struct SliderRouteShellTests {
         let off = rig.down(rig.touch(rig.sibling, at: CGPoint(x: 30, y: 310)))
         #expect(!off.hold && !off.block)
         let held = rig.down(rig.touch(rig.slider, at: CGPoint(x: 50, y: 110)))
-        #expect(held.hold && !held.block, "the block only with `ZTronControlDrags.control`")
+        #expect(held.hold && held.block, "the block holds every routed touch to its end, `.ancestorGestures` too")
         #expect(!rig.hold.gestureRecognizer(rig.hold, shouldReceive: rig.touch(rig.slider, at: CGPoint(x: 60, y: 110))),
                 "a second finger while a touch is held")
         rig.reset()
@@ -264,12 +306,12 @@ struct SliderRouteShellTests {
         #expect(rig.owner.claimedAt.isEmpty)
     }
 
-    /// Below 26: a mostly horizontal 4 pt recognizes (the held touch is discarded, the views' pan takes the drag).
+    /// Below 26: 4 pt along an axis the views scroll recognizes (the held touch is discarded, the views' pan takes the drag).
     @Test func belowTwentySixAHorizontalDragIsDiscarded() {
         let rig = Rig(scrollsX: true)
         let t = rig.touch(rig.slider, at: CGPoint(x: 50, y: 110))
         let r = rig.down(t)
-        #expect(r.hold && !r.block && rig.hold.sequence?.mode == .discard)
+        #expect(r.hold && r.block && rig.hold.sequence?.mode == .discard(scrollsX: true, scrollsY: false))
         rig.move(t, by: CGVector(dx: 2, dy: 0), receivers: r)
         if Self.statesMove { #expect(rig.hold.state == .possible) }
         rig.move(t, by: CGVector(dx: 3, dy: 1), receivers: r)
@@ -279,22 +321,48 @@ struct SliderRouteShellTests {
         #expect(rig.hold.sequence == nil)
     }
 
-    @Test func belowTwentySixAVerticalDragReachesTheSlider() {
+    /// The slider's drag below 26: the slider gets the touch and the views drop the sequence (17.5's stray sample), until its end.
+    @Test func belowTwentySixAVerticalDragReachesTheSliderWhereTheViewsScrollXOnly() {
         let rig = Rig(scrollsX: true)
         let t = rig.touch(rig.slider, at: CGPoint(x: 50, y: 110))
         let r = rig.down(t)
         rig.move(t, by: CGVector(dx: 1, dy: 5), receivers: r)
         if Self.statesMove { #expect(rig.hold.state == .failed) }
+        #expect(rig.owner.claimedAt == [CGPoint(x: 50, y: 110)])
         rig.move(t, by: CGVector(dx: 9, dy: 0), receivers: r)             // failed: no step
         rig.reset()
+        #expect(rig.owner.ended == 1)
     }
 
-    /// From 26 the hold never recognizes: a horizontal drag is the slider's, so the views drop it; the end undoes it.
-    @Test func fromTwentySixTheHoldWaitsAndTheViewsDropAHorizontalDrag() {
+    /// Item 130 below 26: in a vertical view a vertical drag from the slider is the view's (the held touch is discarded), and a
+    /// horizontal one reaches the slider.
+    @Test func belowTwentySixAVerticalDragIsDiscardedWhereTheViewsScrollY() {
+        let rig = Rig(scrollsY: true)
+        let t = rig.touch(rig.slider, at: CGPoint(x: 50, y: 110))
+        let r = rig.down(t)
+        #expect(r.hold && r.block && rig.hold.sequence?.mode == .discard(scrollsX: false, scrollsY: true))
+        rig.move(t, by: CGVector(dx: 1, dy: -5), receivers: r)
+        if Self.statesMove { #expect(rig.hold.state == .ended) }
+        #expect(rig.owner.claimedAt.isEmpty, "the views keep it")
+        rig.reset()
+        let next = Rig(scrollsY: true)                                     // a fresh recognizer: UIKit resets the state, not reset()
+        let h = next.touch(next.slider, at: CGPoint(x: 50, y: 110))
+        let rh = next.down(h)
+        next.move(h, by: CGVector(dx: 6, dy: -4), receivers: rh)
+        if Self.statesMove { #expect(next.hold.state == .failed) }
+        next.reset()
+        #expect(next.owner.claimedAt == [CGPoint(x: 50, y: 110)] && next.owner.ended == 1,
+                "a mostly horizontal drag in a vertical view is the slider's: the views drop it")
+    }
+
+    /// From 26 the hold never recognizes: a drag the slider's own recognizers took is the slider's in any direction, so the
+    /// views drop it; the end undoes it.
+    @Test(arguments: [CGVector(dx: 6, dy: 0), CGVector(dx: 1, dy: -6)])
+    func fromTwentySixTheHoldWaitsAndTheViewsDropADragTheSliderTook(by d: CGVector) {
         let rig = Rig(ownPan: true, blocks: false)
         let t = rig.touch(rig.slider, at: CGPoint(x: 50, y: 110))
         let r = rig.down(t)
-        rig.move(t, by: CGVector(dx: 6, dy: 0), receivers: r)
+        rig.move(t, by: d, receivers: r)
         if Self.statesMove { #expect(rig.hold.state == .possible) }
         #expect(rig.owner.claimedAt == [CGPoint(x: 50, y: 110)])
         rig.hold.touchesEnded([t], with: rig.event(t))
@@ -323,17 +391,25 @@ struct SliderRouteShellTests {
         if Self.statesMove { #expect(rig.owner.claimedAt.isEmpty) }
     }
 
-    /// UIScrollView's delay: an undecided touch reaches the slider after the interval.
-    @Test func theIntervalEndsAnUndecidedHold() {
+    /// UIScrollView's delay: an undecided touch reaches the slider after the interval and stays its, so the views drop the
+    /// drag (a press, then a drag: native never scrolls), once; the end undoes it.
+    @Test(arguments: [false, true]) func theIntervalEndsAnUndecidedHold(ownPan: Bool) {
         SliderRouteRegistry.holdInterval = 0.01
-        let rig = Rig(ownPan: true)
+        let rig = Rig(ownPan: ownPan, scrollsY: true)
         let t = rig.touch(rig.slider, at: CGPoint(x: 50, y: 110))
-        rig.down(t)
+        let r = rig.down(t)
         pump(0.08)
         if Self.statesMove { #expect(rig.hold.state == .failed) }
-        rig.hold.intervalElapsed()                                         // already over (below 26): nothing
+        #expect(rig.owner.claimedAt == [CGPoint(x: 50, y: 110)])
+        rig.hold.intervalElapsed()                                         // already over (below 26): nothing; else dropped once
+        rig.move(t, by: CGVector(dx: 0, dy: -9), receivers: r)            // a later decision drops nothing more
+        #expect(rig.owner.claimedAt.count == 1)
         rig.reset()
+        #expect(rig.owner.ended == 1)
         SliderRouteRegistry.holdInterval = SliderRouteCore.holdInterval
+        let off = rig.entry!.sequence(for: rig.touch(rig.sibling, at: CGPoint(x: 30, y: 310)))
+        off.intervalElapsed()                                              // no mode: never the hold's, nothing to drop
+        #expect(off.mode == .off && !off.dropped && rig.owner.claimedAt.count == 1)
     }
 
     /// From 26 the slider's own pan, SwiftUI's recognizer and a scroll view's end the hold; nothing else does, and below 26 nothing.
@@ -351,13 +427,14 @@ struct SliderRouteShellTests {
         rig.owner.scrollsX = true
         rig.slider.gestureRecognizers?.forEach(rig.slider.removeGestureRecognizer)
         rig.down(rig.touch(rig.slider, at: CGPoint(x: 50, y: 110)))
-        #expect(rig.hold.sequence?.mode == .discard && !rig.hold.canBePrevented(by: rig.recognizer(on: rig.host)))
+        #expect(rig.hold.sequence?.mode == .discard(scrollsX: true, scrollsY: false)
+                && !rig.hold.canBePrevented(by: rig.recognizer(on: rig.host)))
         rig.reset()
     }
 
     // MARK: The block
 
-    @Test func theBlockTakesAHorizontalDragAndStopsSwiftUIOnly() {
+    @Test func theBlockTakesADragTheSliderTookAndStopsSwiftUIOnly() {
         ZTronRenderCounters.reset()
         let rig = Rig(ownPan: true)
         let t = rig.touch(rig.slider, at: CGPoint(x: 50, y: 110))
@@ -369,19 +446,75 @@ struct SliderRouteShellTests {
         rig.move(t, by: CGVector(dx: 2, dy: 0), receivers: r)
         if Self.statesMove { #expect(rig.block.state == .possible) }
         rig.move(t, by: CGVector(dx: 4, dy: 0), receivers: r)
-        if Self.statesMove { #expect(rig.block.state == .ended) }
+        if Self.statesMove { #expect(rig.block.state == .began, "a continuous block: it holds the touch to its end") }
         #expect(ZTronRenderCounters.value("slider.block") == 1 && rig.owner.claimedAt.count == 1)
-        rig.reset()
-        #expect(rig.block.sequence == nil && rig.owner.ended == 1, "the drop undone once, by the first reset")
+        rig.hold.reset()                                                   // UIKit resets the hold at once, mid-touch
+        #expect(rig.owner.ended == 0, "the hold's reset leaves the drop")
+        rig.move(t, by: CGVector(dx: 9, dy: 0), receivers: (hold: false, block: true))
+        if Self.statesMove { #expect(rig.block.state == .changed) }
+        rig.block.touchesEnded([t], with: rig.event(t))
+        if Self.statesMove { #expect(rig.block.state == .ended) }
+        rig.block.reset()
+        #expect(rig.block.sequence == nil && rig.owner.ended == 1, "the touch's end undoes the drop, once")
+        ZTronRenderCounters.reset()                                        // 26+ shell tests keep the state `.possible`: the move recounts
+        let next = Rig(ownPan: true)                                       // item 130: a vertical drag from the thumb too
+        let v = next.touch(next.slider, at: CGPoint(x: 50, y: 110))
+        let rv = next.down(v)
+        next.move(v, by: CGVector(dx: 0, dy: -6), receivers: rv)
+        if Self.statesMove { #expect(next.block.state == .began) }
+        #expect(ZTronRenderCounters.value("slider.block") == 1 && next.owner.claimedAt.count == 1)
+        next.block.touchesCancelled([v], with: next.event(v))             // a cancelled touch cancels the block
+        if Self.statesMove { #expect(next.block.state == .cancelled) }
+        next.block.touchesEnded([v], with: next.event(v))                 // already over: nothing
+        next.reset()
+        #expect(next.owner.ended == 1)
     }
 
-    @Test func theBlockStepsAsideForAVerticalDragOrAnEnd() {
-        let rig = Rig(ownPan: true)
-        let t = rig.touch(rig.slider, at: CGPoint(x: 50, y: 110))
-        let r = rig.down(t)
-        rig.move(t, by: CGVector(dx: 0, dy: -6), receivers: r)
-        if Self.statesMove { #expect(rig.block.state == .failed) }
-        rig.reset()
+    /// Where it does not block (below 26, or `.ancestorGestures`), the block still holds the touch to its end, never begins and
+    /// prevents nothing: its reset ends a drop the hold made at its own decision or interval.
+    @Test func whereItDoesNotBlockTheBlockKeepsTheDropToTheTouchsEnd() {
+        ZTronRenderCounters.reset()
+        let below = Rig(scrollsX: true)                                   // below 26: a pager
+        let t = below.touch(below.slider, at: CGPoint(x: 50, y: 110))
+        let r = below.down(t)
+        let swiftUI = below.recognizer(on: below.host)
+        #expect(r.hold && r.block && !below.block.canPrevent(swiftUI))
+        #expect(below.block.gestureRecognizer(below.block, shouldRecognizeSimultaneouslyWith: swiftUI))
+        below.move(t, by: CGVector(dx: 1, dy: -6), receivers: r)          // vertical in a pager: the slider's, the views drop it
+        if Self.statesMove { #expect(below.hold.state == .failed && below.block.state == .possible) }
+        below.hold.reset()
+        #expect(below.owner.claimedAt.count == 1 && below.owner.ended == 0, "the hold's reset leaves the drop")
+        below.move(t, by: CGVector(dx: 0, dy: -9), receivers: (hold: false, block: true))
+        if Self.statesMove { #expect(below.block.state == .possible) }
+        below.block.touchesEnded([t], with: below.event(t))
+        if Self.statesMove { #expect(below.block.state == .failed) }
+        below.block.reset()
+        #expect(below.owner.ended == 1)
+        let opted = Rig(ownPan: true, blocks: false)                       // `.ancestorGestures`: the views drop, nothing is stopped
+        let u = opted.touch(opted.slider, at: CGPoint(x: 50, y: 110))
+        let ru = opted.down(u)
+        #expect(!opted.block.canPrevent(opted.recognizer(on: opted.host)))
+        opted.move(u, by: CGVector(dx: 6, dy: 0), receivers: ru)
+        if Self.statesMove { #expect(opted.block.state == .possible) }
+        #expect(opted.owner.claimedAt.count == 1 && ZTronRenderCounters.value("slider.block") == 0)
+        opted.reset()
+        #expect(opted.owner.ended == 1)
+    }
+
+    /// A drag the slider's own recognizers did not take (from the bare track) is the views', in any direction (item 130).
+    @Test func theBlockStepsAsideForADragTheSliderDidNotTakeOrAnEnd() {
+        for d in [CGVector(dx: 0, dy: -6), CGVector(dx: 6, dy: 0)] {
+            let track = Rig(ownPan: true, onThumb: false)
+            let t = track.touch(track.slider, at: CGPoint(x: 50, y: 110))
+            let r = track.down(t)
+            track.move(t, by: d, receivers: r)
+            if Self.statesMove { #expect(track.block.state == .possible, "it steps aside, holding the touch to its end") }
+            #expect(track.owner.claimedAt.isEmpty)
+            track.block.touchesCancelled([t], with: track.event(t))
+            if Self.statesMove { #expect(track.block.state == .failed) }
+            track.reset()
+        }
+        let rig = Rig(ownPan: true, onThumb: false)
         let e = rig.touch(rig.slider, at: CGPoint(x: 50, y: 110))
         rig.down(e)
         rig.block.touchesEnded([e], with: rig.event(e))
@@ -529,6 +662,28 @@ struct SliderRouteShellTests {
         #expect(SliderRouteRegistry.members(on: window).count == 1)
         unhost(w)
         pump(0.1)
+    }
+
+    /// Item 130's y walk (D119), as the claim's x walk: a pager whose page is a vertical view scrolls y under the page only, and
+    /// a vertical view scrolls y itself unless it is disabled.
+    @Test func theVerticalWalkFindsAVerticalViewNestedUnderThePoint() {
+        func coordinator(_ axes: Axis.Set, viewport: CGSize, content: CGSize) -> PanCoordinator {
+            let s = makeState(.preferred)
+            s.setMetrics(ScrollMetrics(viewportSize: viewport, contentSize: content, displayScale: 2))
+            return PanCoordinator(state: s, axes: axes)
+        }
+        let pager = coordinator(.horizontal, viewport: CGSize(width: 300, height: 500), content: CGSize(width: 900, height: 500))
+        let page = coordinator(.vertical, viewport: CGSize(width: 300, height: 500), content: CGSize(width: 300, height: 2000))
+        let p = ArbitrationParticipant(arbiter: pager.nestedArbiter, coordinator: page)
+        p.register(frame: CGRect(x: 0, y: 0, width: 300, height: 500))            // page 0, in the pager's content space
+        #expect(pager.scrollsVertically(under: CGPoint(x: 50, y: 50)), "the page under the point")
+        #expect(!pager.scrollsVertically(under: CGPoint(x: 350, y: 50)), "page 1 holds no vertical view")
+        #expect(pager.scrollsHorizontally(under: CGPoint(x: 350, y: 50)))
+        p.unregister()
+        #expect(!pager.scrollsVertically(under: CGPoint(x: 50, y: 50)))
+        #expect(page.scrollsVertically(under: CGPoint(x: 50, y: 50)) && !page.scrollsHorizontally(under: CGPoint(x: 50, y: 50)))
+        page.settings.isScrollEnabled = false
+        #expect(!page.scrollsVertically(under: CGPoint(x: 50, y: 50)), "disabled: takes no drag")
     }
 }
 #endif

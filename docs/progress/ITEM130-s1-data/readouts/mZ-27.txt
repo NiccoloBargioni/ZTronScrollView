@@ -1,0 +1,17 @@
+== ui-mZ-27 exit=0
+   passed 15 failed 0
+   tag=dH  topo=nested slider=17  edits=1.1  y=0   ox=0   oy=0   tr=probe2.9@0,g1B@1218,h5B@1218,h8E@1304,g0B@1336,uD@1336,s+@1353,sv@1353,vT@1353,h5E@1786,g0E@1786,g1E@1788,uU@2160,s-@2160,vF@2160
+   tag=dV  topo=nested slider=0   edits=0.0  y=52  ox=0   oy=0   tr=probe2.9@0,h5B@1075,g1B@1086,uU@1191,vF@1191,g1X@1191,h5E@1648
+   tag=hM  topo=nested slider=0   edits=0.0  y=0   ox=0   oy=0   tr=probe2.9@0,h8E@1132
+   tag=vM  topo=nested slider=0   edits=0.0  y=50  ox=0   oy=0   tr=probe2.9@0
+   tag=vT  topo=nested slider=0   edits=0.0  y=50  ox=0   oy=0   tr=probe2.9@0,g1B@1143,h5B@1143,uU@1258,vF@1258,g1X@1258,h5E@1635
+   tag=dH  topo=pager slider=17  edits=1.1  y=0   ox=0   oy=0   tr=probe2.9@0,h5B@1216,g1B@1226,h8E@1318,g0B@1348,uD@1348,s+@1365,sv@1365,vT@1365,h5E@1797,g0E@1797,g1E@1800,uU@2181,s-@2181,vF@2181
+   tag=dV  topo=pager slider=0   edits=0.0  y=52  ox=0   oy=0   tr=probe2.9@0,h5B@1217,g1B@1228,iB@1333,uU@1339,vF@1339,g1X@1339,h5E@1798
+   tag=hM  topo=pager slider=0   edits=0.0  y=0   ox=0   oy=0   tr=probe2.9@0,h8E@1401
+   tag=vM  topo=pager slider=0   edits=0.0  y=50  ox=0   oy=0   tr=probe2.9@0,iB@1282
+   tag=vT  topo=pager slider=0   edits=0.0  y=50  ox=0   oy=0   tr=probe2.9@0,h5B@1174,g1B@1186,iB@1284,uU@1292,vF@1292,g1X@1292,h5E@1682
+   tag=dH  topo=plain slider=17  edits=1.1  y=0   ox=0   oy=0   tr=probe2.9@0,h5B@1025,g1B@1036,h8E@1128,g0B@1160,uD@1161,s+@1177,sv@1177,vT@1177,h5E@1610,g0E@1610,g1E@1612,uU@1978,s-@1978,vF@1978
+   tag=dV  topo=plain slider=0   edits=0.0  y=52  ox=0   oy=0   tr=probe2.9@0,g1B@1010,h5B@1011,uU@1111,vF@1111,g1X@1112,h5E@1571
+   tag=hM  topo=plain slider=0   edits=0.0  y=0   ox=0   oy=0   tr=probe2.9@0,h8E@1216
+   tag=vM  topo=plain slider=0   edits=0.0  y=50  ox=0   oy=0   tr=probe2.9@0
+   tag=vT  topo=plain slider=0   edits=0.0  y=50  ox=0   oy=0   tr=probe2.9@0,h5B@1140,g1B@1152,uU@1256,vF@1256,g1X@1256,h5E@1650

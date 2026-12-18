@@ -1,0 +1,19 @@
+== dZ-27 exit=0 passed 6 failed 0
+ 51 |     return "\(n)[st=\(g.state.rawValue) en=\(g.isEnabled ? 1 : 0) cancels=\(g.cancelsTouchesInView ? 1 : 0) on=\(v) del=\(d)\(g.name.map { " name=\($0)" } ?? "")]"
+ 51 |     return "\(n)[st=\(g.state.rawValue) en=\(g.isEnabled ? 1 : 0) cancels=\(g.cancelsTouchesInView ? 1 : 0) on=\(v) del=\(d)\(g.name.map { " name=\($0)" } ?? "")]"
+ 51 |     return "\(n)[st=\(g.state.rawValue) en=\(g.isEnabled ? 1 : 0) cancels=\(g.cancelsTouchesInView ? 1 : 0) on=\(v) del=\(d)\(g.name.map { " name=\($0)" } ?? "")]"
+ 51 |     return "\(n)[st=\(g.state.rawValue) en=\(g.isEnabled ? 1 : 0) cancels=\(g.cancelsTouchesInView ? 1 : 0) on=\(v) del=\(d)\(g.name.map { " name=\($0)" } ?? "")]"
+ 51 |     return "\(n)[st=\(g.state.rawValue) en=\(g.isEnabled ? 1 : 0) cancels=\(g.cancelsTouchesInView ? 1 : 0) on=\(v) del=\(d)\(g.name.map { " name=\($0)" } ?? "")]"
+ 51 |     return "\(n)[st=\(g.state.rawValue) en=\(g.isEnabled ? 1 : 0) cancels=\(g.cancelsTouchesInView ? 1 : 0) on=\(v) del=\(d)\(g.name.map { " name=\($0)" } ?? "")]"
+   chain=- missed=- st=hB@0,Dh@94,T0@94,bF@94,bR@94,E0@94,hR@155,E0@155 sd=0 sh=1 sb=0
+UICTL m130 tag=hM topo=pager slider=0 edits=0.0 y=0 x=0 ox=0 oy=0 w=362 tr=?
+   chain=- missed=- st=hB@0,I@152,Y1@152,hF5@154,hR@154,E1@154,Dh@438,T0@438,bF@438,bR@439,E0@439 sd=1 sh=1 sb=0
+UICTL m130 tag=pH topo=pager slider=0 edits=0.0 y=0 x=0 ox=363 oy=0 xr=0..363 tr=?
+   chain=- missed=- st=hB@0,I@152,Y1@152,hF5@154,hR@154,E1@154,Dv@446,T1@446,Y1@446,bE@446,bR@447,E1@447 sd=2 sh=1 sb=1
+UICTL m130 tag=pT topo=plain slider=0 edits=0.0 y=0 x=0 ox=0 oy=0 xr=0..0 tr=?
+   chain=- missed=- st=hB@0,I@152,Y1@152,hF5@155,hR@155,E1@155,Dv@456,T0@456,bF@456,bR@469,E0@469 sd=1 sh=1 sb=0
+UICTL m130 tag=pM topo=plain slider=0 edits=0.0 y=50 x=0 ox=0 oy=0 xr=0..0 tr=?
+   chain=- missed=- st=hB@0,Dv@99,T1@99,Y1@99,bE@101,bR@102,E1@102,hR@116,E0@116 sd=1 sh=1 sb=1
+UICTL m130 tag=vT topo=plain slider=0 edits=0.0 y=0 x=0 ox=0 oy=0 w=362 tr=?
+   chain=- missed=- st=hB@0,Dv@108,T0@108,bF@108,bR@108,E0@108,hR@133,E0@133 sd=0 sh=1 sb=0
+UICTL m130 tag=vM topo=plain slider=0 edits=0.0 y=50 x=0 ox=0 oy=0 w=362 tr=?

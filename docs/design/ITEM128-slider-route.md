@@ -1,9 +1,10 @@
-# Items 128 and 129 · A drag that starts on a slider in a ZTron view (design, ITEM128-s1, 2026-12-17 / 18)
+# Items 128–130 · A drag that starts on a slider in a ZTron view (design, ITEM128-s1, 2026-12-17 / 18)
 
 Status: **built (D118)**. The user, 2026-12-18: "if no pure swiftui fix is able to give native parity, I accept UIKit import with
 the usual 100% test cases coverage criteria. Open Item 129 must be brought to parity". §1–§3 hold the measurements behind the
 route: item 128 on 2026-12-17, item 129 on 2026-12-18. §4 covers the demo spikes v1–v4. §5 describes the route as built (SPEC S2
-amendment 2026-12-18), §6 the gates, and §7 what stays open.
+amendment 2026-12-18), §6 the gates, and §7 what stays open. §8 is item 130 (D119, the user 2026-12-18: "Reach parity on item
+130"): drags from a slider in other directions, from its bare track, and after a press; it changes §5's mode and decision.
 Evidence: `docs/progress/ITEM128-s1-data/` (lanes, readouts, demo patches). Handoff: `docs/progress/ITEM128-s1.md`.
 
 ## 1. The item
@@ -112,8 +113,8 @@ coverage and scope gates.
 
 ## 7. Open
 
-- **Item 130 (new): a vertical drag that starts on a slider.** Measured with the scratch row `testDiagSliderVertical…`, 60 pt up,
-  slow, from 0.1 of the slider's width:
+- **Item 130: a vertical drag that starts on a slider.** Fixed by D119 (§8). Measured first with the scratch row
+  `testDiagSliderVertical…`, 60 pt up, slow, from 0.1 of the slider's width:
 
   | | native | ZTron (with or without the route) |
   |---|---|---|
@@ -129,3 +130,83 @@ coverage and scope gates.
 - **15.0 / 16.0** are not measured (the M1 lane). The route builds there; the leaf there is the preference reader.
 - **`Toggle` (`UISwitch`)** in a pager: not measured; the route covers `UISlider` only.
 - **`.ancestorGestures`** is unit-tested only: no UI row puts an app drag gesture above a slider in a ZTron view on 26+.
+
+## 8. Item 130: drags from a slider in other directions (D119, 2026-12-18)
+
+The user: "Reach parity on item 130". Scratch measurement rows `testM130…` (demo patch and readouts in
+`docs/progress/ITEM128-s1-data/`, lanes `m*` and `p*`): the wheels screen, the slider at 0 (its thumb at the leading end, 37 pt wide on
+26+), a 50 ms press, then a slow drag from 0.1 of its width (on the thumb) or 0.5 (the bare track). Native and ZTron with D118, 17.5 /
+18.5 / 26.5 / 27.0, plain, nested and pager. `editing` is `onEditingChanged` begins.ends.
+
+### 8.1 Native
+
+| drag | 17.5 | 18.5 | 26.5 | 27.0 |
+|---|---|---|---|---|
+| thumb, 60 up | scrolls 50, slider untouched | scrolls 50 | nothing moves, editing 0.1 | nothing moves, editing 0.0 |
+| thumb, 40 right 60 up | scrolls 50 | scrolls 50 | slider 9, editing 1.1, nothing scrolls | slider 9–11, 1.1 |
+| thumb, 60 right 40 up | plain / nested slider 18 (1.1); pager: the pager | plain slider 18; **nested scrolls 30**; pager: the pager | slider 17 (1.1) | slider 17 (1.1) |
+| track, 60 up | scrolls 50 | scrolls 50 | scrolls 50 | scrolls 50 |
+| track, 100 right | plain / nested nothing; pager: the pager moves | same | same | same |
+| 0.4 s press, then 60 up, thumb or track | (lanes p*-175 / 185) | | nothing scrolls; thumb editing 0.1 | nothing scrolls; 0.0 |
+| 0.4 s press on the track, then a swipe left (pager) | | | no page | no page |
+
+Every topology gives the same row except where the table says otherwise.
+
+### 8.2 ZTron with D118
+
+| drag | 17.5 | 18.5 | 26.5 | 27.0 |
+|---|---|---|---|---|
+| thumb, 60 up | y 1 (one SwiftUI sample, then the tracking slider's cancel), editing 0.1 | y 0, 0.1 | **scrolls 50**, slider cancelled, 0.1 | **scrolls 50**, 0.0 |
+| thumb, 40 right 60 up | slider 12 (1.1), y 1; pager y 8 | slider 12, y 0 | **scrolls 52**, slider 0 | **scrolls 52** |
+| track, 60 up | scrolls 50 | scrolls 50 | scrolls 50 | scrolls 50 |
+| track, 100 right, pager | the pager moves | the pager moves | **blocked**: D118's block took every horizontal drag | **blocked** |
+| 0.4 s press, then 60 up | | | | **scrolls 50** (thumb: the slider cancelled) |
+
+### 8.3 What decides, natively
+
+- **Below 26** UIScrollView holds the slider's touch for 150 ms. Its pan begins once the travel along an axis it scrolls passes its
+  hysteresis. If it begins first, the held touch is discarded and the slider never sees it. Otherwise the slider gets the touch and
+  keeps it: `touchesShouldCancel(in:)` is false for a `UIControl`, so no scroll view takes it back. Near 45° the outcome is a race
+  between the two: at 60 right / 40 up, 18.5 nested scrolled and every other row gave the drag to the slider.
+- **From 26** the slider has two recognizers of its own (`SliderEventProbe`'s touch probe, lanes `p*-27` / `p*-265`, native and
+  ZTron alike):
+  - a `UIPanGestureRecognizer`, which receives every touch on the slider (`numberOfTouches` 1 on the thumb and on the track);
+  - a `UILongPressGestureRecognizer`, which begins at touch-down on the thumb (`.began`, then `.changed` at the first move) and fails
+    at once on the bare track.
+  A touch on the thumb is the slider's in any direction: its pan wins against every scroll view. A touch on the track is the scroll
+  views'. The thumb's touch hits the thumb's own view inside the slider; the track's hits the `UISlider` itself.
+- **After 150 ms**, on 26.5 and 27.0 (and below 26 by UIScrollView's rule), the touch is the slider's: a press, then a drag, scrolls
+  nothing, from the thumb or the track.
+
+### 8.4 The route as changed (D119; SPEC S2 amendment 2026-12-18, D119)
+
+- **Below 26** (`.discard(scrollsX:scrollsY:)`): the hold runs where the member, or a `ZTronScrollView` nested in it under the touch,
+  scrolls along either axis (`scrollsVertically(under:)` beside D101's `scrollsHorizontally(under:)`). At 4 pt it recognizes along an
+  axis they scroll (the held touch is discarded and the views take the drag) and fails along the other. A drag that fails it is the
+  slider's, so the views drop the sequence: on 17.5 SwiftUI's recognizer otherwise delivers one sample before the tracking slider
+  cancels it (y 1).
+- **From 26** (`.hold`): at 4 pt the sequence reads whether one of the slider's own recognizers has begun (public `state`, `.began`
+  or `.changed`). If one has, the drag is the slider's in any direction: the block recognizes and the views drop it. If none has, the
+  block fails and the views keep it (the bare track; this also fixes D118's blocked pager).
+- **Both**: when the hold's 150 ms run out undecided, the touch reaches the slider and stays its, so the views drop the sequence.
+- **The drop lasts to the touch's end.** A scratch trace of the route (lanes `dZ-27`, `dZ-175`: `st=` in the demo's chain line)
+  showed UIKit resetting a recognizer about 1 ms after it ends or fails, mid-touch. D118 undid the drop at either recognizer's reset,
+  so a drop at the interval (or the block's own, or the hold's below 26) was undone before the drag began, and the views scrolled
+  (the press row from the bare track: y 50 on 27.0). D118's horizontal rows passed only because the block had already stopped
+  SwiftUI's recognizer; under `.ancestorGestures` nothing would have. Now the block receives every routed touch, in every mode, and
+  holds it to its end: a continuous recognizer that begins where it blocks (`.hold(blocks: true)` and the slider took the touch)
+  and otherwise stays possible, preventing nothing, until the touch ends or is cancelled. Its reset alone ends the drop.
+- Unchanged: the members, the leaf, the window route, the opt-out, what ends the hold.
+
+### 8.5 Left out, and why
+
+- **The 45° boundary is static**, as D88's and D101's cones. UIKit's is the race above. The asserted rows avoid the 60 / 40 diagonal;
+  its numbers stay here.
+- **A 60 / 40 diagonal in the pager below 26** goes to page 0's vertical view in ZTron (y 34–35), and to the pager natively. The
+  same drag on page 0's fillers does the same on 27.0 (native: the pager, x −27; ZTron: y 34), so this is ZTron's nested
+  arbitration (SPEC S12, D28: a swipe more than 30° off the pager's axis is the inner's), not the slider route: open item 131.
+- **A diagonal drag scrolls 2–4 pt more than native** wherever ZTron's pan takes it (40 right / 60 up below 26: 52 against 50; 60
+  right / 40 up on fillers: 34 against 30). ZTron's pan starts 10 pt along the drag, UIKit's 10 pt along its axis. Not the route:
+  open item 132; the mostly vertical rows assert who takes the drag (45–55 below 26).
+- **The thumb test is UIKit's own outcome, read once at 4 pt.** If an OS stops beginning the slider's long press at touch-down,
+  every drag from a slider from 26 becomes the views', as before D118, and the 26+ thumb rows fail.

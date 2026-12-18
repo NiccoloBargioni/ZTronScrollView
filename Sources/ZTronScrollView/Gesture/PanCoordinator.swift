@@ -149,11 +149,18 @@ final class PanCoordinator: ObservableObject {
     /// The control claim (item 47, D101): a mostly horizontal drag at `local` (viewport space) can move this view (effective
     /// axes, D15) or a `ZTronScrollView` nested in it under that point, as a native carousel takes the drag from a slider in
     /// it. Cold: read once at a claimed touch-down.
-    func scrollsHorizontally(under local: CGPoint) -> Bool {
-        if canTakeSwipe, effectiveAxes.contains(.horizontal) { return true }
+    func scrollsHorizontally(under local: CGPoint) -> Bool { scrolls(.horizontal, under: local) }
+
+    /// The slider route below 26 (open item 130, D119): a mostly vertical drag at `local` can move this view or a
+    /// `ZTronScrollView` nested in it under that point, as a native scroll view takes the drag from a slider in it. Cold: read
+    /// once at a touch-down on a slider.
+    func scrollsVertically(under local: CGPoint) -> Bool { scrolls(.vertical, under: local) }
+
+    private func scrolls(_ axis: Axis, under local: CGPoint) -> Bool {
+        if canTakeSwipe, effectiveAxes.contains(axis == .horizontal ? .horizontal : .vertical) { return true }
         let p = nestedStart(local)
         guard let inner = nestedArbiter.inner(at: p) else { return false }
-        return inner.coordinator.scrollsHorizontally(under: CGPoint(x: p.x - inner.frame.minX, y: p.y - inner.frame.minY))
+        return inner.coordinator.scrolls(axis, under: CGPoint(x: p.x - inner.frame.minX, y: p.y - inner.frame.minY))
     }
 
     /// The control claim took the sequence that went down at `local` (viewport space) at 4 pt, before the pans recognize

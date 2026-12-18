@@ -1,0 +1,18 @@
+== ui-mN-27 exit=0
+   passed 15 failed 0
+   tag=dH  topo=nested slider=17  edits=1.1  y=0   ox=0   oy=0   tr=probe2.8@0,h6B@1850,g1B@1865,g0B@1968,uD@1968,s+@1983,sv@1983,vT@1983,h6E@2415,g0E@2415,g1E@2418,uU@2783,s-@2783,vF@2783
+   tag=dV  topo=nested slider=11  edits=1.1  y=0   ox=0   oy=0   tr=probe2.8@0,h6B@1872,g1B@1885,g0B@2021,uD@2022,s+@2038,sv@2038,vT@2038,h6E@2454,g0E@2454,g1E@2457,uU@2827,s-@2827,vF@2827
+   tag=hM  topo=nested slider=0   edits=0.0  y=0   ox=0   oy=0   tr=probe2.8@0
+   tag=vM  topo=nested slider=0   edits=0.0  y=50  ox=0   oy=0   tr=probe2.8@0
+   tag=vT  topo=nested slider=0   edits=0.0  y=0   ox=0   oy=0   tr=probe2.8@0,g1B@1656,h6B@1656,g0B@1759,uD@1760,h6E@2159,g0E@2159,g1E@2164,uU@2176,vF@2176
+   tag=dH  topo=pager slider=17  edits=1.1  y=0   ox=0   oy=0   tr=probe2.8@0,g1B@1117,h6B@1117,g0B@1249,uD@1249,s+@1266,sv@1266,vT@1266,h6E@1698,g0E@1699,g1E@1701,uU@2067,s-@2067,vF@2067
+   tag=dV  topo=pager slider=9   edits=1.1  y=0   ox=0   oy=0   tr=probe2.8@0,h6B@1110,g1B@1120,g0B@1255,uD@1255,s+@1271,sv@1271,vT@1271,h6E@1704,g0E@1704,g1E@1707,uU@2055,s-@2055,vF@2055
+   tag=hM  topo=pager slider=0   edits=0.0  y=0   ox=0   oy=0   tr=probe2.8@0,nX@1192
+   tag=vM  topo=pager slider=0   edits=0.0  y=50  ox=0   oy=0   tr=probe2.8@0
+   tag=vT  topo=pager slider=0   edits=0.0  y=0   ox=0   oy=0   tr=probe2.8@0,h6B@1144,g1B@1154,g0B@1264,uD@1264,h6E@1663,g0E@1663,g1E@1665,uU@1680,vF@1680
+   tag=dH  topo=plain slider=17  edits=1.1  y=0   ox=0   oy=0   tr=probe2.8@0,h6B@1011,g1B@1021,g0B@1159,uD@1159,s+@1193,sv@1193,vT@1193,h6E@1609,g0E@1609,g1E@1612,uU@1976,s-@1976,vF@1976
+   tag=dV  topo=plain slider=9   edits=1.1  y=0   ox=0   oy=0   tr=probe2.8@0,h6B@1155,g1B@1165,g0B@1300,uD@1300,s+@1317,sv@1317,vT@1317,h6E@1750,g0E@1750,g1E@1752,uU@2101,s-@2101,vF@2101
+   tag=hM  topo=plain slider=0   edits=0.0  y=0   ox=0   oy=0   tr=probe2.8@0
+   tag=vM  topo=plain slider=0   edits=0.0  y=50  ox=0   oy=0   tr=probe2.8@0
+   tag=vT  topo=plain slider=0   edits=0.0  y=0   ox=0   oy=0   tr=probe2.8@0,h6B@1033,g1B@1044,g0B@1156,uD@1156,h6E@1555,g0E@1556,g1E@1558,uU@1573,vF@1573
+   tag=\(tag) topo=\(t.rawValue) slider=\(v["slider"] ??         "?")  ??     "?")   ??

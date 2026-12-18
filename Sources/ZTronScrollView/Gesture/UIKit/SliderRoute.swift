@@ -3,22 +3,32 @@ import SwiftUI
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
 
-// The slider route's UIKit shell (open items 128 and 129, D118; SPEC S2 amendment 2026-12-18; design
-// docs/design/ITEM128-slider-route.md §5). Every outermost `ZTronScrollView` on the SwiftUI path joins its window through a pure
-// SwiftUI leaf (the window by SwiftUI's `undoManager`, D103's W1; the viewport's `.global` frame), and the window's first member
-// installs two recognizers that receive only a touch that starts on an enabled `UISlider` in a member's viewport: the hold, which
-// holds the slider's touch back as SwiftUI's `ScrollView` does, and the block, which from 26 keeps SwiftUI's recognizers out of a
-// mostly horizontal drag that starts on the slider. The rules live in `SliderRouteCore`; this file reads public UIKit values,
+// The slider route's UIKit shell (open items 128-130, D118 and D119; SPEC S2 amendments 2026-12-18; design
+// docs/design/ITEM128-slider-route.md §5, §8). Every outermost `ZTronScrollView` on the SwiftUI path joins its window through a
+// pure SwiftUI leaf (the window by SwiftUI's `undoManager`, D103's W1; the viewport's `.global` frame), and the window's first
+// member installs two recognizers that receive only a touch that starts on an enabled `UISlider` in a member's viewport: the hold,
+// which holds the slider's touch back as SwiftUI's `ScrollView` does, and the block, which from 26 keeps SwiftUI's recognizers out
+// of a drag that the slider's own recognizers took. The rules live in `SliderRouteCore`; this file reads public UIKit values,
 // forwards them and sets the recognizers' states. Nothing runs per frame but the leaf's store while the viewport moves in its window.
+
+/// The view the route asks and tells: the claim's owner (the x walk, the drop) and the y walk (open item 130, D119).
+@MainActor protocol SliderRouteOwner: ControlClaimOwner {
+    /// Whether the view, or a `ZTronScrollView` nested in it, scrolls vertically under a viewport point: then a mostly vertical
+    /// drag from a slider without a pan of its own is a scroll view's, as natively below 26. Read once, at a touch-down.
+    func scrollsVertically(under local: CGPoint) -> Bool
+}
+
+extension PanCoordinator: SliderRouteOwner {}
 
 /// One outermost view: its viewport frame in window space, its window and the owner the route asks and tells.
 @MainActor final class SliderRouteMember: ObservableObject {
     let finder = ViewWindowFinder()
-    /// The view's coordinator: the axis walk (`scrollsHorizontally(under:)`) and the drop (`controlClaimed` / `controlClaimEnded`).
-    private(set) weak var owner: (any ControlClaimOwner)?
+    /// The view's coordinator: the axis walks (`scrollsHorizontally(under:)`, `scrollsVertically(under:)`) and the drop
+    /// (`controlClaimed` / `controlClaimEnded`).
+    private(set) weak var owner: (any SliderRouteOwner)?
     /// The viewport's frame in SwiftUI's `.global` space (window space, D102's S1): the leaf's last report.
     private(set) var frame: CGRect = .zero
-    /// `ZTronControlDrags.control` (the default): a horizontal drag from a slider with a pan of its own stops SwiftUI's recognizers.
+    /// `ZTronControlDrags.control` (the default): a drag that a slider's own recognizers took stops SwiftUI's recognizers.
     private(set) var blocks = true
     /// The view is on the SwiftUI path: neither D60's UIKit pan nor D87's sheet proxy carries its drags.
     private(set) var active = false
@@ -32,7 +42,7 @@ import UIKit.UIGestureRecognizerSubclass
     }
 
     /// The host's inputs, out of SwiftUI's update (`onAppear`, `onChange`). Leaving the SwiftUI path leaves the window.
-    func update(owner: any ControlClaimOwner, active: Bool, blocks: Bool) {
+    func update(owner: any SliderRouteOwner, active: Bool, blocks: Bool) {
         self.owner = owner
         self.blocks = blocks
         guard active != self.active else { return }
@@ -107,6 +117,8 @@ import UIKit.UIGestureRecognizerSubclass
     let start: CGPoint
     let local: CGPoint
     private(set) var decision = SliderRouteCore.Decision.undecided
+    /// From 26, read at the decision: the slider's own recognizers took the touch (a touch on the thumb, item 130).
+    private(set) var sliderTakes = false
     /// The views under the touch drop this sequence (`controlClaimed`); its end tells them (`controlClaimEnded`).
     private(set) var dropped = false
 
@@ -120,19 +132,35 @@ import UIKit.UIGestureRecognizerSubclass
         self.local = local
     }
 
-    /// The decision at `windowPoint`, taken once at 4 pt of travel. From 26 a horizontal one makes the views drop the sequence.
+    /// The decision at `windowPoint`, taken once at 4 pt of travel. From 26 it reads whether the slider's own recognizers took
+    /// the touch (one has begun), and if they did the views drop the sequence, whatever its direction. Below 26 the views drop
+    /// a drag along an axis they do not scroll.
     func decide(at windowPoint: CGPoint) -> SliderRouteCore.Decision {
         guard decision == .undecided else { return decision }
         decision = SliderRouteCore.decide(dx: windowPoint.x - start.x, dy: windowPoint.y - start.y)
-        if SliderRouteCore.viewsDrop(decision, mode: mode) {
-            dropped = true
-            member?.owner?.controlClaimed(under: local)
-            sliderRouteCount("slider.drop")
+        guard decision != .undecided else { return decision }
+        if case .hold = mode {
+            let began = slider?.gestureRecognizers?.map { $0.state == .began || $0.state == .changed } ?? []
+            sliderTakes = SliderRouteCore.sliderTakes(ownBegan: began)
         }
+        if SliderRouteCore.viewsDrop(decision, mode: mode, sliderTakes: sliderTakes) { yieldToSlider() }
         return decision
     }
 
-    /// The sequence is over for a recognizer: a drop is undone once.
+    /// The hold's interval ran out undecided: the touch reaches the slider and stays its.
+    func intervalElapsed() {
+        if SliderRouteCore.viewsDropAtTheInterval(mode) { yieldToSlider() }
+    }
+
+    /// The drag is the slider's: the views under the touch drop the sequence, once.
+    private func yieldToSlider() {
+        guard !dropped else { return }
+        dropped = true
+        member?.owner?.controlClaimed(under: local)
+        sliderRouteCount("slider.drop")
+    }
+
+    /// The touch is over (the block's reset, at the touch's end): a drop is undone once.
     func end() {
         guard dropped else { return }
         dropped = false
@@ -205,14 +233,20 @@ enum SliderRouteRegistry {
             let member = kind == nil ? nil : self.member(at: point)
             let located = member?.locate(point)
             let local = located?.local ?? .zero
-            // The axis walk only where it decides (`.tracksTouches`), once per touch.
-            let scrollsX = kind == .tracksTouches && member?.owner?.scrollsHorizontally(under: local) == true
+            // The axis walks only where they decide (`.tracksTouches`), once per touch.
+            let walks = kind == .tracksTouches ? member?.owner : nil
+            let scrollsX = walks?.scrollsHorizontally(under: local) == true
+            let scrollsY = walks?.scrollsVertically(under: local) == true
             let mode = SliderRouteCore.mode(inViewport: located?.inViewport == true, slider: kind, scrollsX: scrollsX,
-                                            blocks: member?.blocks ?? true)
+                                            scrollsY: scrollsY, blocks: member?.blocks ?? true)
             let sequence = SliderRouteSequence(touch: touch, mode: mode, member: member, slider: slider, start: point, local: local)
             current = sequence
             #if DEBUG
-            if mode != .off { ZTronRenderCounters.increment(mode == .discard ? "slider.discard" : "slider.hold") }
+            switch mode {
+            case .off: break
+            case .discard: ZTronRenderCounters.increment("slider.discard")
+            case .hold: ZTronRenderCounters.increment("slider.hold")
+            }
             #endif
             return sequence
         }
@@ -279,10 +313,11 @@ enum SliderRouteRegistry {
 }
 
 /// Holds the touch of a slider in a member's viewport back (`delaysTouchesBegan`), as SwiftUI's `ScrollView` does. Below 26
-/// (`.discard`) it recognizes at a mostly horizontal 4 pt, so the held touch is discarded and the views' pan takes the drag
-/// unopposed; a vertical one, 150 ms or the touch's end fail it and the slider gets the touch. From 26 (`.hold`) it never
-/// recognizes: the slider's own pan, SwiftUI's or a scroll view's recognizer ends it when it recognizes (the held touch then
-/// reaches the slider as its pan begins, or is dropped), else 150 ms or the touch's end. It prevents nothing.
+/// (`.discard`) it recognizes at 4 pt along an axis the views scroll, so the held touch is discarded and the views' pan takes the
+/// drag unopposed; 4 pt along the other axis, 150 ms or the touch's end fail it and the slider gets the touch. From 26 (`.hold`)
+/// it never recognizes: the slider's own pan, SwiftUI's or a scroll view's recognizer ends it when it recognizes (the held touch
+/// then reaches the slider as its pan begins, or is dropped), else 150 ms or the touch's end. After 150 ms the touch stays the
+/// slider's, so the views drop the drag (UIScrollView never takes a touch back from a control). It prevents nothing.
 final class SliderHoldRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
     private(set) weak var entry: SliderRouteRegistry.Entry?
     /// This recognizer's sequence; nil between sequences.
@@ -323,9 +358,11 @@ final class SliderHoldRecognizer: UIGestureRecognizer, UIGestureRecognizerDelega
         self.timer = timer
     }
 
-    /// UIScrollView's delay is over: the touch reaches the slider.
+    /// UIScrollView's delay is over: the touch reaches the slider, and the views drop the drag.
     func intervalElapsed() {
-        if state == .possible { finish(.failed) }
+        guard state == .possible else { return }
+        sequence?.intervalElapsed()
+        finish(.failed)
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
@@ -358,7 +395,6 @@ final class SliderHoldRecognizer: UIGestureRecognizer, UIGestureRecognizerDelega
         super.reset()
         timer?.invalidate()
         timer = nil
-        sequence?.end()
         sequence = nil
     }
 
@@ -376,10 +412,13 @@ final class SliderHoldRecognizer: UIGestureRecognizer, UIGestureRecognizerDelega
     }
 }
 
-/// From 26, with `ZTronControlDrags.control`: a mostly horizontal drag that starts on a slider with a pan of its own is the
-/// slider's. The block recognizes at 4 pt, cancelling and delaying nothing, and stops SwiftUI's recognizers of the slider's
-/// ancestors (the hosting view's), so the ZTron views never see the drag and the slider's pan runs alone, as in SwiftUI's
-/// `ScrollView`. A vertical drag or the touch's end fail it. It cannot be prevented.
+/// Receives every touch the hold receives and holds it until the touch's end: UIKit resets a recognizer that ends or fails at
+/// once, mid-touch, so the block's reset is what ends the views' drop (`SliderRouteSequence.end()`). From 26, with
+/// `ZTronControlDrags.control`, a drag that starts on a slider with a pan of its own, and that its own recognizers took (a touch on
+/// the thumb), is the slider's in any direction: the block begins at 4 pt (a continuous recognizer, cancelling and delaying
+/// nothing) and stops SwiftUI's recognizers of the slider's ancestors (the hosting view's), so the ZTron views never see the drag
+/// and the slider's pan runs alone, as in SwiftUI's `ScrollView`. It ends with the touch. Any other drag leaves it possible until
+/// the touch's end, where it fails, preventing nothing. It cannot be prevented.
 final class SliderBlockRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
     private(set) weak var entry: SliderRouteRegistry.Entry?
     private(set) var sequence: SliderRouteSequence?
@@ -400,7 +439,7 @@ final class SliderBlockRecognizer: UIGestureRecognizer, UIGestureRecognizerDeleg
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        guard sequence == nil, let next = entry?.sequence(for: touch), next.mode == .hold(blocks: true) else { return false }
+        guard sequence == nil, let next = entry?.sequence(for: touch), next.mode != .off else { return false }
         sequence = next
         return true
     }
@@ -412,26 +451,39 @@ final class SliderBlockRecognizer: UIGestureRecognizer, UIGestureRecognizerDeleg
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesMoved(touches, with: event)
-        guard state == .possible, let sequence, let touch = touches.first else { return }
-        switch SliderRouteCore.blockStep(sequence.decide(at: touch.location(in: nil))) {
-        case .keep: break
-        case .recognize:
+        guard let sequence, let touch = touches.first else { return }
+        switch state {
+        case .possible:
+            let decision = sequence.decide(at: touch.location(in: nil))
+            guard SliderRouteCore.blockBegins(decision, mode: sequence.mode, sliderTakes: sequence.sliderTakes) else { return }
             #if DEBUG
             ZTronRenderCounters.increment("slider.block")
             #endif
-            state = .ended
-        case .fail: state = .failed
+            state = .began
+        case .began, .changed:
+            state = .changed
+        default:
+            break
         }
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesEnded(touches, with: event)
-        if state == .possible { state = .failed }
+        finish(cancelled: false)
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesCancelled(touches, with: event)
-        if state == .possible { state = .failed }
+        finish(cancelled: true)
+    }
+
+    /// The touch's end: a block ends (or is cancelled with the touch), a block that never began fails.
+    private func finish(cancelled: Bool) {
+        switch state {
+        case .possible: state = .failed
+        case .began, .changed: state = cancelled ? .cancelled : .ended
+        default: break
+        }
     }
 
     override func reset() {
@@ -442,7 +494,7 @@ final class SliderBlockRecognizer: UIGestureRecognizer, UIGestureRecognizerDeleg
 
     override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool {
         guard let sequence else { return false }
-        return SliderRouteCore.blockStops(sequence.classify(preventedGestureRecognizer))
+        return SliderRouteCore.blockStops(sequence.classify(preventedGestureRecognizer), mode: sequence.mode)
     }
 
     override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }

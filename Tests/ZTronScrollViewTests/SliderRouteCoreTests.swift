@@ -2,7 +2,7 @@ import CoreGraphics
 import Testing
 @testable import ZTronScrollView
 
-// D118 (open items 128 and 129): the slider route's pure rules (`SliderRouteCore`), every OS. The measured reasons are in
+// D118 and D119 (open items 128-130): the slider route's pure rules (`SliderRouteCore`), every OS. The measured reasons are in
 // docs/design/ITEM128-slider-route.md; the shell's tests are `SliderRouteShellTests`.
 
 @Suite
@@ -13,21 +13,37 @@ struct SliderRouteCoreTests {
     }
 
     @Test func theModeNeedsAnEnabledSliderInAViewport() {
-        #expect(SliderRouteCore.mode(inViewport: false, slider: .ownPan, scrollsX: true, blocks: true) == .off)
-        #expect(SliderRouteCore.mode(inViewport: true, slider: nil, scrollsX: true, blocks: true) == .off)
+        #expect(SliderRouteCore.mode(inViewport: false, slider: .ownPan, scrollsX: true, scrollsY: true, blocks: true) == .off)
+        #expect(SliderRouteCore.mode(inViewport: true, slider: nil, scrollsX: true, scrollsY: true, blocks: true) == .off)
     }
 
-    /// Below 26 (no pan of its own) the route holds the touch only where the views under it scroll x: elsewhere the slider keeps
-    /// a horizontal drag and the views keep a vertical one as they do today.
-    @Test func aSliderThatTracksItsTouchesIsDiscardedOnlyWhereTheViewsScrollX() {
-        #expect(SliderRouteCore.mode(inViewport: true, slider: .tracksTouches, scrollsX: true, blocks: true) == .discard)
-        #expect(SliderRouteCore.mode(inViewport: true, slider: .tracksTouches, scrollsX: false, blocks: true) == .off)
+    /// Below 26 (no pan of its own) the route holds the touch where the views under it scroll along an axis, and remembers
+    /// which; where they scroll along none, the slider keeps every drag as without the route.
+    @Test func aSliderThatTracksItsTouchesIsDiscardedWhereTheViewsScroll() {
+        #expect(SliderRouteCore.mode(inViewport: true, slider: .tracksTouches, scrollsX: true, scrollsY: false, blocks: true)
+                == .discard(scrollsX: true, scrollsY: false))
+        #expect(SliderRouteCore.mode(inViewport: true, slider: .tracksTouches, scrollsX: false, scrollsY: true, blocks: true)
+                == .discard(scrollsX: false, scrollsY: true))
+        #expect(SliderRouteCore.mode(inViewport: true, slider: .tracksTouches, scrollsX: true, scrollsY: true, blocks: false)
+                == .discard(scrollsX: true, scrollsY: true))
+        #expect(SliderRouteCore.mode(inViewport: true, slider: .tracksTouches, scrollsX: false, scrollsY: false, blocks: true)
+                == .off)
     }
 
-    /// From 26 (its own pan) the touch is held in every view; `blocks` is `ZTronControlDrags.control`.
+    /// From 26 (its own pan) the touch is held in every view, whatever the views scroll; `blocks` is `ZTronControlDrags.control`.
     @Test func aSliderWithItsOwnPanIsHeldEverywhere() {
-        #expect(SliderRouteCore.mode(inViewport: true, slider: .ownPan, scrollsX: false, blocks: true) == .hold(blocks: true))
-        #expect(SliderRouteCore.mode(inViewport: true, slider: .ownPan, scrollsX: true, blocks: false) == .hold(blocks: false))
+        #expect(SliderRouteCore.mode(inViewport: true, slider: .ownPan, scrollsX: false, scrollsY: false, blocks: true)
+                == .hold(blocks: true))
+        #expect(SliderRouteCore.mode(inViewport: true, slider: .ownPan, scrollsX: true, scrollsY: true, blocks: false)
+                == .hold(blocks: false))
+    }
+
+    /// A touch that reaches the slider at the interval stays the slider's (a 0.4 s press, then a drag: native never scrolls).
+    @Test func theViewsDropAHeldTouchAtTheInterval() {
+        #expect(SliderRouteCore.viewsDropAtTheInterval(.discard(scrollsX: true, scrollsY: false)))
+        #expect(SliderRouteCore.viewsDropAtTheInterval(.hold(blocks: true)))
+        #expect(SliderRouteCore.viewsDropAtTheInterval(.hold(blocks: false)))
+        #expect(!SliderRouteCore.viewsDropAtTheInterval(.off))
     }
 
     @Test func onlyAOneFingerSequenceIsTracked() {
@@ -44,26 +60,61 @@ struct SliderRouteCoreTests {
         #expect(SliderRouteCore.decide(dx: 3, dy: 3) == .vertical)
     }
 
-    @Test func theHoldDecidesOnlyBelow26() {
-        #expect(SliderRouteCore.holdStep(.undecided, mode: .discard) == .keep)
-        #expect(SliderRouteCore.holdStep(.horizontal, mode: .discard) == .recognize, "the held touch is discarded: the views' drag")
-        #expect(SliderRouteCore.holdStep(.vertical, mode: .discard) == .fail, "the slider gets the touch")
+    /// Below 26 a drag along an axis the views scroll is theirs (the held touch is discarded), along the other axis the slider's
+    /// (it gets the touch): a pager's horizontal drag (item 128), a vertical view's vertical drag (item 130).
+    @Test func theHoldDecidesOnlyBelow26AlongTheAxesTheViewsScroll() {
+        let pager = SliderRouteCore.Mode.discard(scrollsX: true, scrollsY: false)
+        let column = SliderRouteCore.Mode.discard(scrollsX: false, scrollsY: true)
+        let both = SliderRouteCore.Mode.discard(scrollsX: true, scrollsY: true)
+        #expect(SliderRouteCore.holdStep(.undecided, mode: both) == .keep)
+        #expect(SliderRouteCore.holdStep(.horizontal, mode: pager) == .recognize, "the held touch is discarded: the views' drag")
+        #expect(SliderRouteCore.holdStep(.vertical, mode: pager) == .fail, "the slider gets the touch")
+        #expect(SliderRouteCore.holdStep(.vertical, mode: column) == .recognize, "item 130: the views' drag")
+        #expect(SliderRouteCore.holdStep(.horizontal, mode: column) == .fail, "the slider gets the touch")
+        #expect(SliderRouteCore.holdStep(.horizontal, mode: both) == .recognize)
+        #expect(SliderRouteCore.holdStep(.vertical, mode: both) == .recognize)
         #expect(SliderRouteCore.holdStep(.horizontal, mode: .hold(blocks: true)) == .keep, "from 26 a recognizer ends the hold")
         #expect(SliderRouteCore.holdStep(.vertical, mode: .hold(blocks: false)) == .keep)
+        #expect(SliderRouteCore.holdStep(.vertical, mode: .off) == .keep)
     }
 
-    @Test func theBlockTakesAHorizontalDragOnly() {
-        #expect(SliderRouteCore.blockStep(.undecided) == .keep)
-        #expect(SliderRouteCore.blockStep(.horizontal) == .recognize)
-        #expect(SliderRouteCore.blockStep(.vertical) == .fail)
+    /// From 26 the slider's own recognizers take a touch on its thumb (one begins) and not one on its bare track (item 130).
+    @Test func theSliderTakesATouchOneOfItsOwnRecognizersBegan() {
+        #expect(SliderRouteCore.sliderTakes(ownBegan: [false, true]), "the thumb: the long press began, the pan has not")
+        #expect(SliderRouteCore.sliderTakes(ownBegan: [true]))
+        #expect(!SliderRouteCore.sliderTakes(ownBegan: [false, false]), "the bare track")
+        #expect(!SliderRouteCore.sliderTakes(ownBegan: []))
     }
 
-    @Test func theViewsDropAHorizontalDragFrom26Only() {
-        #expect(SliderRouteCore.viewsDrop(.horizontal, mode: .hold(blocks: true)))
-        #expect(SliderRouteCore.viewsDrop(.horizontal, mode: .hold(blocks: false)))
-        #expect(!SliderRouteCore.viewsDrop(.vertical, mode: .hold(blocks: true)))
-        #expect(!SliderRouteCore.viewsDrop(.undecided, mode: .hold(blocks: true)))
-        #expect(!SliderRouteCore.viewsDrop(.horizontal, mode: .discard), "below 26 a horizontal drag is the views'")
+    /// With `ZTronControlDrags.control` the block begins on a drag the slider's own recognizers took, in any direction; on any
+    /// other drag, and in every other mode, it stays possible to the touch's end.
+    @Test func theBlockBeginsOnADragTheSliderTookInAnyDirection() {
+        let block = SliderRouteCore.Mode.hold(blocks: true)
+        #expect(!SliderRouteCore.blockBegins(.undecided, mode: block, sliderTakes: true))
+        #expect(SliderRouteCore.blockBegins(.horizontal, mode: block, sliderTakes: true))
+        #expect(SliderRouteCore.blockBegins(.vertical, mode: block, sliderTakes: true), "item 130: the thumb's vertical drag")
+        #expect(!SliderRouteCore.blockBegins(.horizontal, mode: block, sliderTakes: false), "the bare track's drag is the views'")
+        #expect(!SliderRouteCore.blockBegins(.vertical, mode: block, sliderTakes: false))
+        #expect(!SliderRouteCore.blockBegins(.horizontal, mode: .hold(blocks: false), sliderTakes: true), "`.ancestorGestures`")
+        #expect(!SliderRouteCore.blockBegins(.vertical, mode: .discard(scrollsX: true, scrollsY: false), sliderTakes: true))
+    }
+
+    /// The views drop a drag that is the slider's: from 26 one its own recognizers took, in any direction; below 26 one along
+    /// an axis they do not scroll (17.5's one stray sample, natively none).
+    @Test func theViewsDropADragThatIsTheSliders() {
+        for decision in [SliderRouteCore.Decision.horizontal, .vertical] {
+            #expect(SliderRouteCore.viewsDrop(decision, mode: .hold(blocks: true), sliderTakes: true))
+            #expect(SliderRouteCore.viewsDrop(decision, mode: .hold(blocks: false), sliderTakes: true))
+            #expect(!SliderRouteCore.viewsDrop(decision, mode: .hold(blocks: true), sliderTakes: false), "the bare track's drag")
+            #expect(!SliderRouteCore.viewsDrop(decision, mode: .discard(scrollsX: true, scrollsY: true), sliderTakes: false),
+                    "below 26 a drag along an axis the views scroll is theirs")
+            #expect(!SliderRouteCore.viewsDrop(decision, mode: .off, sliderTakes: true))
+        }
+        #expect(SliderRouteCore.viewsDrop(.horizontal, mode: .discard(scrollsX: false, scrollsY: true), sliderTakes: false),
+                "below 26 a mostly horizontal drag in a vertical view is the slider's")
+        #expect(SliderRouteCore.viewsDrop(.vertical, mode: .discard(scrollsX: true, scrollsY: false), sliderTakes: false))
+        #expect(!SliderRouteCore.viewsDrop(.undecided, mode: .hold(blocks: true), sliderTakes: true))
+        #expect(!SliderRouteCore.viewsDrop(.undecided, mode: .discard(scrollsX: false, scrollsY: true), sliderTakes: false))
     }
 
     /// From 26 the slider's own pan, SwiftUI's recognizer and a scroll view's end the hold; the window's never do, and below 26
@@ -75,14 +126,17 @@ struct SliderRouteCoreTests {
         #expect(SliderRouteCore.holdEnds(by: .scrollView, mode: hold))
         #expect(!SliderRouteCore.holdEnds(by: .window, mode: hold))
         #expect(!SliderRouteCore.holdEnds(by: .unrelated, mode: hold))
-        #expect(!SliderRouteCore.holdEnds(by: .slider, mode: .discard))
+        #expect(!SliderRouteCore.holdEnds(by: .slider, mode: .discard(scrollsX: true, scrollsY: true)))
         #expect(!SliderRouteCore.holdEnds(by: .swiftUI, mode: .off))
     }
 
-    @Test func theBlockStopsSwiftUIsRecognizersOnly() {
-        #expect(SliderRouteCore.blockStops(.swiftUI))
+    @Test func theBlockStopsSwiftUIsRecognizersOnlyWhereItBlocks() {
+        #expect(SliderRouteCore.blockStops(.swiftUI, mode: .hold(blocks: true)))
         for other in [SliderRouteCore.Other.slider, .scrollView, .window, .unrelated] {
-            #expect(!SliderRouteCore.blockStops(other))
+            #expect(!SliderRouteCore.blockStops(other, mode: .hold(blocks: true)))
         }
+        #expect(!SliderRouteCore.blockStops(.swiftUI, mode: .hold(blocks: false)))
+        #expect(!SliderRouteCore.blockStops(.swiftUI, mode: .discard(scrollsX: true, scrollsY: true)))
+        #expect(!SliderRouteCore.blockStops(.swiftUI, mode: .off))
     }
 }
