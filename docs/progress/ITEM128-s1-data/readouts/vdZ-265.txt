@@ -1,0 +1,7 @@
+== ui-vdZ-265.log exit=0
+  UICTL info phase=0 y=50 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0 gd=13 ev=0.24.2.0.1.0 tr=probe2.7@0,h5B@1195,g1B@1208,uD@1208,s-@1302,uX@1302,iB@1302,s-@1311,uU@1311,vF@1311,g1X@1311,h5E@1711 xr=0..0
+-- testDiagSliderVerticalPager passed
+  UICTL info phase=0 y=50 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0 gd=11 ev=0.10.1.0.1.0 tr=probe2.7@0,g1B@1063,h5B@1063,uD@1064,s-@1183,uX@1183,s-@1184,uU@1184,vF@1184,g1X@1184,h5E@1573 xr=0..0
+-- testDiagSliderVerticalPlain passed
+UICTL vdiag topo=pager slider=0 y=50 ox=0 oy=0
+UICTL vdiag topo=plain slider=0 y=50 ox=0 oy=0

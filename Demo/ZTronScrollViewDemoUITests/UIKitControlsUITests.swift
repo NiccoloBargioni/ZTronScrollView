@@ -210,8 +210,7 @@ final class UIKitControlsUITests: XCTestCase {
     // flip is the gate's open at the lift, during the wheel's snap, before UIPickerView commits. The date wheel keeps its value
     // under the gate.
     // Every row prints `UICTL wheels topo=... absorb=... kind=... pick=... date=... y=... ox=... oy=...` before it asserts.
-    // The `...Absorbing` rows launch with `-ZTronPickersAbsorb` (the modifier on the outermost ZTron view): hard in every lane,
-    // except `testWheelsPagerSliderAbsorbing`, which is open item 128's strict expected failure on the ZTron lanes (`slider`).
+    // The `...Absorbing` rows launch with `-ZTronPickersAbsorb` (the modifier on the outermost ZTron view): hard in every lane.
 
     private enum Topology: String { case plain, nested, pager }
 
@@ -236,7 +235,8 @@ final class UIKitControlsUITests: XCTestCase {
     /// One line per wheel row with the readout and the offsets, read before any assertion so a failing row still records them.
     private func record(_ t: Topology, _ kind: String, _ v: Values, _ i: Values) {
         print("UICTL wheels topo=\(t.rawValue) absorb=\(picker || absorbing ? 1 : 0) kind=\(kind) pick=\(v["pick"] ?? "?") "
-              + "date=\(v["wheel"] ?? "?") y=\(i["y"] ?? "?") ox=\(i["ox"] ?? "?") oy=\(i["oy"] ?? "?")")
+              + "date=\(v["wheel"] ?? "?") slider=\(v["slider"] ?? "?") edits=\(v["edits"] ?? "?") y=\(i["y"] ?? "?") "
+              + "ox=\(i["ox"] ?? "?") oy=\(i["oy"] ?? "?")")
     }
 
     /// The drag is the wheel's: neither the scroll view nor its outer moved (open item 37 below 26, 39 on 26+, 38 nested / paged).
@@ -291,6 +291,11 @@ final class UIKitControlsUITests: XCTestCase {
     }
 
     /// The decline is per sequence and only for picker touches: a slider drag still moves the slider, never the content.
+    /// In the pager, native's outcome depends on the OS (PICKER-s4 / ITEM128-s1, 4 OSes): below 26 the pager takes a horizontal
+    /// drag that starts on the slider (it rubber-bands, the slider is never touched: slider 0, no editing), from 26 the slider's
+    /// own pan does (71, the pager stays). Open item 128 was the inverse on every ZTron lane; D118's slider route fixed it. Open item
+    /// 129: the slider reports one `onEditingChanged` begin and one end per drag, as natively (27.0 reported one per value change,
+    /// 26.5 an end before the begin); from 26 the end arrives about 385 ms after the lift, natively too, hence the wait.
     private func slider(_ t: Topology, absorb: Bool = false) {
         let app = launchWheels(t, absorb: absorb)
         let s = element(app, "ctl.slider")
@@ -298,29 +303,21 @@ final class UIKitControlsUITests: XCTestCase {
         s.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: s.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)), withVelocity: .slow,
                    thenHoldForDuration: 0.2)
-        let v = waitValues(app) { (Int($0["slider"] ?? "") ?? 0) >= 40 }
+        let pagerTakesIt = t == .pager && !atLeast(26)
+        let edits = pagerTakesIt ? "0.0" : "1.1"
+        // The end of editing arrives up to ~400 ms after the lift: settle first, so a late callback is not missed where none is
+        // expected (the pager below 26 reads its final "0.0" at once).
+        Thread.sleep(forTimeInterval: 0.8)
+        let v = waitValues(app) { $0["edits"] == edits && (pagerTakesIt || (Int($0["slider"] ?? "") ?? 0) >= 40) }
         let i = info(app)
         record(t, "slider", v, i)
-        // In the pager, native's outcome depends on the OS (PICKER-s4, 2026-12-17, 4 OSes): below 26 the pager takes a horizontal
-        // drag that starts on the slider (slider 0, ox 0 after the bounce), from 26 the slider does (71, ox 0). ZTron does the
-        // opposite on every OS measured, with the modifier on or off (17.5 / 18.5 slider 76; 26.5 / 27.0 slider 0): open item
-        // 128, not a wheel defect (the decline is not involved). The assertion is native's outcome: asserted on the native
-        // lane, a strict expected failure on the ZTron lanes until the item is fixed.
         let slider = Int(v["slider"] ?? "") ?? 0
-        let pagerTakesIt = t == .pager
-            && !ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0))
-        let asNative = {
-            if pagerTakesIt {
-                XCTAssertLessThan(slider, 40, "below 26 the native pager takes a horizontal drag that starts on the slider")
-            } else {
-                XCTAssertGreaterThanOrEqual(slider, 40, "the slider follows the drag")
-            }
-        }
-        if t == .pager, !native {
-            XCTExpectFailure("required fix, open item 128: a slider drag in a ZTron pager", strict: true, failingBlock: asNative)
+        if pagerTakesIt {
+            XCTAssertLessThan(slider, 40, "below 26 the pager takes a horizontal drag that starts on the slider, as natively")
         } else {
-            asNative()
+            XCTAssertGreaterThanOrEqual(slider, 40, "the slider follows the drag")
         }
+        XCTAssertEqual(v["edits"], edits, "the slider's onEditingChanged begins and ends once per drag, as natively (open item 129)")
         XCTAssertEqual(i["y"], "0", "a slider drag does not scroll the content")
         XCTAssertEqual(i["oy"], "0", "a slider drag does not move the outer")
     }

@@ -1,0 +1,2 @@
+== ui-e2-27.log exit=65
+-- testWheelsPlainSlider failed

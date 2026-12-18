@@ -1,0 +1,2 @@
+== ui-e2-265.log exit=65
+-- testWheelsPlainSlider failed

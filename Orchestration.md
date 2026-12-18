@@ -701,6 +701,11 @@ Budget ~1–2% weekly. 2 failed attempts → advisor once → stop and hand off.
   - Why: the outermost-hub design put a UIKit view in every opted-in 18+ page, left a view in a scaling header outside the probe and installed
     one recognizer per outermost view. This one adds no UIKit view to the page and one recognizer per window, and it is what a flip of the
     default would ship.
+- D118 (user, 2026-12-18, side session ITEM128-s1, items 128 and 129) verbatim "if no pure swiftui fix is able to give native parity, I accept
+  UIKit import with the usual 100% test cases coverage criteria. Open Item 129 must be brought to parity": items 128 and 129 may use UIKit in
+  `Sources/ZTronScrollView/Gesture/UIKit/` where no pure-SwiftUI route reaches native parity (measured), at 100 % coverage per file and
+  with the scope gate; the route is scoped to the failing cases (design `docs/design/ITEM128-slider-route.md`). SPEC S2 gets the
+  amendment with the build. Item 129 (a `Slider`'s `onEditingChanged` during a drag in a ZTron view) must reach native parity.
 - D16 (user, 2026-10-18) Physics and the post-rotation re-centering are generated and tested by **Fable 5.1**
   (builder agents with model fable). Re-centering ports ZTronMapKit's normalized-centre discipline
   (ContentGeometry: capture before resize, restore = centre × newContentSize − newViewport/2, clamp, centre smaller

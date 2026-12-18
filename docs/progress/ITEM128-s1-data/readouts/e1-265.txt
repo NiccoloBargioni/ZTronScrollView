@@ -1,0 +1,7 @@
+== ui-e1-265.log exit=0
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0 gd=58 ev=0.58.1.0.2.0 tr=probe2.7@0,h5B@1208,g1B@1224,uD@1225,oB@1335,s-@1351,uX@1351,s-@1352,uU@1352,vF@1352,g1X@1352,h5E@2482,oD@2486 xr=-99..0
+  UICTL wheels topo=pager absorb=0 kind=slider pick=0 date=2026-03-15 y=0 ox=0 oy=0
+-- testWheelsPagerSlider passed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0 gd=0 ev=0.58.1.0.1.0 tr=probe2.7@0,h5B@914,g1B@925,uD@925,s-@1049,uX@1049,g0B@1049,s+@1066,sv@1066,vF@1066,h5E@2199,g0E@2199,g1E@2201,s-@2584,uU@2584 xr=0..0
+  UICTL wheels topo=plain absorb=0 kind=slider pick=0 date=2026-03-15 y=0 ox=0 oy=0
+-- testWheelsPlainSlider passed

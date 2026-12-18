@@ -27,6 +27,9 @@ final class UIKitControlsModel: ObservableObject {
     /// `-ZTronControlsWheels` (PICKER-s1): the `Picker(.wheel)` row and the slider of the wheels content.
     @Published var pick = 0
     @Published var slider = 0.0
+    /// Open item 129 (D118): the wheels slider's `onEditingChanged` begins (true) and ends (false) since launch.
+    @Published var sliderBegins = 0
+    @Published var sliderEnds = 0
     /// Item 47 (the control claim): the switch row of the wheels content.
     @Published var flag = false
     /// `-ZTronControlsAncestorDrag`: an app `.simultaneousGesture` drag above the page saw a change (anc) / an end (ancEnd).
@@ -36,7 +39,8 @@ final class UIKitControlsModel: ObservableObject {
     var readout: String {
         "stepper=\(steps) segment=\(segment) compact=\(Self.dayFormat.string(from: compactDate)) "
             + "wheel=\(Self.dayFormat.string(from: wheelDate)) menu=\(choice) colorChanges=\(colorChanges) color=\(colorHex) "
-            + "pick=\(pick) slider=\(Int((slider * 100).rounded())) toggle=\(flag ? 1 : 0) anc=\(anc) ancEnd=\(ancEnd)"
+            + "pick=\(pick) slider=\(Int((slider * 100).rounded())) edits=\(sliderBegins).\(sliderEnds) toggle=\(flag ? 1 : 0) "
+            + "anc=\(anc) ancEnd=\(ancEnd)"
     }
 
     private var colorHex: String {
@@ -105,7 +109,8 @@ struct WheelsContent: View {
             .frame(height: 150)
             .clipped()
             .accessibilityIdentifier("ctl.picker.wheel")
-            Slider(value: $model.slider).accessibilityIdentifier("ctl.slider")
+            Slider(value: $model.slider, onEditingChanged: { if $0 { model.sliderBegins += 1 } else { model.sliderEnds += 1 } })
+                .accessibilityIdentifier("ctl.slider")
             Toggle("Switch", isOn: $model.flag).labelsHidden().accessibilityIdentifier("ctl.toggle")
             ForEach(0..<30, id: \.self) { Text("Filler \($0)").frame(maxWidth: .infinity).padding(.vertical, 10) }
         }

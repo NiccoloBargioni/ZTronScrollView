@@ -211,6 +211,45 @@ Requirements:
     - **Still forbidden:** `UIHostingController`, matching recognizers or views by class or private name, other superview or class
       walks, KVC, private API.
     - **Until S3's contract rows pass** (design §14.2 step 11), an internal switch keeps this path off, and S12's D36 text applies.
+  - **Amendment 2026-12-18 (user, open items 128 and 129; D118): the slider route.** Design `docs/design/ITEM128-slider-route.md`,
+    handoff `docs/progress/ITEM128-s1.md`. The user: "if no pure swiftui fix is able to give native parity, I accept UIKit import with
+    the usual 100% test cases coverage criteria". SwiftUI's `ScrollView` holds a touch back from the controls in its content
+    (UIScrollView's delayed content touches, 150 ms). A `ZTronScrollView` held nothing back, so a `UISlider` tracked from touch-down:
+    below 26 a pager never took a horizontal drag that starts on a slider; from 26 it took it and cancelled the slider (item 128); and
+    from 26 the slider reported `onEditingChanged` once per value change (27.0) or an end before its begin (26.5) (item 129). No pure
+    SwiftUI route reaches the slider's touch (design §3). Default on, every OS:
+    - **Members.** The outermost `ZTronScrollView` of a tree joins its window when its drags are on the SwiftUI path (not D60's UIKit
+      pan, not D87's sheet proxy). It joins through a pure SwiftUI leaf in its viewport's background:
+      - the window comes from SwiftUI's `undoManager` (D103's W1); several windows it cannot tell apart mean no route;
+      - the viewport's `.global` frame comes from `onGeometryChange`, or a preference reader on iOS 15 and under
+        `-ZTronForceAllFallbacks`;
+      - there is no UIKit view in the content, and the cost is one stored frame per frame in which the viewport moves in its window;
+      - the structure is constant per view; the path moves only the membership.
+    - **Allowed in `Sources/ZTronScrollView/Gesture/UIKit/`** (`SliderRouteCore.swift` is pure, `SliderRoute.swift` is the shell). Per
+      window, two `UIGestureRecognizer` subclasses on the window; the first member installs them and the last removes them. Both receive
+      only a touch whose hit view, or one of its first four superviews, is an enabled `UISlider` (`is` and the public `isEnabled`), and
+      which lies in a member's viewport. Every other touch never meets them.
+      - **The hold** delays the slider's `touchesBegan`. It prevents nothing.
+        - A slider with no gesture recognizer of its own (its public `gestureRecognizers` is empty: 17.5, 18.5) is held only where
+          the member, or a `ZTronScrollView` nested in it under the touch, scrolls x (D101's axis walk). The hold recognizes at 4 pt of
+          mostly horizontal travel: the held touch is discarded, so the views' pan takes the drag unopposed. It fails at 4 pt of
+          vertical travel, after 150 ms, or at the touch's end.
+        - A slider with recognizers of its own (26.5, 27.0) is held in every member, and the hold never recognizes. It ends when one of
+          these recognizes: the slider's own recognizers, SwiftUI's recognizers of the slider's ancestors (a view that holds the slider
+          and is neither a scroll view nor the window), or a scroll view's recognizers. The held touch then reaches the slider as its
+          pan begins, as natively, or is dropped. Otherwise it fails after 150 ms or at the touch's end.
+      - **The block** applies to sliders with recognizers of their own, under `ZTronControlDrags.control` (the default). It recognizes at
+        4 pt of mostly horizontal travel, cancelling and delaying nothing. It prevents only SwiftUI's recognizers of the slider's
+        ancestors: the hosting view's, which carries every SwiftUI gesture there for that touch, an app's own included. It cannot be
+        prevented, and it fails at 4 pt of vertical travel or at the touch's end. From 26 the same decision makes the views under the
+        touch drop the sequence (item 47's `controlClaimed`); its end undoes that.
+    - **Opt-out.** `ztronScrollUIKitPan(_:controlDrags: .ancestorGestures)` builds no block. An app drag gesture above the view then
+      keeps such a drag, as it does above SwiftUI's `ScrollView`, where the slider also reports one editing session per value change on
+      27.0. The views still drop the drag.
+    - **Gates.** 100 % kind-0 regions, lines and functions (`scripts/coverage-uikit.sh`, with the suites `SliderRouteCoreTests` and
+      `SliderRouteShellTests`), and the scope gate.
+    - **Still forbidden:** everything D60's amendment forbids, and superview walks beyond the five-view walk above and the
+      `isDescendant(of:)` checks between a recognizer's view and the slider.
 - **Minimum deployment:** iOS/iPadOS 15.0, the lowest Xcode 27 accepts.
   - Every newer API sits behind `if #available` / `@available`.
   - Each gated API has a fallback that keeps the same public API and behavior.
@@ -889,7 +928,7 @@ extension View { public func ztronScrollPickersAbsorbDrags(_ absorbs: Bool = tru
 
 // UIKit drag paths — Amendments 2026-11-09 (D60 N) and 2026-11-16 (item 47, D101; designs `docs/design/UIKIT-pan.md`, `docs/design/UIKIT-control-claim.md`; UIKit rules in S2, semantics in S12 "Inside SwiftUI's own `ScrollView`"):
 public struct ZTronUIKitPan: OptionSet, Sendable, Hashable { public static let inNativeScrollView, inSheet; public static let standard: ZTronUIKitPan }   // standard = [.inSheet]
-public enum ZTronControlDrags: Sendable, Hashable { case control, ancestorGestures }   // below N, in SwiftUI's vertical ScrollView, a mostly horizontal drag that starts on a Slider / Toggle: .control = the control's, as native (default); .ancestorGestures = SwiftUI's gestures decide (an app drag gesture above the page takes it, as native)
+public enum ZTronControlDrags: Sendable, Hashable { case control, ancestorGestures }   // below N, in SwiftUI's vertical ScrollView, a mostly horizontal drag that starts on a Slider / Toggle: .control = the control's, as native (default); .ancestorGestures = SwiftUI's gestures decide (an app drag gesture above the page takes it, as native); from 26 in every ZTronScrollView (D118), a mostly horizontal drag that starts on a Slider: .control stops SwiftUI's recognizers for it (the slider route's block), .ancestorGestures does not
 extension View { public func ztronScrollUIKitPan(_ scenarios: ZTronUIKitPan, controlDrags: ZTronControlDrags = .control) -> some View }   // environment; propagates; innermost wins; latched per view at its first body; apply at or above the outermost ZTronScrollView
 // App extensions — Amendment 2026-11-17 (user, item 47 design §10 option 1; D103; design `docs/design/UIKIT-control-claim.md` §10.3, UIKit rules in S2):
 extension View { public func ztronScrollWindowRoot() -> some View }   // once, on an app extension's root view, outside any TabView and sheet; on iOS 17 in an extension it gives the views that opt into .inNativeScrollView or ztronScrollPickersAbsorbDrags their window, so a TabView(.page) page in a sheet keeps its detents; a no-op in apps and on other iOS versions
@@ -1087,6 +1126,13 @@ Coexistence with a delegate object:
     otherwise a shield overlay and a gesture mask. Gap, documented: in that state on iOS 18 and later (measured on 18.6, 26.5, 27.0) a pan that began on a Button can still fire it
     on lift (the mask does not reach a Button there; on 17.5 it does).
 - **Approximate** `delaysContentTouches` and `canCancelContentTouches`, and document the gap.
+  - **Amendment 2026-12-18 (D118, open items 128 and 129).** A touch that starts on a `Slider` is held back as in SwiftUI's `ScrollView`
+    (S2's slider route).
+    - Below 26 a mostly horizontal drag that starts on a slider, in a view that scrolls x under it (a pager, a carousel), is the view's,
+      and the slider is never touched. Anywhere else the slider keeps it, as before.
+    - From 26 a mostly horizontal drag that starts on a slider is the slider's: no ZTron view under it moves, and its
+      `onEditingChanged` begins and ends once per drag, as natively.
+    - A vertical drag that starts on a slider is unchanged, and still differs from native (open item 130).
 
 ### Inside a pager (ScrollArbitration)
 
@@ -1321,6 +1367,12 @@ For each item, state how it was verified (counters, `Self._printChanges()`, the 
   demo UI suite shows no failure beyond the default lane's, on 17.5, 18.x, 26.x and 27.0, plus `--uikit --picker` for the 15–16 shape (real 15.0 / 16.0 on
   the M1 lane). With it off, 17+ installs no UIKit object (`PickerAbsorbModifierTests`). The wheel rule and the cone are unit-tested (`PickerProbeRuleTests`,
   `PickerDeclineTests`) and sit inside both UIKit gates above.
+- **Sliders** (Amendment 2026-12-18 (user, D118)): `UIKitControlsUITests`' slider rows (plain, nested and pager, with and without the
+  picker modifier) assert in every lane, native included:
+  - native's per-OS value: below 26 a pager takes the drag (slider < 40), elsewhere the slider follows (≥ 40);
+  - one `onEditingChanged` begin and one end per drag (none where the pager takes the drag).
+
+  The route's rules and shell are unit-tested (`SliderRouteCoreTests`, `SliderRouteShellTests`) and sit inside both UIKit gates above.
 - **Rotation:** keeps the visible center within 1 pt, with no jump frame. Check it at fit, zoomed in, near edges, in a pager, mid-deceleration, and with a scaling header.
 - **Targets:** a fling lands exactly on a target modified by the delegate, a behavior, or header snapping.
 - **Content-integral overlay** (Amendment 2026-10-21 (user)): in the user trees, rotate ×4 zoomed on a detail: the marker overlay's screen

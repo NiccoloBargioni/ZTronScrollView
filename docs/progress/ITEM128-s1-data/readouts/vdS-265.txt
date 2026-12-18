@@ -1,0 +1,7 @@
+== ui-vdS-265.log exit=0
+  UICTL info phase=0 y=50 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0 gd=12 ev=0.22.2.0.1.0 tr=probe2.9@0,kD@1097,h7B@1098,g1B@1108,bV@1189,hB:UIKitResponderGestureRecogni/_UIHostingView<Mod/anc@1212,hB:UIPanGestureRecognizer/UISlider/self@1212,iB@1214,s-@1223,uU@1223,vF@1223,g1X@1223,h7E@1606 xr=0..0
+-- testDiagSliderVerticalPager passed
+  UICTL info phase=0 y=50 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0 gd=10 ev=0.9.1.0.1.0 tr=probe2.9@0,kD@913,h7B@914,g1B@925,bV@1022,hB:UIKitResponderGestureRecogni/_UIHostingView<Mod/anc@1045,hB:UIPanGestureRecognizer/UISlider/self@1045,s-@1053,uU@1053,vF@1054,g1X@1054,h7E@1423 xr=0..0
+-- testDiagSliderVerticalPlain passed
+UICTL vdiag topo=pager slider=0 y=50 ox=0 oy=0
+UICTL vdiag topo=plain slider=0 y=50 ox=0 oy=0

@@ -1,0 +1,7 @@
+== ui-vdN-27.log exit=0
+  UICTL info phase=n/a y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0 gd=0 ev=0.0.0.0.0.0 tr=probe2.8@0,g1B@1504,h6B@1504,g0B@1598,uD@1599,h6E@1997,g0E@1997,g1E@2001,uU@2015,vF@2015 xr=0..0
+-- testDiagSliderVerticalPager passed
+  UICTL info phase=n/a y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0 gd=0 ev=0.0.0.0.0.0 tr=probe2.8@0,g1B@1439,h6B@1439,g0B@1549,uD@1550,h6E@1948,g0E@1949,g1E@1952,uU@1966,vF@1966 xr=0..0
+-- testDiagSliderVerticalPlain passed
+UICTL vdiag topo=pager slider=0 y=0 ox=0 oy=0
+UICTL vdiag topo=plain slider=0 y=0 ox=0 oy=0

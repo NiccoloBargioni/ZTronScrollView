@@ -1,9 +1,10 @@
-# Item 128 · A drag that starts on a slider in a ZTron pager (design, ITEM128-s1, 2026-12-17)
+# Items 128 and 129 · A drag that starts on a slider in a ZTron view (design, ITEM128-s1, 2026-12-17 / 18)
 
-Status: cause measured on 17.5 / 18.5 / 26.5 / 27.0, and a demo-only spike of the route below is native on all four. The library
-route is **not built**. Its default use is UIKit on 17+, which SPEC S2 (amendment D88) and CLAUDE.md forbid until the user accepts it
-(user rule 2026-11-03: "SPEC S2 / S16 and the CLAUDE.md non-negotiables change only after the user accepts the evaluated design").
-Evidence: `docs/progress/ITEM128-s1-data/` (lanes, readouts, the demo patch). Handoff: `docs/progress/ITEM128-s1.md`.
+Status: **built (D118)**. The user, 2026-12-18: "if no pure swiftui fix is able to give native parity, I accept UIKit import with
+the usual 100% test cases coverage criteria. Open Item 129 must be brought to parity". §1–§3 hold the measurements behind the
+route: item 128 on 2026-12-17, item 129 on 2026-12-18. §4 covers the demo spikes v1–v4. §5 describes the route as built (SPEC S2
+amendment 2026-12-18), §6 the gates, and §7 what stays open.
+Evidence: `docs/progress/ITEM128-s1-data/` (lanes, readouts, demo patches). Handoff: `docs/progress/ITEM128-s1.md`.
 
 ## 1. The item
 
@@ -41,6 +42,25 @@ The demo trace records the `Slider`'s `onEditingChanged` (`s+` / `s-`), its firs
 Not involved: item 47's claim (it needs `.inNativeScrollView`), D60's UIKit pan (N only), D88 / D117's probe (passive; on or off
 gives the same numbers), D86's attach as such (the pan is `.simultaneousGesture`, as everywhere).
 
+## 2b. Item 129: what the slider's `onEditingChanged` sees (2026-12-18, probe lanes e1–e4)
+
+A demo probe (`-ZTronSliderProbe`, `Probes/SliderEventProbe.swift` in `spike-item129.patch`) logs the slider's control events (`uD`
+touchDown, `uX` touchCancel, `uU` touchUp), `vT` / `vF` (a value change with `isTracking` true / false), and the began / ended /
+cancelled states of the slider's own recognizers (`g0` its pan, `g1` a recognizer that begins at touch-down) and of its ancestors'
+(`h…`). The rows are the plain wheels rows.
+
+| | trace (one drag) | `onEditingChanged` |
+|---|---|---|
+| native 26.5 / 27.0 | `g1B` at touch-down; `g0B` with `uD`; `vT` at each change; `uU` about 385 ms after the lift | one begin, one end |
+| ZTron 26.5 | `uD` at touch-down (the touch reaches the slider at once); `g0B` with `uX` (its pan cancels the touch tracking); `vF` | an end, then a begin and an end |
+| ZTron 27.0 | the same | a begin and an end at every value change (`vF`) |
+| native under an app ancestor `DragGesture` | the gesture recognizes; `g0B` with no `uD`; `vF` | 27.0: once per value change; 26.5: one pair |
+| 17.5 / 18.5, both | no recognizer of its own; touch tracking (`uD`, `vT`) | one begin, one end |
+
+So from 26 the slider tracks cleanly only when its touch is still held back as its own pan begins (the held touch reaches it right
+then: `uD` with `g0B`), and only when no SwiftUI recognizer of its ancestors recognizes. The second condition fails natively too,
+under an app's ancestor gesture, which is why the opt-out exists (§5).
+
 ## 3. Why no pure-SwiftUI fix
 
 - **Below 26** the fix must keep a UIKit view from receiving a touch it was hit-tested for, for up to 150 ms. Nothing in SwiftUI runs
@@ -53,75 +73,59 @@ gives the same numbers), D86's attach as such (the pan is `.simultaneousGesture`
   pan would begin, but the page would move with it: in the plain row SwiftUI's pan received 58 samples while the slider tracked. Only
   the hit view's class tells a slider from a Button, and that is UIKit.
 
-## 4. The spike (demo only, `-ZTronSliderSpike`, `Demo/ZTronScrollViewDemo/Probes/SliderSpike.swift` in the patch)
+## 4. The spikes (demo only, `-ZTronSliderSpike`)
 
-One `UIGestureRecognizer` on the window. It fails at touch-down unless the touch is the only one and its hit view, or one of that view's
-first four superviews, is an enabled `UISlider`. It prevents nothing, cannot be prevented, and recognizes simultaneously with everything.
+| spike | rule | 17.5 / 18.5 pager | 26.5 / 27.0 |
+|---|---|---|---|
+| v1 | hold the slider's touch; at 4 pt horizontal recognize (discard). From 26 the pager's `isScrollEnabled` is switched off for the sequence | native (x −97 / −99, slider untouched) | item 128 native; item 129 not fixed |
+| v2 | hold; at 4 pt horizontal recognize, discard and prevent SwiftUI's ancestor recognizers | native | item 128 native; 26.5 begin / end native, 27.0 still flips (`vF`: the discarded touch never reaches the slider) |
+| v3 | hold, never recognize; SwiftUI's ancestors must wait for the hold (`shouldBeRequiredToFail`) | native | 27.0 still flips; 26.5 pager moved at the lift (SwiftUI released at the end) |
+| v4 | the hold may be ended by the slider's own pan (its touch then reaches the slider as the pan begins); a block recognizes at 4 pt horizontal and prevents SwiftUI's ancestor recognizers | native | **native**: `g0B` with `uD`, `vT`, one begin / end, no ZTron sample, page still |
 
-- **Below 26:** `delaysTouchesBegan` and `cancelsTouchesInView`. It holds the slider's touches back until one of these happens:
-  - 4 pt of travel, mostly horizontal: it recognizes, so the held touches are discarded;
-  - 4 pt of travel, mostly vertical: it fails, so the slider gets the touch;
-  - 150 ms pass: it fails, as UIScrollView's delay does;
-  - the touch ends: it fails, so a tap reaches the slider.
-- **26+:** it delays nothing. For the sequence it turns the pager's `isScrollEnabled` off, which emulates the coordinator's decline.
-  The library would instead drop the drag in the coordinator, as D88 does for pickers.
+v4 instrumented (`v4q-27`). UIKit asked the block's `canPrevent` for SwiftUI's `UIKitResponderGestureRecognizer` on the
+`_UIHostingView` (an ancestor of the slider) when that recognizer tried to begin. It asked the hold's `canBePrevented(by:)` for
+the slider's `UIPanGestureRecognizer` (`view` = the `UISlider`) when the pan began. Those are the two relations the route relies
+on, and both are answered from public values (`view`, `isDescendant(of:)`).
 
-| OS | spike (default lane) | native |
-|----|----------------------|--------|
-| 17.5 | `kD@0 kR@103 oB@134`, x −97..0, no `s+` (slider 0) | x −97..0, slider never touched |
-| 18.5 | `kD@0 kR@93 oB@129`, x −99..0, no `s+` (slider 0) | x −99..0, slider never touched |
-| 26.5 | `kN@0 s+@159`, x 0..0, slider ≥ 40 | x 0..0, slider 71 |
-| 27.0 | `kN@0 s+@158`, x 0..0, slider ≥ 40 | x 0..0, slider 71 |
+## 5. The route as built (D118; SPEC S2 amendment 2026-12-18)
 
-Both pager slider rows turn their strict expected failure into an unexpected pass on all four OSes, so the row now holds native's
-value. The other pager rows keep their results: filler swipe, horizontal swipe on the wheel, and wheel picker / date picker (the
-default lane's known items 37–39).
+The rules are in SPEC S2, the files are `Gesture/UIKit/SliderRouteCore.swift` (pure) and `Gesture/UIKit/SliderRoute.swift` (shell),
+and the attach is `SliderRouteAttach` / `SliderRouteBackground` in `PanGestureAdapter.swift`. In short:
 
-## 5. Proposed route (D118 if the user accepts it)
+- **Members.** The outermost `ZTronScrollView` of a tree joins its window while its drags are on the SwiftUI path. It joins through
+  a pure SwiftUI leaf: the window by `undoManager`, the frame by `onGeometryChange`, or a preference reader on 15 and under forced
+  fallbacks. The registry keeps one entry per window; the first member installs the two recognizers and the last removes them.
+- **Mode, per touch.** It is set at touch-down from the hit view's slider (the walk of five views) and the member containing the point:
+  - a slider without recognizers of its own, under a tree that scrolls x there: `.discard` (v1);
+  - a slider with its own: `.hold(blocks:)` (v4), with `blocks` = `ZTronControlDrags.control`;
+  - anything else: `.off`, and the recognizers never receive the touch.
+- **Decision** at 4 pt, shared by both recognizers (`SliderRouteSequence`). From 26 a horizontal decision also makes the views under
+  the touch drop the sequence (item 47's `controlClaimed`), which its end undoes. This keeps the ZTron views still under
+  `.ancestorGestures` too, where SwiftUI's samples still arrive.
+- **Opt-out.** `ztronScrollUIKitPan(_:controlDrags: .ancestorGestures)` builds no block. An app's own drag gesture above the view
+  then keeps seeing the drag, as above SwiftUI's `ScrollView`.
 
-- **Where.** `Sources/ZTronScrollView/Gesture/UIKit/`, a pure core plus a UIKit shell, as D31 / D60 / D101. One recognizer per
-  window, installed through D117's machinery: the leaf route (W1) on 17+, the D31 anchor on 15–16. `PickerProbeRegistry` stays
-  as it is (S3 pending); the route gets a sibling registry or a second recognizer kind.
-- **Members.** Only `ZTronScrollView`s whose declared axes hold `.horizontal` (pagers, carousels) join. The choice is constant per
-  view, so the structure never flips (S4). A view on the sheet proxy's path (D87) stays out, because the proxy is a real
-  `UIScrollView`. So does a view on D60's path: its delegate already refuses slider touches.
-- **Touch-down rule.** The touch is the event's only one. Its hit view, or one of that view's first four superviews, is an enabled
-  `UISlider` (the claim's `is` / `isEnabled` walk). The point lies in a member's viewport that can take a horizontal swipe there
-  (D101's axis walk, `PanCoordinator.scrollsHorizontally(under:)`). Otherwise the recognizer fails at once, and the touch is delivered
-  with no delay.
-- **Below 26: hold and discard.** As spiked: hold the touch until 4 pt of travel (mostly horizontal: recognize and discard; mostly
-  vertical: fail), until 150 ms pass (fail), or until the touch ends (fail).
-- **26+: decline.** Nothing is held. The members under the touch learn that the sequence began on a slider, and a mostly horizontal
-  first drag sample is declined as D88 declines a picker drag. A caught motion settles, a nested container passes over the view, no
-  offset is written and the gate stays open. The slider's own pan keeps the drag.
-- **Cost.** Nothing per frame. At a touch-down, a walk of at most five views and one axis walk.
-- **Gates.**
-  - 100 % coverage of the new files (`scripts/coverage-uikit.sh --run` lists their suites); the scope gate lists them.
-  - Pure core tests: the touch-down rule, the 4 pt and 150 ms decisions, the OS split.
-  - Hosted shell tests: hold, discard and fail; the decline.
-  - The two rows lose their `XCTExpectFailure` on 17.5 / 18.5 / 26.5 / 27.0 in the default, `--picker`, `--forced` and `--uikit` lanes.
-  - The nine suites against the base, the full unit suite on 4 OSes.
-- **SPEC.** S2 amendment (UIKit on 17+ by default, scoped as above), an S12 bullet ("a drag that starts on a `Slider` in a
-  horizontally scrolling view: below 26 the view's, from 26 the slider's, as natively"), S14 rows.
+## 6. Gates (filled by the handoff)
 
-## 6. Options (the user's decision)
-
-- **A, recommended: the route on by default, scoped as in §5.** The two rows hold native's value in every lane. It is a new default
-  UIKit object on 17+, but only in apps that show a horizontally scrolling ZTron view, and it does no work until a touch lands on a slider.
-- **B: opt-in** (for example an option of `ztronScrollUIKitPan`). The default stays the inverse of native: a documented divergence
-  that the parity rule (D74) argues against.
-- **C: decide it with S3** (PICKER-default-on's flip). It uses the same per-window mechanics. If S3 flips, every 17+ app already
-  has one recognizer per window, and this route adds the hold-and-discard behaviour below 26 and the decline from 26.
+See `docs/progress/ITEM128-s1.md` § Tests: the rows on 4 OSes and lanes, the nine suites against the base, the full unit suite, the
+coverage and scope gates.
 
 ## 7. Open
 
-- **SDK linkage.** An app built with an SDK older than 26, running on a 26 runtime, may keep the old `UISlider` (no pan of its own).
-  The route could then key on the slider having a gesture recognizer of its own (the public `gestureRecognizers`, no class match)
-  instead of the OS version. Measuring it needs an older Xcode.
-- **A vertical drag that starts on a slider below 26** (UIKIT-control-claim §6.1, the "control does not scroll a plain view" item):
-  the route fails at 4 pt vertical, which leaves today's behaviour. Holding the touch for vertical scroll views too would cover that
-  item as well. It is not in this scope.
-- **`Toggle` (`UISwitch`) in a pager:** not measured; the route covers `UISlider` only.
-- **Found in passing (open item 129).** On 27.0 the `Slider`'s `onEditingChanged` inside a ZTron view flips begin / end at every
-  value change of a drag; native gives one begin and one end. 26.5 adds a spurious end before the begin. The value is right. It is
-  not item 128.
+- **Item 130 (new): a vertical drag that starts on a slider.** Measured with the scratch row `testDiagSliderVertical…`, 60 pt up,
+  slow, from 0.1 of the slider's width:
+
+  | | native | ZTron (with or without the route) |
+  |---|---|---|
+  | 17.5 | scrolls 50 | 1 |
+  | 18.5 | scrolls 50 | 0 |
+  | 26.5 / 27.0 | 0 (the slider's own pan takes it) | 50 |
+
+  The route keeps today's behaviour there (the block steps aside for a vertical drag; below 26 the hold fails at 4 pt vertical).
+  Extending the hold to vertical drags below 26, and the block to them from 26, is the likely fix. It needs native measurements
+  away from the thumb first.
+- **SDK linkage.** The mode keys on whether the slider has recognizers of its own, not on the OS. So an app built with an older SDK
+  gets whichever `UISlider` its runtime gives it. Not measured with an older SDK (needs an older Xcode).
+- **15.0 / 16.0** are not measured (the M1 lane). The route builds there; the leaf there is the preference reader.
+- **`Toggle` (`UISwitch`)** in a pager: not measured; the route covers `UISlider` only.
+- **`.ancestorGestures`** is unit-tested only: no UI row puts an app drag gesture above a slider in a ZTron view on 26+.

@@ -97,9 +97,16 @@ struct PanGestureAdapter: ViewModifier {
         // Constant per view: the opt-in is latched and the OS / SDK gate is static, so this branch never flips.
         let latchesNativePage = scenarios.contains(.inNativeScrollView) && pathInput.nativePageSupported
         // Item 47 (B2): below N, the outermost opted-in view keeps control drags for the control. Constant per view.
+        let latchedControlDrags = dragPath.latchControlDrags(controlDrags)
         let claimsControls = ZTronDragPathSelector.claimsControls(
-            scenarios: scenarios, controlDrags: dragPath.latchControlDrags(controlDrags),
+            scenarios: scenarios, controlDrags: latchedControlDrags,
             nativePageSupported: pathInput.nativePageSupported, outermost: outerProbeHub == nil)
+        // D118 (items 128 / 129): the outermost view of a tree joins its window's slider route while its drags are on the SwiftUI
+        // path. Built per view identity (the tree position is fixed), so the structure never flips (S4); the path only moves the
+        // membership.
+        let sliderRoute = SliderRouteAttach(enabled: outerProbeHub == nil && enclosingProbeScope == nil,
+                                            active: !onUIKitPan && !onProxy, blocks: latchedControlDrags == .control,
+                                            owner: coordinator)
         let arming = armed
         let send: @MainActor (PanEvent) -> Void = { [coordinator] event in
             coordinator.handle(event)
@@ -129,6 +136,7 @@ struct PanGestureAdapter: ViewModifier {
                                           enclosingScope: enclosingProbeScope, coordinator: coordinator, catchState: observer,
                                           panShell: panShell(latches: latchesNativePage, active: onUIKitPan)))
             .modifier(ControlClaimAttach(enabled: claimsControls, owner: coordinator, shared: proxyRoute))
+            .modifier(sliderRoute)
             .modifier(SheetProxyAttach(route: proxyRoute, owner: coordinator, claimOwnsLeaf: claimOwnsLeaf(claimsControls)))
             .modifier(SheetTouchMarkAttach(binding: sheetMarkBinding(wanted: proxyRoute != nil), enabled: onProxy))
             .onChangeCompat(of: yields) { yielding in
@@ -384,6 +392,31 @@ struct ControlClaimAttach: ViewModifier {
     }
 }
 
+/// D118 (items 128 / 129; `Gesture/UIKit/SliderRoute.swift`): the slider route's leaf in the outermost view's background. A
+/// `ZTronScrollView` holds no touch back from a `UISlider` in its content as SwiftUI's `ScrollView` does: the route's window
+/// recognizers do, and from 26 keep SwiftUI's recognizers out of a mostly horizontal drag that starts on a slider. `enabled` is
+/// constant per view (the outermost of its tree), so the structure never flips; `active` (the SwiftUI path) and `blocks`
+/// (`ZTronControlDrags.control`) only move the membership.
+struct SliderRouteAttach: ViewModifier {
+    let enabled: Bool
+    let active: Bool
+    let blocks: Bool
+    let owner: PanCoordinator
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if canImport(UIKit) && os(iOS)
+        if enabled {
+            content.background(SliderRouteBackground(owner: owner, active: active, blocks: blocks).allowsHitTesting(false))
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
+
 /// D87's proxy leaf (S3 step 6, D89: the hit route on every OS). A pure SwiftUI leaf in the viewport's background reports the frame and
 /// the window identity to the view's route; the placement then runs one run-loop hop out of the update. On 17.x with the claim built,
 /// the claim's host owns the leaf (`claimOwnsLeaf`) and the route is shared, so there is one leaf and one walk. Elsewhere this is
@@ -451,6 +484,23 @@ struct SheetProxyBackground: View {
             ControlClaimRouteLeaf(owner: owner, route: route)
         } else {
             SheetProxyFrameLeaf(owner: owner, route: route)
+        }
+    }
+}
+
+/// The slider route's leaf: `onGeometryChange` (back-deployed to 16) where `ZTronCapability.geometryChange` holds, else a preference
+/// reader (iOS 15, `-ZTronForceAllFallbacks`). The availability fallback lives here, outside `Gesture/UIKit/`, whose coverage gate
+/// cannot run iOS 15.
+struct SliderRouteBackground: View {
+    let owner: PanCoordinator
+    let active: Bool
+    let blocks: Bool
+
+    var body: some View {
+        if #available(iOS 16.0, *), ZTronAvailability.isAvailable(.geometryChange) {
+            SliderRouteHost(owner: owner, active: active, blocks: blocks) { SliderRouteLeaf(member: $0) }
+        } else {
+            SliderRouteHost(owner: owner, active: active, blocks: blocks) { SliderRouteFrameLeaf(member: $0) }
         }
     }
 }

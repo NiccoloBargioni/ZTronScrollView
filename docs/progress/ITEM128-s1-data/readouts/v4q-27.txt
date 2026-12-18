@@ -1,0 +1,7 @@
+== ui-v4q-27.log exit=65
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0 gd=0 ev=0.0.0.0.0.0 tr=probe2.9@0,kD@1438,h7B@1443,g1B@1458,bH@1498,bP0@1498,cP:SliderHoldRecognizer/UIWindow/anc@1512,cP:UIKitResponderGestureRecogni/_UIHostingView<Mod/anc@1512,sS:UIKitResponderGestureRecogni/_UIHostingView<Mod/anc@1512,cP:UIPanGestureRecognizer/UISlider/self@1512,h6E@1513,hB:UIPanGestureRecognizer/UISlider/self@1531,g0B@1532,uD@1532,s+@1549,sv@1549,vT@1549,h7E@2682,g0E@2682,g1E@2685,uU@3071,s-@3071,vF@3071 xr=0..0
+  UICTL wheels topo=pager absorb=0 kind=slider pick=0 date=2026-03-15 y=0 ox=0 oy=0
+-- testWheelsPagerSlider failed
+  UICTL info phase=0 y=0 x=0 ox=0 oy=0 zo=0 hit=0 miss=0 decl=0 claims=0 claimed=0 rs=0 ra=0 rw=0 pwin=0 pa=0 pw=0 gd=0 ev=0.0.0.0.0.0 tr=probe2.9@0,kD@1270,h7B@1271,g1B@1285,bH@1356,bP0@1356,cP:SliderHoldRecognizer/UIWindow/anc@1369,cP:UIKitResponderGestureRecogni/_UIHostingView<Mod/anc@1370,sS:UIKitResponderGestureRecogni/_UIHostingView<Mod/anc@1370,cP:UIPanGestureRecognizer/UISlider/self@1370,h6E@1370,hB:UIPanGestureRecognizer/UISlider/self@1390,g0B@1390,uD@1391,s+@1408,sv@1408,vT@1408,h7E@2540,g0E@2540,g1E@2543,uU@2926,s-@2926,vF@2926 xr=0..0
+  UICTL wheels topo=plain absorb=0 kind=slider pick=0 date=2026-03-15 y=0 ox=0 oy=0
+-- testWheelsPlainSlider passed

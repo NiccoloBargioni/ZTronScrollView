@@ -61,6 +61,8 @@ struct ClaimHooksTrait: SuiteTrait, TestScoping {
         ZTronWindowRegistry.reset()
         PickerProbeDefault.override = nil
         PickerProbeRegistry.reset()
+        SliderRouteRegistry.reset()
+        SliderRouteRegistry.holdInterval = SliderRouteCore.holdInterval
     }
 }
 

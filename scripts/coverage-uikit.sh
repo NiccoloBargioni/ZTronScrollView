@@ -44,6 +44,7 @@ if [ "$run" = 1 ]; then
           -only-testing:ZTronScrollViewTests/UIKitPanPathTests -only-testing:ZTronScrollViewTests/UIKitPanShellTests   # D60 U3: path, latch, shell
           -only-testing:ZTronScrollViewTests/ControlClaimCoreTests -only-testing:ZTronScrollViewTests/ControlClaimShellTests   # item 47 B2: the control claim
           -only-testing:ZTronScrollViewTests/ControlClaimRouteTests   # D102: route A in sheets, the scene walk
+          -only-testing:ZTronScrollViewTests/SliderRouteCoreTests -only-testing:ZTronScrollViewTests/SliderRouteShellTests   # D118: the slider route
           -only-testing:ZTronScrollViewTests/SheetHeaderRoomTests   # D94: the header's room
           -only-testing:ZTronScrollViewTests/SheetGateTests   # S3 step 1: the gate, the latch, the attribution box
           -only-testing:ZTronScrollViewTests/SheetYieldTests -only-testing:ZTronScrollViewTests/SheetProxyEntriesTests   # S3: the yield rows, step 4's proxy entries

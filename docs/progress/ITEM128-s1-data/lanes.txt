@@ -25,3 +25,19 @@ nk-27 | wt-diag + KVO | --native; 3 rows | exit 0; 3 / 0 / 0; slider rows xr 0..
 nk-175 | wt-diag + KVO | --native; 3 rows | exit 0; 3 / 0 / 0; slider rows nX, xr -97..0, the slider never touched; filler 0..377
 nk-185 | wt-diag + KVO | --native; 3 rows | exit 0; 3 / 0 / 0; slider rows nX, xr -99..0, the slider never touched; filler 0..386
 nk-265 | wt-diag + KVO | --native; 3 rows | exit 0; 3 / 0 / 0; slider rows xr 0..0 (no nX), slider s+@0 .. s-@1518; filler 0..386
+# 2026-12-18 (after the user's "I accept UIKit import ..."). "wt-diag2" = eb4101c + spike-and-trace.patch + the slider event probe
+# (spike-item129.patch's probe part); "wt-sp2" = eb4101c + spike-item129.patch (spike v2, v3, v4 in turn; v4 is the patch's).
+# Item 129 diag rows: testWheelsPlainSlider (+ testWheelsPagerSlider in e1 / e3), with -ZTronSliderProbe.
+e1-<os> | wt-diag2 | default -ZTronSliderProbe | 27.0 / 26.5: uD at touch-down, uX with g0B, vF (27.0 flips per value change, 26.5 an end before the begin); 17.5 / 18.5: no own recognizer, one pair
+e2-27 | wt-diag2 | -ZTronDiagVariant gesture (a plain stack under an ancestor DragGesture) | demo layout pushed Info off screen; not used
+e3-<os> | wt-diag2 | --native | 26.5 / 27.0: g0B with uD, vT, one pair; 17.5 / 18.5: one pair (the pager row: slider never touched)
+e4-<os> | wt-diag2 | --native -ZTronDiagVariant nativeGesture (an app ancestor DragGesture) | 27.0 flips per value change (no uD, vF), 26.5 one pair with vF
+v2-<os> | wt-sp2 (v2) | default -ZTronSliderSpike -ZTronSliderProbe; the pager / plain wheel rows | item 128 native on 4 OSes; 27.0 still flips (no uD)
+v3-27 / v3-265 | wt-sp2 (v3) | same | 27.0 still flips; 26.5 pager moved at the lift
+v4-27 / v4-265 | wt-sp2 (v4) | same | every slider row native: g0B with uD, vT, one pair, ev 0, page still; other rows unchanged
+v4q-27 | wt-sp2 (v4 + which recognizers UIKit asks) | plain + pager slider | the block is asked about UIKitResponderGestureRecognizer on _UIHostingView (anc), the hold is prevented by UIPanGestureRecognizer on UISlider (self)
+vdN / vdZ / vdS-<os> | wt-sp2 + scratch row testDiagSliderVertical{Plain,Pager} | native / default / spike v4 | vertical drag from the slider, y: 17.5 50 / 1 / 1, 18.5 50 / 0 / 0, 26.5 0 (vdN2-265) / 50 / 50, 27.0 0 / 50 / 50 (item 130)
+b1d-27 | R (the library route, uncommitted) | default; UIKitControlsUITests | exit 65; 30 / 1 / 0; slider rows 71 / edits 1.1 in plain, nested, pager; failed: testStepperTapIncrementsAndDecrements (no stepper buttons in the tree; see the gate)
+b1n-27 | R | --native; the six slider rows | exit 0; 6 / 0 / 0; slider 70-71, edits 1.1
+b1d-175 | R | default; UIKitControlsUITests | exit 0; 31 / 0 / 0; pager slider 0 / edits 0.0, the rest 76 / 1.1
+b1n-175 | R | --native; the six slider rows | exit 0; 6 / 0 / 0; identical to b1d-175
