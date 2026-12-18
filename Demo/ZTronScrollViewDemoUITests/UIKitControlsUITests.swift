@@ -520,9 +520,8 @@ final class UIKitControlsUITests: XCTestCase {
     /// 55° above the axis, slow: the page's 10 pt come first.
     func testWheelsPagerFillerDiagonalSlow55Scrolls() { assertPageScrolled(pagerFillerDiagonal(55, speed: 150), "55°, 150 pt/s") }
 
-    /// 34° at 600 pt/s: the deciding touch sample is past the pager's 10 pt only (about 13.5, 9): the pager. (40° at this speed
-    /// sits on the tie's edge, 10.3 against 9.9 across between runs of different lengths: the page's or the pager's, not asserted.)
-    func testWheelsPagerFillerDiagonalMedium34Pages() { assertPagerPaged(pagerFillerDiagonal(34, speed: 600), "34°, 600 pt/s") }
+    // No row at 600 pt/s: there the deciding (second) touch sample sits about 1 pt from the 10 pt across (34°: 13.5, 9; 40°: 12.5,
+    // 10.3), so which pan begins first moves with the sample grid's phase between runs, natively and here (D120's design §7).
 
     /// 40° at 2500 pt/s: the first sample is past both (29, 24): a tie inside the page's cone on every OS.
     func testWheelsPagerFillerDiagonalFast40Scrolls() { assertPageScrolled(pagerFillerDiagonal(40, speed: 2500), "40°, 2500 pt/s") }
