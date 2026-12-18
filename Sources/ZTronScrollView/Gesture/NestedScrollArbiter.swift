@@ -205,7 +205,7 @@ final class NestedScrollArbiter: ScrollArbiter {
             reference.directionTolerance = OffAxisRule.tolerance(
                 translation: translation, pagingAxis: paging,
                 innerMovesAcross: Self.movesAcross(participant, paging == .horizontal ? .vertical : .horizontal),
-                isTranslation: isTranslation)
+                isTranslation: isTranslation, innerCone: OffAxisRule.innerCone(osMajor: ZTronDragPathSelector.osMajor))
         default:
             // Two axes: the outer follows any direction, so rule 1 is moot; the finger's dominant axis decides rule 5.
             reference.pagingAxis = abs(translation.width) >= abs(translation.height) ? .horizontal : .vertical
@@ -222,13 +222,14 @@ final class NestedScrollArbiter: ScrollArbiter {
     }
 
     /// Rule 1's tolerance for a one-axis outer (item 131, D120; SPEC S12 "Nested ZTronScrollViews"). Natively the two
-    /// scroll views' pans race: each begins once the finger has moved `hysteresis` along an axis its view can scroll, the
-    /// first to begin takes the touch, and a tie (both thresholds crossed in one touch sample) goes to the inner view, the
-    /// deeper recognizer. So for one decision:
+    /// scroll views' pans race: each begins at the first touch sample that has moved `hysteresis` along an axis its view
+    /// can scroll, in a direction within its acceptance cone (`innerCone` around its axis); the first to begin takes the
+    /// touch, and a tie (both in one sample) goes to the inner view, the deeper recognizer, when its cone holds the drag.
+    /// So for one decision:
     /// - an inner whose pan cannot begin across the outer's axis never takes a swipe by rule 1 (90°): rules 2–6 decide,
     ///   as when only the outer's pan can begin (a 1× zoomer in a pager, a vertical list in a vertical outer);
-    /// - an inner that can, with the translation at least `hysteresis` across the axis, has won the race or tied (0°): a
-    ///   fast drag's first sample, from any angle but the axis itself;
+    /// - an inner that can, with the translation at least `hysteresis` across the axis, has begun natively, alone or in a
+    ///   tie, if the drag lies in its cone: off-axis means more than `90 - innerCone` (a fast drag's first sample);
     /// - otherwise neither pan has begun, and the one that will is the one whose axis the drag is closer to (45°; a
     ///   drag at exactly 45° stays on-axis). The angle alone also decides for a heading that is not the finger's
     ///   translation (`isTranslation` false: D60's UIKit pan, the sheet proxy, a foreign participant).
@@ -238,11 +239,22 @@ final class NestedScrollArbiter: ScrollArbiter {
         /// The static boundary, degrees from the outer's axis.
         static let boundary: Double = 45
 
-        static func tolerance(translation: CGSize, pagingAxis: Axis, innerMovesAcross: Bool, isTranslation: Bool) -> Double {
+        static func tolerance(translation: CGSize, pagingAxis: Axis, innerMovesAcross: Bool, isTranslation: Bool,
+                              innerCone: Double) -> Double {
             guard innerMovesAcross else { return 90 }
             let across = pagingAxis == .horizontal ? translation.height : translation.width
-            if isTranslation, across.magnitude >= hysteresis { return 0 }
+            if isTranslation, across.magnitude >= hysteresis { return min(boundary, max(0, 90 - innerCone)) }
             return boundary
+        }
+
+        /// The half-angle, in degrees, of a one-axis `UIScrollView` pan's acceptance cone around its axis, measured per OS
+        /// (ITEM131-s1, a vertical list in a paging `ScrollView`, ties of fast first samples): PROVISIONAL.
+        static func innerCone(osMajor: Int) -> Double {
+            switch osMajor {
+            case 27...: return 60
+            case 26: return 85
+            default: return 90
+            }
         }
     }
 }

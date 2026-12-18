@@ -427,13 +427,16 @@ struct NestedArbitrationTests {
     }
 
     /// A fast drag: a first sample 10 pt or more across the pager's axis has begun the list's pan natively, alone or in a tie
-    /// with the pager's, and a tie goes to the inner (deeper) recognizer: the list's at any angle that far off the axis.
-    /// Less than 10 pt across, the pager's pan began first.
+    /// with the pager's, when the list's cone (this OS's `innerCone`) holds the drag; a tie goes to the inner (deeper)
+    /// recognizer. Less than 10 pt across, the pager's pan began first.
     @Test(arguments: OSPath.allCases, [Order.innerFirst, .outerFirst])
-    func fastFirstSampleAcrossTheHysteresisIsTheInners(path: OSPath, order: Order) {
-        for (degrees, listTakes) in [(10.0, false), (14, false), (15, true), (34, true), (60, true)] {
+    func fastFirstSampleAcrossTheHysteresisIsTheInnersInItsCone(path: OSPath, order: Order) {
+        let tie = 90 - NestedScrollArbiter.OffAxisRule.innerCone(osMajor: ZTronDragPathSelector.osMajor)
+        for degrees in [10.0, 14, 15, 20, 25, 29, 31, 34, 40, 60] {
             let r = listInPager(path)
             let d = diagonal(degrees, 40)                                        // 2500 pt/s at 60 Hz
+            let across = abs(d.dy) >= 10
+            let listTakes = across ? degrees > tie : degrees > 45
             swipe(r, dx: d.dx, dy: d.dy, order: order)
             if listTakes {
                 #expect(r.inner.dragged && r.inner.offset.y > 200, "\(degrees)°")
@@ -442,7 +445,7 @@ struct NestedArbitrationTests {
                 #expect(r.outer.dragged && r.outer.offset.x > 0, "\(degrees)°")
                 expectLoser(r.inner, offset: CGPoint(x: 0, y: 200), "\(degrees)°")
             }
-            #expect(decidedTolerance(r) == (listTakes ? 0 : 45), "\(degrees)°")
+            #expect(decidedTolerance(r) == (across ? min(45, tie) : 45), "\(degrees)°")
         }
     }
 
@@ -554,8 +557,9 @@ struct NestedArbitrationTests {
 
     @Test func offAxisRuleTable() {
         typealias Rule = NestedScrollArbiter.OffAxisRule
-        func t(_ w: CGFloat, _ h: CGFloat, _ axis: Axis, across: Bool = true, translation: Bool = true) -> Double {
-            Rule.tolerance(translation: CGSize(width: w, height: h), pagingAxis: axis, innerMovesAcross: across, isTranslation: translation)
+        func t(_ w: CGFloat, _ h: CGFloat, _ axis: Axis, across: Bool = true, translation: Bool = true, cone: Double = 90) -> Double {
+            Rule.tolerance(translation: CGSize(width: w, height: h), pagingAxis: axis, innerMovesAcross: across, isTranslation: translation,
+                           innerCone: cone)
         }
         #expect(t(-9, -6, .horizontal) == 45)                                     // slow: neither pan has begun
         #expect(t(-30, -10, .horizontal) == 0 && t(-30, 10, .horizontal) == 0)  // 10 pt across: the inner's (tie included)
@@ -563,6 +567,10 @@ struct NestedArbitrationTests {
         #expect(t(-30, -10, .horizontal, translation: false) == 45)            // not a translation: the angle alone
         #expect(t(10, -30, .vertical) == 0 && t(9.99, -30, .vertical) == 45)
         #expect(t(-30, -30, .horizontal, across: false) == 90 && t(0, 0, .vertical, across: false) == 90)
+        // The inner's cone bounds a tie: 90 - cone, never above the static boundary nor below 0.
+        #expect(t(-30, -10, .horizontal, cone: 60) == 30 && t(-30, -10, .horizontal, cone: 85) == 5)
+        #expect(t(-30, -10, .horizontal, cone: 40) == 45 && t(-30, -10, .horizontal, cone: 120) == 0)
+        #expect(t(-9, -6, .horizontal, cone: 60) == 45)
         #expect(Rule.hysteresis == 10 && Rule.boundary == 45)
     }
 
