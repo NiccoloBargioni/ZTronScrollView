@@ -1,0 +1,484 @@
+diff --git a/Demo/ZTronScrollViewDemo/DiagProbe131.swift b/Demo/ZTronScrollViewDemo/DiagProbe131.swift
+new file mode 100644
+index 0000000..20292a2
+--- /dev/null
++++ b/Demo/ZTronScrollViewDemo/DiagProbe131.swift
+@@ -0,0 +1,157 @@
++import SwiftUI
++import ZTronScrollView
++#if canImport(UIKit)
++import UIKit
++#endif
++
++/// ITEM131 measurement (scratch, demo only): who moved during a diagonal drag. Ranges of the outer's x (`xr`), the page's /
++/// list's y (`yr`), the zoomer's dominant offset (`zr`), the first touch samples (`ts` = ms:dx,dy relative to the
++/// touch-down), the nested arbiter's decision (`ask`, ZTron only, a DEBUG note of the library's scratch patch).
++@MainActor enum DiagTrace {
++    static var x0 = CGFloat.infinity, x1 = -CGFloat.infinity
++    static var y0 = CGFloat.infinity, y1 = -CGFloat.infinity
++    static var z0 = CGFloat.infinity, z1 = -CGFloat.infinity
++    static var samples: [String] = []
++    static func ox(_ v: CGFloat) { x0 = min(x0, v); x1 = max(x1, v) }
++    static func iy(_ v: CGFloat) { y0 = min(y0, v); y1 = max(y1, v) }
++    static func iz(_ v: CGPoint) { let m = abs(v.x) > abs(v.y) ? v.x : v.y; z0 = min(z0, m); z1 = max(z1, m) }
++    static func reset() {
++        x0 = .infinity; x1 = -.infinity; y0 = .infinity; y1 = -.infinity; z0 = .infinity; z1 = -.infinity
++        samples.removeAll()
++        #if DEBUG
++        ZTronRenderCounters.notes["nest.ask"] = nil
++        #endif
++        #if canImport(UIKit)
++        DiagTouchRecorder.shared?.rearm()
++        #endif
++    }
++    private static func r(_ a: CGFloat, _ b: CGFloat) -> String {
++        a.isFinite ? "\(Int(a.rounded()))..\(Int(b.rounded()))" : "-"
++    }
++    static var line: String {
++        #if DEBUG
++        let ask = ZTronRenderCounters.notes["nest.ask"] ?? "-"
++        #else
++        let ask = "-"
++        #endif
++        return "xr=\(r(x0, x1)) yr=\(r(y0, y1)) zr=\(r(z0, z1)) ask=\(ask) ts=\(samples.isEmpty ? "-" : samples.joined(separator: ";"))"
++    }
++}
++
++#if canImport(UIKit)
++/// Records the first moves of the first touch (never recognizes, prevents nothing).
++final class DiagTouchRecorder: UIGestureRecognizer {
++    static weak var shared: DiagTouchRecorder?
++    private var start: CGPoint?
++    private var t0: TimeInterval = 0
++    private var n = 0
++
++    static func install() {
++        Task { @MainActor in
++            try? await Task.sleep(nanoseconds: 800_000_000)
++            guard shared == nil, let w = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
++                .flatMap({ $0.windows }).first(where: { $0.isKeyWindow }) else { return }
++            let g = DiagTouchRecorder(target: nil, action: nil)
++            g.cancelsTouchesInView = false
++            g.delaysTouchesBegan = false
++            g.delaysTouchesEnded = false
++            w.addGestureRecognizer(g)
++            shared = g
++        }
++    }
++
++    func rearm() { start = nil; n = 0 }
++
++    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
++        guard start == nil, let t = touches.first else { return }
++        start = t.location(in: nil); t0 = t.timestamp
++        DiagTrace.samples.append("d")
++    }
++    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
++        guard let s = start, n < 6, let t = touches.first else { return }
++        n += 1
++        let p = t.location(in: nil)
++        DiagTrace.samples.append(String(format: "%.0f:%.1f,%.1f", (t.timestamp - t0) * 1000, p.x - s.x, p.y - s.y))
++    }
++    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { state = .failed }
++    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { state = .failed }
++    override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
++    override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
++}
++
++/// The native lanes' ranges from UIKit's own offsets (KVO).
++@MainActor enum DiagNativeKVO {
++    enum Role { case ox, iy, iz }
++    static var tokens: [NSKeyValueObservation] = []
++
++    private static func candidates() -> [UIScrollView] {
++        guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
++            .flatMap({ $0.windows }).first(where: { $0.isKeyWindow }) else { return [] }
++        var all: [UIScrollView] = []
++        func walk(_ v: UIView, inPicker: Bool) {
++            let picker = inPicker || v is UIPickerView || v is UIDatePicker
++            if let sv = v as? UIScrollView, !(v is UITableView), !(v is UICollectionView), !picker { all.append(sv) }
++            v.subviews.forEach { walk($0, inPicker: picker) }
++        }
++        walk(window, inPicker: false)
++        return all
++    }
++
++    private static func outermost(_ all: [UIScrollView]) -> UIScrollView? {
++        all.first { sv in !all.contains { $0 !== sv && sv.isDescendant(of: $0) } }
++    }
++
++    private static func rest(_ sv: UIScrollView) -> CGPoint {
++        CGPoint(x: sv.contentOffset.x + sv.adjustedContentInset.left, y: sv.contentOffset.y + sv.adjustedContentInset.top)
++    }
++
++    /// Controls pager: outer = outermost, inner = the one holding a picker.
++    static func startControls() {
++        Task { @MainActor in
++            try? await Task.sleep(nanoseconds: 1_000_000_000)
++            let all = candidates()
++            func holdsPicker(_ v: UIView) -> Bool { v is UIPickerView || v is UIDatePicker || v.subviews.contains(where: holdsPicker) }
++            guard let outer = outermost(all), let inner = all.filter(holdsPicker).last, inner !== outer else {
++                DiagTrace.samples.append("kvo0"); return
++            }
++            observe(outer, .ox)
++            observe(inner, .iy)
++        }
++    }
++
++    /// Nested pager: outer = outermost, list = taller content than bounds, zoomer = the other one.
++    static func startNested() {
++        Task { @MainActor in
++            try? await Task.sleep(nanoseconds: 1_000_000_000)
++            let all = candidates()
++            guard let outer = outermost(all) else { DiagTrace.samples.append("kvo0"); return }
++            observe(outer, .ox)
++            for sv in all where sv !== outer { observe(sv, sv.contentSize.height > sv.bounds.height + 1 ? .iy : .iz) }
++        }
++    }
++
++    /// Nested pager readout from UIKit: (ox, list y, zoomer offset).
++    static func readNested() -> (ox: CGFloat, ly: CGFloat, z: CGPoint) {
++        let all = candidates()
++        guard let outer = outermost(all) else { return (0, 0, .zero) }
++        var ly: CGFloat = 0, z = CGPoint.zero
++        for sv in all where sv !== outer {
++            if sv.contentSize.height > sv.bounds.height + 1 { ly = rest(sv).y } else { z = rest(sv) }
++        }
++        return (rest(outer).x, ly, z)
++    }
++
++    private static func observe(_ sv: UIScrollView, _ role: Role) {
++        tokens.append(sv.observe(\.contentOffset, options: [.new]) { sv, _ in
++            MainActor.assumeIsolated {
++                let p = CGPoint(x: sv.contentOffset.x + sv.adjustedContentInset.left, y: sv.contentOffset.y + sv.adjustedContentInset.top)
++                switch role {
++                case .ox: DiagTrace.ox(p.x)
++                case .iy: DiagTrace.iy(p.y)
++                case .iz: DiagTrace.iz(p)
++                }
++            }
++        })
++    }
++}
++#endif
+diff --git a/Demo/ZTronScrollViewDemo/NestedPagerScreen.swift b/Demo/ZTronScrollViewDemo/NestedPagerScreen.swift
+index 13205db..17d566d 100644
+--- a/Demo/ZTronScrollViewDemo/NestedPagerScreen.swift
++++ b/Demo/ZTronScrollViewDemo/NestedPagerScreen.swift
+@@ -26,6 +26,13 @@ struct NestedPagerScreen: View {
+         return "automatic"
+     }
+ 
++    private static let native = ProcessInfo.processInfo.arguments.contains("-ZTronNativeScroll")
++    private static var startPage: Int {
++        let a = ProcessInfo.processInfo.arguments
++        if let i = a.firstIndex(of: "-ZTronNestedStartPage"), i + 1 < a.count { return Int(a[i + 1]) ?? 0 }
++        return 0
++    }
++
+     private static var policy: ZTronNestedScrollPolicy {
+         switch policyName {
+         case "innerWhenZoomed": return .innerWhenZoomed
+@@ -42,7 +49,14 @@ struct NestedPagerScreen: View {
+                 Button("Reset") { reset() }.accessibilityIdentifier("Reset")
+                 Button("Snapshot") { takeSnapshot() }.accessibilityIdentifier("Snapshot")
+             }
+-            ZTronScrollView(.horizontal, state: outer) { row }
++            Group {
++                if Self.native {
++                    nativePager
++                } else {
++                    ZTronScrollView(.horizontal, state: outer) { row }
++                        .onZTronScrollDidScroll { s in DiagTrace.ox(s.contentOffset.x) }
++                }
++            }
+                 .frame(width: Self.page.width, height: Self.page.height)
+                 .border(Color.gray)
+                 .accessibilityElement(children: .contain)
+@@ -53,11 +67,38 @@ struct NestedPagerScreen: View {
+             Text(stateInfo).font(.caption2).accessibilityIdentifier("stateInfo").accessibilityValue(stateInfo)
+         }
+         .padding(8)
++        .onAppear {
++            DiagTouchRecorder.install()
++            if Self.native { DiagNativeKVO.startNested() }
++        }
++    }
++
++    @ViewBuilder private var nativePager: some View {
++        if #available(iOS 17, *) {
++            ScrollViewReader { proxy in
++                ScrollView(.horizontal) {
++                    HStack(spacing: 0) {
++                        ScrollView([.horizontal, .vertical]) { NestedZoomerContent() }
++                            .scrollBounceBehavior(.basedOnSize)
++                            .frame(width: Self.page.width, height: Self.page.height).id(0)
++                        ScrollView(.vertical) { NestedListContent() }
++                            .frame(width: Self.page.width, height: Self.page.height).id(1)
++                        NestedTextContent()
++                            .frame(width: Self.page.width, height: Self.page.height).id(2)
++                    }
++                }
++                .scrollTargetBehavior(.paging)
++                .onAppear { if Self.startPage > 0 { proxy.scrollTo(Self.startPage, anchor: .leading) } }
++            }
++        } else {
++            Text("native needs 17")
++        }
+     }
+ 
+     private var row: some View {
+         HStack(spacing: 0) {
+             ZTronScrollView([.horizontal, .vertical], state: zoomer) { NestedZoomerContent() }
++                .onZTronScrollDidScroll { s in DiagTrace.iz(s.contentOffset) }
+                 .zoomRange(min: .absolute(1), max: .absolute(4))
+                 .doubleTapToZoom()
+                 .nestedScrollPolicy(Self.policy)
+@@ -65,6 +106,7 @@ struct NestedPagerScreen: View {
+                 .accessibilityElement(children: .contain)
+                 .accessibilityIdentifier("nested.zoomer")
+             ZTronScrollView(.vertical, state: list) { NestedListContent() }
++                .onZTronScrollDidScroll { s in DiagTrace.iy(s.contentOffset.y) }
+                 .frame(width: Self.page.width, height: Self.page.height)
+                 .accessibilityElement(children: .contain)
+                 .accessibilityIdentifier("nested.list")
+@@ -79,10 +121,12 @@ struct NestedPagerScreen: View {
+             s.setZoomScale(1, animated: false)
+             s.setContentOffset(.zero, animated: false)
+         }
++        if !Self.native, Self.startPage > 0 { outer.setContentOffset(CGPoint(x: Self.page.width * CGFloat(Self.startPage), y: 0), animated: false) }
+         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+             #if DEBUG
+             ZTronRenderCounters.reset()
+             #endif
++            DiagTrace.reset()
+         }
+     }
+ 
+@@ -90,12 +134,15 @@ struct NestedPagerScreen: View {
+         #if DEBUG
+         snapshot = ZTronRenderCounters.snapshot
+         #endif
+-        let o = outer.contentOffset, z = zoomer.contentOffset, l = list.contentOffset
++        var o = outer.contentOffset, z = zoomer.contentOffset, l = list.contentOffset
++        #if canImport(UIKit)
++        if Self.native { let r = DiagNativeKVO.readNested(); o = CGPoint(x: r.ox, y: 0); z = r.z; l = CGPoint(x: 0, y: r.ly) }
++        #endif
+         let og = outer.geometry
+         stateInfo = String(format: "policy=%@ page=%d ox=%.2f z=%.4f ix=%.2f iy=%.2f ly=%.2f ophase=%d iphase=%d lphase=%d ocw=%.0f ovw=%.0f icw=%.0f",
+                            Self.policyName, Int((o.x / Self.page.width).rounded()), o.x, zoomer.zoomScale, z.x, z.y, l.y,
+                            outer.phase.rawValue, zoomer.phase.rawValue, list.phase.rawValue,
+-                           og.contentSize.width, og.containerSize.width, zoomer.geometry.contentSize.width)
++                           og.contentSize.width, og.containerSize.width, zoomer.geometry.contentSize.width) + " " + DiagTrace.line
+     }
+ }
+ 
+diff --git a/Demo/ZTronScrollViewDemo/UIKitControlsScreen.swift b/Demo/ZTronScrollViewDemo/UIKitControlsScreen.swift
+index f200f63..aaa4e02 100644
+--- a/Demo/ZTronScrollViewDemo/UIKitControlsScreen.swift
++++ b/Demo/ZTronScrollViewDemo/UIKitControlsScreen.swift
+@@ -245,7 +245,11 @@ struct UIKitControlsScreen: View {
+             }
+         }
+         #if canImport(UIKit)
+-        .onAppear { OverlayWindowProbe.installIfAsked() }
++        .onAppear {
++            OverlayWindowProbe.installIfAsked()
++            DiagTouchRecorder.install()
++            if Self.native, Self.topology == "pager" { DiagNativeKVO.startControls() }
++        }
+         #endif
+     }
+ 
+@@ -267,7 +271,7 @@ struct UIKitControlsScreen: View {
+                     + "hit=\(c("picker.hit")) miss=\(c("picker.miss")) decl=\(c("picker.declined")) "
+                     + "claims=\(c("claim.made")) claimed=\(c("claim.began")) "
+                     + "rs=\(c("claim.route.sheet")) ra=\(c("claim.route.anchor")) rw=\(c("claim.route.wait")) "
+-                    + "pwin=\(c("probe.route.window")) pa=\(c("probe.route.anchor")) pw=\(c("probe.route.wait"))"
++                    + "pwin=\(c("probe.route.window")) pa=\(c("probe.route.anchor")) pw=\(c("probe.route.wait")) " + DiagTrace.line
+                 chain = "chain=\(ZTronRenderCounters.notes["picker.chain"] ?? "-") missed=\(ZTronRenderCounters.notes["picker.miss"] ?? "-")"
+             }
+             .accessibilityIdentifier("Info")
+@@ -404,12 +408,15 @@ struct UIKitControlsScreen: View {
+         } else {
+             ZTronScrollView(.horizontal, state: outer) {
+                 HStack(spacing: 0) {
+-                    ZTronScrollView(.vertical, state: state) { content }.frame(width: page.width, height: page.height)
++                    ZTronScrollView(.vertical, state: state) { content }
++                        .onZTronScrollDidScroll { s in DiagTrace.iy(s.contentOffset.y) }
++                        .frame(width: page.width, height: page.height)
+                     ForEach(1..<3, id: \.self) { _ in
+                         ZTronScrollView(.vertical) { VStack { outerFillers(30) } }.frame(width: page.width, height: page.height)
+                     }
+                 }
+             }
++            .onZTronScrollDidScroll { s in DiagTrace.ox(s.contentOffset.x) }
+             .modifier(PickersAbsorbIfAsked(on: Self.pickersAbsorb))
+         }
+     }
+diff --git a/Demo/ZTronScrollViewDemoUITests/NestedPagerUITests.swift b/Demo/ZTronScrollViewDemoUITests/NestedPagerUITests.swift
+index 6894886..2797cb7 100644
+--- a/Demo/ZTronScrollViewDemoUITests/NestedPagerUITests.swift
++++ b/Demo/ZTronScrollViewDemoUITests/NestedPagerUITests.swift
+@@ -210,4 +210,66 @@ final class NestedPagerUITests: XCTestCase {
+         XCTAssertEqual(i.page, 1, "no arbitration: the outer takes the swipe although the image could follow")
+         XCTAssertLessThan(i.ix - z.ix, 100, "the outer's drag lock cuts the inner short")
+     }
++
++    // ITEM131 measurement (scratch): native (ZS_NATIVE=1: SwiftUI's paging ScrollView, page 0 a fitting two-axis ScrollView with
++    // .basedOnSize bounces, page 1 a vertical list) or ZTron; a drag from (0.9, 0.9) of the outer, `deg` above the pager's axis
++    // toward the next page (left and up), 150 pt at `v` pt/s; readouts only.
++    private var native: Bool { ProcessInfo.processInfo.environment["ZS_NATIVE"] == "1" }
++    private func m131(_ page: Int, _ deg: Int, _ v: CGFloat) {
++        let app = XCUIApplication()
++        app.launchArguments = ["-ZTronScreen", "nestedPager", "-ZTronNestedStartPage", "\(page)"] + (native ? ["-ZTronNativeScroll"] : [])
++        app.launchWithExtraArguments()
++        Thread.sleep(forTimeInterval: 1.2)
++        app.buttons["Reset"].tap()
++        Thread.sleep(forTimeInterval: 0.8)
++        let o = app.descendants(matching: .any).matching(identifier: "nested.outer").firstMatch
++        XCTAssertTrue(o.waitForExistence(timeout: 5))
++        let a = o.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9))
++        let r = Double(deg) * .pi / 180, L = 150.0
++        a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: -L * cos(r), dy: -L * sin(r))),
++                withVelocity: XCUIGestureVelocity(v), thenHoldForDuration: 0.2)
++        Thread.sleep(forTimeInterval: 1.3)
++        let i = info(app)
++        print("NESTED m131 lane=\(native ? "native" : "ztron") page=\(page) deg=\(deg) v=\(Int(v)) \(i.raw)")
++    }
++    func testM131N0a15v150() { m131(0, 15, 150) }
++    func testM131N0a25v150() { m131(0, 25, 150) }
++    func testM131N0a30v150() { m131(0, 30, 150) }
++    func testM131N0a34v150() { m131(0, 34, 150) }
++    func testM131N0a40v150() { m131(0, 40, 150) }
++    func testM131N0a45v150() { m131(0, 45, 150) }
++    func testM131N0a50v150() { m131(0, 50, 150) }
++    func testM131N0a55v150() { m131(0, 55, 150) }
++    func testM131N0a60v150() { m131(0, 60, 150) }
++    func testM131N0a70v150() { m131(0, 70, 150) }
++    func testM131N0a15v2500() { m131(0, 15, 2500) }
++    func testM131N0a25v2500() { m131(0, 25, 2500) }
++    func testM131N0a30v2500() { m131(0, 30, 2500) }
++    func testM131N0a34v2500() { m131(0, 34, 2500) }
++    func testM131N0a40v2500() { m131(0, 40, 2500) }
++    func testM131N0a45v2500() { m131(0, 45, 2500) }
++    func testM131N0a50v2500() { m131(0, 50, 2500) }
++    func testM131N0a55v2500() { m131(0, 55, 2500) }
++    func testM131N0a60v2500() { m131(0, 60, 2500) }
++    func testM131N0a70v2500() { m131(0, 70, 2500) }
++    func testM131N1a15v150() { m131(1, 15, 150) }
++    func testM131N1a25v150() { m131(1, 25, 150) }
++    func testM131N1a30v150() { m131(1, 30, 150) }
++    func testM131N1a34v150() { m131(1, 34, 150) }
++    func testM131N1a40v150() { m131(1, 40, 150) }
++    func testM131N1a45v150() { m131(1, 45, 150) }
++    func testM131N1a50v150() { m131(1, 50, 150) }
++    func testM131N1a55v150() { m131(1, 55, 150) }
++    func testM131N1a60v150() { m131(1, 60, 150) }
++    func testM131N1a70v150() { m131(1, 70, 150) }
++    func testM131N1a15v2500() { m131(1, 15, 2500) }
++    func testM131N1a25v2500() { m131(1, 25, 2500) }
++    func testM131N1a30v2500() { m131(1, 30, 2500) }
++    func testM131N1a34v2500() { m131(1, 34, 2500) }
++    func testM131N1a40v2500() { m131(1, 40, 2500) }
++    func testM131N1a45v2500() { m131(1, 45, 2500) }
++    func testM131N1a50v2500() { m131(1, 50, 2500) }
++    func testM131N1a55v2500() { m131(1, 55, 2500) }
++    func testM131N1a60v2500() { m131(1, 60, 2500) }
++    func testM131N1a70v2500() { m131(1, 70, 2500) }
+ }
+diff --git a/Demo/ZTronScrollViewDemoUITests/UIKitControlsUITests.swift b/Demo/ZTronScrollViewDemoUITests/UIKitControlsUITests.swift
+index 3e527f8..bc9091f 100644
+--- a/Demo/ZTronScrollViewDemoUITests/UIKitControlsUITests.swift
++++ b/Demo/ZTronScrollViewDemoUITests/UIKitControlsUITests.swift
+@@ -441,6 +441,56 @@ final class UIKitControlsUITests: XCTestCase {
+         XCTAssertEqual(v["edits"], "0.0", "no editing")
+     }
+ 
++    // ITEM131 measurement (scratch): a drag on page 0's fillers, `deg` above the pager's axis toward page 1 (left and up), 200 pt
++    // at `v` pt/s; readouts only.
++    private func m131(_ deg: Int, _ v: CGFloat) {
++        let app = launchWheels(.pager)
++        let f = app.staticTexts["Filler 2"]
++        XCTAssertTrue(f.waitForExistence(timeout: 5))
++        Thread.sleep(forTimeInterval: 1.2)
++        let a = f.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 150, dy: 0))
++        let r = Double(deg) * .pi / 180, L = 200.0
++        a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: -L * cos(r), dy: -L * sin(r))),
++                withVelocity: XCUIGestureVelocity(v), thenHoldForDuration: 0.2)
++        Thread.sleep(forTimeInterval: 1.0)
++        let i = info(app)
++        print("UICTL m131 topo=pager deg=\(deg) v=\(Int(v)) y=\(i["y"] ?? "?") ox=\(i["ox"] ?? "?") xr=\(i["xr"] ?? "?") "
++              + "yr=\(i["yr"] ?? "?") ask=\(i["ask"] ?? "?") ts=\(i["ts"] ?? "?")")
++    }
++    func testM131Velocities() {
++        print("UICTL m131vel slow=\(XCUIGestureVelocity.slow.rawValue) default=\(XCUIGestureVelocity.default.rawValue) fast=\(XCUIGestureVelocity.fast.rawValue)")
++    }
++    func testM131P15v150() { m131(15, 150) }
++    func testM131P25v150() { m131(25, 150) }
++    func testM131P30v150() { m131(30, 150) }
++    func testM131P34v150() { m131(34, 150) }
++    func testM131P40v150() { m131(40, 150) }
++    func testM131P45v150() { m131(45, 150) }
++    func testM131P50v150() { m131(50, 150) }
++    func testM131P55v150() { m131(55, 150) }
++    func testM131P60v150() { m131(60, 150) }
++    func testM131P70v150() { m131(70, 150) }
++    func testM131P15v600() { m131(15, 600) }
++    func testM131P25v600() { m131(25, 600) }
++    func testM131P30v600() { m131(30, 600) }
++    func testM131P34v600() { m131(34, 600) }
++    func testM131P40v600() { m131(40, 600) }
++    func testM131P45v600() { m131(45, 600) }
++    func testM131P50v600() { m131(50, 600) }
++    func testM131P55v600() { m131(55, 600) }
++    func testM131P60v600() { m131(60, 600) }
++    func testM131P70v600() { m131(70, 600) }
++    func testM131P15v2500() { m131(15, 2500) }
++    func testM131P25v2500() { m131(25, 2500) }
++    func testM131P30v2500() { m131(30, 2500) }
++    func testM131P34v2500() { m131(34, 2500) }
++    func testM131P40v2500() { m131(40, 2500) }
++    func testM131P45v2500() { m131(45, 2500) }
++    func testM131P50v2500() { m131(50, 2500) }
++    func testM131P55v2500() { m131(55, 2500) }
++    func testM131P60v2500() { m131(60, 2500) }
++    func testM131P70v2500() { m131(70, 2500) }
++
+     func testWheelsPlainDatePicker() { wheelDate(.plain) }
+     func testWheelsPlainPicker() { wheelPicker(.plain) }
+     func testWheelsPlainSlider() { slider(.plain) }
+diff --git a/Sources/ZTronScrollView/Gesture/NestedScrollArbiter.swift b/Sources/ZTronScrollView/Gesture/NestedScrollArbiter.swift
+index cc9dd2f..2e07a62 100644
+--- a/Sources/ZTronScrollView/Gesture/NestedScrollArbiter.swift
++++ b/Sources/ZTronScrollView/Gesture/NestedScrollArbiter.swift
+@@ -107,7 +107,17 @@ final class NestedScrollArbiter: ScrollArbiter {
+         // Rule 6 must not hand a swipe to a container that ignores it (see `isArbitrating`).
+         guard isArbitrating else { return .participant }
+         prepare(translation)
+-        return reference.owner(ofDragFrom: start, translation: translation, touchCount: touchCount, participant: participant)
++        let o = reference.owner(ofDragFrom: start, translation: translation, touchCount: touchCount, participant: participant)
++        Self.diag(translation, o, "p")
++        return o
++    }
++
++    /// ITEM131 scratch: the first decision of a sequence, `p` / `c` = asked by the participant / container.
++    static func diag(_ t: CGSize, _ o: ScrollOwner, _ who: String) {
++        #if DEBUG
++        guard ZTronRenderCounters.notes["nest.ask"] == nil else { return }
++        ZTronRenderCounters.notes["nest.ask"] = String(format: "%@%.1f,%.1f>%@", who, t.width, t.height, o == .participant ? "I" : "O")
++        #endif
+     }
+ 
+     // MARK: Container side
+@@ -115,7 +125,9 @@ final class NestedScrollArbiter: ScrollArbiter {
+     /// The outer's own question, through the same rules and cache. `start` is in the outer's content space.
+     func containerOwner(ofDragFrom start: CGPoint, translation: CGSize, touchCount: Int) -> ScrollOwner {
+         prepare(translation)
+-        return reference.containerOwner(ofDragFrom: start, translation: translation, touchCount: touchCount)
++        let o = reference.containerOwner(ofDragFrom: start, translation: translation, touchCount: touchCount)
++        Self.diag(translation, o, "c")
++        return o
+     }
+ 
+     /// First finger down on the outer. A no-op while a sequence the outer began is active; a sequence that began lazily

@@ -1204,8 +1204,8 @@ starvation of the pager case does not apply, and no gesture names are needed.
     own `ScrollView` always bounces along its axes (a short list still takes a steep swipe);
   - when the ask's translation is already 10 pt across the outer's axis, the inner's pan has begun natively, alone or in a tie: off-axis is more than
     90° minus the inner's cone (27+: 30°; before: any angle);
-  - otherwise neither pan has begun, and the one that will is the one whose axis the drag is closer to: off-axis is more than 45° (45° itself stays
-    on-axis, where UIKit's outcome is a tie).
+  - otherwise neither pan has begun, and the one that will is the one whose axis the drag is closer to: off-axis is 45° or more (45° itself crosses
+    both in one sample: a tie, the inner's).
   The ask stays where it was (ZTron's recognition at 10 pt along the drag), so a medium drag whose native decision falls on a later sample is predicted
   by its angle. D60's UIKit pan and the sheet proxy ask with a direction, not the finger's translation: 45° alone, in their axis rule too.
 - **Policy.** It replaces only the rule-5 answer inside the participant's `canFollow`; rules 1–4 always run. `.innerWhenZoomed` = the inner follows iff

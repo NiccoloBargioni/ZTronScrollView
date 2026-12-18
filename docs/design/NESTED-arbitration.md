@@ -269,3 +269,55 @@ also when the ZTron view is a horizontal carousel that cannot follow a vertical 
 
 
 Builder briefs for rows A and D (three sessions: D1 shared plumbing, then A and D2 in parallel): `docs/design/NESTED-mixed.md` (2026-10-21).
+
+## 7. Item 131: rule 1 is UIKit's race between the two pans (D120, 2026-12-18; SPEC S12 amendment 2026-12-18)
+
+**The item.** A slow drag of 60 pt right and 40 pt up (34° off the pager's axis) on page 0 of a horizontal ZTron pager whose page
+is a vertical ZTron view scrolled the page (y 34); SwiftUI's paging `ScrollView` gives it to the pager on 17.5 / 18.5 / 26.5 / 27.0
+(ITEM130-s1). D28's rule 1 (more than 30° off the outer's axis is the inner's) was the contract's default, never measured.
+
+**Measured** (ITEM131-s1, readouts `docs/progress/ITEM131-s1-data/readouts/`): straight drags 15–70° above the pager's axis, toward
+the next page, at 150 / 600 / 2500 pt/s (XCUI: samples every 16.7 ms, about 2 / 8.5 / 45 pt apart), with every touch sample
+recorded, in `UIKitControlsUITests`' pager topology (`P`: page 0 a vertical view) and on `NestedPagerUITests`' screen (`N1`: the
+list page; `N0`: page 0 fitted, natively a two-axis `ScrollView` whose content fits with `.basedOnSize` bounces, a `UIScrollView`
+zoomer at its minimum scale). Who moved (pager O, page I):
+
+| OS | P / N1 slow | P medium | P / N1 fast | N0, any speed |
+|---|---|---|---|---|
+| 27.0 | O to 40°, I from 45° | O to 34°, I from 40° | O to 30°, I from 34° | TBD |
+| 17.5 | O to 40°, I from 45° | O to 34°, I from 40° | P: O at 15°, I from 25°; N1: I from 15° | O at every angle (15–70°) |
+| 18.5 | as 17.5 | as 17.5 | as 17.5 | as 17.5 |
+| 26.5 | TBD | TBD | TBD | TBD |
+
+**The model** (every row above, from its samples): each pan begins at the first touch sample that has moved 10 pt along an axis its
+view can scroll, in a direction its acceptance cone holds; the first to begin takes the touch; a tie (both in one sample) is the
+inner view's, the deeper recognizer, when its cone holds the drag. A one-axis view's cone is 60° around its axis on 27.0 (a fast
+tie 56° off the list's axis went to the list, one 60° off it to the pager; ITEM132-s1 found the same 60° for lone views, D121's
+`offAxisCutoff`) and unbounded below 27 (17.5's list took a tie 75° off its axis; lone views scroll to 80°). A view that cannot
+scroll along an axis never begins there (N0: the fitted page never moves; the pager takes every angle).
+- Slow: the larger component reaches 10 pt first: 45°.
+- Medium: a sample crosses both at once from about 40°; 34° crosses the pager's first (13.5, 9).
+- Fast: the first sample (about 38 pt) crosses both from 15°: the list's when its cone holds it.
+
+**The rule** (`NestedScrollArbiter.OffAxisRule`, rule 1's tolerance per decision of a one-axis outer, through the frozen `decide`):
+1. The inner cannot move across the outer's axis (`PanCoordinator.canMoveForArbitration`: scrolling enabled and the axis scrollable,
+   `.always` bounces, `alwaysBounce…` or a refresher, or `.automatic` bounces on a view that cannot zoom, as SwiftUI's own
+   `ScrollView` always bounces along its axes; never on a zoomable view, a `UIScrollView` zoomer at its minimum scale): 90°, rule 1
+   off, rules 2–6 decide (N0: the pager; a vertical list in a vertical outer: its vertical part).
+2. The ask's translation is already 10 pt across: the inner's pan has begun natively, alone or in a tie: `90 − innerCone(OS)`
+   (27+: 30°; before: 0).
+3. Otherwise neither has begun: 45°, itself off-axis (both components cross 10 pt in one sample: a tie, the inner's; native 45° at
+   150 pt/s is the page's on 17.5 / 18.5 / 27.0).
+A heading that is not the finger's translation (D60's UIKit pan's direction, which may be a velocity; the sheet proxy's heading;
+a foreign participant's) decides by 45° alone; D60's nested container passes 45° to its axis rule.
+
+**Not reproduced, and why.**
+- ZTron decides at its own recognition (10 pt along the drag), where UIKit's race may not have finished: a medium drag whose
+  deciding native sample comes later is predicted by its angle. Predicted from each native row's recorded samples, the rule
+  names native's mover on every row measured (`predict.py` in the data folder: 27.0 30 / 30, 17.5 70 / 70, 18.5 70 / 70, 26.5
+  and 27.0's nested rows in the handoff); on a device, whose samples are not XCUI's, a drag near 45° or near a cone's edge is
+  a race either way.
+- The cone boundaries (30° from 27) split in the sample grid (60° off a lone view's axis split in ITEM132-s1); the rows avoid them.
+- When neither pan's cone holds a drag (from 27, a drag more than 60° off both axes cannot happen with a one-axis pair; a fitted
+  inner and a drag more than 60° off the outer's axis can): the arbiter still names an owner (the outer), which then fails it by
+  D121's cutoff where that branch is merged; here it follows the drag along its axis.
