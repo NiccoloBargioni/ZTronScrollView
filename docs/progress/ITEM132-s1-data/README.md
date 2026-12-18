@@ -17,8 +17,8 @@ before reuse. Simulators were private clones `i132-<os>` (UI lanes) and `i132-u<
   - `m2N-*`: round 2 natively (the cutoff, the vertical inner, two axes at 600 pt/s, the flick);
   - `vZ-27` and `table-27.txt`: ZTron with D121 (37099d2's rule) on 27.0 against every m132 row, the `testDiagonal…` rows and the
     mostly vertical slider rows (`UICTL diagonal` / `UICTL wheels` lines);
-  - the gate (see the handoff's Tests): `gd-*` (the nine suites, default lane), `gn-*` / `gf-*` / `gk-*` (the diagonal and mostly
-    vertical slider rows in the native, `--forced` and `--uikit` lanes), `unit-*` (the full unit suite), `flaky-*` (two 27.0 unit
+  - the gate (see the handoff's Tests): `gd-*` (the nine suites, default lane), `gn-27` / `gn-175` / `gk-175` / `gf-27` (the diagonal and mostly
+    vertical slider rows natively on 27.0 and 17.5, in `--uikit` on 17.5 and `--forced` on 27.0), `unit-*` (the full unit suite), `flaky-*` (two 27.0 unit
     suites alone at the fix and at the base).
 - `scripts/`: `uilane*.sh` (one UI lane under the machine-wide lock; `uilane3.sh` takes the lock with `getlock.py`'s 2 ms poll and
   the chain pauses 60 s after each lane, so it alternates with another session's back-to-back chain), `unitlane.sh`, the chains,

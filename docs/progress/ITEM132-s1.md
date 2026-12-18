@@ -72,8 +72,9 @@ ITEM131-s1's lanes), the UI gate and the unit suites at 957065c unless stated.
   The run before the cutoff change and the fix round (37099d2's rule, 65°) was 1295 / 1295 on all four.
 - **Touched suites** (`PanEngagementTests`, `PanSessionTests`, `UIKitPanSessionTests`, `PinchPanTests`, `ZoomStateTests`,
   `UIKitPanShellTests`): 87 / 87 on 27.0 after each change.
-- **Native, --forced and --uikit lanes of the new rows** (the 18 `testDiagonal…` and the 3 mostly vertical slider rows): queued at this
-  commit (lanes gn-* on 4 OSes, gf-* / gk-* on 27.0 and 17.5); recorded by the next commit.
+- **The new rows in the other lanes** (the 18 `testDiagonal…` and the 3 mostly vertical slider rows, 21 tests): native 27.0
+  21 / 21 and native 17.5 21 / 21 (the two cutoff regimes; 18.5 / 26.5 natively are rounds 1 and 2, the same drags), `--uikit` 17.5
+  21 / 21 (the 15–16 touch-observer path), `--forced` 27.0 21 / 21. The native lanes print the same offsets as the ZTron lanes.
 - Coverage: no file under `Gesture/UIKit/` changed (the UIKit gate's files are untouched); `PanEngagementTests` covers every branch
   of the new rule (start's wait / fail / engage, the one-axis test, the lock, the UIKit gap and its fallbacks, the lift).
 - Cost: no per-frame work (a few comparisons per drag sample while waiting, one `atan2` at a one-axis engagement); D100's cost runs

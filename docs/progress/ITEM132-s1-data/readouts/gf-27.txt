@@ -1,0 +1,24 @@
+== ui-gf-27.log exit=0
+passed 21 failed 0 skipped 0; restarts 0
+	 Executed 21 tests, with 0 failures (0 unexpected) in 202.267 (202.311) seconds
+diagonal ztron tag=b18 topo=both dx=-60 dy=-20 y=17 x=50 ox=0 oy=0
+diagonal ztron tag=b34 topo=both dx=-60 dy=-40 y=32 x=50 ox=0 oy=0
+diagonal ztron tag=b45 topo=both dx=-50 dy=-50 y=40 x=40 ox=0 oy=0
+diagonal ztron tag=b9 topo=both dx=-60 dy=-10 y=8 x=50 ox=0 oy=0
+diagonal ztron tag=c34 topo=hnested dx=-60 dy=-40 y=0 x=50 ox=0 oy=0
+diagonal ztron tag=h34 topo=hplain dx=-60 dy=-40 y=0 x=50 ox=0 oy=0
+diagonal ztron tag=h56 topo=hplain dx=-40 dy=-60 y=0 x=30 ox=0 oy=0
+diagonal ztron tag=h72 topo=hplain dx=-20 dy=-60 y=0 x=0 ox=0 oy=0
+diagonal ztron tag=p56 topo=pager dx=40 dy=-60 y=50 x=0 ox=0 oy=0
+diagonal ztron tag=v34 topo=plain dx=60 dy=-40 y=30 x=0 ox=0 oy=0
+diagonal ztron tag=v34m topo=plain dx=60 dy=-40 y=30 x=0 ox=0 oy=0
+diagonal ztron tag=v45 topo=plain dx=50 dy=-50 y=40 x=0 ox=0 oy=0
+diagonal ztron tag=v56 topo=plain dx=40 dy=-60 y=50 x=0 ox=0 oy=0
+diagonal ztron tag=v65 topo=plain dx=85 dy=-40 y=0 x=0 ox=0 oy=0
+diagonal ztron tag=v72 topo=plain dx=60 dy=-20 y=0 x=0 ox=0 oy=0
+diagonal ztron tag=v9 topo=plain dx=60 dy=-10 y=0 x=0 ox=0 oy=0
+diagonal ztron tag=v9flick topo=plain dx=60 dy=-10 y=0 x=0 ox=0 oy=0
+diagonal ztron tag=vn34 topo=vnested dx=60 dy=-40 y=30 x=0 ox=0 oy=0
+wheels topo=nested absorb=0 kind=sliderDV pick=0 date=2026-03-15 slider=9 edits=1.1 y=0 ox=0 oy=0
+wheels topo=pager absorb=0 kind=sliderDV pick=0 date=2026-03-15 slider=9 edits=1.1 y=0 ox=0 oy=0
+wheels topo=plain absorb=0 kind=sliderDV pick=0 date=2026-03-15 slider=9 edits=1.1 y=0 ox=0 oy=0
