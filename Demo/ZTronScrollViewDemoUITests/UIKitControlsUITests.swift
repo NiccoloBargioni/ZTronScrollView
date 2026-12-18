@@ -369,15 +369,14 @@ final class UIKitControlsUITests: XCTestCase {
         XCTAssertEqual(r.i["oy"], "0", "the outer stays along y")
     }
 
-    /// 40 pt right and 60 up from the thumb: below 26 the content scrolls, from 26 the slider follows (~10) and nothing scrolls.
-    /// Below 26 native scrolls 50 and ZTron 52: its pan starts 10 pt along the drag, UIKit's 10 pt along the axis, on every diagonal
-    /// drag (a filler's too: open item 132), so the row asserts who takes the drag, not that distance.
+    /// 40 pt right and 60 up from the thumb: below 26 the content scrolls 50 (the vertical travel minus UIKit's 10 pt: item 132,
+    /// D121; ZTron scrolled 52 before, its pan's 10 pt taken along the drag), from 26 the slider follows (~10) and nothing scrolls.
     private func sliderMostlyVertical(_ t: Topology) {
         let below26 = !atLeast(26)
         let edits = below26 ? "0.0" : "1.1"
         let r = sliderDrag(t, x: 0.1, by: CGVector(dx: 40, dy: -60), kind: "sliderDV") { $0["edits"] == edits }
         if below26 {
-            XCTAssertTrue((45...55).contains(Int(r.i["y"] ?? "") ?? -1), "below 26 a mostly vertical drag from the thumb scrolls, as natively")
+            XCTAssertEqual(r.i["y"], "50", "below 26 a mostly vertical drag from the thumb scrolls 50, as natively (item 132)")
         } else {
             XCTAssertEqual(r.i["y"], "0", "from 26 a mostly vertical drag from the thumb is the slider's, as natively")
         }
@@ -439,6 +438,139 @@ final class UIKitControlsUITests: XCTestCase {
         XCTAssertGreaterThan(Int(i["ox"] ?? "") ?? 0, 100, "a swipe from the slider's bare track pages, as natively")
         XCTAssertEqual(v["slider"], "0", "the slider is never touched")
         XCTAssertEqual(v["edits"], "0.0", "no editing")
+    }
+
+    // MARK: Diagonal drags (open item 132, D121)
+
+    // Slow drags held 0.3 s before the lift (no fling), from a filler or a cell, natively on 17.5 / 18.5 / 26.5 / 27.0
+    // (ITEM132-s1, docs/design/ITEM132-diagonal-drags.md): a one-axis view begins when the travel along its axis reaches 10 pt
+    // and then lags exactly 10 pt on that axis, whatever the angle, up to the OS's cutoff, beyond which it does not scroll at
+    // all; a two-axis view begins when either axis reaches 10 pt and each axis lags by its travel at that sample. ZTron began
+    // 10 pt along the drag and so scrolled 2-4 pt more (34 for 60 right / 40 up, 52 for 40 / 60). Every row prints a
+    // `UICTL diagonal` line before it asserts.
+
+    private func diagonal(_ topo: String, _ tag: String, from anchor: String, by d: CGVector,
+                          velocity: XCUIGestureVelocity = .slow, hold: TimeInterval = 0.3) -> Values {
+        let app = launch(["-ZTronControlsWheels", "-ZTronControlsTopology", topo])
+        let e = app.staticTexts[anchor]
+        XCTAssertTrue(e.waitForExistence(timeout: 5), "\(anchor) is on screen")
+        let a = e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        a.press(forDuration: 0.05, thenDragTo: a.withOffset(d), withVelocity: velocity, thenHoldForDuration: hold)
+        Thread.sleep(forTimeInterval: 0.8)
+        let i = info(app)
+        print("UICTL diagonal \(native ? "native" : "ztron") tag=\(tag) topo=\(topo) dx=\(Int(d.dx)) dy=\(Int(d.dy)) "
+              + "y=\(i["y"] ?? "?") x=\(i["x"] ?? "?") ox=\(i["ox"] ?? "?") oy=\(i["oy"] ?? "?")")
+        return i
+    }
+
+    private func vertical(_ tag: String, _ dx: CGFloat, _ dy: CGFloat, velocity: XCUIGestureVelocity = .slow,
+                          hold: TimeInterval = 0.3) -> Values {
+        diagonal("plain", tag, from: "Filler 1", by: CGVector(dx: dx, dy: dy), velocity: velocity, hold: hold)
+    }
+
+    private func horizontal(_ tag: String, _ dx: CGFloat, _ dy: CGFloat) -> Values {
+        diagonal("hplain", tag, from: "Cell 0.4", by: CGVector(dx: dx, dy: dy))
+    }
+
+    private func twoAxis(_ tag: String, _ dx: CGFloat, _ dy: CGFloat) -> Values {
+        diagonal("both", tag, from: "Cell 0.6", by: CGVector(dx: dx, dy: dy))
+    }
+
+    func testDiagonalVerticalMostlyVertical() {
+        XCTAssertEqual(vertical("v56", 40, -60)["y"], "50", "40 right / 60 up scrolls the vertical travel minus 10 pt")
+    }
+
+    func testDiagonalVertical45Degrees() {
+        XCTAssertEqual(vertical("v45", 50, -50)["y"], "40", "50 right / 50 up scrolls 40")
+    }
+
+    func testDiagonalVerticalMostlyHorizontal() {
+        XCTAssertEqual(vertical("v34", 60, -40)["y"], "30", "60 right / 40 up scrolls 30 (ZTron scrolled 34)")
+    }
+
+    func testDiagonalVerticalMostlyHorizontalAt600() {
+        XCTAssertEqual(vertical("v34m", 60, -40, velocity: XCUIGestureVelocity(rawValue: 600))["y"], "30",
+                       "at 600 pt/s too: the 10 pt are UIKit's per axis, not a first sample's")
+    }
+
+    func testDiagonalVerticalNeverReachesTheHysteresis() {
+        XCTAssertEqual(vertical("v9", 60, -10)["y"], "0", "60 right / 10 up never travels 10 pt along y: nothing scrolls")
+    }
+
+    func testDiagonalHorizontalMostlyHorizontal() {
+        let i = horizontal("h34", -60, -40)
+        XCTAssertEqual(i["x"], "50", "60 left / 40 up scrolls a horizontal view 50")
+    }
+
+    func testDiagonalHorizontalMostlyVertical() {
+        XCTAssertEqual(horizontal("h56", -40, -60)["x"], "30", "40 left / 60 up scrolls a horizontal view 30 (ZTron 35)")
+    }
+
+    func testDiagonalCarouselInAVerticalView() {
+        let i = diagonal("hnested", "c34", from: "Cell 0.2", by: CGVector(dx: -60, dy: -40))
+        XCTAssertEqual(i["x"], "50", "the carousel takes 60 left / 40 up and scrolls 50")
+        XCTAssertEqual(i["oy"], "0", "the vertical outer stays")
+    }
+
+    func testDiagonalPagerPageMostlyVertical() {
+        let i = diagonal("pager", "p56", from: "Filler 1", by: CGVector(dx: 40, dy: -60))
+        XCTAssertEqual(i["y"], "50", "page 0 takes 40 right / 60 up and scrolls 50 (ZTron 52)")
+        XCTAssertEqual(i["ox"], "0", "the pager stays on page 0")
+    }
+
+    func testDiagonalTwoAxis45Degrees() {
+        let i = twoAxis("b45", -50, -50)
+        XCTAssertEqual(i["x"], "40", "both axes reach 10 pt at once and lag 10 (ZTron 43)")
+        XCTAssertEqual(i["y"], "40", "both axes reach 10 pt at once and lag 10 (ZTron 43)")
+    }
+
+    func testDiagonalTwoAxisMostlyHorizontal() {
+        let i = twoAxis("b34", -60, -40)
+        XCTAssertEqual(i["x"], "50", "x reaches 10 pt first and lags 10 (ZTron 52)")
+        XCTAssertEqual(i["y"], "32", "y lags by its travel when x reached 10 pt (ZTron 35)")
+    }
+
+    func testDiagonalTwoAxisShallow() {
+        let i = twoAxis("b9", -60, -10)
+        XCTAssertEqual(i["x"], "50", "x lags 10")
+        XCTAssertEqual(i["y"], "8", "y lags by its travel when x reached 10 pt (ZTron 9)")
+    }
+
+    func testDiagonalTwoAxis18Degrees() {
+        let i = twoAxis("b18", -60, -20)
+        XCTAssertEqual(i["x"], "50", "x lags 10")
+        XCTAssertEqual(i["y"], "17", "y lags by its travel when x reached 10 pt")
+    }
+
+    func testDiagonalVerticalInAVerticalView() {
+        let i = diagonal("vnested", "vn34", from: "Cell 0.2", by: CGVector(dx: 60, dy: -40))
+        XCTAssertEqual(i["y"], "30", "the inner takes 60 right / 40 up and scrolls 30")
+        XCTAssertEqual(i["oy"], "0", "the outer stays")
+    }
+
+    /// A shallow flick never travels 10 pt along y: natively the pan never begins and nothing moves; ZTron recognized it 10 pt
+    /// along the drag, moved ~8 and flung. Lifted at speed (no hold).
+    func testDiagonalVerticalShallowFlickDoesNotScroll() {
+        let i = vertical("v9flick", 60, -10, velocity: XCUIGestureVelocity(rawValue: 2500), hold: 0)
+        XCTAssertEqual(i["y"], "0", "a flick 60 right / 10 up scrolls nothing")
+    }
+
+    // The off-axis cutoff (27.0): a one-axis view fails a drag more than 60° off its axis (it scrolls at 56° and fails from 62°;
+    // 60° itself split), as `UIScrollView`'s pan; 17.5 / 18.5 / 26.5 scroll at every angle measured (to 80°).
+
+    func testDiagonalVertical65DegreesOffItsAxis() {
+        XCTAssertEqual(vertical("v65", 85.78, -40)["y"], atLeast(27) ? "0" : "30",
+                       atLeast(27) ? "27.0 fails a drag 65° off the axis" : "below 27 a drag 65° off the axis scrolls 30")
+    }
+
+    func testDiagonalVertical72DegreesOffItsAxis() {
+        XCTAssertEqual(vertical("v72", 60, -20)["y"], atLeast(27) ? "0" : "10",
+                       atLeast(27) ? "27.0 fails a drag 72° off the axis" : "below 27 60 right / 20 up scrolls 10 (ZTron 17)")
+    }
+
+    func testDiagonalHorizontal72DegreesOffItsAxis() {
+        XCTAssertEqual(horizontal("h72", -20, -60)["x"], atLeast(27) ? "0" : "10",
+                       atLeast(27) ? "27.0 fails a drag 72° off the axis" : "below 27 20 left / 60 up scrolls 10 (ZTron 17)")
     }
 
     func testWheelsPlainDatePicker() { wheelDate(.plain) }

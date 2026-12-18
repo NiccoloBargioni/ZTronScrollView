@@ -142,7 +142,15 @@ private struct NativeOffsetKey: PreferenceKey {
     /// (inside the ZTron view), so `read()` takes it for the inner one and reports the outer as zero.
     static func page() -> CGPoint { rest(outermost(candidates())) }
 
-    /// The carousel's offset in `nativePageCarousel` (item 47): the one candidate wider than its bounds.
+    /// `vnested` (item 132): the inner vertical view (the candidate inside another) and the outer one.
+    static func nested() -> (inner: CGPoint, outer: CGPoint) {
+        let all = candidates()
+        let inner = all.first { sv in all.contains { $0 !== sv && sv.isDescendant(of: $0) } }
+        return (rest(inner), rest(outermost(all)))
+    }
+
+    /// The carousel's offset in `nativePageCarousel` (item 47): the one candidate wider than its bounds. Also the horizontal
+    /// view of `hplain` and `hnested` and the two-axis view of `both` (item 132), whose `y` it gives too.
     static func carousel() -> CGPoint { rest(candidates().first { $0.contentSize.width > $0.bounds.width + 0.5 }) }
 
     private static func candidates() -> [UIScrollView] {
@@ -169,6 +177,25 @@ private struct NativeOffsetKey: PreferenceKey {
 }
 #endif
 
+/// Item 132: the content of the horizontal and two-axis topologies (`hplain`, `hnested`, `both`): `columns` columns `width`
+/// wide of `rows` cells each, labelled `Cell <column>.<row>` (the UI tests' drag anchors).
+struct ColumnsContent: View {
+    let columns: Int
+    let rows: Int
+    let width: CGFloat
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(0..<columns, id: \.self) { c in
+                VStack(spacing: 14) {
+                    ForEach(0..<rows, id: \.self) { r in Text("Cell \(c).\(r)").frame(maxWidth: .infinity).padding(.vertical, 10) }
+                }
+                .frame(width: width)
+            }
+        }
+    }
+}
+
 private struct NativeOuterOffsetKey: PreferenceKey {
     static let defaultValue: CGPoint = .zero
     static func reduce(value: inout CGPoint, nextValue: () -> CGPoint) { value = nextValue() }
@@ -193,6 +220,9 @@ private struct NativeOuterOffsetKey: PreferenceKey {
 /// sheet (large), so the claim rows run in a sheet: on 17.x route A's leaf (`rs`, `ra`, `rw` = the sheet check's outcomes).
 /// D103: `-ZTronControlsCoverOnSheet` puts the screen in a cover presented from that sheet, `-ZTronOverlayWindow` adds a key
 /// pass-through window above the app's (`WindowIdentityProbe.swift`).
+/// Item 132: `-ZTronControlsTopology hplain|hnested|vnested|both` shows `ColumnsContent` in a horizontal view, in a horizontal
+/// carousel or a vertical view inside a vertical view, or in a two-axis view (`columnsView`), ZTron or native, for the
+/// diagonal drag rows.
 /// `Info` adds the outer offset (`ox`, `oy`), the probe's counters (`hit`, `miss`, `decl`) and the claim's (`claims` built,
 /// `claimed` sequences); `pickerChain` is the class chain the probe saw from the hit view up to the picker (observed names,
 /// DEBUG).
@@ -218,6 +248,8 @@ struct UIKitControlsScreen: View {
         #endif
     }()
     private static var inPage: Bool { topology.hasPrefix("nativePage") }
+    /// Item 132: the topologies whose content is `ColumnsContent` (a horizontal view, one in a vertical view, a two-axis one).
+    private static var columns: Bool { ["hplain", "hnested", "vnested", "both"].contains(topology) }
     private static let topology: String = {
         if let i = args.firstIndex(of: "-ZTronControlsTopology"), i + 1 < args.count { return args[i + 1] }
         return "plain"
@@ -260,6 +292,10 @@ struct UIKitControlsScreen: View {
                 if Self.native { (y, x, o) = { let r = NativeScrollProbe.read(); return (r.inner.y, r.inner.x, r.outer) }() }
                 if Self.inPage { o = NativeScrollProbe.page() }   // the page, read from UIKit
                 if Self.native, Self.topology == "nativePageCarousel" { x = NativeScrollProbe.carousel().x }
+                if Self.native, Self.columns, Self.topology != "vnested" {
+                    let w = NativeScrollProbe.carousel(); x = w.x; if Self.topology == "both" { y = w.y }
+                }
+                if Self.native, Self.topology == "vnested" { (y, o) = { let n = NativeScrollProbe.nested(); return (n.inner.y, n.outer) }() }
                 #endif
                 let c = { (k: String) in ZTronRenderCounters.value(k) }
                 info = "phase=\(Self.native ? "n/a" : "\(state.phase.rawValue)") y=\(Int(y.rounded())) x=\(Int(x.rounded())) "
@@ -325,7 +361,9 @@ struct UIKitControlsScreen: View {
     /// The controls' scroll view inside an outer one (`nested`) or as page 0 of a pager (`pager`), ZTron or native.
     @ViewBuilder private func topologyView(page: CGSize) -> some View {
         let innerHeight = min(520, page.height)
-        if Self.native, Self.topology == "nativePageNested" || Self.topology == "nativePageCarousel" {
+        if Self.columns {
+            columnsView(page: page)
+        } else if Self.native, Self.topology == "nativePageNested" || Self.topology == "nativePageCarousel" {
             // Native counterparts of the claim's nestings: a vertical ScrollView in the page holding the controls' scroll
             // view (vertical) or a horizontal carousel whose page 0 is the controls' content.
             ScrollView(.vertical) {
@@ -411,6 +449,58 @@ struct UIKitControlsScreen: View {
                 }
             }
             .modifier(PickersAbsorbIfAsked(on: Self.pickersAbsorb))
+        }
+    }
+
+    /// Item 132: `hplain` (a horizontal view, 4 columns of 10 cells), `hnested` (a horizontal carousel 300 pt tall, 4 columns
+    /// of 5 cells, above 30 fillers in a vertical outer: `ox` / `oy` = the outer's offset), `vnested` (the same with a vertical
+    /// inner of 20 cells: `y` is the inner's offset) and `both` (a two-axis view, 3 columns 0.8 of the page wide, 30 cells
+    /// each). `x` (and `y` in `both`) is the view's offset; ZTron or native.
+    @ViewBuilder private func columnsView(page: CGSize) -> some View {
+        if Self.topology == "hplain" {
+            if Self.native {
+                ScrollView(.horizontal) { ColumnsContent(columns: 4, rows: 10, width: page.width) }
+            } else {
+                ZTronScrollView(.horizontal, state: state) { ColumnsContent(columns: 4, rows: 10, width: page.width) }
+            }
+        } else if Self.topology == "vnested" {
+            if Self.native {
+                ScrollView(.vertical) {
+                    VStack(spacing: 0) {
+                        ScrollView(.vertical) { ColumnsContent(columns: 1, rows: 20, width: page.width) }.frame(height: 300)
+                        outerFillers(30)
+                    }
+                }
+            } else {
+                ZTronScrollView(.vertical, state: outer) {
+                    VStack(spacing: 0) {
+                        ZTronScrollView(.vertical, state: state) { ColumnsContent(columns: 1, rows: 20, width: page.width) }
+                            .frame(height: 300)
+                        outerFillers(30)
+                    }
+                }
+            }
+        } else if Self.topology == "hnested" {
+            if Self.native {
+                ScrollView(.vertical) {
+                    VStack(spacing: 0) {
+                        ScrollView(.horizontal) { ColumnsContent(columns: 4, rows: 5, width: page.width) }.frame(height: 300)
+                        outerFillers(30)
+                    }
+                }
+            } else {
+                ZTronScrollView(.vertical, state: outer) {
+                    VStack(spacing: 0) {
+                        ZTronScrollView(.horizontal, state: state) { ColumnsContent(columns: 4, rows: 5, width: page.width) }
+                            .frame(height: 300)
+                        outerFillers(30)
+                    }
+                }
+            }
+        } else if Self.native {
+            ScrollView([.horizontal, .vertical]) { ColumnsContent(columns: 3, rows: 30, width: page.width * 0.8) }
+        } else {
+            ZTronScrollView([.horizontal, .vertical], state: state) { ColumnsContent(columns: 3, rows: 30, width: page.width * 0.8) }
         }
     }
 

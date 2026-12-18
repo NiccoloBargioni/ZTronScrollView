@@ -49,6 +49,10 @@ struct PanEnvironment: Equatable {
     var translationExcludesHysteresis = false
     /// The pan's rubber band `c` (`PanSession.rubberBandCoefficient`): the sheet proxy's header room bands the same way.
     var rubberBandCoefficient: CGFloat = 0.55
+    /// Item 132 (D121): beyond this angle, in degrees, off the one axis a view can move on, a drag never moves it (UIKit's pan
+    /// fails there; `PanSession.offAxisCutoff(osMajor:)`). 90: none. Read on the SwiftUI path only: the UIKit pan's cones
+    /// already decided its drags.
+    var offAxisCutoff: Double = 90
 }
 
 enum PanEffect: Equatable {
@@ -93,12 +97,30 @@ struct PanSession: Equatable {
         var heading: CGSize { direction ?? translation }
     }
     struct Drag: Equatable {
+        /// Meaningful once `engaged`.
         var baseline: CGPoint
         var lock: Axis?
         var dragStart: CGPoint
         var caughtAt: TimeInterval?
         var caughtVelocity: CGVector
         var current: CGPoint
+        /// Item 132 (D121): whether the content follows the finger yet (`PanSession.start`). While `.waiting` the travel along
+        /// every axis the content can move on is within the hysteresis (UIKit's pan has not begun); `.failed`, the drag went
+        /// further off a one-axis view's axis than UIKit's pan allows. Either way the content stays put and a lift flings
+        /// nothing.
+        var engagement = Engagement.engaged
+        /// The UIKit path: the finger's displacement minus UIKit's translation, from the latest sample that carried both.
+        var gap: CGSize?
+
+        var engaged: Bool { engagement == .engaged }
+    }
+    enum Engagement: Equatable { case waiting, engaged, failed }
+    /// What a sample does to a drag that waits (`start(_:hysteresis:lock:cutoff:env:)`).
+    enum Start: Equatable {
+        case wait
+        case fail
+        /// The content follows from here, past `absorbed`.
+        case engage(absorbed: CGSize)
     }
     enum Phase: Equatable {
         case idle
@@ -111,12 +133,17 @@ struct PanSession: Equatable {
 
     var phase: Phase = .idle
     var rubberBandCoefficient: CGFloat = 0.55
-    /// `DragGesture(minimumDistance:)` of the adapter. At recognition the content moves by the finger travel beyond
-    /// this (native: a 128 pt first sample moves the content 117 pt; docs/design/PHYSICS-calibration.md), so only the
-    /// hysteresis itself is "lost", never the whole recognition sample.
+    /// UIKit's pan hysteresis, per axis (D121, item 132). The adapter's `DragGesture(minimumDistance: 10)` recognizes after
+    /// 10 pt along the drag; the content starts to follow once the travel along an axis it can move on reaches this, and
+    /// then each such axis leaves behind its travel up to this (`start(_:hysteresis:lock:cutoff:env:)`), as a `UIScrollView`
+    /// does (native: a 128 pt first sample moves the content 118 pt, docs/design/PHYSICS-calibration.md; a slow drag 60 pt
+    /// right and 40 up scrolls a vertical view 30). 0 (tests, `rebase`): the recognition sample is absorbed whole.
     var hysteresis: CGFloat = 10
     /// `PanEnvironment.translationExcludesHysteresis` of the current sequence, read at its touch-down.
     private(set) var creditsWholeFirstSample = false
+    /// The observer missed this sequence's touch-down (synthesized from the first sample). On the UIKit path the displacement
+    /// then starts at UIKit's first sample, ≈ 10 pt along the drag, so the rule cannot read it: the path keeps F1 (D121).
+    private(set) var touchDownWasSynthesized = false
     /// `.ignored` after an owner decision: the recognition sample, kept current, so the swipe can still become ours if
     /// the inner view it was decided for declines it (`revive(env:)`, asked only by this view's own nested arbiter).
     private(set) var yielded: Pending?
@@ -179,15 +206,15 @@ struct PanSession: Equatable {
 
         case var .dragging(drag):
             switch event {
-            case let .dragChanged(translation, _, _, _):
-                let p = Self.offset(baseline: drag.baseline, translation: translation, lock: drag.lock, env: env)
-                drag.current = p
+            case let .dragChanged(translation, _, _, direction):
+                let p = follow(&drag, translation, direction: direction, env: env)
                 phase = .dragging(drag)
                 return [.setOffset(p)]
             case let .dragEnded(translation, time, fallback):
-                let p = Self.offset(baseline: drag.baseline, translation: translation, lock: drag.lock, env: env)
+                let p = follow(&drag, translation, direction: nil, env: env)
                 phase = .released
-                return [.setOffset(p), .release(request(drag, origin: p, time: time, fallback: fallback, zero: false))]
+                // A drag that never engaged moved nothing, and UIKit's pan never began: the lift flings nothing (D121).
+                return [.setOffset(p), .release(request(drag, origin: p, time: time, fallback: fallback, zero: !drag.engaged))]
             case .cancelled:
                 phase = .released
                 return [.release(request(drag, origin: drag.current, time: .nan, fallback: nil, zero: true))]
@@ -201,10 +228,46 @@ struct PanSession: Equatable {
     /// `offset(baseline, translation) == presentation`. Only while dragging; no effects.
     mutating func rebase(presentation: CGPoint, translation: CGSize, env: PanEnvironment) {
         guard case var .dragging(drag) = phase else { return }
-        drag.baseline = Self.baseline(presentation: presentation, translation: translation, env: env,
-                                      coefficient: rubberBandCoefficient, hysteresis: 0)
+        drag.baseline = Self.baseline(presentation: presentation, absorbing: translation, env: env, coefficient: rubberBandCoefficient)
+        drag.engagement = .engaged
         drag.current = presentation
         phase = .dragging(drag)
+    }
+
+    /// The offset for `translation`, engaging a waiting drag first (D121): until then the content stays where it is.
+    /// The SwiftUI path's translation is the finger's travel. The UIKit path's (F1) already left behind, per axis, the travel
+    /// up to 10 pt at UIKit's own begin, which counts both axes (U1 Q5): the rule reads the finger's displacement there
+    /// (`direction`, or the translation plus the latest gap) and the baseline absorbs only what UIKit did not, so a one-axis
+    /// view loses its 10 pt as a `UIScrollView` does when UIKit's pan began on the other axis. Without a displacement (or
+    /// when the observer missed the touch-down) the UIKit path moves by its whole translation, as before (F1).
+    private func follow(_ drag: inout Drag, _ translation: CGSize, direction: CGSize?, env: PanEnvironment) -> CGPoint {
+        let uikit = creditsWholeFirstSample
+        if uikit, !touchDownWasSynthesized, let d = direction {
+            drag.gap = CGSize(width: d.width - translation.width, height: d.height - translation.height)
+        }
+        if drag.engagement == .waiting {
+            if uikit, drag.gap == nil || hysteresis <= 0 {
+                engage(&drag, absorbing: .zero, env: env)
+            } else {
+                let gap = uikit ? drag.gap ?? .zero : .zero
+                let travel = CGSize(width: translation.width + gap.width, height: translation.height + gap.height)
+                switch Self.start(travel, hysteresis: hysteresis, lock: drag.lock, cutoff: uikit ? 90 : env.offAxisCutoff, env: env) {
+                case .wait: break
+                case .fail: drag.engagement = .failed
+                case let .engage(a): engage(&drag, absorbing: CGSize(width: a.width - gap.width, height: a.height - gap.height), env: env)
+                }
+            }
+        }
+        let p = drag.engaged
+            ? Self.offset(baseline: drag.baseline, translation: translation, lock: drag.lock, env: env, coefficient: rubberBandCoefficient)
+            : env.presentationOffset
+        drag.current = p
+        return p
+    }
+
+    private func engage(_ drag: inout Drag, absorbing absorbed: CGSize, env: PanEnvironment) {
+        drag.baseline = Self.baseline(presentation: env.presentationOffset, absorbing: absorbed, env: env, coefficient: rubberBandCoefficient)
+        drag.engagement = .engaged
     }
 
     /// Owner decision for an `.askOwner` effect, from this view's side: `.participant` = this view drags,
@@ -231,6 +294,7 @@ struct PanSession: Equatable {
         switch event {
         case let .touchDown(_, time, touchCount):
             creditsWholeFirstSample = env.translationExcludesHysteresis
+            touchDownWasSynthesized = false
             yielded = nil
             guard env.isScrollEnabled, !env.axes.isEmpty, touchCount < 2 else { phase = .ignored; return [] }
             let caught = env.isMovingWithoutFinger
@@ -241,6 +305,7 @@ struct PanSession: Equatable {
         case let .dragChanged(_, startLocation, time, _):
             // The observer missed the touch-down (iOS 17 and older): synthesize it, then recognize.
             var effects = handleIdle(.touchDown(location: startLocation, time: time, touchCount: 1), env: env)
+            touchDownWasSynthesized = true
             effects += handle(event, env: env)
             return effects
         default:
@@ -249,21 +314,16 @@ struct PanSession: Equatable {
     }
 
     private mutating func beginDrag(_ p: Pending, env: PanEnvironment, deferredTracking: Bool) -> [PanEffect] {
-        // F1: UIKit's translation already excludes its hysteresis (U1 Q5), so the baseline is built from a zero
-        // translation and the content moves by the whole recognition sample.
-        let baseline = Self.baseline(presentation: env.presentationOffset,
-                                     translation: creditsWholeFirstSample ? .zero : p.translation, env: env,
-                                     coefficient: rubberBandCoefficient, hysteresis: hysteresis)
         var lock: Axis?
         if env.isDirectionalLockEnabled, env.axes.contains(.horizontal), env.axes.contains(.vertical) {
             let dx = abs(p.heading.width), dy = abs(p.heading.height)
             lock = dx >= 2 * dy ? .horizontal : (dy >= 2 * dx ? .vertical : nil)
         }
-        let offset = Self.offset(baseline: baseline, translation: p.translation, lock: lock, env: env,
-                                 coefficient: rubberBandCoefficient)
-        phase = .dragging(Drag(baseline: baseline, lock: lock, dragStart: env.presentationOffset,
-                               caughtAt: p.caught ? p.down : nil,
-                               caughtVelocity: p.caught ? env.interruptedVelocity : .zero, current: offset))
+        var drag = Drag(baseline: env.presentationOffset, lock: lock, dragStart: env.presentationOffset,
+                        caughtAt: p.caught ? p.down : nil, caughtVelocity: p.caught ? env.interruptedVelocity : .zero,
+                        current: env.presentationOffset, engagement: .waiting)
+        let offset = follow(&drag, p.translation, direction: p.direction, env: env)
+        phase = .dragging(drag)
         return (deferredTracking ? [.beginTracking] : []) + [.beginDragging, .setOffset(offset)]
     }
 
@@ -312,24 +372,50 @@ struct PanSession: Equatable {
         return raw0 + translation
     }
 
-    /// Baseline at recognition (inverse rubber band when catching a bounce). With `hysteresis == 0`,
-    /// `offset(translation0) == presentation` (used by `rebase`). With the gesture's hysteresis `h`, the recognition
-    /// sample `t₀` is credited beyond the first `h` points: the baseline uses `t₀ · min(1, h / |t₀|)`, so the content
-    /// moves by `|t₀| − h` in the direction of `t₀` at recognition — exactly what a `UIScrollView` does (the finger has
-    /// already travelled that far; only the hysteresis is absorbed). Without this a fast flick lost up to a frame of
-    /// travel and tracked one frame behind the finger.
-    static func baseline(presentation: CGPoint, translation: CGSize, env: PanEnvironment,
-                         coefficient: CGFloat = 0.55, hysteresis: CGFloat = 0) -> CGPoint {
-        var t = translation
-        let length = hypot(t.width, t.height)
-        if hysteresis > 0, length > hysteresis {
-            let f = hysteresis / length
-            t = CGSize(width: t.width * f, height: t.height * f)
-        }
-        return CGPoint(
-            x: axisBaseline(presentation: presentation.x, translation: t.width, bounds: env.boundsX,
+    /// Baseline (inverse rubber band when catching a bounce) such that `offset(baseline, absorbed) == presentation`: from
+    /// here the content follows the finger's travel beyond `absorbed`. `rebase` absorbs the live translation whole; a drag
+    /// absorbs what `start(_:hysteresis:lock:cutoff:env:)` returns at its engagement.
+    static func baseline(presentation: CGPoint, absorbing absorbed: CGSize, env: PanEnvironment,
+                         coefficient: CGFloat = 0.55) -> CGPoint {
+        CGPoint(
+            x: axisBaseline(presentation: presentation.x, translation: absorbed.width, bounds: env.boundsX,
                             bounces: env.bouncesX, viewport: env.viewport.width, coefficient: coefficient),
-            y: axisBaseline(presentation: presentation.y, translation: t.height, bounds: env.boundsY,
+            y: axisBaseline(presentation: presentation.y, translation: absorbed.height, bounds: env.boundsY,
                             bounces: env.bouncesY, viewport: env.viewport.height, coefficient: coefficient))
+    }
+
+    /// Item 132 (D121): what a sample of a waiting drag does, from the finger's travel `t` since the touch-down. UIKit's pan
+    /// in a `UIScrollView` (measured on 17.5 / 18.5 / 26.5 / 27.0, ITEM132-s1) begins at the first touch sample whose travel
+    /// along an axis the view can move on reaches its hysteresis `h`; from that sample on each axis has left behind its
+    /// travel up to `h` (`clamp(t, -h, h)`) and the content follows the rest. A one-axis view so loses exactly `h` along its
+    /// axis whatever the drag's angle (60 right / 40 up scrolls a vertical view 30); a two-axis view also loses the cross
+    /// axis's travel at that sample (60 / 40 moves it 50 and 32). On a one-axis view a drag more than `cutoff` degrees off
+    /// the axis at that sample fails instead (UIKit's pan fails: nothing scrolls). An axis the content cannot move on (not
+    /// in the axes, scrolling disabled, the other side of the directional lock, or neither scrollable nor bouncing) never
+    /// begins it. `h` 0 (tests, `rebase`): engaged at once, absorbing the whole `t`.
+    static func start(_ t: CGSize, hysteresis h: CGFloat, lock: Axis?, cutoff: Double, env: PanEnvironment) -> Start {
+        guard h > 0 else { return .engage(absorbed: t) }
+        let x = canMove(.horizontal, lock: lock, env: env) && abs(t.width) >= h
+        let y = canMove(.vertical, lock: lock, env: env) && abs(t.height) >= h
+        guard x || y else { return .wait }
+        let freeX = canMove(.horizontal, lock: nil, env: env), freeY = canMove(.vertical, lock: nil, env: env)
+        if freeX != freeY {
+            let (on, off) = freeY ? (abs(t.height), abs(t.width)) : (abs(t.width), abs(t.height))
+            if Double(atan2(off, on)) * 180 / .pi > cutoff { return .fail }
+        }
+        return .engage(absorbed: CGSize(width: max(-h, min(h, t.width)), height: max(-h, min(h, t.height))))
+    }
+
+    /// Item 132 (D121): the off-axis cutoff of a one-axis view per OS (`PanEnvironment.offAxisCutoff`), measured on lone views
+    /// (ITEM132-s1, slow drags): 27.0 scrolls at 56° and fails from 62° (60° itself split: a vertical view scrolled, a horizontal
+    /// one failed), so 60°; later OSes take 27.0's until a newer runtime is swept. 17.5 / 18.5 / 26.5 scroll at every angle
+    /// measured (to 80°): none. 15 / 16 are unmeasured and take 17.5's.
+    static func offAxisCutoff(osMajor: Int) -> Double { osMajor >= 27 ? 60 : 90 }
+
+    /// The drag can move the content along `axis`: the axis is enabled (`isEnabled`) and the content scrolls or bounces
+    /// along it.
+    private static func canMove(_ axis: Axis, lock: Axis?, env: PanEnvironment) -> Bool {
+        guard isEnabled(axis, lock: lock, env: env) else { return false }
+        return axis == .horizontal ? env.bouncesX || env.boundsX.isScrollable : env.bouncesY || env.boundsY.isScrollable
     }
 }

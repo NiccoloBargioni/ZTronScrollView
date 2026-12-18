@@ -15,7 +15,7 @@ import ZTronScrollPhysics
         return e
     }
     /// Hysteresis 0: the recognition sample moves nothing, so the formulas below read directly. The hysteresis
-    /// credit (recognition moves the content by |t₀| − 10 along t₀, as native) has its own test.
+    /// credit (each axis leaves behind its travel up to 10 pt, as native) has its own tests (`PanEngagementTests`).
     static func session() -> PanSession {
         var s = PanSession()
         s.hysteresis = 0
@@ -47,11 +47,11 @@ import ZTronScrollPhysics
         _ = down(&s, e)
         #expect(lastOffset(drag(&s, e, 0, -128)) == CGPoint(x: 0, y: 250 + 118))
         #expect(lastOffset(drag(&s, e, 0, -200)) == CGPoint(x: 0, y: 250 + 190))
-        // Diagonal: the 10 pt are taken along the recognition translation (3-4-5 → 6, 8 credited 0, 0... scaled).
+        // Diagonal (D121, item 132): each axis leaves behind its travel up to 10 pt, as UIKit's pan (not 10 pt along the
+        // drag, which credited (24, 32) here). `PanEngagementTests` covers the rule.
         var d = PanSession()
         _ = down(&d, e)
-        let first = lastOffset(drag(&d, e, -30, -40))!              // |t₀| = 50 → credit 40 along (−30, −40)/50
-        #expect(abs(first.x - 24) < 1e-9 && abs(first.y - (250 + 32)) < 1e-9)
+        #expect(lastOffset(drag(&d, e, -30, -40)) == CGPoint(x: 20, y: 250 + 30))
         // A recognition sample shorter than the hysteresis moves nothing.
         var short = PanSession()
         _ = down(&short, e)

@@ -274,6 +274,7 @@ final class PanCoordinator: ObservableObject {
         // F1: UIKit's translation excludes its hysteresis; the session latches this at the touch-down.
         env.translationExcludesHysteresis = dragPath.usesUIKitPan
         env.rubberBandCoefficient = session.rubberBandCoefficient
+        env.offAxisCutoff = PanSession.offAxisCutoff(osMajor: ZTronDragPathSelector.osMajor)
         return env
     }
 
@@ -928,6 +929,9 @@ final class PanCoordinator: ObservableObject {
     private func restartPan(at location: CGPoint, time: TimeInterval) {
         handle(.touchDown(location: location, time: time, touchCount: 1))
         handle(.dragChanged(translation: .zero, startLocation: location, time: time))
+        // The gesture continues (no new hysteresis, as `UIScrollView`'s pan through a pinch): the content follows the
+        // remaining finger from here at once (D121's start rule is for a new drag).
+        session.rebase(presentation: state.peek.presentationOffset, translation: .zero, env: peekEnvironment())
         synthesizedPanStart = location
         panContinuedFromPinch = true
     }

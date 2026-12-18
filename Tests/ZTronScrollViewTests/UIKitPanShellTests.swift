@@ -150,12 +150,12 @@ struct UIKitPanShellTests {
         let rig = Rig()
         rig.down()
         rig.pan.scriptedState = .began
-        rig.pan.t = CGPoint(x: -12, y: 0); rig.pan.at = CGPoint(x: 38, y: 100)
+        rig.pan.t = CGPoint(x: -2, y: 0); rig.pan.at = CGPoint(x: 38, y: 100)      // UIKit's: 12 pt of travel minus 10
         rig.shell.action(rig.pan)
         rig.pan.scriptedState = .changed
-        rig.pan.t = CGPoint(x: -30, y: 0); rig.pan.at = CGPoint(x: 20, y: 100)
+        rig.pan.t = CGPoint(x: -20, y: 0); rig.pan.at = CGPoint(x: 20, y: 100)
         rig.shell.action(rig.pan)
-        #expect(rig.state.peek.presentationOffset.x == 30)               // F1: the whole translation, no 10 pt held back
+        #expect(rig.state.peek.presentationOffset.x == 20)               // F1: the whole translation, no 10 pt held back
         rig.pan.scriptedState = .possible
         rig.shell.action(rig.pan)                                        // nothing
         rig.pan.scriptedState = .ended
