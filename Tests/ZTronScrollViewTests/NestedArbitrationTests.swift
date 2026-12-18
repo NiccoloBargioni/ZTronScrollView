@@ -567,9 +567,10 @@ struct NestedArbitrationTests {
     }
 
     /// What rule 1 reads of an inner: scrolling enabled and the axis can move (scrollable, `.always` bounce, `alwaysBounce…`,
-    /// a refresher), never the `.automatic` bounce of a fitting axis.
-    @Test(arguments: OSPath.allCases) func canMoveForArbitrationIsTheUIKitPansAxisTest(path: OSPath) {
-        let r = make(path, innerContent: CGSize(width: 100, height: 600))      // tall: scrolls vertically, fits horizontally
+    /// a refresher, or the `.automatic` bounce of a declared axis on a view that cannot zoom), never the `.automatic` bounce
+    /// of a zoomable view's fitting axis.
+    @Test(arguments: OSPath.allCases) func canMoveForArbitrationReadsHowThePanWouldBegin(path: OSPath) {
+        let r = make(path, innerContent: CGSize(width: 100, height: 600))      // zoomable, tall: scrolls vertically only
         #expect(r.inner.coord.canMoveForArbitration(along: .vertical) && !r.inner.coord.canMoveForArbitration(along: .horizontal))
         r.inner.state.alwaysBounceHorizontal = true
         #expect(r.inner.coord.canMoveForArbitration(along: .horizontal))
@@ -578,6 +579,28 @@ struct NestedArbitrationTests {
         #expect(r.inner.coord.canMoveForArbitration(along: .horizontal))
         r.inner.state.isScrollEnabled = false
         #expect(!r.inner.coord.canMoveForArbitration(along: .vertical) && !r.inner.coord.canMoveForArbitration(along: .horizontal))
+        // A view that cannot zoom bounces along its declared axes as SwiftUI's ScrollView does (`.automatic`), content fitting
+        // or not; `.basedOnSize`, no bounces or an undeclared axis do not.
+        let list = make(path, innerAxes: .vertical, innerContent: CGSize(width: 100, height: 100), innerLimits: 1...1)
+        #expect(list.inner.coord.canMoveForArbitration(along: .vertical) && !list.inner.coord.canMoveForArbitration(along: .horizontal))
+        list.inner.coord.settings.bounceY = .basedOnSize
+        #expect(!list.inner.coord.canMoveForArbitration(along: .vertical))
+        list.inner.coord.settings.bounceY = .automatic
+        list.inner.state.bounces = false
+        #expect(!list.inner.coord.canMoveForArbitration(along: .vertical))
+    }
+
+    /// A short list (its content fits) in a pager still takes a steep swipe and rubber-bands, as SwiftUI's own vertical
+    /// `ScrollView` does there (it always bounces along its axis).
+    @Test(arguments: OSPath.allCases, [Order.innerFirst, .outerFirst])
+    func aShortListStillTakesASteepSwipe(path: OSPath, order: Order) {
+        let r = make(path, innerAxes: .vertical, innerContent: CGSize(width: 100, height: 100), innerLimits: 1...1)
+        let d = diagonal(60, 11)
+        swipe(r, dx: d.dx, dy: d.dy, order: order, end: false)
+        #expect(r.inner.dragged && r.inner.offset.y > 0, "rubber band \(r.inner.offset)")
+        expectLoser(r.outer, offset: .zero)
+        #expect(decidedTolerance(r) == 45)
+        lift(r, dx: d.dx * 1.5, dy: d.dy * 1.5, order: order)
     }
 
     // MARK: two-axis outer

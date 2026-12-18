@@ -295,13 +295,22 @@ final class PanCoordinator: ObservableObject {
         return i
     }
 
-    /// Whether a drag along `axis` could begin this view's pan as UIKit begins a scroll view's: scrolling is enabled and
-    /// the axis can move (D60 §2's `AxisInput.canMove`: scrollable, or bouncing there whatever the size; never the
-    /// `.automatic` bounce of a fitting axis, so a 1× zoomer cannot). The nested arbiter's rule 1 reads it for an inner
-    /// (item 131, `NestedScrollArbiter.OffAxisRule`). Cold: once per decision.
+    /// Whether a drag along `axis` could begin this view's pan as UIKit begins a scroll view's: scrolling is enabled and the
+    /// axis can move. The nested arbiter's rule 1 reads it for an inner (item 131, `NestedScrollArbiter.OffAxisRule`). Cold:
+    /// once per decision.
+    /// - D60 §2's `AxisInput.canMove`: scrollable, `.always` bounces, `alwaysBounce…` or a refresher there;
+    /// - also the `.automatic` bounce of a declared axis on a view that cannot zoom: SwiftUI's own `ScrollView` always
+    ///   bounces along its axes, so its pan begins there even when the content fits (a short list in a pager);
+    /// - never that bounce on a zoomable view: at its minimum scale it is a `UIScrollView` zoomer, whose pan does not begin
+    ///   along an axis its content fits (D28's `canFollow`, D60's `AxisInput`): a 1× zoomer in a pager leaves a steep
+    ///   swipe to the pager.
     func canMoveForArbitration(along axis: Axis) -> Bool {
         let e = peekEnvironment()
-        return e.isScrollEnabled && axisInput(axis, e).canMove
+        guard e.isScrollEnabled else { return false }
+        let input = axisInput(axis, e)
+        if input.canMove { return true }
+        let behavior = axis == .horizontal ? settings.bounceX : settings.bounceY
+        return input.isInAxes && behavior == .automatic && state.bounces && !state.isZoomEnabled
     }
 
     private func axisInput(_ axis: Axis, _ e: PanEnvironment) -> UIKitPanCore.AxisInput {
