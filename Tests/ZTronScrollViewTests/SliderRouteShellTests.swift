@@ -375,7 +375,7 @@ struct SliderRouteShellTests {
         let rig = Rig(ownPan: true)
         let t = rig.touch(rig.slider, at: CGPoint(x: 50, y: 110)), u = rig.touch(rig.sibling, at: CGPoint(x: 30, y: 310))
         let r = rig.down(t, event: rig.event(t, u))
-        #expect(r.hold && r.block)
+        #expect(r.hold && r.block && rig.hold.finished && rig.block.phase == .over)
         if Self.statesMove { #expect(rig.hold.state == .failed && rig.block.state == .failed) }
         rig.hold.touchesBegan([t], with: rig.event(t))                    // not possible any more (or the timer set): nothing
         rig.reset()
@@ -442,8 +442,8 @@ struct SliderRouteShellTests {
         let r = rig.down(t)
         pump(0.08)
         if Self.statesMove { #expect(rig.hold.state == .failed) }
-        #expect(rig.owner.claimedAt == [CGPoint(x: 50, y: 110)])
-        rig.hold.intervalElapsed()                                         // already over (below 26): nothing; else dropped once
+        #expect(rig.owner.claimedAt == [CGPoint(x: 50, y: 110)] && rig.hold.finished)
+        rig.hold.intervalElapsed()                                         // already over: nothing
         rig.move(t, by: CGVector(dx: 0, dy: -9), receivers: r)            // a later decision drops nothing more
         #expect(rig.owner.claimedAt.count == 1)
         rig.reset()
@@ -488,26 +488,33 @@ struct SliderRouteShellTests {
         rig.move(t, by: CGVector(dx: 2, dy: 0), receivers: r)
         if Self.statesMove { #expect(rig.block.state == .possible) }
         rig.move(t, by: CGVector(dx: 4, dy: 0), receivers: r)
+        #expect(rig.block.phase == .blocking)
         if Self.statesMove { #expect(rig.block.state == .began, "a continuous block: it holds the touch to its end") }
         #expect(ZTronRenderCounters.value("slider.block") == 1 && rig.owner.claimedAt.count == 1)
         rig.hold.reset()                                                   // UIKit resets the hold at once, mid-touch
         #expect(rig.owner.ended == 0, "the hold's reset leaves the drop")
         rig.move(t, by: CGVector(dx: 9, dy: 0), receivers: (hold: false, block: true))
+        #expect(rig.block.phase == .blocking && ZTronRenderCounters.value("slider.block") == 1)
         if Self.statesMove { #expect(rig.block.state == .changed) }
         rig.block.touchesEnded([t], with: rig.event(t))
+        #expect(rig.block.phase == .over)
         if Self.statesMove { #expect(rig.block.state == .ended) }
         rig.block.reset()
+        #expect(rig.block.phase == .possible)
         #expect(rig.block.sequence == nil && rig.owner.ended == 1, "the touch's end undoes the drop, once")
-        ZTronRenderCounters.reset()                                        // 26+ shell tests keep `.possible`: the move recounts
         let next = Rig(ownPan: true)                                       // item 130: a vertical drag from the thumb too
         let v = next.touch(next.slider, at: CGPoint(x: 50, y: 110))
         let rv = next.down(v)
         next.move(v, by: CGVector(dx: 0, dy: -6), receivers: rv)
+        #expect(next.block.phase == .blocking)
         if Self.statesMove { #expect(next.block.state == .began) }
-        #expect(ZTronRenderCounters.value("slider.block") == 1 && next.owner.claimedAt.count == 1)
+        #expect(ZTronRenderCounters.value("slider.block") == 2 && next.owner.claimedAt.count == 1)
         next.block.touchesCancelled([v], with: next.event(v))             // a cancelled touch cancels the block
+        #expect(next.block.phase == .over)
         if Self.statesMove { #expect(next.block.state == .cancelled) }
         next.block.touchesEnded([v], with: next.event(v))                 // already over: nothing
+        next.move(v, by: CGVector(dx: 0, dy: -9), receivers: (hold: false, block: true))   // over: no step
+        #expect(next.block.phase == .over)
         next.reset()
         #expect(next.owner.ended == 1)
     }
@@ -523,12 +530,14 @@ struct SliderRouteShellTests {
         #expect(r.hold && r.block && !below.block.canPrevent(swiftUI))
         #expect(below.block.gestureRecognizer(below.block, shouldRecognizeSimultaneouslyWith: swiftUI))
         below.move(t, by: CGVector(dx: 1, dy: -6), receivers: r)          // vertical in a pager: the slider's, the views drop it
+        #expect(below.hold.finished && below.block.phase == .possible)
         if Self.statesMove { #expect(below.hold.state == .failed && below.block.state == .possible) }
         below.hold.reset()
         #expect(below.owner.claimedAt.count == 1 && below.owner.ended == 0, "the hold's reset leaves the drop")
         below.move(t, by: CGVector(dx: 0, dy: -9), receivers: (hold: false, block: true))
-        if Self.statesMove { #expect(below.block.state == .possible) }
+        #expect(below.block.phase == .possible)
         below.block.touchesEnded([t], with: below.event(t))
+        #expect(below.block.phase == .over)
         if Self.statesMove { #expect(below.block.state == .failed) }
         below.block.reset()
         #expect(below.owner.ended == 1)
@@ -537,7 +546,7 @@ struct SliderRouteShellTests {
         let ru = opted.down(u)
         #expect(!opted.block.canPrevent(opted.recognizer(on: opted.host)))
         opted.move(u, by: CGVector(dx: 6, dy: 0), receivers: ru)
-        if Self.statesMove { #expect(opted.block.state == .possible) }
+        #expect(opted.block.phase == .possible)
         #expect(opted.owner.claimedAt.count == 1 && ZTronRenderCounters.value("slider.block") == 0)
         opted.reset()
         #expect(opted.owner.ended == 1)
@@ -550,9 +559,10 @@ struct SliderRouteShellTests {
             let t = track.touch(track.slider, at: CGPoint(x: 50, y: 110))
             let r = track.down(t)
             track.move(t, by: d, receivers: r)
-            if Self.statesMove { #expect(track.block.state == .possible, "it steps aside, holding the touch to its end") }
+            #expect(track.block.phase == .possible, "it steps aside, holding the touch to its end")
             #expect(track.owner.claimedAt.isEmpty)
             track.block.touchesCancelled([t], with: track.event(t))
+            #expect(track.block.phase == .over)
             if Self.statesMove { #expect(track.block.state == .failed) }
             track.reset()
         }

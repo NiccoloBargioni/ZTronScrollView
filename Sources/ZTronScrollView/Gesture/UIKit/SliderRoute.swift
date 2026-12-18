@@ -331,6 +331,9 @@ final class SliderHoldRecognizer: UIGestureRecognizer, UIGestureRecognizerDelega
     /// This recognizer's sequence; nil between sequences.
     private(set) var sequence: SliderRouteSequence?
     private var timer: Timer?
+    /// The hold set its own final state (`finish`); UIKit 26+ ignores a state a unit test scripts, so the interval reads this
+    /// beside `state`, which also catches a hold that another recognizer prevented.
+    private(set) var finished = false
 
     init(entry: SliderRouteRegistry.Entry) {
         self.entry = entry
@@ -347,6 +350,7 @@ final class SliderHoldRecognizer: UIGestureRecognizer, UIGestureRecognizerDelega
         guard view !== window else { return }
         timer?.invalidate()
         timer = nil
+        finished = false
         sequence?.end()
         sequence = nil
         view?.removeGestureRecognizer(self)
@@ -379,7 +383,7 @@ final class SliderHoldRecognizer: UIGestureRecognizer, UIGestureRecognizerDelega
 
     /// UIScrollView's delay is over: the touch reaches the slider, and the views drop the drag.
     func intervalElapsed() {
-        guard state == .possible else { return }
+        guard !finished, state == .possible else { return }
         sequence?.intervalElapsed()
         finish(.failed)
     }
@@ -407,6 +411,7 @@ final class SliderHoldRecognizer: UIGestureRecognizer, UIGestureRecognizerDelega
     private func finish(_ next: UIGestureRecognizer.State) {
         timer?.invalidate()
         timer = nil
+        finished = true
         state = next
     }
 
@@ -414,6 +419,7 @@ final class SliderHoldRecognizer: UIGestureRecognizer, UIGestureRecognizerDelega
         super.reset()
         timer?.invalidate()
         timer = nil
+        finished = false
         sequence = nil
     }
 
@@ -439,8 +445,12 @@ final class SliderHoldRecognizer: UIGestureRecognizer, UIGestureRecognizerDelega
 /// and the slider's pan runs alone, as in SwiftUI's `ScrollView`. It ends with the touch. Any other drag leaves it possible until
 /// the touch's end, where it fails, preventing nothing. It cannot be prevented.
 final class SliderBlockRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
+    /// The block's own phase. `state` follows it; the rules read it, because UIKit 26+ ignores a state a unit test scripts.
+    enum Phase: Equatable { case possible, blocking, over }
+
     private(set) weak var entry: SliderRouteRegistry.Entry?
     private(set) var sequence: SliderRouteSequence?
+    private(set) var phase = Phase.possible
 
     init(entry: SliderRouteRegistry.Entry) {
         self.entry = entry
@@ -454,6 +464,7 @@ final class SliderBlockRecognizer: UIGestureRecognizer, UIGestureRecognizerDeleg
     /// A move or a removal mid-touch ends the routed touch, as the hold's.
     func install(on window: UIWindow?) {
         guard view !== window else { return }
+        phase = .possible
         sequence?.end()
         sequence = nil
         view?.removeGestureRecognizer(self)
@@ -473,13 +484,16 @@ final class SliderBlockRecognizer: UIGestureRecognizer, UIGestureRecognizerDeleg
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesBegan(touches, with: event)
-        if state == .possible, !SliderRouteCore.tracks(eventTouches: event.allTouches?.count) { state = .failed }
+        if phase == .possible, !SliderRouteCore.tracks(eventTouches: event.allTouches?.count) {
+            phase = .over
+            state = .failed
+        }
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesMoved(touches, with: event)
         guard let sequence, let touch = touches.first else { return }
-        switch state {
+        switch phase {
         case .possible:
             let decision = sequence.decide(at: touch.location(in: nil))
             guard SliderRouteCore.blockBegins(decision, mode: sequence.mode, sliderTakes: sequence.sliderTakes,
@@ -487,10 +501,11 @@ final class SliderBlockRecognizer: UIGestureRecognizer, UIGestureRecognizerDeleg
             #if DEBUG
             ZTronRenderCounters.increment("slider.block")
             #endif
+            phase = .blocking
             state = .began
-        case .began, .changed:
+        case .blocking:
             state = .changed
-        default:
+        case .over:
             break
         }
     }
@@ -507,15 +522,17 @@ final class SliderBlockRecognizer: UIGestureRecognizer, UIGestureRecognizerDeleg
 
     /// The touch's end: a block ends (or is cancelled with the touch), a block that never began fails.
     private func finish(cancelled: Bool) {
-        switch state {
+        switch phase {
         case .possible: state = .failed
-        case .began, .changed: state = cancelled ? .cancelled : .ended
-        default: break
+        case .blocking: state = cancelled ? .cancelled : .ended
+        case .over: return
         }
+        phase = .over
     }
 
     override func reset() {
         super.reset()
+        phase = .possible
         sequence?.end()
         sequence = nil
     }
