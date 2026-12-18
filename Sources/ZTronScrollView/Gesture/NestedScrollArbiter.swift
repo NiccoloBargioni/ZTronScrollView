@@ -10,6 +10,7 @@ import ScrollArbitration
 /// - `pagingAxis` is the outer's single *effective* axis (D15: declared axes plus any axis its zoomed content
 ///   exceeds the viewport on, read at the deciding call); an outer effective on two axes decides with the dominant
 ///   axis of the translation and rule 1 disabled (it can follow any direction);
+/// - rule 1's tolerance is set per decision by `OffAxisRule` (item 131, D120): UIKit's race between the two pans;
 /// - `isContainerMoving` is the outer's `isMovingWithoutFinger`, snapshotted when the sequence begins;
 /// - a sequence begins at the outer's touch-down (18+ spatial observer) or lazily at the first ask (≤ 17, gated
 ///   observer) and ends when the outer's pan session returns to idle;
@@ -106,7 +107,11 @@ final class NestedScrollArbiter: ScrollArbiter {
                participant: ScrollArbitrationToken) -> ScrollOwner {
         // Rule 6 must not hand a swipe to a container that ignores it (see `isArbitrating`).
         guard isArbitrating else { return .participant }
-        prepare(translation)
+        let asking = participants[participant]?.value
+        // A ZTron inner's heading is its translation unless its sequence runs D60's UIKit pan (a direction, maybe a
+        // velocity); a foreign participant's is its own (UIKit's translation lacks the hysteresis): angle only.
+        let coordinator = (asking as? ArbitrationParticipant)?.coordinator
+        prepare(translation, participant: asking, isTranslation: coordinator.map { !$0.sequenceUsesUIKitPan } ?? false)
         return reference.owner(ofDragFrom: start, translation: translation, touchCount: touchCount, participant: participant)
     }
 
@@ -114,8 +119,21 @@ final class NestedScrollArbiter: ScrollArbiter {
 
     /// The outer's own question, through the same rules and cache. `start` is in the outer's content space.
     func containerOwner(ofDragFrom start: CGPoint, translation: CGSize, touchCount: Int) -> ScrollOwner {
-        prepare(translation)
+        prepare(translation, participant: resolvedParticipant(at: start), isTranslation: !(container?.sequenceUsesUIKitPan ?? false))
         return reference.containerOwner(ofDragFrom: start, translation: translation, touchCount: touchCount)
+    }
+
+    /// The participant the reference resolves `point` to: the smallest live frame containing it, the latest registered on
+    /// equal areas; a declined one is passed over (the reference holds `.null` for it).
+    private func resolvedParticipant(at point: CGPoint) -> (any ScrollArbitrationParticipant)? {
+        var best: (participant: any ScrollArbitrationParticipant, key: (CGFloat, Int))?
+        for (token, frame) in frames where !declined.contains(token) && frame.contains(point) {
+            guard let entry = participants[token], let participant = entry.value else { continue }
+            let key = (frame.width * frame.height, -entry.order)
+            if let best, best.key < key { continue }
+            best = (participant, key)
+        }
+        return best?.participant
     }
 
     /// First finger down on the outer. A no-op while a sequence the outer began is active; a sequence that began lazily
@@ -175,22 +193,56 @@ final class NestedScrollArbiter: ScrollArbiter {
         beganLazily = lazily
     }
 
-    private func prepare(_ translation: CGSize) {
+    private func prepare(_ translation: CGSize, participant: (any ScrollArbitrationParticipant)?, isTranslation: Bool) {
         if !reference.isSequenceActive { beginSequence(lazily: true) }
         // D15 effective axes, not the declared ones: a zoomed outer whose content exceeds the viewport on an axis
         // outside `axes` pages on that axis too (rule 1 must not hand such a swipe to an inner that cannot move).
         let axes = container?.effectiveAxes ?? [.horizontal, .vertical]
         switch (axes.contains(.horizontal), axes.contains(.vertical)) {
-        case (true, false):
-            reference.pagingAxis = .horizontal
-            reference.directionTolerance = 30
-        case (false, true):
-            reference.pagingAxis = .vertical
-            reference.directionTolerance = 30
+        case (true, false), (false, true):
+            let paging: Axis = axes.contains(.horizontal) ? .horizontal : .vertical
+            reference.pagingAxis = paging
+            reference.directionTolerance = OffAxisRule.tolerance(
+                translation: translation, pagingAxis: paging,
+                innerMovesAcross: Self.movesAcross(participant, paging == .horizontal ? .vertical : .horizontal),
+                isTranslation: isTranslation)
         default:
             // Two axes: the outer follows any direction, so rule 1 is moot; the finger's dominant axis decides rule 5.
             reference.pagingAxis = abs(translation.width) >= abs(translation.height) ? .horizontal : .vertical
             reference.directionTolerance = 90
+        }
+    }
+
+    /// Whether a drag along `axis` can begin `participant`'s pan, as UIKit's would begin a scroll view's (item 131):
+    /// `PanCoordinator.canMoveForArbitration(along:)` for a ZTron inner; true for a foreign participant (rule 1 as the
+    /// contract states it) or none.
+    private static func movesAcross(_ participant: (any ScrollArbitrationParticipant)?, _ axis: Axis) -> Bool {
+        guard let coordinator = (participant as? ArbitrationParticipant)?.coordinator else { return true }
+        return coordinator.canMoveForArbitration(along: axis)
+    }
+
+    /// Rule 1's tolerance for a one-axis outer (item 131, D120; SPEC S12 "Nested ZTronScrollViews"). Natively the two
+    /// scroll views' pans race: each begins once the finger has moved `hysteresis` along an axis its view can scroll, the
+    /// first to begin takes the touch, and a tie (both thresholds crossed in one touch sample) goes to the inner view, the
+    /// deeper recognizer. So for one decision:
+    /// - an inner whose pan cannot begin across the outer's axis never takes a swipe by rule 1 (90°): rules 2–6 decide,
+    ///   as when only the outer's pan can begin (a 1× zoomer in a pager, a vertical list in a vertical outer);
+    /// - an inner that can, with the translation at least `hysteresis` across the axis, has won the race or tied (0°): a
+    ///   fast drag's first sample, from any angle but the axis itself;
+    /// - otherwise neither pan has begun, and the one that will is the one whose axis the drag is closer to (45°; a
+    ///   drag at exactly 45° stays on-axis). The angle alone also decides for a heading that is not the finger's
+    ///   translation (`isTranslation` false: D60's UIKit pan, a foreign participant).
+    enum OffAxisRule {
+        /// UIScrollView's pan hysteresis along an axis (`PanSession.hysteresis`).
+        static let hysteresis: CGFloat = 10
+        /// The static boundary, degrees from the outer's axis.
+        static let boundary: Double = 45
+
+        static func tolerance(translation: CGSize, pagingAxis: Axis, innerMovesAcross: Bool, isTranslation: Bool) -> Double {
+            guard innerMovesAcross else { return 90 }
+            let across = pagingAxis == .horizontal ? translation.height : translation.width
+            if isTranslation, across.magnitude >= hysteresis { return 0 }
+            return boundary
         }
     }
 }

@@ -384,6 +384,172 @@ struct NestedArbitrationTests {
         #expect(r.decisions == 1)
     }
 
+    // MARK: item 131 (D120): rule 1 is UIKit's race between the two pans
+
+    /// The first sample of a straight drag `degrees` above the horizontal, `length` pt long, to the left and up.
+    func diagonal(_ degrees: Double, _ length: Double) -> (dx: CGFloat, dy: CGFloat) {
+        let r = degrees * .pi / 180
+        return (CGFloat(-length * cos(r)), CGFloat(-length * sin(r)))
+    }
+
+    /// Page 0 of the pager is a vertical list (tall, mid-content): it moves across the pager's axis only.
+    func listInPager(_ path: OSPath) -> Rig {
+        make(path, innerAxes: .vertical, innerContent: CGSize(width: 100, height: 600), innerOffset: CGPoint(x: 0, y: 200),
+             innerLimits: 1...1)
+    }
+
+    /// Rule 1's tolerance in the sequence's deciding input.
+    func decidedTolerance(_ r: Rig) -> Double? {
+        for entry in r.arbiter.log {
+            if case let .owner(_, _, _, _, _, _, _, input, true, _) = entry { return input?.directionTolerance }
+        }
+        return nil
+    }
+
+    /// A slow drag: ZTron decides on the first sample past its 10 pt, where neither component has reached UIKit's 10 pt
+    /// hysteresis, so neither native pan has begun; the one that will is the one whose axis the drag is closer to. Below 45°
+    /// the pager takes it (34° natively on four OSes: item 131), above 45° the list; 45° itself stays on-axis.
+    @Test(arguments: OSPath.allCases, [Order.innerFirst, .outerFirst])
+    func slowDiagonalGoesToTheAxisItIsCloserTo(path: OSPath, order: Order) {
+        for (degrees, listTakes) in [(15.0, false), (30, false), (34, false), (44, false), (45, false), (46, true), (60, true)] {
+            let r = listInPager(path)
+            let d = diagonal(degrees, 11)
+            swipe(r, dx: d.dx, dy: d.dy, order: order)
+            if listTakes {
+                #expect(r.inner.dragged && r.inner.offset.y > 200, "\(degrees)°")
+                expectLoser(r.outer, offset: .zero, "\(degrees)°")
+            } else {
+                #expect(r.outer.dragged && r.outer.offset.x > 0, "\(degrees)°")
+                expectLoser(r.inner, offset: CGPoint(x: 0, y: 200), "\(degrees)°")
+            }
+            #expect(decidedTolerance(r) == 45 && r.decisions == 1, "\(degrees)°")
+        }
+    }
+
+    /// A fast drag: a first sample 10 pt or more across the pager's axis has begun the list's pan natively, alone or in a tie
+    /// with the pager's, and a tie goes to the inner (deeper) recognizer: the list's at any angle that far off the axis.
+    /// Less than 10 pt across, the pager's pan began first.
+    @Test(arguments: OSPath.allCases, [Order.innerFirst, .outerFirst])
+    func fastFirstSampleAcrossTheHysteresisIsTheInners(path: OSPath, order: Order) {
+        for (degrees, listTakes) in [(10.0, false), (14, false), (15, true), (34, true), (60, true)] {
+            let r = listInPager(path)
+            let d = diagonal(degrees, 40)                                        // 2500 pt/s at 60 Hz
+            swipe(r, dx: d.dx, dy: d.dy, order: order)
+            if listTakes {
+                #expect(r.inner.dragged && r.inner.offset.y > 200, "\(degrees)°")
+                expectLoser(r.outer, offset: .zero, "\(degrees)°")
+            } else {
+                #expect(r.outer.dragged && r.outer.offset.x > 0, "\(degrees)°")
+                expectLoser(r.inner, offset: CGPoint(x: 0, y: 200), "\(degrees)°")
+            }
+            #expect(decidedTolerance(r) == (listTakes ? 0 : 45), "\(degrees)°")
+        }
+    }
+
+    /// A view whose pan cannot begin across the outer's axis (a 1× zoomer whose content fits, `.automatic` bounces) never
+    /// takes a swipe by rule 1: natively only the pager's pan can begin (a `UIScrollView` at its minimum zoom), so a steep
+    /// diagonal pages, slow or fast. Rules 2–6 still run (rule 5: the zoomer cannot follow).
+    @Test(arguments: OSPath.allCases, [Order.innerFirst, .outerFirst])
+    func aViewThatCannotMoveAcrossNeverTakesRuleOne(path: OSPath, order: Order) {
+        for (degrees, length) in [(34.0, 11.0), (60, 11), (34, 40), (60, 40)] {
+            let r = make(path)
+            #expect(!r.inner.coord.canMoveForArbitration(along: .vertical) && !r.inner.coord.canMoveForArbitration(along: .horizontal))
+            let d = diagonal(degrees, length)
+            swipe(r, dx: d.dx, dy: d.dy, order: order)
+            #expect(r.outer.dragged && r.outer.offset.x > 0, "\(degrees)° \(length) pt")
+            expectLoser(r.inner, offset: .zero, "\(degrees)° \(length) pt")
+            #expect(decidedTolerance(r) == 90, "\(degrees)° \(length) pt")
+        }
+        // Zoomed, the same view moves across: a steep diagonal is its own again.
+        let r = make(path, innerOffset: CGPoint(x: 50, y: 100), innerZoom: 2)
+        #expect(r.inner.coord.canMoveForArbitration(along: .vertical))
+        let d = diagonal(60, 11)
+        swipe(r, dx: d.dx, dy: d.dy, order: order)
+        #expect(r.inner.dragged)
+        expectLoser(r.outer, offset: .zero)
+    }
+
+    /// The mirror: a horizontal carousel in a vertical outer. 34° off the outer's axis, slow, scrolls the outer; 50° the carousel.
+    @Test(arguments: OSPath.allCases, [Order.innerFirst, .outerFirst])
+    func carouselInAVerticalOuterIsTheMirror(path: OSPath, order: Order) {
+        func rig() -> Rig {
+            make(path, outerAxes: .vertical, outerContent: CGSize(width: 100, height: 600), outerOffset: CGPoint(x: 0, y: 200),
+                 outerPaging: false, innerAxes: .horizontal, innerContent: CGSize(width: 300, height: 200),
+                 innerOffset: CGPoint(x: 100, y: 0), innerLimits: 1...1, innerFrame: CGRect(x: 0, y: 200, width: 100, height: 200))
+        }
+        var r = rig()
+        var d = diagonal(90 - 34, 11)
+        swipe(r, dx: d.dx, dy: d.dy, order: order)
+        #expect(r.outer.dragged && r.outer.offset.y > 200)
+        expectLoser(r.inner, offset: CGPoint(x: 100, y: 0))
+        r = rig()
+        d = diagonal(90 - 50, 11)
+        swipe(r, dx: d.dx, dy: d.dy, order: order)
+        #expect(r.inner.dragged && r.inner.offset.x > 100)
+        expectLoser(r.outer, offset: CGPoint(x: 0, y: 200))
+        #expect(decidedTolerance(r) == 45)
+    }
+
+    /// Same axis (a vertical list in a vertical outer): both pans begin on the same vertical travel, so the horizontal part of
+    /// a diagonal never decides (rule 1 off: the list cannot move across): at the list's top a finger going down and sideways
+    /// is the outer's, as a vertical one is (rule 5 fails), and mid-list it is the list's.
+    @Test(arguments: OSPath.allCases, [Order.innerFirst, .outerFirst])
+    func sameAxisDiagonalFollowsItsVerticalPart(path: OSPath, order: Order) {
+        func rig(_ innerOffset: CGPoint) -> Rig {
+            make(path, outerAxes: .vertical, outerContent: CGSize(width: 100, height: 600), outerOffset: CGPoint(x: 0, y: 200),
+                 outerPaging: false, innerAxes: .vertical, innerContent: CGSize(width: 100, height: 600), innerOffset: innerOffset,
+                 innerLimits: 1...1, innerFrame: CGRect(x: 0, y: 200, width: 100, height: 200))
+        }
+        var r = rig(.zero)
+        swipe(r, dx: -34.6, dy: 20, order: order)                                // 60° off the vertical, down and left
+        #expect(r.outer.dragged && r.outer.offset.y < 200)
+        expectLoser(r.inner, offset: .zero)
+        #expect(decidedTolerance(r) == 90)
+        r = rig(CGPoint(x: 0, y: 200))
+        swipe(r, dx: -34.6, dy: 20, order: order)
+        #expect(r.inner.dragged && r.inner.offset.y < 200)
+        expectLoser(r.outer, offset: CGPoint(x: 0, y: 200))
+    }
+
+    /// D60's UIKit pan asks with its direction, which can be a velocity: the angle alone decides (45°), never the sample test.
+    @Test(arguments: OSPath.allCases) func aUIKitPanHeadingDecidesByTheAngleOnly(path: OSPath) {
+        let r = listInPager(path)
+        r.inner.coord.dragPath = .uikitPan
+        let d = diagonal(34, 40)                                                 // the list's by the sample test
+        swipe(r, dx: d.dx, dy: d.dy, order: .innerFirst)
+        #expect(decidedTolerance(r) == 45)
+        #expect(r.outer.dragged)
+        expectLoser(r.inner, offset: CGPoint(x: 0, y: 200))
+    }
+
+    @Test func offAxisRuleTable() {
+        typealias Rule = NestedScrollArbiter.OffAxisRule
+        func t(_ w: CGFloat, _ h: CGFloat, _ axis: Axis, across: Bool = true, translation: Bool = true) -> Double {
+            Rule.tolerance(translation: CGSize(width: w, height: h), pagingAxis: axis, innerMovesAcross: across, isTranslation: translation)
+        }
+        #expect(t(-9, -6, .horizontal) == 45)                                     // slow: neither pan has begun
+        #expect(t(-30, -10, .horizontal) == 0 && t(-30, 10, .horizontal) == 0)  // 10 pt across: the inner's (tie included)
+        #expect(t(-30, -9.99, .horizontal) == 45)
+        #expect(t(-30, -10, .horizontal, translation: false) == 45)            // not a translation: the angle alone
+        #expect(t(10, -30, .vertical) == 0 && t(9.99, -30, .vertical) == 45)
+        #expect(t(-30, -30, .horizontal, across: false) == 90 && t(0, 0, .vertical, across: false) == 90)
+        #expect(Rule.hysteresis == 10 && Rule.boundary == 45)
+    }
+
+    /// What rule 1 reads of an inner: scrolling enabled and the axis can move (scrollable, `.always` bounce, `alwaysBounce…`,
+    /// a refresher), never the `.automatic` bounce of a fitting axis.
+    @Test(arguments: OSPath.allCases) func canMoveForArbitrationIsTheUIKitPansAxisTest(path: OSPath) {
+        let r = make(path, innerContent: CGSize(width: 100, height: 600))      // tall: scrolls vertically, fits horizontally
+        #expect(r.inner.coord.canMoveForArbitration(along: .vertical) && !r.inner.coord.canMoveForArbitration(along: .horizontal))
+        r.inner.state.alwaysBounceHorizontal = true
+        #expect(r.inner.coord.canMoveForArbitration(along: .horizontal))
+        r.inner.state.alwaysBounceHorizontal = false
+        r.inner.coord.settings.bounceX = .always
+        #expect(r.inner.coord.canMoveForArbitration(along: .horizontal))
+        r.inner.state.isScrollEnabled = false
+        #expect(!r.inner.coord.canMoveForArbitration(along: .vertical) && !r.inner.coord.canMoveForArbitration(along: .horizontal))
+    }
+
     // MARK: two-axis outer
 
     @Test(arguments: OSPath.allCases) func twoAxisOuterUsesTheDominantAxis(path: OSPath) {
@@ -412,7 +578,8 @@ struct NestedArbitrationTests {
         }) ?? .endSequence(id: nil, ended: false) {
             #expect(input?.pagingAxis == .horizontal && input?.directionTolerance == 90)
         }
-        // The same diagonal on a single-axis outer is off-axis (rule 1): the inner's.
+        // The same diagonal on a single-axis outer is off-axis (rule 1): the inner's (its first sample is 30 pt across: the
+        // inner's pan has begun natively, item 131).
         let single = make(path, innerContent: CGSize(width: 100, height: 600), innerOffset: CGPoint(x: 0, y: 200))
         swipe(single, dx: 40, dy: 30)
         #expect(single.inner.dragged)
@@ -449,13 +616,16 @@ struct NestedArbitrationTests {
         swipe(r, dx: 0, dy: -40, order: order)
         #expect(r.outer.dragged && r.outer.offset.y > 300)
         expectLoser(r.inner, offset: .zero)
-        // At zoom 1 the outer fits horizontally: its only effective axis is vertical, so the same horizontal swipe is
-        // off-axis (rule 1) and stays with the inner (which rubber-bands, as a zoomable view alone would), as before.
+        // At zoom 1 the outer fits horizontally: its only effective axis is vertical. The inner fits as well, so no pan can
+        // begin along x (item 131, D120: rule 1 needs an inner that can move across the outer's axis; before, it took the
+        // swipe and rubber-banded): rule 5 fails and the outer takes the swipe, following only its vertical axis, so nothing
+        // moves, as natively nothing does around a zoomer at its minimum scale.
         r = rig(outerZoom: 1, outerOffset: CGPoint(x: 0, y: 100))                // touch at content point (50, 200)
         #expect(r.outer.coord.effectiveAxes == .vertical)
         swipe(r, dx: -40, dy: 0, order: order)
-        expectLoser(r.outer, offset: CGPoint(x: 0, y: 100))
-        #expect(r.inner.coord.effectsLog.contains(.beginDragging) && r.decisions == 1)
+        expectLoser(r.inner, offset: .zero)
+        #expect(r.outer.dragged && r.outer.offset == CGPoint(x: 0, y: 100) && r.decisions == 1)
+        #expect(decidedTolerance(r) == 90)
     }
 
     // MARK: sequences

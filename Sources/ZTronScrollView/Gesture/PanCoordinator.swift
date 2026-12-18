@@ -284,24 +284,44 @@ final class PanCoordinator: ObservableObject {
         i.isScrollEnabled = e.isScrollEnabled
         i.yieldsToSheet = yieldsToSheet
         i.isEnvironmentEnabled = isEnvironmentEnabled
-        i.horizontal = .init(isInAxes: e.axes.contains(.horizontal), isScrollable: e.boundsX.isScrollable,
-                             bouncesAlways: settings.bounceX == .always && state.bounces,
-                             alwaysBounces: state.alwaysBounceHorizontal, refresherBounces: refresh?.bouncesHorizontal ?? false)
-        i.vertical = .init(isInAxes: e.axes.contains(.vertical), isScrollable: e.boundsY.isScrollable,
-                           bouncesAlways: settings.bounceY == .always && state.bounces,
-                           alwaysBounces: state.alwaysBounceVertical, refresherBounces: refresh?.bouncesVertical ?? false)
+        i.horizontal = axisInput(.horizontal, e)
+        i.vertical = axisInput(.vertical, e)
         i.container = e.hasArbiter ? uikitPanContainer() : nil
         i.cones = cones
         return i
     }
 
-    /// The one-axis container this view is a participant of: a nested outer's effective axis with the arbiter's 30°,
-    /// or an external reference arbiter's own axis and tolerance. Nil for a two-axis outer or any other arbiter.
+    /// Whether a drag along `axis` could begin this view's pan as UIKit begins a scroll view's: scrolling is enabled and
+    /// the axis can move (D60 §2's `AxisInput.canMove`: scrollable, or bouncing there whatever the size; never the
+    /// `.automatic` bounce of a fitting axis, so a 1× zoomer cannot). The nested arbiter's rule 1 reads it for an inner
+    /// (item 131, `NestedScrollArbiter.OffAxisRule`). Cold: once per decision.
+    func canMoveForArbitration(along axis: Axis) -> Bool {
+        let e = peekEnvironment()
+        return e.isScrollEnabled && axisInput(axis, e).canMove
+    }
+
+    private func axisInput(_ axis: Axis, _ e: PanEnvironment) -> UIKitPanCore.AxisInput {
+        switch axis {
+        case .horizontal:
+            return .init(isInAxes: e.axes.contains(.horizontal), isScrollable: e.boundsX.isScrollable,
+                         bouncesAlways: settings.bounceX == .always && state.bounces,
+                         alwaysBounces: state.alwaysBounceHorizontal, refresherBounces: refresh?.bouncesHorizontal ?? false)
+        case .vertical:
+            return .init(isInAxes: e.axes.contains(.vertical), isScrollable: e.boundsY.isScrollable,
+                         bouncesAlways: settings.bounceY == .always && state.bounces,
+                         alwaysBounces: state.alwaysBounceVertical, refresherBounces: refresh?.bouncesVertical ?? false)
+        }
+    }
+
+    /// The one-axis container this view is a participant of: a nested outer's effective axis with the arbiter's static
+    /// boundary (45°, item 131: this path's heading may be a velocity, so the race's sample test does not apply), or an
+    /// external reference arbiter's own axis and tolerance. Nil for a two-axis outer or any other arbiter.
     private func uikitPanContainer() -> UIKitPanCore.Container? {
         if let nested = participant?.arbiter as? NestedScrollArbiter {
+            let tolerance = NestedScrollArbiter.OffAxisRule.boundary
             switch nested.container?.effectiveAxes {
-            case .horizontal?: return .init(pagingAxis: .horizontal)
-            case .vertical?: return .init(pagingAxis: .vertical)
+            case .horizontal?: return .init(pagingAxis: .horizontal, tolerance: tolerance)
+            case .vertical?: return .init(pagingAxis: .vertical, tolerance: tolerance)
             default: return nil
             }
         }

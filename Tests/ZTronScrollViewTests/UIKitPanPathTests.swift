@@ -129,14 +129,16 @@ struct UIKitPanPathTests {
     }
 
     @Test func theContainerIsTheOneAxisArbiter() {
-        // A nested one-axis outer: its effective axis, the arbiter's 30°.
+        // A nested one-axis outer: its effective axis, the arbiter's static 45° (item 131, D120).
         let outer = coordinator(.horizontal, content: CGSize(width: 300, height: 200))
         let inner = coordinator([.horizontal, .vertical], content: CGSize(width: 100, height: 200))
         inner.setArbiter(outer.nestedArbiter)
-        #expect(inner.uikitPanInput(cones: .standard, isEnvironmentEnabled: true).container == .init(pagingAxis: .horizontal))
+        #expect(inner.uikitPanInput(cones: .standard, isEnvironmentEnabled: true).container
+                == .init(pagingAxis: .horizontal, tolerance: 45))
         let vOuter = coordinator(.vertical, content: CGSize(width: 100, height: 600))
         inner.setArbiter(vOuter.nestedArbiter)
-        #expect(inner.uikitPanInput(cones: .standard, isEnvironmentEnabled: true).container == .init(pagingAxis: .vertical))
+        #expect(inner.uikitPanInput(cones: .standard, isEnvironmentEnabled: true).container
+                == .init(pagingAxis: .vertical, tolerance: 45))
         // A two-axis outer follows any direction: no container.
         let both = coordinator([.horizontal, .vertical], content: CGSize(width: 300, height: 600))
         inner.setArbiter(both.nestedArbiter)
