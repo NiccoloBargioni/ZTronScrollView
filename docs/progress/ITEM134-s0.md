@@ -1,6 +1,6 @@
-# ITEM134-s0 handoff · 2026-12-19 · Fable 5.1 · design only (session on `main`, user "Design fix for item 134 and the wheel picker finding", then "pick another open item that's a gap in parity and has been proven hard to fix")
+# ITEM134-s0 handoff · 2026-12-19 · Fable 5.1 · design only (session on `main`, user "Design fix for item 134 and the wheel picker finding", then "pick another open item that's a gap in parity and has been proven hard to fix", then "Design another one, same criteria")
 Status: done (docs only). Nothing built, nothing run; no branch touched. The designs are on `main`; the items they fix live on
-`claude/item132-diagonal-offset` (item 134) and `claude/clever-gates-ecddbc` (item 133); item 135's gap is on `main`.
+`claude/item132-diagonal-offset` (item 134) and `claude/clever-gates-ecddbc` (item 133); item 135's gap is on `main`; item 11's residuals are on `main` (physics package).
 Changed:
 - `docs/design/ITEM134-silent-lift.md` (new): item 134. Proposed D122: a drag that never engages (D121: still waiting at the lift,
   or failed by the 27.0 cutoff) is a tracking touch that ended: no `willBeginDragging` / `willEndDragging` / `didEndDragging`, no
@@ -19,23 +19,35 @@ Changed:
   `cancelsTouchesInView`, whose `.began` is D121's engagement; default on for non-zoomable views on the SwiftUI path; spike first
   (§4, rows E1–E8), the user's two answers (§7), then the build at 100 % coverage. Scoped out and listed: zoomable views while
   editing, a native vertical page, a sheet, 15 / 16.
+- `docs/design/ITEM11-release-estimator.md` (new): the third request. Item 11's three residuals after BTN-s1–s3 (parity row 68
+  "approximate"): G3 the start-velocity estimator (ours a 100 ms fit anchored at the lift, UIKit the mean of its last three 50 ms pan
+  velocities; −11 … +10 % on short drags, hold-dependent on 27.0), edge-clamped drags near the gate resting where native flings, and
+  the two-axis stop (ours per axis, native on the vector speed: a slow axis stops ≈ 5 pt early). Proposed D124: UIKit's moves-only
+  estimator as the release velocity, the gate quantity and the spring-back seed; one shared stop time for two natural axes; §3 measures
+  first on this Mac's 18.2 / 26.4.1 with the native probe (`ButtonDragSweepUITests`, `CalibrateUITests`), M3 compares ZTron's
+  `DragGesture` stream with UIKit's on the same drag (the known 5–14 % stream difference is the risk); the calibration pins are
+  re-pinned only to native's fitted values. BTN-s3's notes folder (1.7 MB of `.bds` logs and scripts) is to be copied into the repo.
 - `docs/progress/wheel_picker_fixes_handoff.md`: dated 2026-12-18 (it was written in that session's evening, headed 2026-12-19);
   pointers to both designs under item 134 and item 133.
-- `Orchestration.md`: status line, open item 135, session log.
+- `Orchestration.md`: status line, open item 135, item 11 pointer, session log.
 Decisions: D122 proposed, not taken (the build session takes it after §3's measurement). The decision sits on the session's
 engagement, not on `pendingBegin`: the sheet proxy's lift and an engaged drag clamped at an edge keep their callbacks natively. D123 proposed, not taken: a default-on UIKit route amends
 D60's "a view without it builds no UIKit object" and needs the user's yes on the design's §7.
+D124 proposed, not taken: it changes every fling by 1–2 % and the pinned calibration, so it waits for §3's measurement and the user's yes.
 Open:
 - Item 134: §3's rows D and E (a catch with no movement, a catch then a drag that never engages): natively unknown; D60's answer is the
   default. Whether `cancelForSheetYield`'s `endDragWithoutDeceleration` speaks the end callbacks for a never-engaged drag.
 - Item 133: which `PickerDeclineTests` sibling went red once (ITEM130-s1 did not name it).
 - Item 135: whether `cancelsTouchesInView` on a representable recognizer ends a SwiftUI Button's press (§4 (a); the window route is
   the fallback); the pinch on a zoomable view while editing (scoped out, §3.3).
+- Item 11: whether `DragGesture` samples can reproduce native's start velocity within ±3 % with a moves-only estimator (§3 M3); native's
+  stop rule when one axis bounces while the other decays (M5).
 - Still waiting for the user, unrelated: the pickers' default (S3, `docs/progress/PICKER-s4.md`).
 Next:
 1. `docs/progress/wheel_picker_fixes_handoff.md` steps 1–3 on `claude/clever-gates-ecddbc` (merge, one 60° constant, the 27.0 fitted-page row).
 2. Item 134: `ITEM134-silent-lift.md` §3 (one UI lane, 4 OSes), then §4 + §5; item 133: `ITEM133-flip-reruns.md` §4, then §5.1 or §5.2.
 3. The handoff's step 4 gate on the merged code, then the docs (SPEC S6 / S11 / S12, item 132's design, Orchestration items 133 / 134, D122).
 4. Item 135: `ITEM135-press-under-drag-while-editing.md` §4 (one lane, 18.5 / 26.5 / 27.0 + 17.5 baseline; can run on the item 132 branch), §7 to the user, then §3 + §5.
+5. Item 11: `ITEM11-release-estimator.md` step 0 (copy the BTN-s3 notes into `docs/progress/ITEM11-s1-data/`), §3 (one lane, 18.2 / 26.4.1), §7 to the user, then §4 + §5 (physics first, host tests).
 Tests: none run (design only).
 Usage: not read.
