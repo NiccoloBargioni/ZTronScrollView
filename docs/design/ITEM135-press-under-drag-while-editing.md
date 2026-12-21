@@ -183,6 +183,9 @@ pattern.
 ## 6. Risks
 
 - SwiftUI may treat a representable recognizer's `cancelsTouchesInView` specially (§4 (a)): the fallback is the window route.
+- Evidence against (a), to weigh in the spike: SHEET-parity §5 item 8, K13 (27.0): with D87's proxy `UIScrollView` as the drag source a
+  drag from a SwiftUI Button fired it and scrolled 118 pt against 250 ("the press is SwiftUI's, not a `UIControl`'s"); the candidate
+  there is ordering the hosting view's recognizers after the pan (`shouldBeRequiredToFailBy`). The spike measures that candidate too.
 - The `.began`-at-engagement read-back couples the recognizer to the coordinator's synchronous handling of a sample; the shell
   already forwards every sample synchronously, so the engagement is known before `touchesMoved` returns.
 - An app whose Button starts a drag and relies on the press firing while a field is edited: that is the gap, not a feature.
