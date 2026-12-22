@@ -12,7 +12,7 @@ index 552368c..25ae3b9 100644
          if ProcessInfo.processInfo.arguments.contains("-ZTronForceAllFallbacks") {
              ZTronAvailability.forceAllFallbacks(true)
 diff --git a/Demo/ZTronScrollViewDemo/ShortContentScreen.swift b/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
-index 1bc6eb5..b762bea 100644
+index 1bc6eb5..dcfd44b 100644
 --- a/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
 +++ b/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
 @@ -221,7 +221,8 @@ struct ShortContentHeader: View {
@@ -25,3 +25,17 @@ index 1bc6eb5..b762bea 100644
          }
          // `.contain`: an identifier on a plain container would replace its children's (`header.box` would read `short.header`).
          .accessibilityElement(children: .contain)
+@@ -260,8 +261,11 @@ struct ShortNativeScrollScreen: View {
+     var body: some View {
+         ScrollView {
+             VStack(spacing: 0) {
+-                LinearGradient(colors: [.indigo, .teal], startPoint: .topLeading, endPoint: .bottomTrailing)
+-                    .frame(height: 240)
++                // d100-ui2 SCRATCH (item 108): -ZTronShortNoHeader 1 drops the header view (the no-header page's native match).
++                if HeaderDemo.argument("-ZTronShortNoHeader", "0") != "1" {
++                    LinearGradient(colors: [.indigo, .teal], startPoint: .topLeading, endPoint: .bottomTrailing)
++                        .frame(height: 240)
++                }
+                 ForEach(0..<rows, id: \.self) { HeaderRow(index: $0) }
+             }
+         }

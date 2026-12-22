@@ -53,6 +53,18 @@ a drag at 30 or more).
 
 Nothing in this folder is compiled into the library, the demo or the tests: the harness files are copied into scratch worktrees only.
 
+## Item 108: the same run against native (`-N`)
+
+    scripts/cost/run.sh -N -l 27p:2,27f:2,175:2 -c long,short,nh     # item 108's run: D against its native match, two batches per lane
+
+`-N` replaces the reference T by NT, the D app's own native page: `-ZTronShortHost nativeScroll` (T16 baseline b: a SwiftUI
+`ScrollView` with a 240 pt header view above the same `HeaderRow`s, `short.scroller`, no chrome), with `-ZTronShortNoHeader 1` for
+the no-header config (added to the native page by `harness/D.patch`). Configs `configs/cfg-nt.txt` (`D-<cfg>` as cfg-i7.txt,
+`NT-<cfg>` on the same bundle), pairs `NT-<cfg>:D-<cfg>`; one worktree, one build, one app installed. Everything else (gate, lock,
+device per batch, rotation, rep 0, pooling, `analyze.py`'s rows and void rules) is the item 107 run. Reading: a cell is at or below
+native when the sign test does not fail and the pooled median (p95) is at or below NT's; the start row (`stL`) is decided on two
+independent batches (A9 (b'), 16.11 (3)). Design doc: `docs/design/COST-item108.md`.
+
 ## Recomputing the reference tables without the raw frames
 
     for l in 27p 27f 175; do

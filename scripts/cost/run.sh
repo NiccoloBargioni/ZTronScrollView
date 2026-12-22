@@ -1,7 +1,7 @@
 #!/bin/bash
-# Item 107 cost kit entry point: the A/B frame-timing run of a candidate (D) against the tip (T). See README.md.
+# Item 107 cost kit entry point: the A/B frame-timing run of a candidate (D) against the tip (T), or with -N against native (item 108). See README.md.
 #
-#   scripts/cost/run.sh [-D sha] [-T sha] [-l lanes] [-b batches] [-r reps] [-c configs] [-s speeds] [-o dir] [--settle s] [--tag t] [--keep]
+#   scripts/cost/run.sh [-D sha] [-T sha | -N] [-l lanes] [-b batches] [-r reps] [-c configs] [-s speeds] [-o dir] [--settle s] [--tag t] [--keep]
 #
 # Everything the run makes (worktrees, DerivedData, apps, devices) is deleted at the end unless --keep; <dir>/out keeps the
 # logs, the per-lane tables and runs.tsv. Never run two of these at once on one machine (the UI lane lock serialises them, but
@@ -9,10 +9,12 @@
 KIT="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(git -C "$KIT" rev-parse --show-toplevel)" || exit 1
 export REPO
-D=HEAD; T=ef9bf89; LANES=27p; BATCHES=1; REPS=18; CFGS=long,short,nh; SPEEDS="n f"; SCRATCH=""; SETTLE=240; KEEP=0; TAG=""; BUILD=1
-usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; cat <<'U'
+D=HEAD; T=ef9bf89; LANES=27p; BATCHES=1; REPS=18; CFGS=long,short,nh; SPEEDS="n f"; SCRATCH=""; SETTLE=240; KEEP=0; TAG=""; BUILD=1; NATIVE=0
+usage() { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; cat <<'U'
   -D sha       candidate (default HEAD); the harness (harness/D.patch) must apply to its demo
   -T sha       reference (default ef9bf89, the tip); the harness (harness/T.patch) must apply
+  -N           reference = native instead of T (item 108): NT = the D app's own native page (-ZTronShortHost nativeScroll,
+               T16 baseline b), configs/cfg-nt.txt, pairs NT-<cfg>:D-<cfg>; no T worktree, build or install
   -l lanes     comma list of 27p (27.0 preferred), 27f (27.0 forced = iOS 15-16 path), 175 (17.5; preferred path);
                "27f:2,175:1" = two batches of 27f then one of 175 (default 27p, -b batches each)
   -b n         batches per lane (default 1); each batch = a new device boot
@@ -30,7 +32,7 @@ U
 while [ $# -gt 0 ]; do case "$1" in
   -D) D="$2"; shift 2;; -T) T="$2"; shift 2;; -l) LANES="$2"; shift 2;; -b) BATCHES="$2"; shift 2;; -r) REPS="$2"; shift 2;;
   -c) CFGS="$2"; shift 2;; -s) SPEEDS="$2"; shift 2;; -o) SCRATCH="$2"; shift 2;; --settle) SETTLE="$2"; shift 2;;
-  --tag) TAG="$2"; shift 2;; --keep) KEEP=1; shift;; --no-build) BUILD=0; shift;; -h|--help) usage; exit 0;;
+  --tag) TAG="$2"; shift 2;; --keep) KEEP=1; shift;; --no-build) BUILD=0; shift;; -N) NATIVE=1; shift;; -h|--help) usage; exit 0;;
   *) echo "unknown option $1" >&2; usage >&2; exit 2;; esac; done
 [ "$REPS" -ge 2 ] 2>/dev/null || { echo "-r must be >= 2 (rep 0 is discarded)" >&2; exit 2; }
 SCRATCH="${SCRATCH:-${TMPDIR:-/tmp}/ztron-cost-$$}"; SCRATCH="${SCRATCH%/}"
@@ -40,7 +42,12 @@ source "$KIT/lib.sh"
 for tool in git xcrun xcodebuild python3 codesign; do command -v $tool >/dev/null || { echo "missing tool: $tool" >&2; exit 2; }; done
 
 Dsha=$(git -C "$REPO" rev-parse --verify "$D^{commit}") || { echo "D: no such commit: $D" >&2; exit 2; }
-Tsha=$(git -C "$REPO" rev-parse --verify "$T^{commit}") || { echo "T: no such commit: $T (fetch it first)" >&2; exit 2; }
+if [ "$NATIVE" = 1 ]; then
+  Tsha=native; SIDES=D; REF=NT; CFGSRC="$KIT/configs/cfg-nt.txt"; BIDS="dev.ztron.cost.D"
+else
+  Tsha=$(git -C "$REPO" rev-parse --verify "$T^{commit}") || { echo "T: no such commit: $T (fetch it first)" >&2; exit 2; }
+  SIDES="D T"; REF=T; CFGSRC="$KIT/configs/cfg-i7.txt"; BIDS="dev.ztron.cost.D dev.ztron.cost.T"
+fi
 WD="$SCRATCH/wt-D"; WT="$SCRATCH/wt-T"; DDD="$SCRATCH/dd-D"; DDT="$SCRATCH/dd-T"; APPS="$SCRATCH/apps"
 CHILD=""
 cleanup() {
@@ -54,16 +61,16 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-# Configs: the chosen subset of configs/cfg-i7.txt (labels D-long, T-long, ...).
+# Configs: the chosen subset of the config file (cfg-i7.txt: D-long, T-long, ...; -N: cfg-nt.txt: D-long, NT-long, ...).
 CFGFILE="$SCRATCH/cfg.txt"; : > "$CFGFILE"; PAIRS=""
 for c in ${CFGS//,/ }; do
-  grep -q "^D-$c|" "$KIT/configs/cfg-i7.txt" || { echo "unknown config '$c' (long, short, nh)" >&2; exit 2; }
-  grep "^[DT]-$c|" "$KIT/configs/cfg-i7.txt" >> "$CFGFILE"; PAIRS="$PAIRS T-$c:D-$c"
+  grep -q "^D-$c|" "$CFGSRC" || { echo "unknown config '$c' (long, short, nh)" >&2; exit 2; }
+  grep "^D-$c|" "$CFGSRC" >> "$CFGFILE"; grep "^$REF-$c|" "$CFGSRC" >> "$CFGFILE"; PAIRS="$PAIRS $REF-$c:D-$c"
 done
 
 # 1. Worktrees + harness (git apply --check first).
 if [ "$BUILD" = 1 ]; then
-  for side in D T; do
+  for side in $SIDES; do
     sha=$Dsha; w=$WD; [ $side = T ] && { sha=$Tsha; w=$WT; }
     rm -rf "$w"; git -C "$REPO" worktree add --detach "$w" "$sha" >/dev/null 2>&1 || { echo "git worktree add failed for $side ($sha)" >&2; exit 1; }
     if ! git -C "$w" apply --check "$KIT/harness/$side.patch" 2>"$OUT/apply-$side.err"; then
@@ -73,9 +80,9 @@ if [ "$BUILD" = 1 ]; then
     git -C "$w" apply "$KIT/harness/$side.patch" || exit 1
     cp -R "$KIT/harness/overlay/Demo/." "$w/Demo/"
   done
-  prog "D=$Dsha T=$Tsha configs=$CFGS lanes=$LANES batches=$BATCHES reps=$REPS speeds='$SPEEDS' settle=$SETTLE"
+  prog "D=$Dsha T=$Tsha ref=$REF configs=$CFGS lanes=$LANES batches=$BATCHES reps=$REPS speeds='$SPEEDS' settle=$SETTLE"
   # 2. Builds (one at a time).
-  "$KIT/build-app.sh" "$WT" T dev.ztron.cost.T "$DDT" "$APPS" || { echo "build of T failed: $APPS/build-T.log" >&2; exit 1; }
+  [ "$NATIVE" = 1 ] || "$KIT/build-app.sh" "$WT" T dev.ztron.cost.T "$DDT" "$APPS" || { echo "build of T failed: $APPS/build-T.log" >&2; exit 1; }
   "$KIT/build-app.sh" "$WD" D dev.ztron.cost.D "$DDD" "$APPS" || { echo "build of D failed: $APPS/build-D.log" >&2; exit 1; }
   rm -rf "$DDT"
 fi
@@ -84,7 +91,7 @@ fi
 preset() { case "$1" in
   27p) echo "iOS-27-0 iPhone-18-Pro";; 27f) echo "iOS-27-0 iPhone-18-Pro --forced";; 175) echo "iOS-17-5 iPhone-15-Pro";;
   *) echo "unknown lane '$1' (27p, 27f, 175)" >&2; return 1;; esac; }
-export COST_CFG="$CFGFILE" COST_WT="$WD" COST_DD="$DDD" COST_APPS="$APPS" SETTLE SPEEDS DEVPREFIX="ztron-c107-$$-"
+export COST_CFG="$CFGFILE" COST_WT="$WD" COST_DD="$DDD" COST_APPS="$APPS" SETTLE SPEEDS DEVPREFIX="ztron-c107-$$-" APPSIDES="$SIDES" BIDS
 first=1; DONELANES=""
 for spec in ${LANES//,/ }; do
   lane="${spec%%:*}"; nb="$BATCHES"; case "$spec" in *:*) nb="${spec##*:}";; esac

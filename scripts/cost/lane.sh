@@ -4,7 +4,8 @@
 # Environment (set by run.sh): COST_CFG (config file: `label|args` lines), COST_WT (the D worktree: the UI tests build and run
 # from it), COST_DD (its DerivedData), COST_APPS (dir with D.app and T.app), COST_LOG, DEVPREFIX, SETTLE (s, default 240),
 # SPEEDS (default "n f"), FORCEDFLAG (--forced for the iOS 15-16 path), BIDS, BATCHMAX (s, default 6000), COORD.
-# Order: wait for 1-min load < 30 -> create + boot a private device (light, accessibility off, read back) -> install D and T ->
+# Order: wait for 1-min load < 30 -> create + boot a private device (light, accessibility off, read back) -> install the apps
+# (APPSIDES: D and T, or D alone with run.sh -N) ->
 # settle -> take the machine-wide UI lane lock (waits, never breaks a live owner) -> ShortCostUITests/testCost via
 # scripts/test-demo-ui.sh -> copy the apps' tmp/busy.log -> shut down, delete the device, release the lock. Per rep the speeds
 # and configs are rotated, odd reps forward and even reps reversed (ABAB / BAAB pairs), so that each pair's order alternates.
@@ -38,7 +39,7 @@ xcrun simctl spawn "$udid" defaults write com.apple.Accessibility ApplicationAcc
 ax=$(xcrun simctl spawn "$udid" defaults read com.apple.Accessibility ApplicationAccessibilityEnabled 2>&1)
 echo "DEVICE $udid appearance $(xcrun simctl ui "$udid" appearance) ax $ax boot $(date +%T)" >> "$st"
 for b2 in $BIDS; do xcrun simctl uninstall "$udid" "$b2" >/dev/null 2>&1; done
-for a in D T; do xcrun simctl install "$udid" "$COST_APPS/$a.app" || { echo "lane.sh: install of $a.app failed" >&2; exit 4; }; done
+for a in ${APPSIDES:-D T}; do xcrun simctl install "$udid" "$COST_APPS/$a.app" || { echo "lane.sh: install of $a.app failed" >&2; exit 4; }; done
 pause "$SETTLE"
 takelock "$UILOCK" "ztron-cost107 lane $lane"
 echo "UILOCK $(date +%T) load $(load1)" >> "$st"

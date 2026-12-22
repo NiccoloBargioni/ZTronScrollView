@@ -1,0 +1,8 @@
+# Item 108: the D page against its native match on the same D app (T16 baseline b: a SwiftUI ScrollView, a 240 pt header view
+# above the same rows; no chrome). The ZTron side = cfg-i7.txt's D configs. `@bid=` selects the installed app (not a launch argument).
+D-long|@bid=dev.ztron.cost.D -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 30
+NT-long|@bid=dev.ztron.cost.D -ZTronShortHost nativeScroll -ZTronShortRows 30
+D-short|@bid=dev.ztron.cost.D -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 2
+NT-short|@bid=dev.ztron.cost.D -ZTronShortHost nativeScroll -ZTronShortRows 2
+D-nh|@bid=dev.ztron.cost.D -ZTronShortNoHeader 1 -ZTronShortRows 30
+NT-nh|@bid=dev.ztron.cost.D -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 30
