@@ -107,37 +107,90 @@ struct FirstUseWarmTests {
     /// under the header, which jumped to collapsed). Now the first layout starts it: drawn from the resting top at the first
     /// frame (no jump), on the app's curve to 600 (the linear 1.2 s, the clock's spring), the header collapsing on the
     /// content's top (the seam held), and no content body or header builder run while it moves.
-    @Test(arguments: OSPath.allCases, cases)
-    func anAppearTimeAnimatedScrollWithTheSafeAreaRunsFromTheRestingTop(path: OSPath, appear: Case) {
-        let s = makeState(path)
-        let header = appear.header, duration: TimeInterval = 1.2, end: CGFloat = 600
-        let spring = appear.command == .setContentOffset
-        let tag = "\(path) \(appear.testDescription)"
-        let r = hostSampled(path, header: header) { bodies in
-            view(s, header: header, bodies: bodies) {
-                if spring {
-                    s.setContentOffset(CGPoint(x: 0, y: end), animated: true)
-                } else {
-                    withAnimation(.linear(duration: duration)) { s.scroll(to: CGPoint(x: 0, y: end)) }
-                }
-            }
-        }
-        defer { r.sampler.stop(); unhost(r.window) }
-        let t0 = CACurrentMediaTime()
-        let midTime = spring ? 0.15 : duration / 2   // the spring (omega 10.9 /s) is about half way at 0.15 s
+    /// Item 106 (d100-integ7-verify): one attempt of the row below (it hosts, runs the command, samples, and keeps what
+    /// the row judges), so that an attempt whose sampler the host starved can be run again.
+    struct Attempt {
+        var top: CGFloat = 0, safeTop: CGFloat = 0
+        var xs: [(t: CFTimeInterval, v: CGFloat)] = []
+        var curve = F.Motion()
         var mid: (phase: ZTronScrollPhase, y: CGFloat)?
         var moving: (bodies: Int, builds: Int)?
-        while CACurrentMediaTime() - t0 < duration + 0.5 {
-            pump(1.0 / 60)
-            let t = CACurrentMediaTime() - t0
-            if moving == nil, t >= min(0.15, midTime - 0.05) { moving = (r.bodies.content, ZTronRenderCounters.value("header.builder")) }
-            if mid == nil, t >= midTime { mid = (s.phase, s.contentOffset.y) }
-        }
-        let m = s.peek.metrics
-        let top = m.adjustedContentInset.top
-        #expect(abs(top - m.safeAreaInsets.top - (header ? 240 : 0)) < 0.5, "\(tag): the resting inset \(top)")
+        var bodies = 0, builds = 0
+        var phase: ZTronScrollPhase = .idle, offset: CGFloat = 0
+        var seams: [CGFloat]?
+        var load: Double = .nan
+        /// The sampler was starved: fewer than 40 samples in 1.7 s (about 100 display frames), or a gap of 6 frames
+        /// (100 ms) or more between two samples. The main thread stalled (the integration runs' host load: a 19-frame
+        /// gap with 35 samples, 28 samples with a 16-frame gap, d100-integ7-check F3), not the drawing: the frame counts
+        /// (the samples, the moving frames, the seams) cannot be judged.
+        var starved: Bool { xs.count <= 40 || curve.longestInterval >= 6 }
+    }
+
+    /// The host's 1-minute load average (the simulator reports its Mac's), for the starvation notes.
+    static func hostLoad() -> Double { var l = [Double](repeating: 0, count: 1); return getloadavg(&l, 1) == 1 ? l[0] : .nan }
+
+    /// Item 106: the curve is judged per display frame from a display link on the main thread, where SwiftUI's frames
+    /// run too, in no fixed order: a callback that comes late reads one frame's value and the next, on time, the value
+    /// of one and a half frames later (the verify's reds, both OSes, both paths: 66.2 of 662 pt in a 12 ms interval at
+    /// the spring's peak, 0.100 of the change on a bound of 0.1; the two samples around it sum to two frames' worth). So
+    /// a step is judged over two sample intervals (`F.Motion.maxStepFraction2`: the shift drops out, a jump stays half
+    /// the change or more), the spring's bound is 0.12 as the file's other spring rows (its peak is 0.067 per frame),
+    /// and an attempt whose sampler the host starved (`Attempt.starved`) is run again: 3 attempts at most, the last
+    /// judged as it is, the starvation named in its messages.
+    @Test(arguments: OSPath.allCases, cases)
+    func anAppearTimeAnimatedScrollWithTheSafeAreaRunsFromTheRestingTop(path: OSPath, appear: Case) {
+        let header = appear.header, duration: TimeInterval = 1.2, end: CGFloat = 600
+        let spring = appear.command == .setContentOffset
         let at = Self.markerAt(header: header)
-        let xs = r.sampler.samples.compactMap { x in x.content.map { (t: x.t, v: $0 - at) } }
+        let midTime = spring ? 0.15 : duration / 2   // the spring (omega 10.9 /s) is about half way at 0.15 s
+        var a = Attempt()
+        var attempts: [Attempt] = []
+        repeat {
+            a = Attempt()
+            let s = makeState(path)
+            let r = hostSampled(path, header: header) { bodies in
+                view(s, header: header, bodies: bodies) {
+                    if spring {
+                        s.setContentOffset(CGPoint(x: 0, y: end), animated: true)
+                    } else {
+                        withAnimation(.linear(duration: duration)) { s.scroll(to: CGPoint(x: 0, y: end)) }
+                    }
+                }
+            }
+            let t0 = CACurrentMediaTime()
+            while CACurrentMediaTime() - t0 < duration + 0.5 {
+                pump(1.0 / 60)
+                let t = CACurrentMediaTime() - t0
+                if a.moving == nil, t >= min(0.15, midTime - 0.05) { a.moving = (r.bodies.content, ZTronRenderCounters.value("header.builder")) }
+                if a.mid == nil, t >= midTime { a.mid = (s.phase, s.contentOffset.y) }
+            }
+            r.sampler.stop()
+            let m = s.peek.metrics
+            let top = m.adjustedContentInset.top
+            a.top = top; a.safeTop = m.safeAreaInsets.top
+            a.xs = r.sampler.samples.compactMap { x in x.content.map { (t: x.t, v: $0 - at) } }
+            a.curve = F.motion(a.xs)
+            a.phase = s.phase; a.offset = s.contentOffset.y
+            a.bodies = r.bodies.content; a.builds = ZTronRenderCounters.value("header.builder")
+            if header, let band = m.header?.band {
+                // The header collapses on the content's top: its bottom edge is the content's top until it is collapsed.
+                a.seams = r.sampler.samples.compactMap { x -> CGFloat? in
+                    guard let c = x.content.map({ $0 - at }), let h = x.header, c > top - band + 0.5 else { return nil }
+                    return c - h
+                }
+            }
+            a.load = Self.hostLoad()
+            unhost(r.window)
+            attempts.append(a)
+        } while a.starved && attempts.count < 3
+        let starvation = attempts.count > 1 || a.starved
+            ? " [item 106: \(attempts.count) attempts, samples \(attempts.map(\.xs.count)), longest gaps \(attempts.map { String(format: "%.0f", $0.curve.longestInterval) }) frames, host load \(attempts.map { String(format: "%.0f", $0.load) })\(a.starved ? ", the last judged starved" : "")]"
+            : ""
+        let tag = "\(path) \(appear.testDescription)\(starvation)"
+        // One line per case in the run's log (the 10 alone runs per OS: how often the host starved the sampler).
+        print("item 106: \(path) \(appear.testDescription): \(attempts.count) attempts, samples \(attempts.map(\.xs.count)), longest gaps \(attempts.map { String(format: "%.0f", $0.curve.longestInterval) }) frames, host load \(attempts.map { String(format: "%.0f", $0.load) }), step per sample \(String(format: "%.3f", a.curve.maxStepFraction)), over two intervals \(String(format: "%.3f", a.curve.maxStepFraction2))")
+        let top = a.top, xs = a.xs, curve = a.curve
+        #expect(abs(top - a.safeTop - (header ? 240 : 0)) < 0.5, "\(tag): the resting inset \(top)")
         let change = end + top
         let text = xs.prefix(8).map { String(format: "%.1f", $0.v) }.joined(separator: " ")
         // The first drawn frame: the resting top (a few frames of the motion at most, 10 % of it: the sampler's first
@@ -146,32 +199,25 @@ struct FirstUseWarmTests {
         if let first = xs.first {
             #expect(first.v <= top + 0.5 && first.v >= top - 0.1 * change, "\(tag): first drawn top \(first.v) vs rest \(top): \(text)")
         }
-        // On the curve: every step per display frame of its interval (`HeaderFittingContentTests.motion`, item 65: host
-        // load's dropped frames counted) within 5 % of the change on the line (1.4 % per frame) and 10 % on the spring
-        // (6.7 % at its fastest); a jump to the target is 100 %. Moving on 20 frames or more in 0.5 s, never back.
-        let curve = F.motion(xs)
-        let bound: CGFloat = spring ? 0.1 : 0.05
-        let around = curve.worst.map { w in
+        // On the curve: every step over the two display frames of two sample intervals (`HeaderFittingContentTests.motion`,
+        // item 65: host load's dropped frames counted; item 106: the sampler's phase against the drawn frame absorbed)
+        // within 5 % of the change per frame on the line (1.4 % per frame) and 12 % on the spring (6.7 % at its
+        // fastest); a jump to the target is 100 %. Moving on 20 frames or more in 0.5 s, never back.
+        let bound: CGFloat = spring ? 0.12 : 0.05
+        let around = curve.worst2.map { w in
             xs.filter { abs($0.t - xs[0].t - w.t) <= 0.1 }.map { String(format: "%.3f:%.1f", $0.t - xs[0].t, $0.v) }.joined(separator: " ")
         } ?? ""
-        #expect(curve.maxStepFraction <= bound && curve.movesIn500 >= 20 && zip(xs, xs.dropFirst()).allSatisfy { $1.v - $0.v <= 0.5 },
+        #expect(curve.maxStepFraction2 <= bound && curve.movesIn500 >= 20 && zip(xs, xs.dropFirst()).allSatisfy { $1.v - $0.v <= 0.5 },
                 "\(tag): \(curve): \(text); around the worst step: \(around)")
         #expect(abs((xs.last?.v ?? 0) + end) < 0.5, "\(tag): lands at \(xs.last?.v ?? .nan) vs \(-end)")
-        #expect(mid?.phase == .animating && (mid?.y ?? 0) > -top + 50 && (mid?.y ?? end) < end - 50,
-                "\(tag): mid-animation at \(midTime) s: \(String(describing: mid))")
-        #expect(s.phase == .idle && s.contentOffset.y == end, "\(tag): end \(s.phase) \(s.contentOffset.y)")
+        #expect(a.mid?.phase == .animating && (a.mid?.y ?? 0) > -top + 50 && (a.mid?.y ?? end) < end - 50,
+                "\(tag): mid-animation at \(midTime) s: \(String(describing: a.mid))")
+        #expect(a.phase == .idle && a.offset == end, "\(tag): end \(a.phase) \(a.offset)")
         // S4: nothing re-ran while it moved.
-        #expect(r.bodies.content == moving?.bodies, "\(tag): content bodies \(r.bodies.content) vs \(String(describing: moving))")
-        #expect(ZTronRenderCounters.value("header.builder") == moving?.builds,
-                "\(tag): header builds \(ZTronRenderCounters.value("header.builder")) vs \(String(describing: moving))")
-        if header, let band = m.header?.band {
-            // The header collapses on the content's top: its bottom edge is the content's top until it is collapsed.
-            let seams = r.sampler.samples.compactMap { x -> CGFloat? in
-                guard let c = x.content.map({ $0 - at }), let h = x.header, c > top - band + 0.5 else { return nil }
-                return c - h
-            }
-            #expect(seams.count > (spring ? 2 : 10) && seams.allSatisfy { abs($0) <= 0.5 },
-                    "\(tag): \(F().seamText(seams))")
+        #expect(a.bodies == a.moving?.bodies, "\(tag): content bodies \(a.bodies) vs \(String(describing: a.moving))")
+        #expect(a.builds == a.moving?.builds, "\(tag): header builds \(a.builds) vs \(String(describing: a.moving))")
+        if let seams = a.seams {
+            #expect(seams.count > (spring ? 2 : 10) && seams.allSatisfy { abs($0) <= 0.5 }, "\(tag): \(F().seamText(seams))")
         }
     }
 
@@ -251,7 +297,7 @@ struct FirstUseWarmTests {
             let change = b + top
             #expect(first.v <= top + 0.5 && first.v >= top - 0.1 * change, "\(tag): first drawn top \(first.v) vs rest \(top)")
             let curve = F.motion(xs)
-            #expect(curve.maxStepFraction <= (pair.second == .springOffset ? 0.12 : 0.05), "\(tag): \(curve)")
+            #expect(curve.maxStepFraction2 <= (pair.second == .springOffset ? 0.12 : 0.05), "\(tag): \(curve)")
             #expect(xs.allSatisfy { $0.v >= -b - 0.5 && $0.v <= top + 0.5 }, "\(tag): within the rest and the end")
         }
     }
@@ -328,7 +374,7 @@ struct FirstUseWarmTests {
             let change = end + top
             #expect(first.v <= top + 0.5 && first.v >= top - 0.1 * change, "\(tag): first drawn top \(first.v) vs rest \(top): \(xs.prefix(8).map { String(format: "%.1f", $0.v) }); events \(ZTronRenderCounters.eventsJoined.suffix(1200))")
             let curve = F.motion(xs)
-            #expect(curve.maxStepFraction <= (step == .springOffset ? 0.12 : 0.05), "\(tag): \(curve)")
+            #expect(curve.maxStepFraction2 <= (step == .springOffset ? 0.12 : 0.05), "\(tag): \(curve)")
         }
     }
 

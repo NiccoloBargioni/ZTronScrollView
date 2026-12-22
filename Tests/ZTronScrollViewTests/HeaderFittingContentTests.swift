@@ -231,6 +231,16 @@ struct HeaderFittingContentTests {
         var standstillSteps = 0
         /// Where the step that set `maxStepFraction` was: its time from the first sample, its two values, its frames.
         var worst: (t: CFTimeInterval, from: CGFloat, to: CGFloat, frames: CGFloat)?
+        /// Item 106 (d100-integ7-verify): the largest step over two consecutive sample intervals, per display frame of
+        /// them, as a fraction of the change. The sampler's display-link callback and SwiftUI's frame run on the same
+        /// main thread in no fixed order: a callback that comes late reads one frame's value and the next, on time, the
+        /// value of one and a half frames later (`FirstUseWarmTests`: 66.2 of 662 pt in a 12 ms interval at the
+        /// spring's peak, 0.100 of the change, on the row's bound of 0.1; the two samples around it sum to two frames'
+        /// worth). Over two intervals the shift drops out; a jump stays one: half the change or more in the window is
+        /// judged as one frame, whatever its frames.
+        var maxStepFraction2: CGFloat = 0
+        /// Where the step that set `maxStepFraction2` was (its window's end).
+        var worst2: (t: CFTimeInterval, from: CGFloat, to: CGFloat, frames: CGFloat)?
         /// The largest step between two samples as a fraction of the change, not per frame: the jump guards' measure
         /// (`< 0.5`: no step of half the change), unchanged by item 65.
         var rawStepFraction: CGFloat { total > 0.5 ? maxStep / total : 0 }
@@ -238,6 +248,8 @@ struct HeaderFittingContentTests {
             String(format: "%.1f -> %.1f (change %.1f, range %.1f): %d moving samples, %d moving frames in 0.5 s, max step %.2f pt, per frame %.3f of the change, longest interval %.1f frames",
                    start, end, total, range, moves, movesIn500, maxStep, maxStepFraction, longestInterval)
                 + (worst.map { String(format: " (worst at %.3f s: %.1f -> %.1f over %.0f frames)", $0.t, $0.from, $0.to, $0.frames) } ?? "")
+                + String(format: ", over two intervals %.3f", maxStepFraction2)
+                + (worst2.map { String(format: " (worst at %.3f s: %.1f -> %.1f over %.0f frames)", $0.t, $0.from, $0.to, $0.frames) } ?? "")
         }
     }
 
@@ -291,6 +303,19 @@ struct HeaderFittingContentTests {
             lastMoveIndex = i + 1
         }
         m.maxStepFraction = m.total > 0.5 ? perFrame / m.total : 0
+        // Item 106: the same steps over two sample intervals (the sampler's phase against the drawn frame absorbed).
+        var perFrame2: CGFloat = 0
+        if xs.count >= 3 {
+            for i in 1..<(xs.count - 1) {
+                let (p, q) = (xs[i - 1], xs[i + 1])
+                let step = abs(q.v - p.v)
+                guard step > 0.01 else { continue }
+                let frames = frameCount(p.t, q.t)
+                let span: CGFloat = step >= 0.5 * m.total ? 1 : max(2, frames)   // a jump is a jump, whatever the stall
+                if step / span > perFrame2 { perFrame2 = step / span; m.worst2 = (q.t - a.t, p.v, q.v, span) }
+            }
+        }
+        m.maxStepFraction2 = m.total > 0.5 ? perFrame2 / m.total : 0
         return m
     }
 
@@ -326,6 +351,37 @@ struct HeaderFittingContentTests {
     @Test(arguments: [3, 4]) func aChoppyDrawingTheSamplerSawIsNotExcused(every: Int) {
         let m = Self.motion(Self.synthetic(drawEvery: every))
         #expect(m.movesIn500 < 20, "the row's count of moving frames fails it: \(m)")
+    }
+
+    // MARK: Item 106 (d100-integ7-verify): the sampler's phase against the drawn frame
+
+    /// A critically damped spring (omega 10.9 /s, `setContentOffset(_:animated:)`'s) over `change`, sampled per display
+    /// frame; `phase` shifts every other sample's read by that fraction of a frame (the sampler's callback against the
+    /// drawn frame: one interval then carries 1 + `phase` frames' worth, the next 1 - `phase`); `jumpAt` draws the whole
+    /// change from that frame on.
+    static func syntheticSpring(change: CGFloat = 662, phase: Double = 0, jumpAt: Int? = nil) -> [(t: CFTimeInterval, v: CGFloat)] {
+        let omega = 10.9
+        func x(_ t: Double) -> CGFloat { CGFloat(1 - (1 + omega * t) * exp(-omega * t)) * change }
+        return (0...100).map { f in
+            let t = Double(f) / 60
+            if let j = jumpAt, f >= j { return (t: t, v: change) }
+            return (t: t, v: x(f % 2 == 1 ? t + phase / 60 : t))
+        }
+    }
+
+    /// The spring's peak step is 0.067 of the change per frame. Read half a frame out of phase every other sample, one
+    /// interval carries one and a half frames' worth (0.099, the verify's 0.100) while two intervals still carry two.
+    @Test func aSamplerPhaseShiftIsAbsorbedOverTwoIntervals() {
+        let clean = Self.motion(Self.syntheticSpring())
+        #expect(clean.maxStepFraction <= 0.07 && clean.maxStepFraction2 <= 0.07, "the clean spring: \(clean)")
+        let shifted = Self.motion(Self.syntheticSpring(phase: 0.5))
+        #expect(shifted.maxStepFraction > 0.09 && shifted.maxStepFraction2 <= 0.07, "half a frame out of phase: \(shifted)")
+    }
+
+    /// A jump to the target on the spring's way fails the two-interval measure as it fails the per-sample one.
+    @Test func aJumpFailsOverTwoIntervalsToo() {
+        let m = Self.motion(Self.syntheticSpring(jumpAt: 8))
+        #expect(m.maxStepFraction >= 0.5 && m.maxStepFraction2 >= 0.5, "\(m)")
     }
 
     struct Rig {
