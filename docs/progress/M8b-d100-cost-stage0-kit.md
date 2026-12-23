@@ -27,7 +27,8 @@ Decisions:
 - `COST_IDLEMIN` is off by default — no calm batch has shown what a clean run reads; set it from the first one.
 - The main thread's counters come from `proc_pidinfo` with the flavor `PROC_PIDTHREADCOUNTS`, which no SDK header
   declares (kit's demo overlay only) — the process's count that decision 7 names carries other threads' work (22 M in an
-  idle frame against 0.08 M). Beyond the letter of decision 7: written at §9 for the user to confirm or refuse.
+  idle frame against 0.08 M). Beyond the letter of decision 7; the user accepted it on 2026-12-23 ("I accept it"), for
+  the kit's scratch meter only (design §9).
 Open:
 - No millisecond verdict yet. Not run at all: lanes `175` and `27f`, suites `phases` (header pages, the band without a
   header, `rel-Dx`, `rel-Dc`, Debug), `size`, `attr` at 4000 Hz. `rel-NTs-nh` has one run.

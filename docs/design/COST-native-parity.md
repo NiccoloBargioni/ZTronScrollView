@@ -9,8 +9,10 @@ the kit's timing needs it below 30) and therefore read in main-thread instructio
 reopening of items 108 and 107 (ruling of 2026-12-13).
 
 **Accepted by the user on 2026-12-23** ("Accept. We will run when the machine load drops"): decisions 1, 2 and 7 of §9 (the
-per-phase pass rule, Release carries the verdict, the instruction counter in the kit only). Stage 0 is therefore started: its
-kit is built on this branch (299b621 to 01c63fd; `scripts/cost/README.md`, "Stage 0"; §5.0.1 says what it covers) and has run.
+per-phase pass rule, Release carries the verdict, the instruction counter in the kit only), and later the same day
+("I accept it") the main thread's own counter in the kit's scratch meter, which decision 7 did not name (§9). Stage 0 is
+therefore started: its kit is built on this branch (299b621 to 01c63fd; `scripts/cost/README.md`, "Stage 0"; §5.0.1 says
+what it covers) and has run.
 Its first readings, in main-thread instructions and taken on a saturated Mac, are §2.6. The verdict in milliseconds (§4)
 waits for the Mac's load to drop. Decisions 3 to 6 stay open until their stage.
 
@@ -765,11 +767,11 @@ page has no switch for it).
    and not yet tried on a simulator. Recommended: yes for the kit, because F3 needs the per-frame number. The fallback is
    `XCTCPUMetric` per run and time alone on an idle Mac. **ACCEPTED 2026-12-23.** The counter is the whole app process's
    (every thread), since the per-thread counters have no declared interface.
-   **Built beyond this, to be confirmed or refused:** the process's count turned out unusable (an idle app's other threads
-   retire up to 22 M instructions in a frame against the main thread's 0.08 M), so the kit's scratch meter also reads the
-   main thread's own counters with `proc_pidinfo` and the flavor `PROC_PIDTHREADCOUNTS`, looked up by name. That flavor
-   is not in any SDK header. It is in the kit's demo overlay only, never in the library, and every number of §2.6 comes
-   from it. Refused, §2.6 falls back to the process's count and loses its resolution.
+   **Built beyond this, and ACCEPTED 2026-12-23 ("I accept it"):** the process's count turned out unusable (an idle app's
+   other threads retire up to 22 M instructions in a frame against the main thread's 0.08 M), so the kit's scratch meter
+   also reads the main thread's own counters with `proc_pidinfo` and the flavor `PROC_PIDTHREADCOUNTS`, looked up by name.
+   That flavor is not in any SDK header. It is in the kit's demo overlay only, never in the library, and every number of
+   §2.6 comes from it. The acceptance covers the kit's scratch meter and nothing else.
 
 ## 10. Order of work
 
