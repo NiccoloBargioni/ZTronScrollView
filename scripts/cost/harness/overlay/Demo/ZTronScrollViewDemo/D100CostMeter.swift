@@ -4,10 +4,11 @@ import UIKit
 import MachO
 import os
 
-// d100-ui2 SCRATCH (never committed; T16 cost harness). `-ZTronD100Busy <start>,<max>[,<tail>]`: main-thread busy time per
-// display frame (run-loop observers: after-waiting at the lowest order to before-waiting at the highest), closed by a
-// CADisplayLink, from <start> s after the app's init for at most <max> s, or until <tail> s (default 1.4) after the last
-// touch's lift. A swizzled UIApplication.sendEvent stamps the touches (down, slop = first move >= 10 pt from the down point,
+// d100-ui2 SCRATCH (never committed; T16 cost harness). `-ZTronD100Busy <start>,<max>[,<tail>[,<gestures>]]`: main-thread busy
+// time per display frame (run-loop observers: after-waiting at the lowest order to before-waiting at the highest), closed by a
+// CADisplayLink, from <start> s after the app's init for at most <max> s, or until <tail> s (default 1.4) after the lift of
+// the <gestures>-th touch (default 1: a program of several gestures names its count, their gaps are longer than the tail).
+// A swizzled UIApplication.sendEvent stamps the touches (down, slop = first move >= 10 pt from the down point,
 // up) of every gesture of the launch. Lines appended to <tmp>/busy.log: `RUN <label> <args>`,
 // `BUSY t=<CACurrentMediaTime> dt=<ms> busy=<ms> cpu=<ms> ev=<touch events delivered in the frame>
 // [ins=<millions of instructions> cyc=<millions of cycles>]`, `TOUCH down|slop|up t=`, `NOTE <key>=<value> ...` (what the
@@ -25,6 +26,8 @@ import os
     private var hardEnd: CFTimeInterval = 0
     private var softEnd: CFTimeInterval = .infinity
     private var tail: CFTimeInterval = 1.4
+    private var expected = 1
+    private var lifts = 0
     private var wake: CFTimeInterval = 0
     private var busy: CFTimeInterval = 0
     private var cpu: UInt64 = 0
@@ -64,6 +67,7 @@ import os
         let parts = a[i + 1].split(separator: ",").compactMap { Double($0) }
         guard parts.count >= 2 else { return }
         if parts.count > 2 { shared.tail = parts[2] }
+        if parts.count > 3 { shared.expected = max(1, Int(parts[3])) }
         D100TouchStamp.install()
         DispatchQueue.main.asyncAfter(deadline: .now() + parts[0]) { shared.begin(parts[1]) }
     }
@@ -134,7 +138,8 @@ import os
         case .ended, .cancelled:
             marks.append(String(format: "TOUCH up t=%.4f\n", t))
             os_signpost(.event, log: Self.poi, name: "cost.up")
-            softEnd = t + tail
+            lifts += 1
+            if lifts >= expected { softEnd = t + tail }
         default: break
         }
     }

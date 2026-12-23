@@ -15,7 +15,7 @@ import Observation
 //   floorB5   the same spring SAMPLED in the TimelineView closure around the modifier's content (variant C)
 //   floorB6   the same spring sampled by `effectValue` under one linear SwiftUI animation of a scalar (variant A)
 //   floorBP   B1 + the flush probe: where a block performed on the run loop from the gesture runs, and whether what it
-//             writes is drawn in the frame of the move (NOTE flush.<marks of one display frame>=<frames>)
+//             writes is drawn in the frame of the move (NOTE flush.<marks of one display frame>=<frames>; `FloorProbe`)
 // Counted for the meter's NOTE line: floor.rows (bodies of the rows' container: 1 = never re-evaluated), floor.tick,
 // floor.effect.main / floor.effect.off (effect evaluations on and off the main thread).
 
@@ -228,7 +228,10 @@ struct FloorAnimated: ViewModifier {
 /// The flush probe's marks, filed per display frame: G = the gesture wrote, P = the block performed on the run loop ran (it
 /// writes the marker's value, as a delegate would in `didScroll`), A = a block dispatched to the main queue ran, B = the
 /// content leaf's body, E = the content's effect was evaluated, Z = the marker's effect was evaluated (the performed write
-/// is drawn). `GPBEZ` in one frame = the flush ran before SwiftUI's update and its write was drawn with the move.
+/// is drawn). Every non-empty frame is counted under its string. A frame ends at the meter's display-link tick, which may fall
+/// inside the sequence, so read the strings as rotations of one cycle that starts at G: `GPBEZ` (or `BEZGP`) = the flush ran
+/// before SwiftUI's update and its write was drawn with the move; `GBEPZ` = it ran after the update, drawn by a second pass;
+/// a Z in a frame of its own = drawn one frame late.
 final class FloorProbe: @unchecked Sendable {
     static let shared = FloorProbe()
     private let lock = NSLock()
@@ -245,7 +248,7 @@ final class FloorProbe: @unchecked Sendable {
         let f = shared.frame
         shared.frame = ""
         var n = 0
-        if f.contains("G") || f.contains("P") || f.contains("Z"), shared.hist.count < 24 || shared.hist[f] != nil {
+        if !f.isEmpty, shared.hist.count < 32 || shared.hist[f] != nil {
             shared.hist[f, default: 0] += 1
             n = shared.hist[f] ?? 0
         }

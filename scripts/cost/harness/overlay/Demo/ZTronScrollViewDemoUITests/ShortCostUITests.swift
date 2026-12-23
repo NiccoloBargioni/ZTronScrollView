@@ -4,7 +4,7 @@ import Darwin
 /// d100-ui2 SCRATCH (never committed): T16 cost. `ZS_COST_PLAN` = `label|program|args;...` (args space-separated), run in
 /// the given order (the host rotates the cells per rep). First a calibration launch per distinct `args` reads
 /// `short.scroller`'s frame (the only element query of the batch); every measured run then launches the demo with
-/// `-ZTronD100Busy 1.5,24,<tail> -ZTronCostLabel <label>-t<try> -ZTronCostNoProbe 1`, waits 2 s after launch() returns and
+/// `-ZTronD100Busy 1.5,24,<tail>,<gestures> -ZTronCostLabel <label>-t<try> -ZTronCostNoProbe 1`, waits 2 s after launch() returns and
 /// runs its program in SpringBoard's coordinate space (no query into the app around the gestures). A program is the gesture
 /// script of one launch, its steps 2 s apart, all from (0.5, 0.85) of the scroller:
 ///   n   a press of 0.05 s, 310 pt up at 300 pt/s (1.03 s), held 0.3 s, lifted (item 108's run; `f`: at 1000 pt/s, 0.31 s)
@@ -82,7 +82,7 @@ final class ShortCostUITests: XCTestCase {
                 let l0 = load1()
                 let sp = split(args)
                 let app = makeApp(sp.bid)
-                app.launchArguments = ["-ZTronScreen", "shortContent", "-ZTronD100Busy", "1.5,24,\(script.tail)", "-ZTronCostLabel",
+                app.launchArguments = ["-ZTronScreen", "shortContent", "-ZTronD100Busy", "1.5,24,\(script.tail),\(script.steps.count)", "-ZTronCostLabel",
                                        "\(label)-t\(attempt)", "-ZTronCostNoProbe", "1"] + sp.args + fallbacks
                 app.launch()
                 Thread.sleep(forTimeInterval: 2.0)

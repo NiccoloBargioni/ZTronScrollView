@@ -96,7 +96,7 @@ fi
 if [ "$BUILD" = 1 ]; then
   for side in $WTS; do
     sha=$Dsha; w=$WD; [ $side = T ] && { sha=$Tsha; w=$WT; }
-    rm -rf "$w"; git -C "$REPO" worktree add --detach "$w" "$sha" >/dev/null 2>&1 || { echo "git worktree add failed for $side ($sha)" >&2; exit 1; }
+    rm -rf "$w"; git -C "$REPO" worktree prune; git -C "$REPO" worktree add --detach "$w" "$sha" >/dev/null 2>&1 || { echo "git worktree add failed for $side ($sha)" >&2; exit 1; }
     if ! git -C "$w" apply --check "$KIT/harness/$side.patch" 2>"$OUT/apply-$side.err"; then
       echo "The harness does not apply to $side ($sha): refresh scripts/cost/harness/$side.patch (and the overlay files in harness/overlay/)" >&2
       echo "against that demo; see README.md, 'Refreshing the harness'. git said:" >&2; sed 's/^/  /' "$OUT/apply-$side.err" >&2; exit 1
