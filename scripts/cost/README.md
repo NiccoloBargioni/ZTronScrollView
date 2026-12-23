@@ -38,13 +38,14 @@ a drag at 30 or more).
 |---|---|
 | `run.sh` | entry point (options above) |
 | `lane.sh` | one batch: device, install, settle, lock, test run, log collection |
-| `lib.sh` | gate (processes < 3300, load, >= 8 GB free), `calm` (the load read three times: it wraps at about 1000; for a timing limit also the idle CPU share, which cannot wrap: `cpuidle`), `simgate` (a CoreSimulator service that answers), mkdir locks with owner files, killtree, pause |
+| `lib.sh` | gate (processes < 3300, load, >= 8 GB free), `calm` (the load read three times: it wraps at about 1000; for a timing limit also the idle CPU share, which cannot wrap: `cpuidle`), `steady` (calm at every reading through a hold: what a batch waits for), `simgate` (a CoreSimulator service that answers), mkdir locks with owner files, killtree, pause |
 | `build-app.sh` | build + re-bundle-id + codesign of one side (Debug, or the configuration given: Stage 0's Release app) |
 | `analyze.py` | the statistics (T16's `d100vv.py`, unchanged): windows, void rules, one-sided sign tests, pooled medians; `--dump` / `--extract` |
 | `pool.py` | pools batches (T16's `prep.py`); since Stage 0 any program name, and the runner's `COSTRUN` lines are renumbered with the meter's (before, a second batch lost its runner load readings) |
 | `phases.py` | Stage 0: the runs read per phase of each gesture; verdicts per (pair, program, gesture, phase), `--cells`, `--profile`, `--cadence`, `--rows` / `--from` |
 | `attribute.py` | Stage 0: where a phase's main-thread time goes. Reads the stack samples of `CostSampler.swift` (cells run with `-ZTronCostSample <hz>`), cuts them by the same frame rows as `phases.py`, names them with `atos`; per cell and phase: by run-loop root, by owner of the leaf (system image, or library / physics / demo inside the app), by outermost library function, inclusive tables; `--pairs` = the difference between two cells; `--folded` = collapsed stacks |
 | `hostidle.py` | Stage 0: the host's idle CPU share every 2 s beside a batch (`<lane>-b0.host.log`), on the clock of the meter's rows; it cannot wrap as the load average does |
+| `dryrun-lane.sh` | `lane.sh`'s gating against a scripted host, about five minutes: no simulator, no Xcode, no real UI lane lock (`simctl`, the load, the idle share and the UI test are stubs). Run it after any change to `lane.sh` or to `lib.sh`'s gates; it can run on a loaded Mac |
 | `phtab.py` | Stage 0: the pair lines of a `phases-<lane>.txt` as a compact table in one unit (`Mmain`, `Mev`, `Mins`, `busy`), one row per pair and gesture |
 | `dsc-extract.sh` | the images of a simulator runtime's dyld shared cache as files (iOS 27.0 keeps SwiftUI, UIKitCore, QuartzCore and CoreFoundation only in the cache), so that `atos` can name them; run once per runtime by `attribute.py --dsc` |
 | `configs/cells-s0.txt` | Stage 0's suites (`phases`, `floor`, `size`, `attr`, `smoke`): cells `suite\|label\|program\|args` and their pairs |
@@ -153,8 +154,18 @@ instrument is repaired before anything in the library changes. Nothing here touc
   test reads twice 6 s apart before a run, retakes a run whose load was high at its start or end, and ends the batch after
   three waits of 300 s that ran out (`COSTABORT loaded`). `simgate` waits for a CoreSimulator service that answers.
   **A reading that cannot wrap**: the host's idle CPU share, from the kernel's CPU ticks. For a timing limit (100 or less)
-  `calm` also needs it at or above `CALM_IDLE` percent (10; 0 = off) on each of its three readings: a saturated Mac is at
-  0 % whatever its load average shows. `hostidle.py` samples it every 2 s beside the whole batch (`<lane>-b0.host.log`;
+  `calm` also needs it at or above `CALM_IDLE` percent (40; 0 = off) on each of its three readings: a saturated Mac is at
+  0 % whatever its load average shows.
+  **A calm that lasts**: `calm` looks at 20 s, a batch needs hours and its boot six minutes. A batch therefore opens only
+  when `calm` held at every check through `CALM_HOLD` seconds (300; `steady`), and the Mac is read again after the device
+  has settled and once more when the UI lane lock is held. Loaded again at either reading, the lane runs no test: it gives
+  the lock back, deletes its device and waits again with twice the hold, up to 30 min (`FALSESTART` in the status file),
+  so a lane that waits holds neither the lock nor a simulator. It writes its readings to the progress log when a wait
+  begins and about every 30 min. Why: on 2026-12-23 a Mac that other sessions kept saturated for fourteen hours read load
+  17 with 16 % of its CPUs idle for less than six minutes; the armed batch started in it, took the lock at load 183 and
+  held it for 22 min of launches and waits, for one warm-up run, and in the two hours after not one of 4,089 samples had
+  10 % idle. `dryrun-lane.sh` checks this gating without a simulator.
+  `hostidle.py` samples the idle share every 2 s beside the whole batch (`<lane>-b0.host.log`;
   `HOSTIDLE samples / below10 / min / median` in the status file), and `phases.py` files each run's lowest sample as the
   note `host.idle.min`. `COST_IDLEMIN=<percent>` voids the runs below it; it is off by default, because no calm batch has
   yet shown what a clean run reads: set it from the first one.
@@ -164,9 +175,10 @@ instrument is repaired before anything in the library changes. Nothing here touc
   `XCTExpectFailure`: the test ends at the same place, as passed). `lane.sh` therefore runs what is left of the plan
   whatever the test's exit code (`RESUME` in the status file): `RESUMEMAX` times at most (12), not after three resumed
   runs in a row that added no run (`GIVEUP`), within `BATCHMAX`. A resumed run gets the frames already calibrated
-  (`ZS_COST_FRAMES`), so it launches nothing twice. After a `COSTABORT` the lane waits for a calm Mac before it resumes,
-  and gives the machine-wide UI lane lock back for the wait (`UILOCK again` when it has it back; `DEADLINE` where the
-  batch's time ran out meanwhile).
+  (`ZS_COST_FRAMES`), so it launches nothing twice. After a `COSTABORT` the lane waits for a Mac that stays calm
+  (`steady`) before it resumes, and gives the machine-wide UI lane lock back for the wait (`UILOCK again` when it has it
+  back on a Mac that is still calm; `DEADLINE` where the batch's time ran out meanwhile: the lock is then not taken
+  again). The test itself holds the lock through its three waits of 300 s before it gives up.
   A test that ran its whole plan and failed all the same is complete (`TESTRC` in the status file): XCTest counts the
   crash reports of any process named `xctest`, other sessions' included, as failures of the running test.
 - **The meter's log leaves the device after every test run** (`collect`), read from the device's own directory

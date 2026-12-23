@@ -14,11 +14,12 @@ load1() { sysctl -n vm.loadavg | awk '{print $2}'; }
 # keeps as a 32-bit fixed-point number, wrapped at about 1000 every 45 s: it then read 10 to 60 for a few seconds and climbed
 # back by about 130 per 5 s. Every gate that read it once opened within minutes. Readings 20 s apart cannot share a wrap.
 # For a timing limit (<limit> of 100 or less) each reading also needs the host's idle CPU share over one second at or above
-# CALM_IDLE percent (default 10; 0 = no such check): the idle share comes from the kernel's CPU ticks, so no wrap can make a
-# saturated Mac (0 % idle) read as a calm one, whatever its load average shows.
+# CALM_IDLE percent (default 40; 0 = no such check): the idle share comes from the kernel's CPU ticks, so no wrap can make a
+# saturated Mac (0 % idle) read as a calm one, whatever its load average shows. 40 and not 10: on 2026-12-23 the one dip of a
+# Mac saturated for fourteen hours read load 17 with 16 % of the CPUs idle, passed at 10 and started a batch (see steady).
 cpuidle() { iostat -n 0 -c 2 -w 1 2>/dev/null | awk 'NR > 1 && $3 ~ /^[0-9]+$/ {v = $3} END {if (v != "") print v}'; }
 calm() {
-  local i idle floor="${CALM_IDLE:-10}"
+  local i idle floor="${CALM_IDLE:-40}"
   for i in 1 2 3; do
     [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt "$1" ] || return 1
     if [ "$1" -le 100 ] && [ "$floor" -gt 0 ]; then
@@ -26,6 +27,21 @@ calm() {
     fi
     [ $i = 3 ] || sleep 10
   done
+}
+# steady <limit> [hold]: calm, and calm again at every check through <hold> seconds (default CALM_HOLD, 300; a coarse limit
+# above 100 has no hold). What a batch waits for: it needs hours and its boot six minutes, and calm alone looks at 20 s. On
+# 2026-12-23 a Mac that other sessions kept saturated read calm for less than six minutes; the batch that started in it took
+# the machine-wide UI lane lock at load 183 and held it for 22 min of launches and waits, for one warm-up run.
+steady() {
+  local hold="${2:-${CALM_HOLD:-300}}" t0
+  [ "$1" -le 100 ] || hold=0
+  calm "$1" || return 1
+  t0=$SECONDS
+  while [ $((SECONDS - t0)) -lt "$hold" ]; do
+    sleep 20
+    calm "$1" || return 1
+  done
+  return 0
 }
 # Number of processes launched by a booted simulator device (so that our own device is not counted against the limit).
 devprocs() {

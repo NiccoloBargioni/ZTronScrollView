@@ -501,7 +501,11 @@ which cannot wrap, and a sampler files it every 2 s beside each batch; one launc
 process sat in `dyld_sim`, mapping the runtime's shared cache) and XCTest ends the test there, so the lane resumes with
 the runs that are left; a CoreSimulator service that did not answer returned no app container, so the logs are now read
 from the device's directory after every test run; crash reports of other sessions' `xctest` processes count as failures
-of the running test, so a plan that ran whole is complete whatever the test reported.
+of the running test, so a plan that ran whole is complete whatever the test reported. And a calm reading of 20 s is not a
+calm Mac: the first armed verdict run started in a lull of less than six minutes (load 17, 16 % of the CPUs idle) and
+got one warm-up run in 22 min, holding the machine-wide UI lane lock; a batch now opens only on a Mac that stayed calm
+through a hold (300 s, 40 % idle), is read again after the boot and at the lock, and deletes its device where it is
+loaded again (`steady`, `FALSESTART`; checked without a simulator by `dryrun-lane.sh`).
 
 ### 5.1 Stage 1: one wake per finger frame
 

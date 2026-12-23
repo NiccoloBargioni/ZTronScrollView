@@ -7,10 +7,13 @@
 # Stage 0 (run.sh -S): COST_CELLS replaces COST_CFG and SPEEDS: a file of `label|program|args` cells, each run once per rep
 # (a program is the gesture script of one launch: n, f, n3, n2, fl, t; ShortCostUITests). COST_LOADMAX (default 30): the
 # 1-min load the batch waits for and above which a run is retaken (a smoke run of the kit on a busy Mac sets it high).
-# Order: wait for 1-min load < 30 on three readings 10 s apart (lib.sh calm) and for a CoreSimulator service that answers (simgate, before create, boot and test) ->
+# Order: wait for a Mac that stays calm (lib.sh steady: 1-min load < 30 and 40 % of the CPUs idle on every reading through
+# CALM_HOLD = 300 s) and for a CoreSimulator service that answers (simgate, before create, boot and test) ->
 # create + boot a private device (light, accessibility off, read back) -> install the apps
 # (APPSIDES: D and T, or D alone with run.sh -N) ->
-# settle -> take the machine-wide UI lane lock (waits, never breaks a live owner) -> ShortCostUITests/testCost via
+# settle -> read the Mac again (calm) -> take the machine-wide UI lane lock (waits, never breaks a live owner) -> read it once
+# more; a Mac that is loaded again at either reading gets no test run: the device is deleted, the lock given back, and the
+# lane waits again with twice the hold (FALSESTART in the status file) -> ShortCostUITests/testCost via
 # scripts/test-demo-ui.sh -> copy the apps' tmp/busy.log (and tmp/samples) -> shut down, delete the device, release the lock. Per rep the speeds
 # and configs are rotated, odd reps forward and even reps reversed (ABAB / BAAB pairs), so that each pair's order alternates.
 # A test run that ends before the end of its plan (a launch that timed out, a Mac that was not calm) is resumed with the
@@ -58,21 +61,45 @@ else
     echo "$p"; }
 fi
 P=$(plan "$reps")
-calm "$LOADMAX" || prog "lane $lane: waiting for a calm Mac (1-min load below $LOADMAX and, for a timing limit, ${CALM_IDLE:-10} % of the CPUs idle, on three readings 10 s apart; now load $(load1), idle $(cpuidle) %)"
-until calm "$LOADMAX"; do sleep 40; done
-gate "" "$out"; simgate
-udid=$(xcrun simctl create "$DEVPREFIX$lane" "com.apple.CoreSimulator.SimDeviceType.$dt" "com.apple.CoreSimulator.SimRuntime.$rt") || { echo "lane.sh: simctl create failed for $rt / $dt" >&2; exit 3; }
-echo "CREATED $udid $(date +%T) load $(load1) idle $(cpuidle)" >> "$st"
-gate "$udid" "$out"; simgate
-xcrun simctl boot "$udid" >/dev/null 2>&1; xcrun simctl bootstatus "$udid" -b >/dev/null 2>&1
-xcrun simctl ui "$udid" appearance light >/dev/null 2>&1
-xcrun simctl spawn "$udid" defaults write com.apple.Accessibility ApplicationAccessibilityEnabled -bool false >/dev/null 2>&1
-ax=$(xcrun simctl spawn "$udid" defaults read com.apple.Accessibility ApplicationAccessibilityEnabled 2>&1)
-echo "DEVICE $udid appearance $(xcrun simctl ui "$udid" appearance) ax $ax boot $(date +%T)" >> "$st"
-for b2 in $BIDS; do xcrun simctl uninstall "$udid" "$b2" >/dev/null 2>&1; done
-for a in ${APPSIDES:-D T}; do xcrun simctl install "$udid" "$COST_APPS/$a.app" || { echo "lane.sh: install of $a.app failed" >&2; exit 4; }; done
-pause "$SETTLE"
-takelock "$UILOCK" "ztron-cost107 lane $lane"
+# waitcalm <hold> [until]: wait for a Mac that stays calm through <hold> seconds (lib.sh steady); with <until> (a value of
+# SECONDS) give up there (status 1). One line in the progress log when the wait begins and one about every 30 min, with the
+# readings, so that a long wait can be told from a hang and shows how far from calm the Mac is.
+waitcalm() { local n=0
+  until steady "$LOADMAX" "$1"; do
+    [ -z "${2:-}" ] || [ $SECONDS -lt "$2" ] || return 1
+    [ $((n % 40)) != 0 ] || prog "lane $lane: waiting for a calm Mac (1-min load below $LOADMAX and, for a timing limit, ${CALM_IDLE:-40} % of the CPUs idle, on every reading through $1 s; now load $(load1), idle $(cpuidle) %)"
+    n=$((n + 1)); sleep 40
+  done; }
+# A batch takes hours, and the calm reading that opens it is ten minutes old once the device has booted and settled. So the
+# Mac is read again before the machine-wide UI lane lock is taken, and once more when it is held (the wait for it can be
+# long). Loaded again at either reading: no test run, the lock given back, the device deleted (a lane that waits holds
+# nothing), and the wait starts again with twice the hold, up to 30 min. On 2026-12-23 a lull of less than six minutes
+# opened a batch on a saturated Mac: the test then held the lock for 22 min of launches and waits, for one warm-up run.
+HOLD0="${CALM_HOLD:-300}"; hold=$HOLD0; starts=0
+while :; do
+  waitcalm "$hold"
+  gate "" "$out"; simgate
+  udid=$(xcrun simctl create "$DEVPREFIX$lane" "com.apple.CoreSimulator.SimDeviceType.$dt" "com.apple.CoreSimulator.SimRuntime.$rt") || { echo "lane.sh: simctl create failed for $rt / $dt" >&2; exit 3; }
+  echo "CREATED $udid $(date +%T) load $(load1) idle $(cpuidle)" >> "$st"
+  gate "$udid" "$out"; simgate
+  xcrun simctl boot "$udid" >/dev/null 2>&1; xcrun simctl bootstatus "$udid" -b >/dev/null 2>&1
+  xcrun simctl ui "$udid" appearance light >/dev/null 2>&1
+  xcrun simctl spawn "$udid" defaults write com.apple.Accessibility ApplicationAccessibilityEnabled -bool false >/dev/null 2>&1
+  ax=$(xcrun simctl spawn "$udid" defaults read com.apple.Accessibility ApplicationAccessibilityEnabled 2>&1)
+  echo "DEVICE $udid appearance $(xcrun simctl ui "$udid" appearance) ax $ax boot $(date +%T)" >> "$st"
+  for b2 in $BIDS; do xcrun simctl uninstall "$udid" "$b2" >/dev/null 2>&1; done
+  for a in ${APPSIDES:-D T}; do xcrun simctl install "$udid" "$COST_APPS/$a.app" || { echo "lane.sh: install of $a.app failed" >&2; exit 4; }; done
+  pause "$SETTLE"
+  if calm "$LOADMAX"; then
+    takelock "$UILOCK" "ztron-cost107 lane $lane"
+    calm "$LOADMAX" && break
+    droplocks
+  fi
+  starts=$((starts + 1)); hold=$((hold * 2)); [ $hold -le 1800 ] || hold=1800
+  echo "FALSESTART $starts $(date +%T) load $(load1) idle $(cpuidle): not calm after the boot, device $udid deleted, next hold $hold s" >> "$st"
+  prog "lane $lane: the Mac did not stay calm through the boot (load $(load1), idle $(cpuidle) %): no test run, device deleted, waiting again with a hold of $hold s ($starts)"
+  rmdev "$udid"; udid=""
+done
 echo "UILOCK $(date +%T) load $(load1) idle $(cpuidle)" >> "$st"
 gate "$udid" "$out"; simgate
 log="$out/$lane-b0.log"; : > "$out/$lane-b0.full.log"
@@ -132,8 +159,8 @@ while :; do
   # because the Mac was not calm (COSTABORT). Run what is left of the plan, whatever the exit code: RESUMEMAX times at most
   # (12), and no more once three resumed runs in a row added no run. A run counts as done once the runner printed its
   # `COSTRUN <label> try` line; the meter's log and the samples are per device, so they keep what the earlier runs wrote,
-  # and a run taken again replaces its first try (same label). After a COSTABORT the lane first waits for a calm Mac,
-  # without the UI lane lock.
+  # and a run taken again replaces its first try (same label). After a COSTABORT the lane first waits for a Mac that
+  # stays calm (steady), without the UI lane lock.
   if [ $SECONDS -lt $deadline ]; then
     rest=""; IFS=';' read -ra items <<< "$P"
     for it in "${items[@]}"; do [ -n "$it" ] || continue
@@ -150,11 +177,16 @@ while :; do
         if [ $aborted = 1 ]; then
           # This wait can last as long as the batch. The machine-wide UI lane lock is given back for it, so that a lane
           # that only waits does not hold up the other sessions' UI lanes, and taken again before the next test run.
+          # It ends at the batch's deadline, where the lock is not taken again (nothing after this loop needs it). The lock
+          # is kept only on a Mac that is still calm once it is held: the wait for it can be long too.
           prog "lane $lane: the test gave up on a loaded Mac; UI lane lock released, waiting for a calm one"
-          droplocks
-          until calm "$LOADMAX" || [ $SECONDS -ge $deadline ]; do sleep 40; done
-          takelock "$UILOCK" "ztron-cost107 lane $lane"
-          echo "UILOCK again $(date +%T) load $(load1)" >> "$st"
+          droplocks; relock=0
+          while waitcalm "$HOLD0" "$deadline"; do
+            takelock "$UILOCK" "ztron-cost107 lane $lane"
+            if calm "$LOADMAX"; then relock=1; break; fi
+            droplocks
+          done
+          [ $relock = 0 ] || echo "UILOCK again $(date +%T) load $(load1) idle $(cpuidle)" >> "$st"
         fi
         [ $SECONDS -lt $deadline ] || { echo "DEADLINE $(date +%T) left $left of $total" >> "$st"; break; }
         simgate; continue
