@@ -129,7 +129,7 @@ def analyse(r, prog):
     rows = sorted(set(r['rows']))
     g = r['touch']
     ld = max(r['runner']) if r['runner'] else -1
-    out = dict(void=None, load=ld, drops=0, ph={})
+    out = dict(void=None, load=ld, drops=0, ph={}, geo={})
     r['an'] = out
     if len(g) != len(kinds) or any('up' not in x for x in g) or any('slop' not in x for x, k in zip(g, kinds) if k != 'tap'):
         out['void'] = 'nomark'; return out
@@ -163,6 +163,7 @@ def analyse(r, prog):
         moves = [y[0] for y in rows if ps <= y[0] < up - 0.02 and y[4]]
         last = moves[-1] if moves else min(up, ps + NOMINAL.get(prog, 1.0))
         M = last - ps
+        out['geo'][gi] = (M, up - last)
         late = [y for y in rows if ps + 0.4 * M <= y[0] <= ps + 0.95 * M]
         put('late', late); put('late95', late, top, .95)
         hold = [y for y in rows if last + 0.08 <= y[0] <= up - 0.03]
@@ -227,6 +228,11 @@ if '--cells' in OPT:
         print('cell %s [%s]: %d of %d runs valid, drops %d%s' % (cfg, prog, len(ok), len(A), sum(a['drops'] for a in ok),
                                                                  ', void ' + ' '.join(vo) if vo else ''))
         for gi, kind in enumerate(PROGRAMS.get(prog, ['pull'])):
+            geo = [a['geo'][gi] for a in ok if gi in a['geo']]
+            if geo:   # what the script did: a move or a hold far from the program's is a broken run, not a cost
+                print('   g%d %-5s moved %.2f s (%.2f to %.2f), then still %.2f s before the lift' % (
+                    gi + 1, kind, st.median([x[0] for x in geo]), min(x[0] for x in geo), max(x[0] for x in geo),
+                    st.median([x[1] for x in geo])))
             for name in ORDER:
                 v = [a['ph'][(gi, name)] for a in ok if (gi, name) in a['ph']]
                 b = [x[0] for x in v if x[0] is not None]; i = [x[1] for x in v if x[1] is not None]
