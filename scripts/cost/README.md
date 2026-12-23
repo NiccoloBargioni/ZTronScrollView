@@ -39,13 +39,15 @@ a drag at 30 or more).
 | `run.sh` | entry point (options above) |
 | `lane.sh` | one batch: device, install, settle, lock, test run, log collection |
 | `lib.sh` | gate (processes < 3300, load, >= 8 GB free), mkdir locks with owner files, killtree, pause |
-| `build-app.sh` | build + re-bundle-id + codesign of one side |
+| `build-app.sh` | build + re-bundle-id + codesign of one side (Debug, or the configuration given: Stage 0's Release app) |
 | `analyze.py` | the statistics (T16's `d100vv.py`, unchanged): windows, void rules, one-sided sign tests, pooled medians; `--dump` / `--extract` |
-| `pool.py` | pools batches (T16's `prep.py`) |
+| `pool.py` | pools batches (T16's `prep.py`); since Stage 0 any program name, and the runner's `COSTRUN` lines are renumbered with the meter's (before, a second batch lost its runner load readings) |
+| `phases.py` | Stage 0: the runs read per phase of each gesture; verdicts per (pair, program, gesture, phase), `--cells`, `--profile`, `--cadence`, `--rows` / `--from` |
+| `configs/cells-s0.txt` | Stage 0's suites (`phases`, `floor`, `size`, `smoke`): cells `suite\|label\|program\|args` and their pairs |
 | `mdtable.py` | the markdown tables of an `analyze.py` output |
 | `configs/cfg-i7.txt` | the six configs: `D-long`, `T-long` (30 rows, `.bounce` header), `D-short`, `T-short` (2 rows), `D-nh`, `T-nh` (30 rows, no header) |
 | `harness/D.patch`, `harness/T.patch` | demo edits per side: `DemoApp.swift` installs `D100BusyMeter` under `-ZTronD100Busy`; `ShortContentScreen.swift` drops `HeaderProbe` under `-ZTronCostNoProbe 1`; T also gets D's `-ZTronShortNoHeader` switch |
-| `harness/overlay/Demo/...` | `D100CostMeter.swift` (per-frame main-thread busy meter) and `ShortCostUITests.swift` (the scripted drags), copied into both worktrees at run time |
+| `harness/overlay/Demo/...` | `D100CostMeter.swift` (per-frame main-thread busy meter; Stage 0: touch events, instructions and cycles per frame, `NOTE` lines), `ShortCostUITests.swift` (the scripted gestures: programs), `CostFloorScreens.swift` (Stage 0's floor pages) and `CostRows.swift` (rows with controls), copied into the worktrees at run time |
 | `harness/instruments/` | the deterministic instruments that found no difference (`CostCountScratchTests`: 39 render / S4 counters; `CostCpuScratchTests`: thread CPU of `track()`); copy into `Tests/ZTronScrollViewTests/` of a scratch worktree to run them with `scripts/test.sh -only-testing:`; not used by `run.sh` |
 | `reference/vv-27p.txt`, `vv-27f.txt`, `vv-175.txt` | the 2026-12-12/13 verify's tables (27.0 preferred, 27.0 forced, 17.5) |
 | `reference/runs.tsv.gz` | one line per kept run of those lanes: lane, batch, config, speed, rep, try, void, start row, slop row, drops, load, AX, the window frames |
@@ -64,6 +66,51 @@ the no-header config (added to the native page by `harness/D.patch`). Configs `c
 device per batch, rotation, rep 0, pooling, `analyze.py`'s rows and void rules) is the item 107 run. Reading: a cell is at or below
 native when the sign test does not fail and the pooled median (p95) is at or below NT's; the start row (`stL`) is decided on two
 independent batches (A9 (b'), 16.11 (3)). Design doc: `docs/design/COST-item108.md`.
+
+## Stage 0: per phase, Release, against native (`-S`)
+
+Stage 0 of `docs/design/COST-native-parity.md` (its sections 4 and 5.0; decisions 1, 2 and 7 accepted on 2026-12-23): the
+instrument is repaired before anything in the library changes. Nothing here touches the library.
+
+    scripts/cost/run.sh -S phases -l 27p,175,27f -r 13 --keep -o <dir>     # the per-phase verdict (about 70 min per lane)
+    scripts/cost/run.sh -S floor  -l 27p,175 -r 13 --no-build -o <dir>     # the floor experiment, same builds
+    scripts/cost/run.sh -S size   -l 27p -r 9 --no-build -o <dir>          # the size sweep
+    COST_LOADMAX=100000 scripts/cost/run.sh -S smoke -l 27p -r 2 --minpairs 1 --settle 30 --keep -o <dir>   # a check of the kit
+
+- **Suites** (`configs/cells-s0.txt`): a suite is a list of cells `label|program|args` and its pairs `ref:candidate`. `phases` =
+  the Release verdict cells (`rel-`: long, nh, short, snh = the band without a header, the flings at 60 rows, `rel-Dx-*` = the
+  ZTron page without its refresher) and the Debug subset (`dbg-`); `floor` = the floor pages B1 to B6 and the flush probe with
+  their references in the same batch; `size` = 30 / 300 / 3000 rows and rows with controls; `smoke` = every program and page once.
+- **Programs** (`ShortCostUITests.swift`): the gesture script of one launch. `n` / `f` = item 108's single pull; `n3` = pull, the
+  same drag back, pull again (the first and the second drag of a launch; each held 0.6 s, so a held finger is a phase); `n2` =
+  two pulls (pages whose pull is the rubber band); `fl` = 310 pt at 1000 pt/s lifted without a hold (both pages decelerate);
+  `t` = a tap (the floor pages B4 to B6 start their spring at its lift). Steps are 2 s apart.
+- **Builds**: one worktree, two apps: `D` = Debug (`dev.ztron.cost.D`) and `R` = Release (`dev.ztron.cost.R`), which carries
+  the verdict. The Debug build also builds the UI tests (`COST_BUILD_TESTS`), so a broken test file fails before a lane starts.
+  `--build-only` stops after the builds and keeps them; `--no-build -o <dir>` reuses them.
+- **The meter's rows**: `BUSY t= dt= busy= cpu= ev= [ins= cyc=]`. `ev` = touch events delivered in the frame (`sendEvent`);
+  `ins` / `cyc` = millions of instructions and cycles the WHOLE PROCESS retired in the frame (`proc_pid_rusage`, looked up by
+  name; absent where the call fails). Instructions do not move with the host's load, busy ms does. `NOTE k=v ...` = what a floor
+  page counted. The touches also post Points of Interest signposts (`cost.down`, `cost.slop`, `cost.up`, subsystem
+  `dev.ztron.cost`) for a time profile recorded over a run.
+- **Output**: `out/phases-<lane>.txt` = verdict lines per (pair, program, gesture, phase) in busy ms and Mins (millions of
+  instructions), then every cell by itself (`cell ...`), per-frame profiles of the first gesture, the touch-event cadence and the
+  NOTE values. `out/rows-<lane>.tsv.gz` = one line per run with every frame row (lane, batch, cfg, program, rep, try, void,
+  loads, AX, notes, touches, rows `t:dt:busy:cpu:ev:ins:cyc`, times from the first touch-down): `phases.py --from` re-reads it,
+  so a later question needs no new run.
+- **Phases** (`phases.py`, its header): start, early, late, late95, hold, lift, after, decel, decel95, clock, clock95, idle.
+  PASS = the one-sided 5 % sign test does not fail and the median and the 95th percentile of the per-run values are at or below
+  the reference's (the strict rule of item 108, per phase). Fewer than `--minpairs` (10) valid pairs: SHORT.
+- **Floor pages** (`CostFloorScreens.swift`, `-ZTronShortHost floorB1` ...): B1 = one effect, one gesture, one observable value;
+  B2 = + a second observer gesture; B3 = + a ticking clock; B23 = both; B4 = a spring stepped by the clock's action (today's clock
+  frame); B5 = the same spring sampled in the clock's closure (variant C); B6 = sampled by the effect under one SwiftUI animation
+  (variant A; `floor.effect.off` > 0 = evaluated off the main thread); BP = B1 with the flush probe: `flush.<marks>=<frames>`,
+  marks of one display frame in order: G gesture wrote, P the block performed on the run loop ran and wrote, A a block
+  dispatched to the main queue ran, B the leaf's body, E the content's effect, Z the performed write's effect. `GPBEZ` in one
+  frame = a flush performed from the gesture is drawn with the move (Stage 1's question).
+- **Traps**: the native page flings after a hold (XCUI sends no moves while it holds) and the ZTron page rests (D49), so `after`
+  compares a deceleration with a rest: read `fl` for decelerations. The ZTron pages carry a refresher and a controls strip the
+  native page lacks (`rel-Dx-*` drops the refresher). A `COST_LOADMAX` above 30 is for checking the kit, never for a verdict.
 
 ## Recomputing the reference tables without the raw frames
 

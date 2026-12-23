@@ -1,0 +1,79 @@
+# Stage 0 of docs/design/COST-native-parity.md: the suites of `run.sh -S`. One cell per line: `suite|label|program|args`;
+# `pairs|suite|ref:candidate ...` = the pairs phases.py reads (by rep; a pair needs the same program on both sides).
+# A label never ends in -<digits>; @bid picks the installed app: dev.ztron.cost.R = the Release build (rel-),
+# dev.ztron.cost.D = the Debug build (dbg-). Programs: scripts/cost/harness/overlay/.../ShortCostUITests.swift.
+# Cells in pair order: a rep runs them forward or reversed, so a pair's two runs stay next to each other.
+#
+# The verdict of design section 4, per phase, on the Release build (rel-), and the Debug subset (dbg-).
+# n3 = pull, pull back, pull (the first and the second drag of a launch, a finger held still 0.6 s);
+# n2 = pull, pull on the pages whose pull is the rubber band; fl = a fling (no hold);
+# rel-Dx-* = the ZTron page without its refresher (-ZTronShortRefresher 0): what the refresher costs (design 2.5).
+phases|rel-D-long|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 30
+phases|rel-NT-long|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortRows 30
+phases|rel-D-nh|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortNoHeader 1 -ZTronShortRows 30
+phases|rel-NT-nh|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 30
+phases|rel-Dx-nh|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortNoHeader 1 -ZTronShortRefresher 0 -ZTronShortRows 30
+phases|rel-D-short|n2|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 2
+phases|rel-NT-short|n2|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortRows 2
+phases|rel-D-snh|n2|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortNoHeader 1 -ZTronShortRows 2
+phases|rel-NT-snh|n2|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 2
+phases|rel-D-long60|fl|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 60
+phases|rel-NT-long60|fl|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortRows 60
+phases|rel-D-nh60|fl|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortNoHeader 1 -ZTronShortRows 60
+phases|rel-NT-nh60|fl|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 60
+phases|dbg-D-nh|n3|@bid=dev.ztron.cost.D -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortNoHeader 1 -ZTronShortRows 30
+phases|dbg-NT-nh|n3|@bid=dev.ztron.cost.D -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 30
+phases|dbg-D-long|n3|@bid=dev.ztron.cost.D -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 30
+phases|dbg-NT-long|n3|@bid=dev.ztron.cost.D -ZTronShortHost nativeScroll -ZTronShortRows 30
+phases|rel-Dx-long|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRefresher 0 -ZTronShortRows 30
+pairs|phases|rel-NT-long:rel-D-long rel-NT-nh:rel-D-nh rel-NT-short:rel-D-short rel-NT-snh:rel-D-snh rel-NT-long60:rel-D-long60 rel-NT-nh60:rel-D-nh60 rel-NT-nh:rel-Dx-nh rel-Dx-nh:rel-D-nh rel-NT-long:rel-Dx-long rel-Dx-long:rel-D-long dbg-NT-nh:dbg-D-nh dbg-NT-long:dbg-D-long
+#
+# The floor experiment (design appendix B; harness/overlay CostFloorScreens.swift): what the smallest pure-SwiftUI
+# scroller costs against native (B0 = rel-NT-nh) and against the library (rel-D-nh) in one batch. B1 to B23 are pulled
+# (n3); B4 to B6 run a spring from a tap (t), read against the flings of the native and the ZTron page (fl);
+# BP = the flush probe (its NOTE line: where a block performed on the run loop runs).
+floor|rel-B1|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1 -ZTronShortRows 30
+floor|rel-NT-nh|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 30
+floor|rel-B2|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB2 -ZTronShortRows 30
+floor|rel-B3|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB3 -ZTronShortRows 30
+floor|rel-B23|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23 -ZTronShortRows 30
+floor|rel-D-nh|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortNoHeader 1 -ZTronShortRows 30
+floor|rel-B4|t|@bid=dev.ztron.cost.R -ZTronShortHost floorB4 -ZTronShortRows 30
+floor|rel-B5|t|@bid=dev.ztron.cost.R -ZTronShortHost floorB5 -ZTronShortRows 30
+floor|rel-B6|t|@bid=dev.ztron.cost.R -ZTronShortHost floorB6 -ZTronShortRows 30
+floor|rel-NT-nh60|fl|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 60
+floor|rel-D-nh60|fl|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortNoHeader 1 -ZTronShortRows 60
+floor|rel-BP|n|@bid=dev.ztron.cost.R -ZTronShortHost floorBP -ZTronShortRows 30
+pairs|floor|rel-NT-nh:rel-B1 rel-NT-nh:rel-B2 rel-NT-nh:rel-B3 rel-NT-nh:rel-B23 rel-NT-nh:rel-D-nh rel-B1:rel-B2 rel-B1:rel-B3 rel-B1:rel-B23 rel-B23:rel-D-nh rel-B4:rel-B5 rel-B4:rel-B6 rel-NT-nh60:rel-D-nh60
+#
+# The size sweep (design 5.0 item 9): 30, 300 and 3000 rows, and rows with two controls each (nhc), one pull (n).
+size|rel-D-nh|n|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortNoHeader 1 -ZTronShortRows 30
+size|rel-NT-nh|n|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 30
+size|rel-D-nh300|n|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortNoHeader 1 -ZTronShortRows 300
+size|rel-NT-nh300|n|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 300
+size|rel-D-nh3000|n|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortNoHeader 1 -ZTronShortRows 3000
+size|rel-NT-nh3000|n|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 3000
+size|rel-D-nhc|n|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortNoHeader 1 -ZTronCostRowControls 1 -ZTronShortRows 30
+size|rel-NT-nhc|n|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronCostRowControls 1 -ZTronShortRows 30
+size|rel-D-nhc300|n|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortNoHeader 1 -ZTronCostRowControls 1 -ZTronShortRows 300
+size|rel-NT-nhc300|n|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronCostRowControls 1 -ZTronShortRows 300
+pairs|size|rel-NT-nh:rel-D-nh rel-NT-nh300:rel-D-nh300 rel-NT-nh3000:rel-D-nh3000 rel-NT-nhc:rel-D-nhc rel-NT-nhc300:rel-D-nhc300
+#
+# A check of the kit itself: every program and page kind once (run it with -r 2 --minpairs 1; on a busy Mac with
+# COST_LOADMAX=100000, which also keeps the loaded runs in the analysis).
+smoke|rel-D-nh|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortNoHeader 1 -ZTronShortRows 30
+smoke|rel-NT-nh|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 30
+smoke|rel-D-short|n2|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortRows 2
+smoke|rel-NT-short|n2|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortRows 2
+smoke|rel-D-nh60|fl|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortNoHeader 1 -ZTronShortRows 60
+smoke|rel-NT-nh60|fl|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 60
+smoke|rel-B23|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23 -ZTronShortRows 30
+smoke|rel-B4|t|@bid=dev.ztron.cost.R -ZTronShortHost floorB4 -ZTronShortRows 30
+smoke|rel-B5|t|@bid=dev.ztron.cost.R -ZTronShortHost floorB5 -ZTronShortRows 30
+smoke|rel-B6|t|@bid=dev.ztron.cost.R -ZTronShortHost floorB6 -ZTronShortRows 30
+smoke|rel-BP|n|@bid=dev.ztron.cost.R -ZTronShortHost floorBP -ZTronShortRows 30
+smoke|dbg-D-nh|n3|@bid=dev.ztron.cost.D -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortNoHeader 1 -ZTronShortRows 30
+smoke|dbg-NT-nh|n3|@bid=dev.ztron.cost.D -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 30
+smoke|rel-D-nhc|n|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortNoHeader 1 -ZTronCostRowControls 1 -ZTronShortRows 30
+smoke|rel-NT-nhc|n|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronCostRowControls 1 -ZTronShortRows 30
+pairs|smoke|rel-NT-nh:rel-D-nh rel-NT-short:rel-D-short rel-NT-nh60:rel-D-nh60 rel-NT-nh:rel-B23 dbg-NT-nh:dbg-D-nh rel-NT-nhc:rel-D-nhc rel-B4:rel-B5

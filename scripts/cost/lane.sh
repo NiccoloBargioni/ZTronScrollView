@@ -4,6 +4,9 @@
 # Environment (set by run.sh): COST_CFG (config file: `label|args` lines), COST_WT (the D worktree: the UI tests build and run
 # from it), COST_DD (its DerivedData), COST_APPS (dir with D.app and T.app), COST_LOG, DEVPREFIX, SETTLE (s, default 240),
 # SPEEDS (default "n f"), FORCEDFLAG (--forced for the iOS 15-16 path), BIDS, BATCHMAX (s, default 6000), COORD.
+# Stage 0 (run.sh -S): COST_CELLS replaces COST_CFG and SPEEDS: a file of `label|program|args` cells, each run once per rep
+# (a program is the gesture script of one launch: n, f, n3, n2, fl, t; ShortCostUITests). COST_LOADMAX (default 30): the
+# 1-min load the batch waits for and above which a run is retaken (a smoke run of the kit on a busy Mac sets it high).
 # Order: wait for 1-min load < 30 -> create + boot a private device (light, accessibility off, read back) -> install the apps
 # (APPSIDES: D and T, or D alone with run.sh -N) ->
 # settle -> take the machine-wide UI lane lock (waits, never breaks a live owner) -> ShortCostUITests/testCost via
@@ -18,17 +21,30 @@ udid=""
 cleanup() { droplocks; rmdev "$udid"; echo "EXIT $(date +%T)" >> "$st"; }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
-CF=(); while IFS= read -r line; do CF+=("$line"); done < <(grep -v '^#' "$COST_CFG" | grep '|')
-n=${#CF[@]}; SPS=(${SPEEDS:-n f}); m=${#SPS[@]}
-[ "$n" -gt 0 ] || { echo "lane.sh: no configs in $COST_CFG" >&2; exit 2; }
-plan() { local r j i sp c p=""
-  for r in $(seq 0 $(( $1 - 1 ))); do
-    for j in $(seq 0 $((m - 1))); do sp=${SPS[$(( (j + r) % m ))]}
+LOADMAX="${COST_LOADMAX:-30}"
+if [ -n "${COST_CELLS:-}" ]; then
+  CF=(); while IFS= read -r line; do CF+=("$line"); done < <(grep -v '^#' "$COST_CELLS" | grep '|.*|')
+  n=${#CF[@]}
+  [ "$n" -gt 0 ] || { echo "lane.sh: no cells in $COST_CELLS" >&2; exit 2; }
+  plan() { local r i c lab rest p=""
+    for r in $(seq 0 $(( $1 - 1 ))); do
       for i in $( [ $((r % 2)) = 1 ] && seq 0 $((n - 1)) || seq $((n - 1)) -1 0 ); do c=${CF[$(( (i + r) % n ))]}
-        p="$p${c%%|*}-$sp-$r|$sp|${c#*|};"; done; done; done
-  echo "$p"; }
+        lab=${c%%|*}; rest=${c#*|}
+        p="$p$lab-${rest%%|*}-$r|${rest%%|*}|${rest#*|};"; done; done
+    echo "$p"; }
+else
+  CF=(); while IFS= read -r line; do CF+=("$line"); done < <(grep -v '^#' "$COST_CFG" | grep '|')
+  n=${#CF[@]}; SPS=(${SPEEDS:-n f}); m=${#SPS[@]}
+  [ "$n" -gt 0 ] || { echo "lane.sh: no configs in $COST_CFG" >&2; exit 2; }
+  plan() { local r j i sp c p=""
+    for r in $(seq 0 $(( $1 - 1 ))); do
+      for j in $(seq 0 $((m - 1))); do sp=${SPS[$(( (j + r) % m ))]}
+        for i in $( [ $((r % 2)) = 1 ] && seq 0 $((n - 1)) || seq $((n - 1)) -1 0 ); do c=${CF[$(( (i + r) % n ))]}
+          p="$p${c%%|*}-$sp-$r|$sp|${c#*|};"; done; done; done
+    echo "$p"; }
+fi
 P=$(plan "$reps")
-until [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt 30 ]; do sleep 60; done
+until [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt "$LOADMAX" ]; do sleep 60; done
 gate "" "$out"
 udid=$(xcrun simctl create "$DEVPREFIX$lane" "com.apple.CoreSimulator.SimDeviceType.$dt" "com.apple.CoreSimulator.SimRuntime.$rt") || { echo "lane.sh: simctl create failed for $rt / $dt" >&2; exit 3; }
 echo "CREATED $udid $(date +%T) load $(load1)" >> "$st"
@@ -46,6 +62,7 @@ echo "UILOCK $(date +%T) load $(load1)" >> "$st"
 gate "$udid" "$out"
 log="$out/$lane-b0.log"
 ( cd "$COST_WT" && ZS_COST_PLAN="$P" TEST_RUNNER_ZS_COST_PLAN="$P" TEST_RUNNER_ZS_COST_COORD="${COORD:-springboard}" \
+    TEST_RUNNER_ZS_COST_LOADMAX="$LOADMAX" \
     scripts/test-demo-ui.sh "id=$udid" ${FORCEDFLAG:-} -derivedDataPath "$COST_DD" \
     -only-testing:ZTronScrollViewDemoUITests/ShortCostUITests/testCost > "$log" 2>&1 ) &
 tp=$!; tl=$((SECONDS + ${BATCHMAX:-6000}))

@@ -4,7 +4,8 @@
 import sys, re, os
 out, pool, lanes = sys.argv[1], sys.argv[2], sys.argv[3:]
 os.makedirs(out + '/pool', exist_ok=True)
-lab = re.compile(r'(\S+-[nf])-(\d+)-(t\d+)')
+lab = re.compile(r'(\S+-[a-z][a-z0-9]*)-(\d+)-(t\d+)')   # <cfg>-<program>-<rep>-t<try>
+run = re.compile(r'(COSTRUN \S+-[a-z][a-z0-9]*)-(\d+)( try )')   # the runner's line: no -t<try> in its label
 def renum(s, k):
     def f(m):
         return '%s-%d-%s' % (m.group(1), int(m.group(2)) + 100 * k, m.group(3))
@@ -22,9 +23,8 @@ for k, lane in enumerate(lanes):
                     if keep: line = renum(line, k)
                 if keep: dst.write(line)
             else:
-                m = re.search(r'COSTRUN (\S+) ', line)
+                m = run.search(line)
                 if m:
-                    mm = lab.search(m.group(1))
-                    if mm and int(mm.group(2)) == 0: continue
-                    line = renum(line, k)
+                    if int(m.group(2)) == 0: continue
+                    line = run.sub(lambda x: '%s-%d%s' % (x.group(1), int(x.group(2)) + 100 * k, x.group(3)), line)
                 dst.write(line)

@@ -1,14 +1,23 @@
 import XCTest
 import Darwin
 
-/// d100-ui2 SCRATCH (never committed): T16 cost. `ZS_COST_PLAN` = `label|speed|args;...` (args space-separated), run in
-/// the given order (the host rotates configs and speeds per rep). First a calibration launch per distinct `args` reads
+/// d100-ui2 SCRATCH (never committed): T16 cost. `ZS_COST_PLAN` = `label|program|args;...` (args space-separated), run in
+/// the given order (the host rotates the cells per rep). First a calibration launch per distinct `args` reads
 /// `short.scroller`'s frame (the only element query of the batch); every measured run then launches the demo with
-/// `-ZTronD100Busy 1.5,9 -ZTronCostLabel <label>-t<try> -ZTronCostNoProbe 1`, waits 2 s after launch() returns and drags in
-/// SpringBoard's coordinate space (no query into the app around the drag): a press of 0.05 s at (0.5, 0.85) of the scroller,
-/// 310 pt up at 300 pt/s (`n`, 1.03 s) or 1000 pt/s (`f`, 0.31 s), held 0.3 s, lifted; 2.2 s later the app is terminated
-/// (the meter writes 1.4 s after the lift). The 1-min load is read before and after; a run at >= 30 is retaken (3 tries);
-/// before a run the load must fall below 30 (300 s at most). `COSTRUN <label> try <k> load0 <l> load1 <l>` per attempt.
+/// `-ZTronD100Busy 1.5,24,<tail> -ZTronCostLabel <label>-t<try> -ZTronCostNoProbe 1`, waits 2 s after launch() returns and
+/// runs its program in SpringBoard's coordinate space (no query into the app around the gestures). A program is the gesture
+/// script of one launch, its steps 2 s apart, all from (0.5, 0.85) of the scroller:
+///   n   a press of 0.05 s, 310 pt up at 300 pt/s (1.03 s), held 0.3 s, lifted (item 108's run; `f`: at 1000 pt/s, 0.31 s)
+///   n3  n held 0.6 s, the same drag back down, n again: the first and the second pull of a launch from the same position,
+///       and a finger held still for half a second
+///   n2  n held 0.6 s, twice (pages whose pull ends in the rubber band and springs back by itself)
+///   fl  310 pt up at 1000 pt/s and lifted without a hold: both pages decelerate (with a hold the native page flings from
+///       the velocity before the pause and the ZTron page rests, D49)
+///   t   a press of 0.05 s (the floor pages B4 to B6 start their motion at its lift)
+/// The app is terminated <tail> + 0.8 s after the last lift (the meter writes <tail> s after it: 1.4 s, `fl` 2.8 s, `t`
+/// 1.8 s). The 1-min load is read before and after; a run at >= 30 is retaken (3 tries); before a run the load must fall
+/// below 30 (300 s at most). `COSTRUN <label> try <k> load0 <l> load1 <l>` per attempt. `ZS_COST_LOADMAX` replaces the 30
+/// (lane.sh's COST_LOADMAX: a smoke run of the kit on a busy Mac).
 final class ShortCostUITests: XCTestCase {
     private func load1() -> Double {
         var l = [Double](repeating: 0, count: 3)
@@ -24,6 +33,18 @@ final class ShortCostUITests: XCTestCase {
         bid.map { XCUIApplication(bundleIdentifier: $0) } ?? XCUIApplication()
     }
 
+    private enum Step { case pull(CGFloat, TimeInterval), back, tap }
+    private func steps(_ program: String) -> (steps: [Step], tail: Double) {
+        switch program {
+        case "f": return ([.pull(1000, 0.3)], 1.4)
+        case "n3": return ([.pull(300, 0.6), .back, .pull(300, 0.6)], 1.4)
+        case "n2": return ([.pull(300, 0.6), .pull(300, 0.6)], 1.4)
+        case "fl": return ([.pull(1000, 0)], 2.8)
+        case "t": return ([.tap], 1.8)
+        default: return ([.pull(300, 0.3)], 1.4)
+        }
+    }
+
     func testCost() {
         let env = ProcessInfo.processInfo.environment
         let forced = env["ZS_DEMO_FORCED"] == "1"
@@ -32,6 +53,7 @@ final class ShortCostUITests: XCTestCase {
             return p.count == 3 ? (p[0], p[1], p[2].split(separator: " ").map(String.init)) : nil
         }
         let fallbacks = forced ? ["-ZTronForceAllFallbacks"] : []
+        let loadMax = Double(env["ZS_COST_LOADMAX"] ?? "") ?? 30
         // Calibration: the scroller's frame per configuration.
         var frames: [String: CGRect] = [:]
         for (_, _, args) in plan where frames[args.joined(separator: " ")] == nil {
@@ -40,7 +62,7 @@ final class ShortCostUITests: XCTestCase {
             app.launchArguments = ["-ZTronScreen", "shortContent", "-ZTronCostNoProbe", "1"] + sp.args + fallbacks
             app.launch()
             let s = app.descendants(matching: .any)["short.scroller"].firstMatch
-            if s.waitForExistence(timeout: 30), s.frame.height > 100 {
+            if s.waitForExistence(timeout: 60), s.frame.height > 100 {
                 frames[args.joined(separator: " ")] = s.frame
                 print("COSTCAL \(args.joined(separator: " ")) frame \(s.frame)")
             } else {
@@ -48,31 +70,43 @@ final class ShortCostUITests: XCTestCase {
             }
             app.terminate()
         }
-        // ZS_COST_COORD=app: the drag in the app's own coordinate space (one frame query at the gesture) instead.
+        // ZS_COST_COORD=app: the gestures in the app's own coordinate space (one frame query at each gesture) instead.
         let useApp = env["ZS_COST_COORD"] == "app"
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        for (label, speed, args) in plan {
+        for (label, program, args) in plan {
             guard let f = frames[args.joined(separator: " ")] else { print("COSTRUN \(label) SKIP nocal"); continue }
-            let v: CGFloat = speed == "f" ? 1000 : 300
+            let script = steps(program)
             for attempt in 1...3 {
                 var waited = 0.0
-                while load1() >= 30 && waited < 300 { Thread.sleep(forTimeInterval: 10); waited += 10 }
+                while load1() >= loadMax && waited < 300 { Thread.sleep(forTimeInterval: 10); waited += 10 }
                 let l0 = load1()
                 let sp = split(args)
                 let app = makeApp(sp.bid)
-                app.launchArguments = ["-ZTronScreen", "shortContent", "-ZTronD100Busy", "1.5,9", "-ZTronCostLabel",
+                app.launchArguments = ["-ZTronScreen", "shortContent", "-ZTronD100Busy", "1.5,24,\(script.tail)", "-ZTronCostLabel",
                                        "\(label)-t\(attempt)", "-ZTronCostNoProbe", "1"] + sp.args + fallbacks
                 app.launch()
                 Thread.sleep(forTimeInterval: 2.0)
                 let origin = (useApp ? app : springboard).coordinate(withNormalizedOffset: .zero)
                 let start = origin.withOffset(CGVector(dx: f.midX, dy: f.minY + 0.85 * f.height))
-                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -310)),
-                            withVelocity: XCUIGestureVelocity(rawValue: v), thenHoldForDuration: 0.3)
-                Thread.sleep(forTimeInterval: 2.2)
+                let end = start.withOffset(CGVector(dx: 0, dy: -310))
+                for (i, step) in script.steps.enumerated() {
+                    if i > 0 { Thread.sleep(forTimeInterval: 2.0) }
+                    switch step {
+                    case let .pull(v, hold):
+                        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: XCUIGestureVelocity(rawValue: v),
+                                    thenHoldForDuration: hold)
+                    case .back:
+                        end.press(forDuration: 0.05, thenDragTo: start, withVelocity: XCUIGestureVelocity(rawValue: 300),
+                                  thenHoldForDuration: 0.6)
+                    case .tap:
+                        start.press(forDuration: 0.05)
+                    }
+                }
+                Thread.sleep(forTimeInterval: script.tail + 0.8)
                 app.terminate()
                 let l1 = load1()
                 print(String(format: "COSTRUN %@ try %d load0 %.2f load1 %.2f waited %.0f", label, attempt, l0, l1, waited))
-                if max(l0, l1) < 30 { break }
+                if max(l0, l1) < loadMax { break }
             }
         }
     }

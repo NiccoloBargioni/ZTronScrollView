@@ -12,10 +12,35 @@ index 552368c..25ae3b9 100644
          if ProcessInfo.processInfo.arguments.contains("-ZTronForceAllFallbacks") {
              ZTronAvailability.forceAllFallbacks(true)
 diff --git a/Demo/ZTronScrollViewDemo/ShortContentScreen.swift b/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
-index 1bc6eb5..dcfd44b 100644
+index 1bc6eb5..6841a89 100644
 --- a/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
 +++ b/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
-@@ -221,7 +221,8 @@ struct ShortContentHeader: View {
+@@ -83,6 +83,8 @@ struct ShortContentScreen: View {
+         case "native": ShortNativeListScreen()
+         case "nativeScroll": ShortNativeScrollScreen()
+         case "uikit": ShortUIKitLargeTitleScreen().ignoresSafeArea()
++        // Stage 0 SCRATCH: the cost kit's floor pages (`CostFloorScreens.swift`, `-ZTronShortHost floorB1` ...).
++        case let host where host.hasPrefix("floor"): CostFloorScreen(kind: host)
+         default: ShortZTronScreen()
+         }
+     }
+@@ -181,7 +183,14 @@ struct ShortZTronScreen: View {
+     private var scroller: some View {
+         let rows = rows, height = ShortDemo.rowHeight
+         var view = ZTronScrollView(.vertical, state: state) {
+-            VStack(spacing: 0) { ForEach(0..<rows, id: \.self) { HeaderRow(index: $0, height: height) } }
++            // Stage 0 SCRATCH: -ZTronCostRowControls 1 puts two controls in every row (the size sweep).
++            VStack(spacing: 0) {
++                if CostRows.controls {
++                    ForEach(0..<rows, id: \.self) { CostControlRow(index: $0, height: height) }
++                } else {
++                    ForEach(0..<rows, id: \.self) { HeaderRow(index: $0, height: height) }
++                }
++            }
+         }
+         if zoomable { view = view.zoomRange(min: .absolute(1), max: .absolute(4)) }
+         if ShortDemo.usesPosition { view = view.scrollPosition($position) }
+@@ -221,7 +230,8 @@ struct ShortContentHeader: View {
              .foregroundColor(.white)
              .padding(12)
              HeaderBox()
@@ -25,17 +50,23 @@ index 1bc6eb5..dcfd44b 100644
          }
          // `.contain`: an identifier on a plain container would replace its children's (`header.box` would read `short.header`).
          .accessibilityElement(children: .contain)
-@@ -260,8 +261,11 @@ struct ShortNativeScrollScreen: View {
+@@ -260,9 +270,16 @@ struct ShortNativeScrollScreen: View {
      var body: some View {
          ScrollView {
              VStack(spacing: 0) {
 -                LinearGradient(colors: [.indigo, .teal], startPoint: .topLeading, endPoint: .bottomTrailing)
 -                    .frame(height: 240)
+-                ForEach(0..<rows, id: \.self) { HeaderRow(index: $0) }
 +                // d100-ui2 SCRATCH (item 108): -ZTronShortNoHeader 1 drops the header view (the no-header page's native match).
 +                if HeaderDemo.argument("-ZTronShortNoHeader", "0") != "1" {
 +                    LinearGradient(colors: [.indigo, .teal], startPoint: .topLeading, endPoint: .bottomTrailing)
 +                        .frame(height: 240)
 +                }
-                 ForEach(0..<rows, id: \.self) { HeaderRow(index: $0) }
++                if CostRows.controls {
++                    ForEach(0..<rows, id: \.self) { CostControlRow(index: $0) }
++                } else {
++                    ForEach(0..<rows, id: \.self) { HeaderRow(index: $0) }
++                }
              }
          }
+         .border(Color.gray)
