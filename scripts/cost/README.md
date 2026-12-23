@@ -87,7 +87,10 @@ instrument is repaired before anything in the library changes. Nothing here touc
   the stack sampler; `smoke` = every program and page once, and one sampled pair. Every ZTron cell runs with
   `-ZTronCostNoChrome 1`: without the demo's buttons, pickers and readout above the scroller, which the native page does not
   have (with them the ZTron viewport is 520 pt of an iPhone 18 Pro's screen, the native page's 874). `rel-Dc-nh` keeps the
-  chrome: the page item 108 measured, the bridge to the saved numbers.
+  chrome: the page item 108 measured, the bridge to the saved numbers. Without the chrome the ZTron page and the floor
+  pages fill the safe area (778 pt); the native `ScrollView` extends under the status bar and the home indicator (874 pt).
+  `rel-NTs-nh` is the native page kept inside the safe area (`-ZTronCostNativeSafe 1`, 776 pt): what those 96 pt cost.
+  The calibration lines (`COSTCAL <args> frame`) record every cell's frame.
 - **Programs** (`ShortCostUITests.swift`): the gesture script of one launch. `n` / `f` = item 108's single pull; `n3` = pull, the
   same drag back, pull again (the first and the second drag of a launch; each held 0.6 s, so a held finger is a phase); `n2` =
   two pulls (pages whose pull is the rubber band); `fl` = 310 pt at 1000 pt/s lifted without a hold (both pages decelerate);
@@ -100,7 +103,11 @@ instrument is repaired before anything in the library changes. Nothing here touc
   (`proc_pid_rusage`, looked up by name; absent where the call fails); `mi` / `mc` = the MAIN THREAD's own (`proc_pidinfo`,
   PROC_PIDTHREADCOUNTS): the work the busy time is spent on. Instructions do not move with the host's load, busy ms does (the
   same loop on a loaded host, twice: 181.0 M and 180.9 M); an idle app's process retires up to 22 M instructions in a frame
-  on other threads while its main thread retires 0.08 M, so `Mmain` is the unit to read beside the busy time. `NOTE k=v ...` = what a floor
+  on other threads while its main thread retires 0.08 M, so `Mmain` is the unit to read beside the busy time. `Mev` (phases
+  `early` and `late`) = the main thread's instructions per touch event of the phase. On a calm Mac one event arrives per
+  display frame and `Mev` = `Mmain`; on a loaded one XCUI delivers fewer events, some frames get none and the work of one
+  event spreads over two frames (2026-12-23: per-frame medians of 2.5 M and 4.3 M for the same page in one launch, 4.2 to
+  4.6 M per event throughout). `Mev` is the one number of this kit that can be read on a loaded Mac; busy ms cannot. `NOTE k=v ...` = what a floor
   page counted. The touches also post Points of Interest signposts (`cost.down`, `cost.slop`, `cost.up`, subsystem
   `dev.ztron.cost`) for a time profile recorded over a run.
 - **Output**: `out/phases-<lane>.txt` = verdict lines per (pair, program, gesture, phase) in busy ms, Mins and Mmain (millions of
@@ -137,9 +144,22 @@ instrument is repaired before anything in the library changes. Nothing here touc
   threads reads 10 to 60 for a few seconds every 45 s (2026-12-23: every single-reading gate opened within minutes). The UI
   test reads twice 6 s apart before a run, retakes a run whose load was high at its start or end, and ends the batch after
   three waits of 300 s that ran out (`COSTABORT loaded`). `simgate` waits for a CoreSimulator service that answers.
-- **Resume**: one launch that times out fails the whole XCUI test (2026-12-23: 15 min in `Launch`, rc 65). `lane.sh` then runs
-  what is left of the plan, three times at most (`RESUME` in the status file); the meter's log and the samples stay on the
-  device between the test runs.
+- **Launches that time out** (2026-12-23, a saturated Mac: one launch in five to twenty; the stalled process sat in
+  `dyld_sim`'s `mapSplitCachePrivate` -> `mmap`, the mapping of the runtime's shared cache, which every simulator process
+  of that runtime maps). XCTest ends the test at such a launch, also where its failure is declared expected (tried with
+  `XCTExpectFailure`: the test ends at the same place, as passed). `lane.sh` therefore runs what is left of the plan
+  whatever the test's exit code (`RESUME` in the status file): `RESUMEMAX` times at most (12), not after three resumed
+  runs in a row that added no run (`GIVEUP`), within `BATCHMAX`. A resumed run gets the frames already calibrated
+  (`ZS_COST_FRAMES`), so it launches nothing twice. After a `COSTABORT` the lane waits for a calm Mac before it resumes.
+  A test that ran its whole plan and failed all the same is complete (`TESTRC` in the status file): XCTest counts the
+  crash reports of any process named `xctest`, other sessions' included, as failures of the running test.
+- **The meter's log leaves the device after every test run** (`collect`), read from the device's own directory
+  (`data/Containers/Data/Application/<id>/tmp`, the container found by its bundle id) and from `simctl get_app_container`
+  only where that finds nothing: a saturated CoreSimulator service answered nothing, the copy was empty and the device was
+  deleted with 11 runs in it. A lane that ran and copied no meter row keeps its device shut down (`KEPT` in the status
+  file, with the command that deletes it).
+- **One label, one cell.** `attr`'s sampled cells carry `phases`' labels: build the suites together, run them apart
+  (`run.sh` refuses a batch in which a label names two cells).
 - **Traps**: the native page flings after a hold (XCUI sends no moves while it holds) and the ZTron page rests (D49), so `after`
   compares a deceleration with a rest: read `fl` for decelerations. The ZTron pages carry a refresher and a controls strip the
   native page lacks (`rel-Dx-*` drops the refresher). A `COST_LOADMAX` above 30 is for checking the kit, never for a verdict.

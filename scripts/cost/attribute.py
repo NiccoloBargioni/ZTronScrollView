@@ -158,10 +158,20 @@ class Namer:
                     if len(w) == 3 and w[1] in ('t', 'T'): table.setdefault(int(w[0], 16) - vm, []).append(w[2])
                 addrs = sorted(table)
             unnamed = {}
+            size = None
             for i, o in enumerate(offs):
                 line = out[i].strip() if i < len(out) else ''
                 m = re.match(r'^(.*?) \(in (.+?)\)(?: \((.+?):(\d+)\))?(?: \+ \d+)?$', line)
                 sym = m.group(1) if m and not m.group(1).startswith('0x') and m.group(1) != '<deduplicated_symbol>' else None
+                # The images are found by load address alone: an address past the end of its image's __TEXT belongs to none
+                # of the listed images (dyld and dyld_sim, at the root of every stack, are not in the process's image list).
+                if sym is None and f and not app:
+                    if size is None:
+                        t = re.search(r'segname __TEXT\n\s+vmaddr 0x[0-9a-f]+\n\s+vmsize (0x[0-9a-f]+)',
+                                      run(['xcrun', 'otool', '-arch', 'arm64', '-l', f]))
+                        size = int(t.group(1), 16) if t else 1 << 62
+                    if o >= size:
+                        self.cache['%s+%x' % (image, o)] = ['(outside the listed images)', '?', None]; continue
                 owner = None
                 if app:
                     k = bisect.bisect_right(addrs, o) - 1

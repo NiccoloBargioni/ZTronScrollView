@@ -11,9 +11,12 @@
 # Every ZTron cell runs without the demo's chrome (-ZTronCostNoChrome 1: the buttons, pickers and readout above the scroller;
 # the native page has none, and with them the ZTron viewport is 520 pt against the native page's 874 on an iPhone 18 Pro).
 # rel-Dc-nh = the page of item 108, chrome kept: the bridge to the saved numbers, and what the chrome costs.
+# rel-NTs-nh = the native page kept inside the safe area (-ZTronCostNativeSafe 1): a native ScrollView extends under the
+# status bar and the home indicator (874 pt), the ZTron page and the floor pages do not (778 pt); what those 96 pt cost.
 phases|rel-D-long|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortRows 30
 phases|rel-NT-long|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortRows 30
 phases|rel-D-nh|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronShortRows 30
+phases|rel-NTs-nh|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 30 -ZTronCostNativeSafe 1
 phases|rel-NT-nh|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 30
 phases|rel-Dx-nh|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronShortRefresher 0 -ZTronShortRows 30
 phases|rel-Dc-nh|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronShortNoHeader 1 -ZTronShortRows 30
@@ -30,7 +33,7 @@ phases|dbg-NT-nh|n3|@bid=dev.ztron.cost.D -ZTronShortHost nativeScroll -ZTronSho
 phases|dbg-D-long|n3|@bid=dev.ztron.cost.D -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortRows 30
 phases|dbg-NT-long|n3|@bid=dev.ztron.cost.D -ZTronShortHost nativeScroll -ZTronShortRows 30
 phases|rel-Dx-long|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortRefresher 0 -ZTronShortRows 30
-pairs|phases|rel-NT-long:rel-D-long rel-NT-nh:rel-D-nh rel-NT-short:rel-D-short rel-NT-snh:rel-D-snh rel-NT-long60:rel-D-long60 rel-NT-nh60:rel-D-nh60 rel-NT-nh:rel-Dx-nh rel-Dx-nh:rel-D-nh rel-NT-long:rel-Dx-long rel-Dx-long:rel-D-long dbg-NT-nh:dbg-D-nh dbg-NT-long:dbg-D-long rel-D-nh:rel-Dc-nh
+pairs|phases|rel-NT-long:rel-D-long rel-NT-nh:rel-D-nh rel-NT-nh:rel-NTs-nh rel-NTs-nh:rel-D-nh rel-NT-short:rel-D-short rel-NT-snh:rel-D-snh rel-NT-long60:rel-D-long60 rel-NT-nh60:rel-D-nh60 rel-NT-nh:rel-Dx-nh rel-Dx-nh:rel-D-nh rel-NT-long:rel-Dx-long rel-Dx-long:rel-D-long dbg-NT-nh:dbg-D-nh dbg-NT-long:dbg-D-long rel-D-nh:rel-Dc-nh
 #
 # The floor experiment (design appendix B; harness/overlay CostFloorScreens.swift): what the smallest pure-SwiftUI
 # scroller costs against native (B0 = rel-NT-nh) and against the library (rel-D-nh) in one batch. B1 to B23 are pulled
@@ -80,6 +83,7 @@ pairs|attr|rel-NT-nh:rel-D-nh rel-NT-nh:rel-Dx-nh rel-Dx-nh:rel-D-nh rel-NT-nh:r
 # A check of the kit itself: every program and page kind once (run it with -r 2 --minpairs 1; on a busy Mac with
 # COST_LOADMAX=100000, which also keeps the loaded runs in the analysis).
 smoke|rel-D-nh|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronShortRows 30
+smoke|rel-NTs-nh|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 30 -ZTronCostNativeSafe 1
 smoke|rel-NT-nh|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 30
 smoke|rel-D-short|n2|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortRows 2
 smoke|rel-NT-short|n2|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortRows 2
@@ -96,4 +100,4 @@ smoke|rel-D-nhc|n|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitt
 smoke|rel-NT-nhc|n|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronCostRowControls 1 -ZTronShortRows 30
 smoke|rel-D-nhs|n|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronShortRows 30 -ZTronCostSample 1000
 smoke|rel-NT-nhs|n|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 30 -ZTronCostSample 1000
-pairs|smoke|rel-NT-nhs:rel-D-nhs rel-NT-nh:rel-D-nh rel-NT-short:rel-D-short rel-NT-nh60:rel-D-nh60 rel-NT-nh:rel-B23 dbg-NT-nh:dbg-D-nh rel-NT-nhc:rel-D-nhc rel-B4:rel-B5
+pairs|smoke|rel-NT-nhs:rel-D-nhs rel-NT-nh:rel-D-nh rel-NT-nh:rel-NTs-nh rel-NT-short:rel-D-short rel-NT-nh60:rel-D-nh60 rel-NT-nh:rel-B23 dbg-NT-nh:dbg-D-nh rel-NT-nhc:rel-D-nhc rel-B4:rel-B5

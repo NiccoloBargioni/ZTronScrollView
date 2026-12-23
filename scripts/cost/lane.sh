@@ -13,15 +13,25 @@
 # settle -> take the machine-wide UI lane lock (waits, never breaks a live owner) -> ShortCostUITests/testCost via
 # scripts/test-demo-ui.sh -> copy the apps' tmp/busy.log (and tmp/samples) -> shut down, delete the device, release the lock. Per rep the speeds
 # and configs are rotated, odd reps forward and even reps reversed (ABAB / BAAB pairs), so that each pair's order alternates.
-# A test run that dies before the end of its plan is resumed with the runs it did not reach (RESUME in the status file);
-# BATCHMAX bounds the whole batch, resumes included.
+# A test run that ends before the end of its plan (a launch that timed out, a Mac that was not calm) is resumed with the
+# runs it did not reach (RESUME in the status file; RESUMEMAX times at most, default 12, and not after three resumed runs
+# in a row that added no run: GIVEUP, exit 75 where the last test run itself exited 0); the resumed run gets the frames
+# already calibrated. BATCHMAX bounds the whole batch, resumes included.
 KIT="$(cd "$(dirname "$0")" && pwd)"
 source "$KIT/lib.sh"
 lane="$1"; rt="$2"; dt="$3"; out="$4"; reps="$5"
 SETTLE="${SETTLE:-240}"; BIDS="${BIDS:-dev.ztron.cost.D dev.ztron.cost.T}"
 mkdir -p "$out"; st="$out/$lane.status"; : > "$st"
-udid=""
-cleanup() { droplocks; rmdev "$udid"; echo "EXIT $(date +%T)" >> "$st"; }
+udid=""; keepdev=""
+# The device is deleted at the end, unless the meter's log could not be read out of it (KEPT: shut down, not deleted).
+cleanup() {
+  droplocks
+  if [ -n "$keepdev" ] && [ -n "$udid" ]; then
+    xcrun simctl shutdown "$udid" >/dev/null 2>&1
+    echo "KEPT $udid $(date +%T): $keepdev (read <device>/data/Containers/Data/Application/*/tmp, then: xcrun simctl delete $udid)" >> "$st"
+  else rmdev "$udid"; fi
+  echo "EXIT $(date +%T)" >> "$st"
+}
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 LOADMAX="${COST_LOADMAX:-30}"
@@ -65,10 +75,37 @@ takelock "$UILOCK" "ztron-cost107 lane $lane"
 echo "UILOCK $(date +%T) load $(load1)" >> "$st"
 gate "$udid" "$out"; simgate
 log="$out/$lane-b0.log"; : > "$out/$lane-b0.full.log"
-try=0; resumes=0; total=$(printf '%s' "$P" | tr ';' '\n' | grep -c '|'); deadline=$((SECONDS + ${BATCHMAX:-6000}))
+# container <bundle id>: the app's data container. Read from the device's own directory, by the bundle id in each
+# container's metadata; simctl is asked only where that finds nothing. On 2026-12-23 `simctl get_app_container` of a
+# saturated CoreSimulator service came back empty, the copy below copied nothing and the device was then deleted with 11
+# runs in it.
+container() { local d="" m
+  for m in "$HOME/Library/Developer/CoreSimulator/Devices/$udid/data/Containers/Data/Application/"*/.com.apple.mobile_container_manager.metadata.plist; do
+    [ -f "$m" ] || continue
+    if [ "$(/usr/libexec/PlistBuddy -c 'Print :MCMMetadataIdentifier' "$m" 2>/dev/null)" = "$1" ]; then d=$(dirname "$m"); break; fi
+  done
+  [ -n "$d" ] || d=$(xcrun simctl get_app_container "$udid" "$1" data 2>/dev/null)
+  echo "$d"; }
+# collect: the meter's log and the stack samples of the cells run with -ZTronCostSample (CostSampler.swift: one file per
+# run, read by attribute.py), out of every app's container; after every test run, so that a later failure loses nothing.
+collect() { local b2 D tmp="$out/$lane-b0.busy.log.new"
+  : > "$tmp"
+  for b2 in $BIDS; do D=$(container "$b2")
+    [ -n "$D" ] && [ -f "$D/tmp/busy.log" ] && cat "$D/tmp/busy.log" >> "$tmp"
+    if [ -n "$D" ] && ls "$D/tmp/samples/"*.zsmp >/dev/null 2>&1; then
+      mkdir -p "$out/$lane-b0.samples" && cp "$D/tmp/samples/"*.zsmp "$out/$lane-b0.samples/" \
+        && gzip -f "$out/$lane-b0.samples/"*.zsmp
+    fi; done
+  mv "$tmp" "$out/$lane-b0.busy.log"; }
+P0="$P"; try=0; resumes=0; dry=0; total=$(printf '%s' "$P" | tr ';' '\n' | grep -c '|'); lastleft=$total; deadline=$((SECONDS + ${BATCHMAX:-6000}))
+# The frames the test calibrated so far (`COSTCAL <args> frame (x, y, w, h)`) as `args|x,y,w,h;...`: a resumed test run does
+# not launch each configuration again to read them.
+frames() { grep -a '^COSTCAL .* frame (' "$1" 2>/dev/null \
+  | sed -E 's/^COSTCAL (.*) frame \(([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+)\).*$/\1|\2,\3,\4,\5/' | awk '!seen[$0]++' | tr '\n' ';'; }
 while :; do
+  FR=$(frames "$out/$lane-b0.full.log")
   ( cd "$COST_WT" && ZS_COST_PLAN="$P" TEST_RUNNER_ZS_COST_PLAN="$P" TEST_RUNNER_ZS_COST_COORD="${COORD:-springboard}" \
-      TEST_RUNNER_ZS_COST_LOADMAX="$LOADMAX" \
+      TEST_RUNNER_ZS_COST_LOADMAX="$LOADMAX" TEST_RUNNER_ZS_COST_FRAMES="$FR" \
       scripts/test-demo-ui.sh "id=$udid" ${FORCEDFLAG:-} -derivedDataPath "$COST_DD" \
       -only-testing:ZTronScrollViewDemoUITests/ShortCostUITests/testCost > "$log" 2>&1 ) &
   tp=$!
@@ -76,35 +113,55 @@ while :; do
   if kill -0 "$tp" 2>/dev/null; then killtree "$tp"; echo "TIMEOUT $(date +%T)" >> "$st"; fi
   wait "$tp"; rc=$?
   full=$(grep -o 'full log: .*' "$log" | tail -1 | sed 's/full log: //')
-  [ -n "$full" ] && [ -f "$full" ] && { cat "$full" >> "$out/$lane-b0.full.log"; rm -f "$full"; }
+  aborted=0
+  [ -n "$full" ] && [ -f "$full" ] && { grep -aq '^COSTABORT' "$full" && aborted=1; cat "$full" >> "$out/$lane-b0.full.log"; rm -f "$full"; }
+  collect
   # xcodebuild did not find the booted device (a saturated CoreSimulator service lists no simulator): nothing ran. Twice more.
   if [ "$rc" = 70 ] && grep -aq 'Unable to find a device matching' "$log" && [ $try -lt 2 ]; then
     try=$((try + 1)); echo "NODEVICE retry $try $(date +%T) load $(load1)" >> "$st"; pause 120; simgate; continue
   fi
-  # The test run died before the end of its plan (one launch that times out on a saturated host fails the whole XCUI test,
-  # 2026-12-23: 15 min in "Launch", then rc 65 with every run after it lost): run what is left of the plan, three times at
-  # most. A run counts as done once the runner printed its COSTRUN line; the meter's log and the samples are per device, so
-  # they keep what the earlier runs wrote, and a run taken again replaces its first try (same label).
-  if [ "$rc" != 0 ] && [ $resumes -lt 3 ] && [ $SECONDS -lt $deadline ]; then
+  # The test run ended before the end of its plan: one launch that times out ends the whole XCUI test, whatever the test
+  # does about it (2026-12-23, a saturated host: 15 min in "Launch", then rc 65; later the same day one launch in five to
+  # twenty; declared an expected failure, the test still ends there, as passed, rc 0), or the test gave the batch up
+  # because the Mac was not calm (COSTABORT). Run what is left of the plan, whatever the exit code: RESUMEMAX times at most
+  # (12), and no more once three resumed runs in a row added no run. A run counts as done once the runner printed its
+  # `COSTRUN <label> try` line; the meter's log and the samples are per device, so they keep what the earlier runs wrote,
+  # and a run taken again replaces its first try (same label). After a COSTABORT the lane first waits for a calm Mac.
+  if [ $SECONDS -lt $deadline ]; then
     rest=""; IFS=';' read -ra items <<< "$P"
     for it in "${items[@]}"; do [ -n "$it" ] || continue
-      grep -aqF -- "COSTRUN ${it%%|*} " "$out/$lane-b0.full.log" || rest="$rest$it;"; done
+      grep -aqF -- "COSTRUN ${it%%|*} try " "$out/$lane-b0.full.log" || rest="$rest$it;"; done
     if [ -n "$rest" ]; then
-      resumes=$((resumes + 1)); left=$(printf '%s' "$rest" | tr ';' '\n' | grep -c '|')
-      echo "RESUME $resumes $(date +%T) load $(load1) rc $rc left $left of $total" >> "$st"
-      prog "lane $lane: the test run ended rc $rc with $left of $total runs left, resuming ($resumes)"
-      P="$rest"; pause 60; simgate; continue
+      left=$(printf '%s' "$rest" | tr ';' '\n' | grep -c '|')
+      if [ "$left" -lt "$lastleft" ]; then dry=0; else dry=$((dry + 1)); fi
+      lastleft=$left
+      if [ $resumes -lt "${RESUMEMAX:-12}" ] && [ $dry -lt 3 ]; then
+        resumes=$((resumes + 1))
+        echo "RESUME $resumes $(date +%T) load $(load1) rc $rc left $left of $total" >> "$st"
+        prog "lane $lane: the test run ended rc $rc with $left of $total runs left, resuming ($resumes)"
+        P="$rest"; pause 30
+        if [ $aborted = 1 ]; then
+          prog "lane $lane: the test gave up on a loaded Mac; waiting for a calm one"
+          until calm "$LOADMAX" || [ $SECONDS -ge $deadline ]; do sleep 40; done
+        fi
+        simgate; continue
+      fi
+      echo "GIVEUP $(date +%T) rc $rc left $left of $total after $resumes resumes ($dry in a row without a new run)" >> "$st"
+      [ "$rc" != 0 ] || rc=75
     fi
   fi
   break
 done
-: > "$out/$lane-b0.busy.log"
-for b2 in $BIDS; do D="$(xcrun simctl get_app_container "$udid" "$b2" data 2>/dev/null)"
-  [ -n "$D" ] && [ -f "$D/tmp/busy.log" ] && cat "$D/tmp/busy.log" >> "$out/$lane-b0.busy.log"
-  # the stack samples of the cells run with -ZTronCostSample (CostSampler.swift): one file per run, read by attribute.py
-  if [ -n "$D" ] && ls "$D/tmp/samples/"*.zsmp >/dev/null 2>&1; then
-    mkdir -p "$out/$lane-b0.samples" && cp "$D/tmp/samples/"*.zsmp "$out/$lane-b0.samples/" && gzip -f "$out/$lane-b0.samples/"*.zsmp
-  fi; done
-echo "RC $rc $(date +%T) load $(load1) runs $(grep -ac '^COSTRUN' "$out/$lane-b0.full.log" 2>/dev/null)" >> "$st"
+collect
+runs=$(grep -ac '^COSTRUN .* try ' "$out/$lane-b0.full.log" 2>/dev/null); rows=$(grep -ac '^BUSY' "$out/$lane-b0.busy.log" 2>/dev/null)
+[ "${runs:-0}" -gt 0 ] && [ "${rows:-0}" = 0 ] && keepdev="$runs runs and no meter row copied"
+# A test that ran its whole plan and still failed did not fail in a run: XCTest counts the crash reports of any process
+# named xctest as failures of the running test ("Critical process xctest crashed", 2026-12-23: seven of them, from other
+# sessions' test runs on other simulators). The batch is complete: exit 0, the test's own code kept in the status file.
+left=0; IFS=';' read -ra items <<< "$P0"
+for it in "${items[@]}"; do [ -n "$it" ] || continue
+  grep -aqF -- "COSTRUN ${it%%|*} try " "$out/$lane-b0.full.log" || left=$((left + 1)); done
+if [ "$rc" != 0 ] && [ $left = 0 ]; then echo "TESTRC $rc with every run of the plan done: taken as complete" >> "$st"; rc=0; fi
+echo "RC $rc $(date +%T) load $(load1) runs ${runs:-0} rows ${rows:-0} left $left of $total" >> "$st"
 prog "lane $lane rc $rc ($(grep -ac '^COSTRUN' "$out/$lane-b0.full.log" 2>/dev/null) runs)"
 [ "$rc" = 0 ] || exit "$rc"

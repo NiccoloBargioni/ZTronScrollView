@@ -11,7 +11,9 @@ n2 = pull, pull, fl = a fling (no hold before the lift), t = a tap (the floor pa
 
 Phases of a gesture with a slop (the first move of 10 pt), each one value per run, busy ms per frame and, where the meter logged
 them, millions of instructions per frame: Mins = the whole process, Mmain = the main thread alone (the work the busy time is
-spent on, in a unit that does not move with the host's load):
+spent on, in a unit that does not move with the host's load); Mev (early, late) = the main thread's instructions per touch
+event of the phase: on a calm Mac one event arrives per frame and Mev = Mmain, on a loaded one some frames get none and the
+work of one event spreads over two frames, so the per-frame median moves and the per-event number does not:
   start  the last row within 20 ms before the slop and the 3 rows after it: the dearest (analyze.py's stL)
   early  the 2nd to 5th row after the slop: median
   late   the rows in [slop + 0.4 M, slop + 0.95 M], M = the last touch move - the slop: median; late95 = their 95th percentile
@@ -172,6 +174,13 @@ def top(v, i, k=None):
     return max(x) if k is None else q(x, k)
 
 
+def per_event(v):
+    """The main thread's instructions per touch event over the rows (None without the counter or without an event)."""
+    if any(y[7] is None or y[4] is None for y in v): return None
+    e = sum(y[4] for y in v)
+    return sum(y[7] for y in v) / e if e > 0 else None
+
+
 def marks_ok(r, prog):
     kinds = PROGRAMS.get(prog, ['pull'])
     g = r['touch']
@@ -180,7 +189,8 @@ def marks_ok(r, prog):
 
 def analyse(r, prog):
     """-> dict(void=reason or None, load=, drops=, ph={(gesture index, phase): (busy, the process's instructions or None,
-    the main thread's instructions or None)}, geo=)."""
+    the main thread's instructions or None, the main thread's instructions per touch event or None: early and late)},
+    geo=)."""
     if 'an' in r: return r['an']
     kinds = PROGRAMS.get(prog, ['pull'])
     rows = sorted(set(r['rows']))
@@ -204,7 +214,7 @@ def analyse(r, prog):
     sel, out['geo'] = phase_rows(rows, g, prog)
     for key, v in sel.items():
         f = (lambda v, i: top(v, i, TOP[key[1]])) if key[1] in TOP else med
-        out['ph'][key] = (f(v, 2), f(v, 5), f(v, 7))
+        out['ph'][key] = (f(v, 2), f(v, 5), f(v, 7), per_event(v) if key[1] in ('early', 'late') else None)
     return out
 
 
@@ -263,8 +273,9 @@ def main():
                     if b is None: continue
                     i = cell(C, R, keys, (gi, name), 1)
                     m = cell(C, R, keys, (gi, name), 2)
-                    print('   g%d %-5s %-7s busy %s%s%s' % (gi + 1, kind, name, b, ' | Mins ' + i if i else '',
-                                                            ' | Mmain ' + m if m else ''))
+                    e = cell(C, R, keys, (gi, name), 3)
+                    print('   g%d %-5s %-7s busy %s%s%s%s' % (gi + 1, kind, name, b, ' | Mins ' + i if i else '',
+                                                              ' | Mmain ' + m if m else '', ' | Mev ' + e if e else ''))
 
     if '--cells' in OPT:
         print('cells: the median and the 95th percentile of the per-run values over the valid runs')
@@ -284,11 +295,13 @@ def main():
                     v = [a['ph'][(gi, name)] for a in ok if (gi, name) in a['ph']]
                     b = [x[0] for x in v if x[0] is not None]; i = [x[1] for x in v if x[1] is not None]
                     m = [x[2] for x in v if x[2] is not None]
+                    e = [x[3] for x in v if x[3] is not None]
                     if not b: continue
-                    print('   g%d %-5s %-7s busy %6.2f p95 %6.2f%s%s  n=%d' % (
+                    print('   g%d %-5s %-7s busy %6.2f p95 %6.2f%s%s%s  n=%d' % (
                         gi + 1, kind, name, st.median(b), q(b, .95),
                         ' | Mins %7.2f p95 %7.2f' % (st.median(i), q(i, .95)) if i else '',
-                        ' | Mmain %7.2f p95 %7.2f' % (st.median(m), q(m, .95)) if m else '', len(b)))
+                        ' | Mmain %7.2f p95 %7.2f' % (st.median(m), q(m, .95)) if m else '',
+                        ' | Mev %7.2f p95 %7.2f' % (st.median(e), q(e, .95)) if e else '', len(b)))
 
     if '--profile' in OPT:
         for cfg in OPT['--profile'].split(','):

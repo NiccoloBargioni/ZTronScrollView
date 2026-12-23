@@ -20,6 +20,11 @@ import Darwin
 /// a load average that wraps at about 1000 reads low for some seconds). Three waits in a row that run out end the batch
 /// (`COSTABORT loaded`): the Mac is not calm, and every further run would be void. `COSTRUN <label> try <k> load0 <l>
 /// load1 <l>` per attempt. `ZS_COST_LOADMAX` replaces the 30 (lane.sh's COST_LOADMAX: a smoke run of the kit on a busy Mac).
+///
+/// A launch that times out (a loaded host, 2026-12-23: one launch in five to twenty) ends the test: XCTest interrupts it
+/// there, also where the failure is declared expected (tried: the test then ends at the same place, as passed). lane.sh
+/// starts the test again with the runs that are left and with `ZS_COST_FRAMES` = `args|x,y,w,h;...`, the frames the
+/// earlier runs calibrated (no second calibration launch for them).
 final class ShortCostUITests: XCTestCase {
     private func load1() -> Double {
         var l = [Double](repeating: 0, count: 3)
@@ -58,6 +63,11 @@ final class ShortCostUITests: XCTestCase {
         let loadMax = Double(env["ZS_COST_LOADMAX"] ?? "") ?? 30
         // Calibration: the scroller's frame per configuration.
         var frames: [String: CGRect] = [:]
+        for item in (env["ZS_COST_FRAMES"] ?? "").split(separator: ";") {
+            let p = item.split(separator: "|", maxSplits: 1).map(String.init)
+            let v = p.count == 2 ? p[1].split(separator: ",").compactMap { Double($0) } : []
+            if v.count == 4, v[3] > 100 { frames[p[0]] = CGRect(x: v[0], y: v[1], width: v[2], height: v[3]) }
+        }
         for (_, _, args) in plan where frames[args.joined(separator: " ")] == nil {
             let sp = split(args)
             let app = makeApp(sp.bid)

@@ -12,7 +12,7 @@ index 552368c..25ae3b9 100644
          if ProcessInfo.processInfo.arguments.contains("-ZTronForceAllFallbacks") {
              ZTronAvailability.forceAllFallbacks(true)
 diff --git a/Demo/ZTronScrollViewDemo/ShortContentScreen.swift b/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
-index 1bc6eb5..b0684f7 100644
+index 1bc6eb5..fe4c9f6 100644
 --- a/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
 +++ b/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
 @@ -83,6 +83,8 @@ struct ShortContentScreen: View {
@@ -63,7 +63,7 @@ index 1bc6eb5..b0684f7 100644
          }
          // `.contain`: an identifier on a plain container would replace its children's (`header.box` would read `short.header`).
          .accessibilityElement(children: .contain)
-@@ -260,9 +274,16 @@ struct ShortNativeScrollScreen: View {
+@@ -260,15 +274,25 @@ struct ShortNativeScrollScreen: View {
      var body: some View {
          ScrollView {
              VStack(spacing: 0) {
@@ -83,3 +83,12 @@ index 1bc6eb5..b0684f7 100644
              }
          }
          .border(Color.gray)
+         .accessibilityElement(children: .contain)
+         .accessibilityIdentifier("short.scroller")
+         .padding(.horizontal, 6)
++        // Stage 0 SCRATCH: -ZTronCostNativeSafe 1 keeps the native ScrollView inside the safe area, the ZTron page's viewport
++        // (a ScrollView whose edge does not touch the safe area's does not extend under it; 874 pt -> 776 pt on an iPhone 18 Pro).
++        .padding(.vertical, HeaderDemo.argument("-ZTronCostNativeSafe", "0") == "1" ? 1 : 0)
+     }
+ }
+ 

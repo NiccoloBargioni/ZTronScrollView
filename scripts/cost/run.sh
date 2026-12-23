@@ -113,6 +113,12 @@ if [ "$BUILD" = 1 ]; then
   rm -rf "$DDT"
 fi
 [ "$BUILDONLY" = 1 ] && { echo "built and kept: $SCRATCH (apps in $APPS); continue with --no-build -o $SCRATCH"; exit 0; }
+# One label, one cell: suites that reuse a label with other arguments (attr's sampled cells carry phases' labels) cannot
+# share a batch; build them together, run them apart.
+if [ -n "$SUITES" ]; then
+  dup=$(cut -d'|' -f1 "$CFGFILE" | sort | uniq -d | tr '\n' ' ')
+  [ -z "$dup" ] || { echo "suites $SUITES give these labels to more than one cell: $dup(run those suites in separate calls)" >&2; exit 2; }
+fi
 
 # 3. Lanes.
 preset() { case "$1" in
