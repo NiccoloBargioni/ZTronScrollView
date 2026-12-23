@@ -6,6 +6,11 @@ Status 2026-12-23: **design only**. This document changes no library, demo or ki
 comes from reading this branch's sources (`claude/d100-item106`, 813fa83). Each statement says how it is known: **measured**,
 **read** (in code, not profiled) or **inferred**. It answers the reopening of items 108 and 107 (ruling of 2026-12-13).
 
+**Accepted by the user on 2026-12-23** ("Accept. We will run when the machine load drops"): decisions 1, 2 and 7 of §9 (the
+per-phase pass rule, Release carries the verdict, the instruction counter in the kit only). Stage 0 is therefore started: its
+kit is built on this branch (`scripts/cost/README.md`, "Stage 0"), and its run waits for the Mac's load to drop. Decisions 3
+to 6 stay open until their stage.
+
 Names used throughout: **D** = this branch's ZTron page, **NT** = the same app's native `ScrollView` page (`COST-item108.md` §1).
 Lanes: **27p** = iOS 27.0 preferred path, **27f** = iOS 27.0 with every fallback forced, **175** = iOS 17.5. Configs: **long** (30 rows,
 scaling header), **short** (2 rows, header, the drag ends in the rubber band), **nh** (30 rows, no header). Speeds: **n** = 300 pt/s,
@@ -182,6 +187,12 @@ Not in §5 at all: the 17.5 lift frame (F5) and the clock-driven ratio (F6).
 - **First use is not separated from steady state.** Every run is launch, wait 2 s, one drag.
 - **Debug only.** `scripts/cost/build-app.sh` builds Debug. D's hot path carries DEBUG-only work (§3, cause F).
 - **No like-for-like deceleration, no held finger, no second drag, no band without a header.**
+- **The two pages do not carry the same features (read, found 2026-12-23 while building Stage 0's kit).** Every D config has a
+  `.system` refresher (`ShortContentScreen.swift`, `-ZTronShortRefresher` defaults to 1) and a strip of demo controls above
+  the scroll view. The native page has no `.refreshable` and no strip, so its viewport is taller. In the kit's upward drags
+  the refresher's indicator leaf is not alive (`Refresh/RefreshIndicators.swift:458-459`), but the coordinator is sampled on
+  every flush (§3.2, cause C). What that costs is not known. Stage 0 measures a D cell without the refresher beside the
+  others.
 - **No attribution.** No profiler has ever been run on these rows (`COST-item107.md` §4).
 
 ## 3. Where the cost comes from
@@ -524,8 +535,9 @@ It is never recorded as a known limit without that decision.
 ## 9. Decisions for the user (proposed D127)
 
 1. **The reading and the pass rule.** Accept §2.4's corrections and §4's per-phase rule in place of item 108's pooled windows.
-   Recommended: yes.
+   Recommended: yes. **ACCEPTED 2026-12-23.**
 2. **The verdict build.** Release carries the verdict and Debug is reported (§4), or both must pass. Recommended: Release.
+   **ACCEPTED 2026-12-23: Release.**
 3. **`didScroll` cadence (Stage 1), only if a lane ever delivers two touch moves in one frame.** Either the wording becomes
    "once per delivered touch move", which is UIKit's own cadence, or the clock stays on during a drag while a delegate or an
    observer is attached on that lane. Recommended: the wording, after Stage 0 shows native's count.
@@ -538,7 +550,8 @@ It is never recorded as a known limit without that decision.
    declare the function by hand (checked in Xcode 27.0's three SDKs). Kit only, never the library. The public route is
    `XCTCPUMetric`, which gives instructions for the whole app over one measured block: one number per run, not per frame,
    and not yet tried on a simulator. Recommended: yes for the kit, because F3 needs the per-frame number. The fallback is
-   `XCTCPUMetric` per run and time alone on an idle Mac.
+   `XCTCPUMetric` per run and time alone on an idle Mac. **ACCEPTED 2026-12-23.** The counter is the whole app process's
+   (every thread), since the per-thread counters have no declared interface.
 
 ## 10. Order of work
 
