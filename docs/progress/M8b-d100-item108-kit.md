@@ -1,5 +1,5 @@
 # M8b-d100-item108-kit handoff · 2026-12-22 · Fable 5.1 (the M8b-d100-item106 session, branch `claude/d100-item106`)
-Status: partial — the native-comparison kit is built and smoke-tested (the pipeline end to end on 27.0: one build, one batch, 16 runs, 8 kept, D vs NT tables for every cell, no voids); item 108's run against native is NOT done: it needs about 3 h of an idle Mac (1-min load below 30) and the user's go.
+Status: partial (superseded 2026-12-23 by `M8b-d100-item108-run.md`: the run is done, FAIL on every lane) — the native-comparison kit is built and smoke-tested (the pipeline end to end on 27.0: one build, one batch, 16 runs, 8 kept, D vs NT tables for every cell, no voids); item 108's run against native is NOT done: it needs about 3 h of an idle Mac (1-min load below 30) and the user's go.
 Changed:
 - `scripts/cost/run.sh` — `-N`: the reference is NT (the D app's own native page) instead of T: `configs/cfg-nt.txt`, pairs `NT-<cfg>:D-<cfg>`, one worktree / build / installed app (`SIDES`, `REF`, `CFGSRC`, `BIDS`, `APPSIDES`); the usage text no longer prints four code lines (sed range 2-12 → 2-8).
 - `scripts/cost/lane.sh` — installs `${APPSIDES:-D T}`.

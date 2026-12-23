@@ -1,0 +1,56 @@
+# item 108 run, 2026-12-22 23:02 -> 2026-12-23 04:55, scripts/cost/run.sh -N -l 27p:2,27f:2,175:2 -c long,short,nh, D=567876c
+2026-12-22 23:02:24 cost: D=567876c944684817e2da628f0ee67cbdafc9e31e T=native ref=NT configs=long,short,nh lanes=27p:2,27f:2,175:2 batches=1 reps=18 speeds='n f' settle=240
+2026-12-22 23:02:24 cost: build D start (load 5.52, free 33 GB)
+2026-12-22 23:02:47 cost: build D done rc=0
+2026-12-22 23:02:47 cost: lane 27p1 (iOS-27-0 / iPhone-18-Pro) start
+2026-12-23 00:34:53 cost: lane 27p1 rc 65 (225 runs)
+2026-12-23 00:34:57 cost: lane 27p1 exited rc=65 (its table uses what it logged)
+2026-12-23 00:36:27 cost: lane 27p2 (iOS-27-0 / iPhone-18-Pro) start
+2026-12-23 01:27:53 cost: lane 27p2 rc 0 (218 runs)
+2026-12-23 01:29:28 cost: lane 27f1 (iOS-27-0 / iPhone-18-Pro) start
+2026-12-23 01:57:37 cost: lane 27f1 rc 65 (3 runs)
+2026-12-23 01:57:41 cost: lane 27f1 exited rc=65 (its table uses what it logged)
+2026-12-23 01:59:12 cost: lane 27f2 (iOS-27-0 / iPhone-18-Pro) start
+2026-12-23 03:44:28 cost: lane 27f2 rc 65 (226 runs)
+2026-12-23 03:44:32 cost: lane 27f2 exited rc=65 (its table uses what it logged)
+2026-12-23 03:46:02 cost: lane 1751 (iOS-17-5 / iPhone-15-Pro) start
+2026-12-23 04:20:05 cost: lane 1751 rc 0 (216 runs)
+2026-12-23 04:21:39 cost: lane 1752 (iOS-17-5 / iPhone-15-Pro) start
+2026-12-23 04:55:42 cost: lane 1752 rc 0 (216 runs)
+
+## 1751.status
+CREATED 142A7573-8C07-4D1F-8926-37FB7250E1D4 03:46:02 load 5.97
+DEVICE 142A7573-8C07-4D1F-8926-37FB7250E1D4 appearance light ax 0 boot 03:46:18
+UILOCK 03:50:22 load 8.22
+RC 0 04:20:05 load 4.19 runs 216
+EXIT 04:20:08
+## 1752.status
+CREATED B5390285-F24A-4875-B192-E7F9EF5727DE 04:21:39 load 4.27
+DEVICE B5390285-F24A-4875-B192-E7F9EF5727DE appearance light ax 0 boot 04:21:55
+UILOCK 04:25:58 load 13.89
+RC 0 04:55:41 load 4.99 runs 216
+EXIT 04:55:45
+## 27f1.status
+CREATED 0819D1AB-ED80-4053-A2EF-17F7C9F3717F 01:29:29 load 13.82
+DEVICE 0819D1AB-ED80-4053-A2EF-17F7C9F3717F appearance light ax 0 boot 01:30:51
+UILOCK 01:35:22 load 379.46
+RC 65 01:57:37 load 291.99 runs 3
+EXIT 01:57:41
+## 27f2.status
+CREATED 06E4ECC4-B3B5-4F25-B035-A72FD262E036 02:20:14 load 18.72
+DEVICE 06E4ECC4-B3B5-4F25-B035-A72FD262E036 appearance light ax 0 boot 02:20:59
+UILOCK 02:25:11 load 76.42
+RC 65 03:44:28 load 8.91 runs 226
+EXIT 03:44:32
+## 27p1.status
+CREATED E50BE751-598E-4105-8DC5-EE871A64C2D5 23:02:48 load 9.18
+DEVICE E50BE751-598E-4105-8DC5-EE871A64C2D5 appearance light ax 0 boot 23:03:37
+UILOCK 23:07:53 load 40.61
+RC 65 00:34:53 load 13.27 runs 225
+EXIT 00:34:57
+## 27p2.status
+CREATED 6DCF5AA3-C28E-49E6-86AA-BF3939D7C8C7 00:36:28 load 12.47
+DEVICE 6DCF5AA3-C28E-49E6-86AA-BF3939D7C8C7 appearance light ax 0 boot 00:37:29
+UILOCK 00:41:39 load 91.89
+RC 0 01:27:53 load 8.61 runs 218
+EXIT 01:27:58

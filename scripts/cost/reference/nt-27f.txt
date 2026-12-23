@@ -1,0 +1,32 @@
+lane 27f: 204 runs kept
+AX states seen: [('start=3', 'end=70', 'vo=0')]
+D-long vs NT-long n: 17 pairs [FULL] maxload 28.3 void - drops 19 vs 0
+   med  16/17 p=0.000 1.06 vs 0.41 (+156 %) FAIL
+   p95  17/17 p=0.000 5.04 vs 3.13 (+61 %) FAIL
+   stL  17/17 p=0.000 med 3.63 vs 1.03 p95 4.36 vs 1.99 FAIL
+   slop 16/17 p=0.000 med 1.63 vs 0.55 p95 2.18 vs 1.54 FAIL
+D-short vs NT-short n: 16 pairs [FULL] maxload 29.6 void ['101:None/load41'] drops 23 vs 0
+   med  16/16 p=0.000 2.47 vs 1.07 (+130 %) FAIL
+   p95  16/16 p=0.000 4.91 vs 2.83 (+73 %) FAIL
+   stL  16/16 p=0.000 med 3.06 vs 1.00 p95 3.63 vs 1.25 FAIL
+   slop 16/16 p=0.000 med 1.63 vs 0.48 p95 2.19 vs 0.95 FAIL
+D-nh vs NT-nh n: 17 pairs [FULL] maxload 29.7 void - drops 25 vs 0
+   med  17/17 p=0.000 0.91 vs 0.45 (+100 %) FAIL
+   p95  17/17 p=0.000 4.42 vs 3.29 (+34 %) FAIL
+   stL  17/17 p=0.000 med 3.52 vs 1.06 p95 4.26 vs 1.55 FAIL
+   slop 16/17 p=0.000 med 1.29 vs 0.52 p95 1.73 vs 1.26 FAIL
+D-long vs NT-long f: 17 pairs [FULL] maxload 28.6 void - drops 19 vs 0
+   med   5/17 p=0.975 0.93 vs 1.37 (-32 %) PASS
+   p95  17/17 p=0.000 5.44 vs 2.83 (+92 %) FAIL
+   stL  17/17 p=0.000 med 6.70 vs 1.17 p95 7.81 vs 1.76 FAIL
+   slop 17/17 p=0.000 med 2.12 vs 0.91 p95 7.81 vs 1.67 FAIL
+D-short vs NT-short f: 17 pairs [FULL] maxload 26.5 void - drops 19 vs 0
+   med  17/17 p=0.000 2.21 vs 1.25 (+77 %) FAIL
+   p95  17/17 p=0.000 5.31 vs 2.52 (+110 %) FAIL
+   stL  17/17 p=0.000 med 5.99 vs 1.03 p95 7.32 vs 1.35 FAIL
+   slop 17/17 p=0.000 med 1.72 vs 0.53 p95 5.19 vs 1.05 FAIL
+D-nh vs NT-nh f: 17 pairs [FULL] maxload 27.1 void - drops 22 vs 0
+   med   2/17 p=1.000 0.97 vs 1.38 (-29 %) PASS
+   p95  17/17 p=0.000 4.92 vs 3.17 (+55 %) FAIL
+   stL  17/17 p=0.000 med 6.52 vs 1.08 p95 7.40 vs 1.61 FAIL
+   slop 17/17 p=0.000 med 1.81 vs 0.66 p95 5.48 vs 1.59 FAIL
