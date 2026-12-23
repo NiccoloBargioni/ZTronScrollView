@@ -7,7 +7,8 @@
 # Stage 0 (run.sh -S): COST_CELLS replaces COST_CFG and SPEEDS: a file of `label|program|args` cells, each run once per rep
 # (a program is the gesture script of one launch: n, f, n3, n2, fl, t; ShortCostUITests). COST_LOADMAX (default 30): the
 # 1-min load the batch waits for and above which a run is retaken (a smoke run of the kit on a busy Mac sets it high).
-# Order: wait for 1-min load < 30 -> create + boot a private device (light, accessibility off, read back) -> install the apps
+# Order: wait for 1-min load < 30 and for a CoreSimulator service that answers (simgate, before create, boot and test) ->
+# create + boot a private device (light, accessibility off, read back) -> install the apps
 # (APPSIDES: D and T, or D alone with run.sh -N) ->
 # settle -> take the machine-wide UI lane lock (waits, never breaks a live owner) -> ShortCostUITests/testCost via
 # scripts/test-demo-ui.sh -> copy the apps' tmp/busy.log -> shut down, delete the device, release the lock. Per rep the speeds
@@ -45,10 +46,10 @@ else
 fi
 P=$(plan "$reps")
 until [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt "$LOADMAX" ]; do sleep 60; done
-gate "" "$out"
+gate "" "$out"; simgate
 udid=$(xcrun simctl create "$DEVPREFIX$lane" "com.apple.CoreSimulator.SimDeviceType.$dt" "com.apple.CoreSimulator.SimRuntime.$rt") || { echo "lane.sh: simctl create failed for $rt / $dt" >&2; exit 3; }
 echo "CREATED $udid $(date +%T) load $(load1)" >> "$st"
-gate "$udid" "$out"
+gate "$udid" "$out"; simgate
 xcrun simctl boot "$udid" >/dev/null 2>&1; xcrun simctl bootstatus "$udid" -b >/dev/null 2>&1
 xcrun simctl ui "$udid" appearance light >/dev/null 2>&1
 xcrun simctl spawn "$udid" defaults write com.apple.Accessibility ApplicationAccessibilityEnabled -bool false >/dev/null 2>&1
@@ -59,17 +60,25 @@ for a in ${APPSIDES:-D T}; do xcrun simctl install "$udid" "$COST_APPS/$a.app" |
 pause "$SETTLE"
 takelock "$UILOCK" "ztron-cost107 lane $lane"
 echo "UILOCK $(date +%T) load $(load1)" >> "$st"
-gate "$udid" "$out"
+gate "$udid" "$out"; simgate
 log="$out/$lane-b0.log"
-( cd "$COST_WT" && ZS_COST_PLAN="$P" TEST_RUNNER_ZS_COST_PLAN="$P" TEST_RUNNER_ZS_COST_COORD="${COORD:-springboard}" \
-    TEST_RUNNER_ZS_COST_LOADMAX="$LOADMAX" \
-    scripts/test-demo-ui.sh "id=$udid" ${FORCEDFLAG:-} -derivedDataPath "$COST_DD" \
-    -only-testing:ZTronScrollViewDemoUITests/ShortCostUITests/testCost > "$log" 2>&1 ) &
-tp=$!; tl=$((SECONDS + ${BATCHMAX:-6000}))
-until ! kill -0 "$tp" 2>/dev/null || [ $SECONDS -ge $tl ]; do sleep 10; done
-if kill -0 "$tp" 2>/dev/null; then killtree "$tp"; echo "TIMEOUT $(date +%T)" >> "$st"; fi
-wait "$tp"; rc=$?
-full=$(grep -o 'full log: .*' "$log" | tail -1 | sed 's/full log: //'); [ -n "$full" ] && [ -f "$full" ] && mv "$full" "$out/$lane-b0.full.log"
+try=0
+while :; do
+  ( cd "$COST_WT" && ZS_COST_PLAN="$P" TEST_RUNNER_ZS_COST_PLAN="$P" TEST_RUNNER_ZS_COST_COORD="${COORD:-springboard}" \
+      TEST_RUNNER_ZS_COST_LOADMAX="$LOADMAX" \
+      scripts/test-demo-ui.sh "id=$udid" ${FORCEDFLAG:-} -derivedDataPath "$COST_DD" \
+      -only-testing:ZTronScrollViewDemoUITests/ShortCostUITests/testCost > "$log" 2>&1 ) &
+  tp=$!; tl=$((SECONDS + ${BATCHMAX:-6000}))
+  until ! kill -0 "$tp" 2>/dev/null || [ $SECONDS -ge $tl ]; do sleep 10; done
+  if kill -0 "$tp" 2>/dev/null; then killtree "$tp"; echo "TIMEOUT $(date +%T)" >> "$st"; fi
+  wait "$tp"; rc=$?
+  full=$(grep -o 'full log: .*' "$log" | tail -1 | sed 's/full log: //'); [ -n "$full" ] && [ -f "$full" ] && mv "$full" "$out/$lane-b0.full.log"
+  # xcodebuild did not find the booted device (a saturated CoreSimulator service lists no simulator): nothing ran. Twice more.
+  if [ "$rc" = 70 ] && grep -aq 'Unable to find a device matching' "$log" && [ $try -lt 2 ]; then
+    try=$((try + 1)); echo "NODEVICE retry $try $(date +%T) load $(load1)" >> "$st"; pause 120; simgate; continue
+  fi
+  break
+done
 : > "$out/$lane-b0.busy.log"
 for b2 in $BIDS; do D="$(xcrun simctl get_app_container "$udid" "$b2" data 2>/dev/null)"
   [ -n "$D" ] && [ -f "$D/tmp/busy.log" ] && cat "$D/tmp/busy.log" >> "$out/$lane-b0.busy.log"; done

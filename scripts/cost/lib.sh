@@ -25,6 +25,20 @@ gate() {
         && [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt "${GATE_LOAD:-300}" ] \
         && [ "$(df -g "$dir" | tail -1 | awk '{print $4}')" -ge 8 ]; do sleep 60; done
 }
+# simready: `simctl list devices` answers within SIMREADY_S (default 30) seconds. On 2026-12-23 a CoreSimulator service saturated by
+# other sessions answered after 80 min, a boot took 44 min and xcodebuild then found no simulator at all (exit 70): the load gate
+# alone does not see that. simgate waits until it answers.
+simready() {
+  local p t
+  xcrun simctl list devices >/dev/null 2>&1 & p=$!
+  t=$((SECONDS + ${SIMREADY_S:-30}))
+  while kill -0 "$p" 2>/dev/null; do
+    if [ $SECONDS -ge $t ]; then kill "$p" 2>/dev/null; wait "$p" 2>/dev/null; return 1; fi
+    sleep 1
+  done
+  wait "$p"
+}
+simgate() { local said=0; until simready; do [ $said = 1 ] || { prog "CoreSimulator does not answer within ${SIMREADY_S:-30} s: waiting"; said=1; }; sleep 60; done; }
 # takelock <dir> <what>: mkdir lock with an owner file (label, pid, start). A lock older than 4 h whose owner pid is dead is
 # stale (removed); a live owner's lock is never broken: wait.
 takelock() {
