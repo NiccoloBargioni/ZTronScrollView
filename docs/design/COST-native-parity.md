@@ -8,8 +8,8 @@ comes from reading this branch's sources (`claude/d100-item106`, 813fa83). Each 
 
 **Accepted by the user on 2026-12-23** ("Accept. We will run when the machine load drops"): decisions 1, 2 and 7 of §9 (the
 per-phase pass rule, Release carries the verdict, the instruction counter in the kit only). Stage 0 is therefore started: its
-kit is built on this branch (`scripts/cost/README.md`, "Stage 0"), and its run waits for the Mac's load to drop. Decisions 3
-to 6 stay open until their stage.
+kit is built on this branch (299b621; `scripts/cost/README.md`, "Stage 0"; §5.0.1 says what it covers), and its run waits
+for the Mac's load to drop. Decisions 3 to 6 stay open until their stage.
 
 Names used throughout: **D** = this branch's ZTron page, **NT** = the same app's native `ScrollView` page (`COST-item108.md` §1).
 Lanes: **27p** = iOS 27.0 preferred path, **27f** = iOS 27.0 with every fallback forced, **175** = iOS 17.5. Configs: **long** (30 rows,
@@ -320,6 +320,27 @@ Kit and demo scratch only (`scripts/cost/`). No library change.
 **Exit.** Per-phase tables for D, NT and the six floor pages on 27.0 and 17.5, Debug and Release, first and second drag. F3's
 rise explained. The attribution table. A measured bound in place of each estimate in this document.
 
+#### 5.0.1 The kit as built (2026-12-23, 299b621; not yet run)
+
+`scripts/cost/run.sh -S <suite>` (README, "Stage 0"). What each item of the list became:
+
+| Item | In the kit | State |
+|---|---|---|
+| 1 rows | `out/rows-<lane>.tsv.gz`: every frame of every run (time, interval, busy, CPU, touch events, instructions, cycles), re-read by `phases.py --from` | built |
+| 2 per phase | `phases.py`: start, early, late, late95, hold, lift, after, decel, decel95, clock, clock95, idle; a verdict per (pair, program, gesture, phase) by §4's rule | built |
+| 3 script rows | Programs: `n3` = pull, the same drag back, pull again (second drag; each held 0.6 s = the held finger); `n2` on band pages; `fl` = a fling lifted without a hold; config `snh` = the band without a header | built |
+| 4 second unit | `ins` / `cyc` per frame, the whole process, `proc_pid_rusage` looked up by name in the meter | built; whether a simulator process may call it is the smoke run's first check |
+| 5 cadence | `ev` = touch events delivered per display frame; the flush probe page `floorBP` (appendix B) for Stage 1's open point | built; `didScroll` calls per frame are not counted yet |
+| 6 Release | A second app from the same worktree, `-configuration Release`, cells `rel-*`; the Debug subset `dbg-*` beside it | built |
+| 7 attribution | Signposts at down / slop / up are in the meter; the profile recording itself needs a live simulator to write | not built |
+| 8 floor | Suite `floor`: B1, B2, B3, B23, B4, B5, B6 and the references in the same batch | built |
+| 9 size | Suite `size`: 30 / 300 / 3000 rows, rows with two controls at 30 and 300 | built |
+| 10 device | Not offered | open |
+
+One more cell than the list asked for: `rel-Dx-*`, the ZTron page without its refresher (§2.5's asymmetry), so the refresher's
+share is a measured row and not an argument. The kit was checked without a simulator only (the overlay type-checks against the
+iOS simulator SDK; pooling and analysis read back synthetic logs of every program): nothing in this section is a measurement.
+
 ### 5.1 Stage 1: one wake per finger frame
 
 **Mechanism.** Tracking alone no longer starts or keeps the clock. The clock runs for a motion, a transaction motion, an open
@@ -616,9 +637,11 @@ All in the kit's scratch overlay, the same 30 rows as `nh`, no library code.
 | B1 | Rows under one `GeometryEffect`, a `geometryGroup`, a clip; one `DragGesture(minimumDistance: 10)` writing one observable value read by one leaf | The smallest pure-SwiftUI finger frame |
 | B2 | B1 and a second simultaneous observer gesture | The second gesture's cost (cause E) |
 | B3 | B1 and a ticking `TimelineView` with an empty `onChange` | The tracking clock's cost (cause A) |
+| B23 | B2 and B3 together, the clock from touch-down to the lift (added with the kit) | The library's structure while a finger tracks, bare |
 | B4 | A closed-form spring, stepped: tick, `onChange`, write, body, effect | Today's clock-frame structure, bare |
 | B5 | The same spring, the effect built in the `TimelineView` closure from `sample(at: date)` | Variant C's gain |
 | B6 | The same spring, a linear animation of one scalar, `effectValue` sampling; counts main-thread evaluations | Variant A's gain and reach |
+| BP | B1 with the flush probe (added with the kit): the gesture performs a block on the run loop that writes a second value; the marks of each display frame are filed in order | Stage 1's open point: is a flush performed from the gesture drawn with the move, per lane |
 
 B1 against B0 says whether D's excess is the library's own structure or the platform's floor. That one comparison decides how
 far Stages 1 and 2 can go and whether Stage 6 is ever reached.
