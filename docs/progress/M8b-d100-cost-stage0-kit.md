@@ -1,5 +1,6 @@
 # M8b-d100-cost-stage0-kit handoff · 2026-12-23 · Fable 5.2
-Status: partial — Stage 0's kit is built and committed (299b621); nothing is built by Xcode or measured yet: the Mac's
+Status: partial — Stage 0's kit is built and committed (299b621, review fixes 749d933 and 8b26750); nothing is built by Xcode
+  or measured yet: the Mac's
   1-minute load stayed at 530–740 from other sessions (`ps` and `simctl list` took over a minute). The build step is armed
   and waits for the load to fall below 150; the smoke run and the measurement runs follow it (Next).
 Changed (branch `claude/d100-item106`, not pushed; kit and docs only, no library, demo or test file):
@@ -30,6 +31,9 @@ Decisions:
   native page lacks; its share becomes a measured row.
 - The kit's own check may run on a busy Mac (`COST_LOADMAX`), a verdict never.
 Open:
+- Reading the kit again before any build found one bug that a run would have hidden for a batch: the meter stopped 1.4 s after
+  the first lift while a program's gestures are 2 s apart (749d933: the meter is told the gesture count). Expect more of this
+  kind in the smoke run: the kit's Swift has never executed.
 - Not built by Xcode yet. Checked without a simulator: the overlay type-checks against the iOS simulator SDK in Swift 6 mode
   (stubs for the demo's two helpers); pooling and analysis read back synthetic logs of every program. Unknown until the
   build: whether the demo compiles in Release (its `ZTronRenderCounters` uses are all inside `#if DEBUG`), whether a
@@ -41,7 +45,7 @@ Open:
 - With exactly two configs (`-c nh` alone) the legacy plan never alternates the pair's order (rotation cancels the
   reversal). Stage 0's suites have 10 to 18 cells and alternate.
 Next:
-1. The armed build (`run.sh -S smoke,phases,floor,size --build-only -o <scratch>/s0`, waiting for load < 150): read
+1. The armed build (`GATE_LOAD=150 run.sh -S smoke,phases,floor,size --build-only -o <scratch>/s0`, at 8b26750): read
    `build-D.log` / `build-R.log`, fix what does not compile.
 2. Smoke: `COST_LOADMAX=100000 scripts/cost/run.sh -S smoke -l 27p -r 2 --minpairs 1 --settle 30 --no-build --keep -o <scratch>/s0`;
    check every program's marks, `ins=`, the NOTE lines, the Release pages.

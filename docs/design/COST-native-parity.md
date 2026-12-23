@@ -8,7 +8,7 @@ comes from reading this branch's sources (`claude/d100-item106`, 813fa83). Each 
 
 **Accepted by the user on 2026-12-23** ("Accept. We will run when the machine load drops"): decisions 1, 2 and 7 of §9 (the
 per-phase pass rule, Release carries the verdict, the instruction counter in the kit only). Stage 0 is therefore started: its
-kit is built on this branch (299b621; `scripts/cost/README.md`, "Stage 0"; §5.0.1 says what it covers), and its run waits
+kit is built on this branch (299b621 to 8b26750; `scripts/cost/README.md`, "Stage 0"; §5.0.1 says what it covers), and its run waits
 for the Mac's load to drop. Decisions 3 to 6 stay open until their stage.
 
 Names used throughout: **D** = this branch's ZTron page, **NT** = the same app's native `ScrollView` page (`COST-item108.md` §1).
