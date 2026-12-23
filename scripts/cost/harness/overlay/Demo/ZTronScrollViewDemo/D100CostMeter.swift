@@ -11,17 +11,20 @@ import os
 // A swizzled UIApplication.sendEvent stamps the touches (down, slop = first move >= 10 pt from the down point,
 // up) of every gesture of the launch. Lines appended to <tmp>/busy.log: `RUN <label> <args>`,
 // `BUSY t=<CACurrentMediaTime> dt=<ms> busy=<ms> cpu=<ms> ev=<touch events delivered in the frame>
-// [ins=<millions of instructions> cyc=<millions of cycles>]`, `TOUCH down|slop|up t=`, `NOTE <key>=<value> ...` (what the
+// [ins=<millions of instructions> cyc=<millions of cycles>] [mi= mc=]`, `TOUCH down|slop|up t=`, `NOTE <key>=<value> ...` (what the
 // floor pages counted, `CostNotes`), `AX start=<n> end=<n>` (loaded accessibility images: AXRuntime / *.axbundle),
 // `LOAD start=<1-min> end=<1-min>`.
 //
 // Stage 0 of docs/design/COST-native-parity.md: the rows are kept as numbers and formatted at the end; `ins` / `cyc` are the
 // WHOLE PROCESS's retired instructions and cycles in the frame (`proc_pid_rusage(RUSAGE_INFO_V4)`, looked up by name: the iOS
-// SDK ships its result type and not its declaration; decision 7, kit only), absent where the call fails; the touches also
-// post Points of Interest signposts, so a time profile recorded over a run can be cut by phase.
+// SDK ships its result type and not its declaration; decision 7, kit only), absent where the call fails; `mi` / `mc` are the
+// MAIN THREAD's own (`proc_pidinfo`, PROC_PIDTHREADCOUNTS): the work the busy time is spent on, in a unit that does not
+// move with the host's load, and without the other threads' work that `ins` carries; the touches also
+// post Points of Interest signposts, so a time profile recorded over a run can be cut by phase. `-ZTronCostSample <hz>` runs
+// the kit's own stack sampler of the main thread over the meter's window (`CostSampler`; attribution runs only).
 @MainActor final class D100BusyMeter: NSObject {
     static let shared = D100BusyMeter()
-    private struct Row { var t, dt, busy, cpu: Double; var ev: Int; var ins, cyc: UInt64 }
+    private struct Row { var t, dt, busy, cpu: Double; var ev: Int; var ins, cyc, mi, mc: UInt64 }
     private var link: CADisplayLink?
     private var hardEnd: CFTimeInterval = 0
     private var softEnd: CFTimeInterval = .infinity
@@ -35,6 +38,9 @@ import os
     private var last: CFTimeInterval = 0
     private var events = 0
     private var counters: (ins: UInt64, cyc: UInt64)?
+    private var mainCounters: (ins: UInt64, cyc: UInt64)?
+    private var mainThread: UInt64 = 0
+    private let scratch = UnsafeMutablePointer<UInt64>.allocate(capacity: 21)   // proc_threadcounts: 8 bytes, then 5 counters per core type
     private var rows = ContiguousArray<Row>()
     private var marks: [String] = []
     private var observers: [CFRunLoopObserver] = []
@@ -59,6 +65,27 @@ import os
         var info = rusage_info_v4()
         let rc = withUnsafeMutablePointer(to: &info) { rusage(getpid(), 4, UnsafeMutableRawPointer($0)) }   // RUSAGE_INFO_V4
         return rc == 0 && info.ri_instructions > 0 ? (info.ri_instructions, info.ri_cycles) : nil
+    }
+
+    private typealias PidInfo = @convention(c) (Int32, Int32, UInt64, UnsafeMutableRawPointer, Int32) -> Int32
+    private static let pidInfo: PidInfo? = {
+        guard let p = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "proc_pidinfo") else { return nil }
+        return unsafeBitCast(p, to: PidInfo.self)
+    }()
+
+    /// The instructions and cycles ONE THREAD retired so far, summed over the core types (`proc_pidinfo`'s
+    /// PROC_PIDTHREADCOUNTS, flavor 34: a length, then instructions, cycles, user, system and energy per core type); nil
+    /// where the call is missing or fails. Two runs of the same loop on a loaded host: 181.0 M and 180.9 M instructions,
+    /// split differently between the core types.
+    private func threadCounters() -> (ins: UInt64, cyc: UInt64)? {
+        guard let f = Self.pidInfo, mainThread != 0 else { return nil }
+        scratch.update(repeating: 0, count: 21)
+        let n = f(getpid(), 34, mainThread, UnsafeMutableRawPointer(scratch), 21 * 8)
+        guard n >= 48 else { return nil }
+        let levels = min(4, Int(scratch[0] & 0xffff))
+        var ins: UInt64 = 0, cyc: UInt64 = 0
+        for i in 0..<levels { ins &+= scratch[1 + 5 * i]; cyc &+= scratch[2 + 5 * i] }
+        return ins > 0 ? (ins, cyc) : nil
     }
 
     static func installIfAsked() {
@@ -101,13 +128,20 @@ import os
         loadStart = Self.load1()
         rows.reserveCapacity(2400)
         counters = Self.processCounters()
+        pthread_threadid_np(nil, &mainThread)
+        mainCounters = threadCounters()
+        if CostSampler.requested > 0 { CostSampler.shared.start(hz: CostSampler.requested, seconds: duration + 1) }
         wake = CACurrentMediaTime()
         cpuWake = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
         observers = [
-            observer(.afterWaiting, CFIndex.min) { t in self.wake = t; self.cpuWake = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) },
+            observer(.afterWaiting, CFIndex.min) { t in
+                self.wake = t; self.cpuWake = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+                CostSampler.shared.asleep.pointee = 0
+            },
             observer(.beforeWaiting, CFIndex.max) { t in
                 self.busy += t - self.wake; self.wake = t
                 let c = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID); self.cpu += c - self.cpuWake; self.cpuWake = c
+                CostSampler.shared.asleep.pointee = 1
             },
         ]
         hardEnd = CACurrentMediaTime() + duration
@@ -154,12 +188,18 @@ import os
             ins = after.ins &- before.ins; cyc = after.cyc &- before.cyc
             counters = after
         }
+        var mi: UInt64 = 0, mc: UInt64 = 0
+        if let before = mainCounters, let after = threadCounters() {
+            mi = after.ins &- before.ins; mc = after.cyc &- before.cyc
+            mainCounters = after
+        }
         if last > 0 {
             rows.append(Row(t: l.timestamp, dt: (l.timestamp - last) * 1000, busy: busy * 1000, cpu: Double(cpu) / 1e6, ev: events,
-                            ins: ins, cyc: cyc))
+                            ins: ins, cyc: cyc, mi: mi, mc: mc))
         }
         last = l.timestamp
         busy = 0; cpu = 0; events = 0
+        CostSampler.shared.frame.pointee = Int32(truncatingIfNeeded: rows.count)   // the row the time from here on is counted in
         onTick?()
         guard l.timestamp >= min(hardEnd, softEnd) else { return }
         l.invalidate(); link = nil; active = false
@@ -167,11 +207,13 @@ import os
         observers.removeAll()
         let args = ProcessInfo.processInfo.arguments
         let label = args.firstIndex(of: "-ZTronCostLabel").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } ?? "?"
+        CostSampler.shared.stop(label: label)
         var text = "RUN \(label) " + args.dropFirst().joined(separator: " ") + "\n"
-        let counted = counters != nil
+        let counted = counters != nil, mainCounted = mainCounters != nil
         for r in rows {
             text += String(format: "BUSY t=%.4f dt=%.2f busy=%.3f cpu=%.3f ev=%d", r.t, r.dt, r.busy, r.cpu, r.ev)
             if counted { text += String(format: " ins=%.3f cyc=%.3f", Double(r.ins) / 1e6, Double(r.cyc) / 1e6) }
+            if mainCounted { text += String(format: " mi=%.3f mc=%.3f", Double(r.mi) / 1e6, Double(r.mc) / 1e6) }
             text += "\n"
         }
         text += marks.joined()

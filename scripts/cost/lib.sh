@@ -9,6 +9,17 @@ HELD=()
 
 prog() { echo "$(date '+%F %T') cost: $*" >> "${COST_LOG:-/dev/null}"; echo "$(date '+%T') cost: $*" >&2; }
 load1() { sysctl -n vm.loadavg | awk '{print $2}'; }
+# calm <limit>: three readings of the 1-min load, 10 s apart, all below <limit>. One reading is not enough. On 2026-12-23 this
+# Mac had about 1850 runnable threads for hours (six simulators of other sessions) and its load average, which the kernel
+# keeps as a 32-bit fixed-point number, wrapped at about 1000 every 45 s: it then read 10 to 60 for a few seconds and climbed
+# back by about 130 per 5 s. Every gate that read it once opened within minutes. Readings 20 s apart cannot share a wrap.
+calm() {
+  local i
+  for i in 1 2 3; do
+    [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt "$1" ] || return 1
+    [ $i = 3 ] || sleep 10
+  done
+}
 # Number of processes launched by a booted simulator device (so that our own device is not counted against the limit).
 devprocs() {
   [ -n "${1:-}" ] || { echo 0; return; }
@@ -17,12 +28,13 @@ devprocs() {
   ps -A -o ppid= | awk -v P="$p" '$1==P' | wc -l
 }
 # gate [udid] [dir]: wait until the per-user process count is below 3300 (the per-user limit is 4000), the 1-min load is
-# below GATE_LOAD (default 300: a coarse "machine is not wedged" gate; the timing gate is 30, in lane.sh) and at least 8 GB
+# below GATE_LOAD on three readings (calm; default 300: a coarse "machine is not wedged" gate; the timing gate is 30, in
+# lane.sh) and at least 8 GB
 # are free on the volume of <dir> (default $TMPDIR). Checked before every build and every boot.
 gate() {
   local dir="${2:-${TMPDIR:-/tmp}}"
   until [ $(( $(ps -u "$(id -u)" | wc -l) - $(devprocs "${1:-}") )) -lt 3300 ] \
-        && [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt "${GATE_LOAD:-300}" ] \
+        && calm "${GATE_LOAD:-300}" \
         && [ "$(df -g "$dir" | tail -1 | awk '{print $4}')" -ge 8 ]; do sleep 60; done
 }
 # simready: `simctl list devices` answers within SIMREADY_S (default 30) seconds. On 2026-12-23 a CoreSimulator service saturated by

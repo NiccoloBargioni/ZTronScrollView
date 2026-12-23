@@ -145,6 +145,14 @@ for spec in $DONELANES; do
     rm -f "$OUT/rows-$TAG$lane.tsv.gz"
     python3 "$KIT/phases.py" --rows "$OUT/rows-$TAG$lane.tsv.gz" --cells --cadence --profile "$PROFILE" "$OUT/raw/pool" "$TAG$lane" \
       "${PAIRS# }" "$MINP" | tee "$OUT/phases-$TAG$lane.txt"
+    # Cells run with -ZTronCostSample left stack samples: where each phase's time goes (attribute.py), per batch log.
+    smp=(); for k in $(seq 1 "$nb"); do d="$OUT/raw/$TAG$lane$k-b0.samples"
+      [ -d "$d" ] && smp+=(--busy "$OUT/raw/$TAG$lane$k-b0.busy.log" "$d"); done
+    if [ ${#smp[@]} -gt 0 ]; then
+      python3 "$KIT/attribute.py" --apps "$APPS" --dsc "${COST_DSC:-$SCRATCH/dsc}" --cache "$OUT/names-$TAG$lane.json" \
+        --folded "$OUT/folded-$TAG$lane" --pairs "${PAIRS# }" "${smp[@]}" > "$OUT/attr-$TAG$lane.txt"
+      echo "attribution of $TAG$lane: $OUT/attr-$TAG$lane.txt ($(grep -c '^== ' "$OUT/attr-$TAG$lane.txt") tables), stacks in $OUT/folded-$TAG$lane"
+    fi
   else
     python3 "$KIT/analyze.py" --dump "$OUT/runs.tsv" "$OUT/raw/pool" "$TAG$lane" "${PAIRS# }" | tee "$OUT/table-$TAG$lane.txt"
     python3 "$KIT/mdtable.py" "$OUT/table-$TAG$lane.txt" > "$OUT/table-$TAG$lane.md"

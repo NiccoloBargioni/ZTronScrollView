@@ -15,9 +15,11 @@ import Darwin
 ///       the velocity before the pause and the ZTron page rests, D49)
 ///   t   a press of 0.05 s (the floor pages B4 to B6 start their motion at its lift)
 /// The app is terminated <tail> + 0.8 s after the last lift (the meter writes <tail> s after it: 1.4 s, `fl` 2.8 s, `t`
-/// 1.8 s). The 1-min load is read before and after; a run at >= 30 is retaken (3 tries); before a run the load must fall
-/// below 30 (300 s at most). `COSTRUN <label> try <k> load0 <l> load1 <l>` per attempt. `ZS_COST_LOADMAX` replaces the 30
-/// (lane.sh's COST_LOADMAX: a smoke run of the kit on a busy Mac).
+/// 1.8 s). The 1-min load is read before and after; a run at >= 30 is retaken (3 tries). After a loaded reading, and before
+/// the first run, the test waits for a calm Mac: two readings 6 s apart below 30 (300 s at most; one reading is not enough,
+/// a load average that wraps at about 1000 reads low for some seconds). Three waits in a row that run out end the batch
+/// (`COSTABORT loaded`): the Mac is not calm, and every further run would be void. `COSTRUN <label> try <k> load0 <l>
+/// load1 <l>` per attempt. `ZS_COST_LOADMAX` replaces the 30 (lane.sh's COST_LOADMAX: a smoke run of the kit on a busy Mac).
 final class ShortCostUITests: XCTestCase {
     private func load1() -> Double {
         var l = [Double](repeating: 0, count: 3)
@@ -73,12 +75,29 @@ final class ShortCostUITests: XCTestCase {
         // ZS_COST_COORD=app: the gestures in the app's own coordinate space (one frame query at each gesture) instead.
         let useApp = env["ZS_COST_COORD"] == "app"
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        var suspect = true     // the last readings were at or above the limit (and before the first run): wait for a calm Mac
+        var exhausted = 0      // waits in a row that ran out
         for (label, program, args) in plan {
             guard let f = frames[args.joined(separator: " ")] else { print("COSTRUN \(label) SKIP nocal"); continue }
             let script = steps(program)
             for attempt in 1...3 {
                 var waited = 0.0
-                while load1() >= loadMax && waited < 300 { Thread.sleep(forTimeInterval: 10); waited += 10 }
+                if suspect || load1() >= loadMax {
+                    // Calm = two readings 6 s apart below the limit: one reading of a wrapped load average reads low.
+                    while waited < 300 {
+                        if load1() < loadMax {
+                            Thread.sleep(forTimeInterval: 6); waited += 6
+                            if load1() < loadMax { break }
+                        } else {
+                            Thread.sleep(forTimeInterval: 10); waited += 10
+                        }
+                    }
+                    exhausted = waited >= 300 ? exhausted + 1 : 0
+                    if exhausted >= 3 {
+                        print("COSTABORT loaded: the load stayed at or above \(loadMax) for three waits of 300 s, at \(label)")
+                        return
+                    }
+                }
                 let l0 = load1()
                 let sp = split(args)
                 let app = makeApp(sp.bid)
@@ -106,7 +125,8 @@ final class ShortCostUITests: XCTestCase {
                 app.terminate()
                 let l1 = load1()
                 print(String(format: "COSTRUN %@ try %d load0 %.2f load1 %.2f waited %.0f", label, attempt, l0, l1, waited))
-                if max(l0, l1) < loadMax { break }
+                suspect = max(l0, l1) >= loadMax
+                if !suspect { break }
             }
         }
     }

@@ -17,6 +17,10 @@ rc=$?
 prog "build $name done rc=$rc"
 if [ $rc = 0 ]; then
   rm -rf "$apps/$name.app"; cp -R "$dd/Build/Products/$conf-iphonesimulator/ZTronScrollViewDemo.app" "$apps/$name.app" || exit 1
+  # the debug symbols beside the copy: attribute.py names the app's frames from them after the device is gone
+  rm -rf "$apps/$name.app.dSYM"
+  [ -d "$dd/Build/Products/$conf-iphonesimulator/ZTronScrollViewDemo.app.dSYM" ] &&
+    cp -R "$dd/Build/Products/$conf-iphonesimulator/ZTronScrollViewDemo.app.dSYM" "$apps/$name.app.dSYM"
   /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $bid" "$apps/$name.app/Info.plist" || exit 1
   codesign --force --deep --sign - "$apps/$name.app" >/dev/null 2>&1
 fi

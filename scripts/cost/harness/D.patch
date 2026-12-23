@@ -12,7 +12,7 @@ index 552368c..25ae3b9 100644
          if ProcessInfo.processInfo.arguments.contains("-ZTronForceAllFallbacks") {
              ZTronAvailability.forceAllFallbacks(true)
 diff --git a/Demo/ZTronScrollViewDemo/ShortContentScreen.swift b/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
-index 1bc6eb5..6841a89 100644
+index 1bc6eb5..b0684f7 100644
 --- a/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
 +++ b/Demo/ZTronScrollViewDemo/ShortContentScreen.swift
 @@ -83,6 +83,8 @@ struct ShortContentScreen: View {
@@ -24,7 +24,20 @@ index 1bc6eb5..6841a89 100644
          default: ShortZTronScreen()
          }
      }
-@@ -181,7 +183,14 @@ struct ShortZTronScreen: View {
+@@ -113,7 +115,11 @@ struct ShortZTronScreen: View {
+ 
+     var body: some View {
+         VStack(spacing: 4) {
+-            HeaderDemoChrome(state: state, info: $info, snapshot: $snapshot, below: AnyView(controls), infoHeight: 56)
++            // Stage 0 SCRATCH: -ZTronCostNoChrome 1 drops the demo's buttons, pickers and readout above the scroller. The native
++            // page has none: with them the ZTron viewport is 520 pt of an iPhone 18 Pro's screen, without them the safe area.
++            if HeaderDemo.argument("-ZTronCostNoChrome", "0") != "1" {
++                HeaderDemoChrome(state: state, info: $info, snapshot: $snapshot, below: AnyView(controls), infoHeight: 56)
++            }
+             scroller
+                 .border(Color.gray)
+                 .accessibilityElement(children: .contain)
+@@ -181,7 +187,14 @@ struct ShortZTronScreen: View {
      private var scroller: some View {
          let rows = rows, height = ShortDemo.rowHeight
          var view = ZTronScrollView(.vertical, state: state) {
@@ -40,7 +53,7 @@ index 1bc6eb5..6841a89 100644
          }
          if zoomable { view = view.zoomRange(min: .absolute(1), max: .absolute(4)) }
          if ShortDemo.usesPosition { view = view.scrollPosition($position) }
-@@ -221,7 +230,8 @@ struct ShortContentHeader: View {
+@@ -221,7 +234,8 @@ struct ShortContentHeader: View {
              .foregroundColor(.white)
              .padding(12)
              HeaderBox()
@@ -50,7 +63,7 @@ index 1bc6eb5..6841a89 100644
          }
          // `.contain`: an identifier on a plain container would replace its children's (`header.box` would read `short.header`).
          .accessibilityElement(children: .contain)
-@@ -260,9 +270,16 @@ struct ShortNativeScrollScreen: View {
+@@ -260,9 +274,16 @@ struct ShortNativeScrollScreen: View {
      var body: some View {
          ScrollView {
              VStack(spacing: 0) {
