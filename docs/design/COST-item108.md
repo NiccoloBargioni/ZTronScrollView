@@ -55,6 +55,11 @@ is not a finding; a row above native in both batches, or across lanes, is.
 
 ## 5. Results
 
+Note, 2026-12-23: `COST-native-parity.md` re-reads these runs by phase of the drag. Its §2.4 corrects four readings below: the
+"about 2x" medians pool drag frames with idle frames, the 27.0 spike is on the native page too, the header does add cost (up
+to 0.7 ms per frame), and the six passing cells compare a native fling with a ZTron rest. The tables and the verdict (FAIL)
+stand.
+
 Run on 2026-12-22 23:02 to 2026-12-23 04:55 (this Mac: macOS 27.0, Xcode 27.0, 24 GB), D = 567876c on `claude/d100-item106` (the library
 tree = the D100 chain's), `scripts/cost/run.sh -N -l 27p:2,27f:2,175:2 -c long,short,nh` (18 reps per batch, settle 240 s). Tables:
 `scripts/cost/reference/nt-27p.txt`, `nt-27f.txt`, `nt-175.txt`; every kept run: `reference/nt-runs.tsv.gz`; the lanes' progress and status
