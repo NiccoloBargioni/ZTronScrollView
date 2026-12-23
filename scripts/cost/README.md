@@ -38,12 +38,14 @@ a drag at 30 or more).
 |---|---|
 | `run.sh` | entry point (options above) |
 | `lane.sh` | one batch: device, install, settle, lock, test run, log collection |
-| `lib.sh` | gate (processes < 3300, load, >= 8 GB free), `calm` (the load read three times: it wraps at about 1000), `simgate` (a CoreSimulator service that answers), mkdir locks with owner files, killtree, pause |
+| `lib.sh` | gate (processes < 3300, load, >= 8 GB free), `calm` (the load read three times: it wraps at about 1000; for a timing limit also the idle CPU share, which cannot wrap: `cpuidle`), `simgate` (a CoreSimulator service that answers), mkdir locks with owner files, killtree, pause |
 | `build-app.sh` | build + re-bundle-id + codesign of one side (Debug, or the configuration given: Stage 0's Release app) |
 | `analyze.py` | the statistics (T16's `d100vv.py`, unchanged): windows, void rules, one-sided sign tests, pooled medians; `--dump` / `--extract` |
 | `pool.py` | pools batches (T16's `prep.py`); since Stage 0 any program name, and the runner's `COSTRUN` lines are renumbered with the meter's (before, a second batch lost its runner load readings) |
 | `phases.py` | Stage 0: the runs read per phase of each gesture; verdicts per (pair, program, gesture, phase), `--cells`, `--profile`, `--cadence`, `--rows` / `--from` |
 | `attribute.py` | Stage 0: where a phase's main-thread time goes. Reads the stack samples of `CostSampler.swift` (cells run with `-ZTronCostSample <hz>`), cuts them by the same frame rows as `phases.py`, names them with `atos`; per cell and phase: by run-loop root, by owner of the leaf (system image, or library / physics / demo inside the app), by outermost library function, inclusive tables; `--pairs` = the difference between two cells; `--folded` = collapsed stacks |
+| `hostidle.py` | Stage 0: the host's idle CPU share every 2 s beside a batch (`<lane>-b0.host.log`), on the clock of the meter's rows; it cannot wrap as the load average does |
+| `phtab.py` | Stage 0: the pair lines of a `phases-<lane>.txt` as a compact table in one unit (`Mmain`, `Mev`, `Mins`, `busy`), one row per pair and gesture |
 | `dsc-extract.sh` | the images of a simulator runtime's dyld shared cache as files (iOS 27.0 keeps SwiftUI, UIKitCore, QuartzCore and CoreFoundation only in the cache), so that `atos` can name them; run once per runtime by `attribute.py --dsc` |
 | `configs/cells-s0.txt` | Stage 0's suites (`phases`, `floor`, `size`, `attr`, `smoke`): cells `suite\|label\|program\|args` and their pairs |
 | `mdtable.py` | the markdown tables of an `analyze.py` output |
@@ -54,6 +56,7 @@ a drag at 30 or more).
 | `reference/vv-27p.txt`, `vv-27f.txt`, `vv-175.txt` | the 2026-12-12/13 verify's tables (27.0 preferred, 27.0 forced, 17.5) |
 | `reference/runs.tsv.gz` | one line per kept run of those lanes: lane, batch, config, speed, rep, try, void, start row, slop row, drops, load, AX, the window frames |
 | `reference/proof-*` | tables of later proof runs |
+| `reference/s0-smoke-2026-12-23-rows.tsv.gz`, `s0-floor-2026-12-23-rows.tsv.gz`, `s0-smoke-2026-12-23-attr.txt` | Stage 0's first runs, taken on a saturated Mac and read in main-thread instructions only (design 2.6): every frame row of the kit check (18 cells, one kept run each) and of the floor suite (12 cells, 2 or 3 kept runs each), and the check's attribution table. "The first readings" below recomputes them |
 
 Nothing in this folder is compiled into the library, the demo or the tests: the harness files are copied into scratch worktrees only.
 
@@ -74,7 +77,7 @@ independent batches (A9 (b'), 16.11 (3)). Design doc: `docs/design/COST-item108.
 Stage 0 of `docs/design/COST-native-parity.md` (its sections 4 and 5.0; decisions 1, 2 and 7 accepted on 2026-12-23): the
 instrument is repaired before anything in the library changes. Nothing here touches the library.
 
-    scripts/cost/run.sh -S phases -l 27p,175,27f -r 13 --keep -o <dir>     # the per-phase verdict (about 70 min per lane)
+    scripts/cost/run.sh -S phases -l 27p,175,27f -r 13 --keep -o <dir>     # the per-phase verdict (20 cells x 13 reps a lane: one to two and a half hours, not yet timed on a calm Mac; `-l 27p:2 -r 9` = two boots, 16 pairs)
     scripts/cost/run.sh -S floor  -l 27p,175 -r 13 --no-build -o <dir>     # the floor experiment, same builds
     scripts/cost/run.sh -S size   -l 27p -r 9 --no-build -o <dir>          # the size sweep
     scripts/cost/run.sh -S attr   -l 27p,175 -r 7 --no-build -o <dir>      # attribution: where each phase's time goes
@@ -89,7 +92,8 @@ instrument is repaired before anything in the library changes. Nothing here touc
   have (with them the ZTron viewport is 520 pt of an iPhone 18 Pro's screen, the native page's 874). `rel-Dc-nh` keeps the
   chrome: the page item 108 measured, the bridge to the saved numbers. Without the chrome the ZTron page and the floor
   pages fill the safe area (778 pt); the native `ScrollView` extends under the status bar and the home indicator (874 pt).
-  `rel-NTs-nh` is the native page kept inside the safe area (`-ZTronCostNativeSafe 1`, 776 pt): what those 96 pt cost.
+  `rel-NTs-nh` is the native page kept inside the safe area (`-ZTronCostNativeSafe 1`, 776 pt): what those 96 pt cost, and
+  the like-for-like reference of the floor pages and of the ZTron page (in `phases`, `floor` and `smoke`).
   The calibration lines (`COSTCAL <args> frame`) record every cell's frame.
 - **Programs** (`ShortCostUITests.swift`): the gesture script of one launch. `n` / `f` = item 108's single pull; `n3` = pull, the
   same drag back, pull again (the first and the second drag of a launch; each held 0.6 s, so a held finger is a phase); `n2` =
@@ -124,9 +128,13 @@ instrument is repaired before anything in the library changes. Nothing here touc
   (variant A; `floor.effect.off` > 0 = evaluated off the main thread); BP = B1 with the flush probe: `flush.<marks>=<frames>`,
   marks of one display frame in order: G gesture wrote, P the block performed on the run loop ran and wrote, A a block
   dispatched to the main queue ran, B the leaf's body, E the content's effect, Z the performed write's effect. `GPBEZ` in one
-  frame = a flush performed from the gesture is drawn with the move (Stage 1's question).
-- **Attribution** (`attr`, `attribute.py`, design 5.0 item 7): `-ZTronCostSample 1000` starts `CostSampler` with the meter: a
-  second thread stops the main thread 1000 times a second, copies its frame-pointer chain and lets it run. A tick that finds
+  frame = a flush performed from the gesture is drawn with the move (Stage 1's question). Read on 27.0 preferred
+  (2026-12-23, three runs): `BEEZPAG` in 58 of 62 frames, that is G, then the update (B E E Z), then P: the performed
+  block runs after SwiftUI's update of the frame and no second pass follows, so its write is drawn one frame behind the move.
+- **Attribution** (`attr`, `attribute.py`, design 5.0 item 7): `-ZTronCostSample <hz>` starts `CostSampler` with the meter: a
+  second thread stops the main thread <hz> times a second, copies its frame-pointer chain and lets it run (1000 in `smoke`,
+  the only rate run so far; 4000 in `attr`, because a lift or a start is one frame of 1 to 3 ms: check the coverage column
+  of its first run). A tick that finds
   the run loop asleep records nothing, and every sample carries the index of the meter row it falls in, so the samples are
   the meter's busy time, cut by the very rows the verdict reads; no clock is compared and nothing is attached from outside.
   `lane.sh` copies `<tmp>/samples/*.zsmp` out of the device; `run.sh` then writes `out/attr-<lane>.txt` (per cell and phase,
@@ -144,13 +152,21 @@ instrument is repaired before anything in the library changes. Nothing here touc
   threads reads 10 to 60 for a few seconds every 45 s (2026-12-23: every single-reading gate opened within minutes). The UI
   test reads twice 6 s apart before a run, retakes a run whose load was high at its start or end, and ends the batch after
   three waits of 300 s that ran out (`COSTABORT loaded`). `simgate` waits for a CoreSimulator service that answers.
+  **A reading that cannot wrap**: the host's idle CPU share, from the kernel's CPU ticks. For a timing limit (100 or less)
+  `calm` also needs it at or above `CALM_IDLE` percent (10; 0 = off) on each of its three readings: a saturated Mac is at
+  0 % whatever its load average shows. `hostidle.py` samples it every 2 s beside the whole batch (`<lane>-b0.host.log`;
+  `HOSTIDLE samples / below10 / min / median` in the status file), and `phases.py` files each run's lowest sample as the
+  note `host.idle.min`. `COST_IDLEMIN=<percent>` voids the runs below it; it is off by default, because no calm batch has
+  yet shown what a clean run reads: set it from the first one.
 - **Launches that time out** (2026-12-23, a saturated Mac: one launch in five to twenty; the stalled process sat in
   `dyld_sim`'s `mapSplitCachePrivate` -> `mmap`, the mapping of the runtime's shared cache, which every simulator process
   of that runtime maps). XCTest ends the test at such a launch, also where its failure is declared expected (tried with
   `XCTExpectFailure`: the test ends at the same place, as passed). `lane.sh` therefore runs what is left of the plan
   whatever the test's exit code (`RESUME` in the status file): `RESUMEMAX` times at most (12), not after three resumed
   runs in a row that added no run (`GIVEUP`), within `BATCHMAX`. A resumed run gets the frames already calibrated
-  (`ZS_COST_FRAMES`), so it launches nothing twice. After a `COSTABORT` the lane waits for a calm Mac before it resumes.
+  (`ZS_COST_FRAMES`), so it launches nothing twice. After a `COSTABORT` the lane waits for a calm Mac before it resumes,
+  and gives the machine-wide UI lane lock back for the wait (`UILOCK again` when it has it back; `DEADLINE` where the
+  batch's time ran out meanwhile).
   A test that ran its whole plan and failed all the same is complete (`TESTRC` in the status file): XCTest counts the
   crash reports of any process named `xctest`, other sessions' included, as failures of the running test.
 - **The meter's log leaves the device after every test run** (`collect`), read from the device's own directory
@@ -163,6 +179,16 @@ instrument is repaired before anything in the library changes. Nothing here touc
 - **Traps**: the native page flings after a hold (XCUI sends no moves while it holds) and the ZTron page rests (D49), so `after`
   compares a deceleration with a rest: read `fl` for decelerations. The ZTron pages carry a refresher and a controls strip the
   native page lacks (`rel-Dx-*` drops the refresher). A `COST_LOADMAX` above 30 is for checking the kit, never for a verdict.
+
+## The first readings (2026-12-23, a saturated Mac: main-thread instructions only)
+
+    K=scripts/cost; pairs() { grep "^pairs|$1|" $K/configs/cells-s0.txt | cut -d'|' -f3-; }
+    COST_LOADMAX=100000 python3 $K/phases.py --from $K/reference/s0-floor-2026-12-23-rows.tsv.gz --cells --cadence x ldfloor27p "$(pairs floor)" 2 > /tmp/floor.txt
+    COST_LOADMAX=100000 python3 $K/phases.py --from $K/reference/s0-smoke-2026-12-23-rows.tsv.gz --cells --cadence x smk27p "$(pairs smoke)" 1 > /tmp/smoke.txt
+    python3 $K/phtab.py /tmp/floor.txt Mev; python3 $K/phtab.py /tmp/floor.txt Mmain; grep '^note\|^cadence' /tmp/floor.txt
+
+Read `Mmain` and `Mev` only: the busy ms of these runs were taken at a load of 400 to 1000 and mean nothing (`COST_LOADMAX`
+is raised only so that the analysis keeps the runs). Design 2.6 has the reading.
 
 ## Recomputing the reference tables without the raw frames
 

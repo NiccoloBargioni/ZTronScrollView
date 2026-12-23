@@ -22,10 +22,11 @@ source "$KIT/lib.sh"
 lane="$1"; rt="$2"; dt="$3"; out="$4"; reps="$5"
 SETTLE="${SETTLE:-240}"; BIDS="${BIDS:-dev.ztron.cost.D dev.ztron.cost.T}"
 mkdir -p "$out"; st="$out/$lane.status"; : > "$st"
-udid=""; keepdev=""
+udid=""; keepdev=""; hostpid=""
 # The device is deleted at the end, unless the meter's log could not be read out of it (KEPT: shut down, not deleted).
 cleanup() {
   droplocks
+  [ -z "$hostpid" ] || kill "$hostpid" 2>/dev/null
   if [ -n "$keepdev" ] && [ -n "$udid" ]; then
     xcrun simctl shutdown "$udid" >/dev/null 2>&1
     echo "KEPT $udid $(date +%T): $keepdev (read <device>/data/Containers/Data/Application/*/tmp, then: xcrun simctl delete $udid)" >> "$st"
@@ -57,11 +58,11 @@ else
     echo "$p"; }
 fi
 P=$(plan "$reps")
-calm "$LOADMAX" || prog "lane $lane: waiting for a calm Mac (1-min load below $LOADMAX on three readings 10 s apart; now $(load1))"
+calm "$LOADMAX" || prog "lane $lane: waiting for a calm Mac (1-min load below $LOADMAX and, for a timing limit, ${CALM_IDLE:-10} % of the CPUs idle, on three readings 10 s apart; now load $(load1), idle $(cpuidle) %)"
 until calm "$LOADMAX"; do sleep 40; done
 gate "" "$out"; simgate
 udid=$(xcrun simctl create "$DEVPREFIX$lane" "com.apple.CoreSimulator.SimDeviceType.$dt" "com.apple.CoreSimulator.SimRuntime.$rt") || { echo "lane.sh: simctl create failed for $rt / $dt" >&2; exit 3; }
-echo "CREATED $udid $(date +%T) load $(load1)" >> "$st"
+echo "CREATED $udid $(date +%T) load $(load1) idle $(cpuidle)" >> "$st"
 gate "$udid" "$out"; simgate
 xcrun simctl boot "$udid" >/dev/null 2>&1; xcrun simctl bootstatus "$udid" -b >/dev/null 2>&1
 xcrun simctl ui "$udid" appearance light >/dev/null 2>&1
@@ -72,9 +73,14 @@ for b2 in $BIDS; do xcrun simctl uninstall "$udid" "$b2" >/dev/null 2>&1; done
 for a in ${APPSIDES:-D T}; do xcrun simctl install "$udid" "$COST_APPS/$a.app" || { echo "lane.sh: install of $a.app failed" >&2; exit 4; }; done
 pause "$SETTLE"
 takelock "$UILOCK" "ztron-cost107 lane $lane"
-echo "UILOCK $(date +%T) load $(load1)" >> "$st"
+echo "UILOCK $(date +%T) load $(load1) idle $(cpuidle)" >> "$st"
 gate "$udid" "$out"; simgate
 log="$out/$lane-b0.log"; : > "$out/$lane-b0.full.log"
+# The host's idle CPU share every 2 s beside the whole batch (hostidle.py; it ends by itself once this shell is gone). The
+# load average is the gate's and the meter's reading, and it wraps on a saturated Mac; this one cannot.
+: > "$out/$lane-b0.host.log"
+python3 "$KIT/hostidle.py" $$ 2 >> "$out/$lane-b0.host.log" 2>/dev/null &
+hostpid=$!
 # container <bundle id>: the app's data container. Read from the device's own directory, by the bundle id in each
 # container's metadata; simctl is asked only where that finds nothing. On 2026-12-23 `simctl get_app_container` of a
 # saturated CoreSimulator service came back empty, the copy below copied nothing and the device was then deleted with 11
@@ -126,7 +132,8 @@ while :; do
   # because the Mac was not calm (COSTABORT). Run what is left of the plan, whatever the exit code: RESUMEMAX times at most
   # (12), and no more once three resumed runs in a row added no run. A run counts as done once the runner printed its
   # `COSTRUN <label> try` line; the meter's log and the samples are per device, so they keep what the earlier runs wrote,
-  # and a run taken again replaces its first try (same label). After a COSTABORT the lane first waits for a calm Mac.
+  # and a run taken again replaces its first try (same label). After a COSTABORT the lane first waits for a calm Mac,
+  # without the UI lane lock.
   if [ $SECONDS -lt $deadline ]; then
     rest=""; IFS=';' read -ra items <<< "$P"
     for it in "${items[@]}"; do [ -n "$it" ] || continue
@@ -141,9 +148,15 @@ while :; do
         prog "lane $lane: the test run ended rc $rc with $left of $total runs left, resuming ($resumes)"
         P="$rest"; pause 30
         if [ $aborted = 1 ]; then
-          prog "lane $lane: the test gave up on a loaded Mac; waiting for a calm one"
+          # This wait can last as long as the batch. The machine-wide UI lane lock is given back for it, so that a lane
+          # that only waits does not hold up the other sessions' UI lanes, and taken again before the next test run.
+          prog "lane $lane: the test gave up on a loaded Mac; UI lane lock released, waiting for a calm one"
+          droplocks
           until calm "$LOADMAX" || [ $SECONDS -ge $deadline ]; do sleep 40; done
+          takelock "$UILOCK" "ztron-cost107 lane $lane"
+          echo "UILOCK again $(date +%T) load $(load1)" >> "$st"
         fi
+        [ $SECONDS -lt $deadline ] || { echo "DEADLINE $(date +%T) left $left of $total" >> "$st"; break; }
         simgate; continue
       fi
       echo "GIVEUP $(date +%T) rc $rc left $left of $total after $resumes resumes ($dry in a row without a new run)" >> "$st"
@@ -162,6 +175,9 @@ left=0; IFS=';' read -ra items <<< "$P0"
 for it in "${items[@]}"; do [ -n "$it" ] || continue
   grep -aqF -- "COSTRUN ${it%%|*} try " "$out/$lane-b0.full.log" || left=$((left + 1)); done
 if [ "$rc" != 0 ] && [ $left = 0 ]; then echo "TESTRC $rc with every run of the plan done: taken as complete" >> "$st"; rc=0; fi
+if [ -s "$out/$lane-b0.host.log" ]; then
+  echo "HOSTIDLE $(awk '{print $2}' "$out/$lane-b0.host.log" | sort -n | awk '{v[NR] = $1; if ($1 < 10) b++} END {if (NR) printf "samples %d below10 %d min %d median %d", NR, b, v[1], v[int((NR + 1) / 2)]}')" >> "$st"
+fi
 echo "RC $rc $(date +%T) load $(load1) runs ${runs:-0} rows ${rows:-0} left $left of $total" >> "$st"
 prog "lane $lane rc $rc ($(grep -ac '^COSTRUN' "$out/$lane-b0.full.log" 2>/dev/null) runs)"
 [ "$rc" = 0 ] || exit "$rc"

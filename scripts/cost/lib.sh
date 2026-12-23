@@ -13,10 +13,17 @@ load1() { sysctl -n vm.loadavg | awk '{print $2}'; }
 # Mac had about 1850 runnable threads for hours (six simulators of other sessions) and its load average, which the kernel
 # keeps as a 32-bit fixed-point number, wrapped at about 1000 every 45 s: it then read 10 to 60 for a few seconds and climbed
 # back by about 130 per 5 s. Every gate that read it once opened within minutes. Readings 20 s apart cannot share a wrap.
+# For a timing limit (<limit> of 100 or less) each reading also needs the host's idle CPU share over one second at or above
+# CALM_IDLE percent (default 10; 0 = no such check): the idle share comes from the kernel's CPU ticks, so no wrap can make a
+# saturated Mac (0 % idle) read as a calm one, whatever its load average shows.
+cpuidle() { iostat -n 0 -c 2 -w 1 2>/dev/null | awk 'NR > 1 && $3 ~ /^[0-9]+$/ {v = $3} END {if (v != "") print v}'; }
 calm() {
-  local i
+  local i idle floor="${CALM_IDLE:-10}"
   for i in 1 2 3; do
     [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt "$1" ] || return 1
+    if [ "$1" -le 100 ] && [ "$floor" -gt 0 ]; then
+      idle=$(cpuidle); [ -z "$idle" ] || [ "$idle" -ge "$floor" ] || return 1
+    fi
     [ $i = 3 ] || sleep 10
   done
 }

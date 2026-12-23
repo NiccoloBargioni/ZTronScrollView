@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""prep.py <outdir> <poolname> <lane1> [lane2...]: pools batches' busy.log / full.log into out/pool/<poolname>-bK.*; rep 0 of each lane dropped
+"""pool.py <outdir> <poolname> <lane1> [lane2...]: pools batches' busy.log / full.log / host.log into out/pool/<poolname>-bK.*; rep 0 of each lane dropped
 (the discarded warm-up rep after the boot); lane k's reps are renumbered +100*k so that pairs are by (batch, rep)."""
 import sys, re, os
 out, pool, lanes = sys.argv[1], sys.argv[2], sys.argv[3:]
@@ -11,9 +11,12 @@ def renum(s, k):
         return '%s-%d-%s' % (m.group(1), int(m.group(2)) + 100 * k, m.group(3))
     return lab.sub(f, s)
 for k, lane in enumerate(lanes):
-    for kind in ('busy', 'full'):
+    for kind in ('busy', 'full', 'host'):
         src = '%s/%s-b0.%s.log' % (out, lane, kind)
         if not os.path.exists(src): continue
+        if kind == 'host':   # hostidle.py's samples: absolute times, nothing to renumber
+            open('%s/pool/%s-b%d.host.log' % (out, pool, k), 'w').write(open(src, errors='replace').read())
+            continue
         dst = open('%s/pool/%s-b%d.%s.log' % (out, pool, k, kind), 'w')
         keep = True
         for line in open(src, errors='replace'):

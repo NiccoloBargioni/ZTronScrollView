@@ -23,7 +23,9 @@ work of one event spreads over two frames, so the per-frame median moves and the
   decel  a fling only: the rows in [lift + 50 ms, lift + 1 s]: median; decel95 = their 95th percentile
   clock  a tap only: the rows in [lift + 30 ms, lift + 1 s]: median; clock95
   idle   the last 350 ms before the next touch-down or before the meter's end: median
-A run is VOID as in analyze.py: load >= 30 (app or runner reading; --loadmax N or COST_LOADMAX replace the 30), missing touch marks,
+A run is VOID as in analyze.py: load >= 30 (app or runner reading; --loadmax N or COST_LOADMAX replace the 30), the host's idle CPU
+share below COST_IDLEMIN percent in a sample beside the run (default 0 = never; hostidle.py's samples, each run's lowest filed as
+the note host.idle.min, which a load average that wrapped cannot hide), missing touch marks,
 meter lead < 0.3 s, the meter ends
 before the last lift + 0.5 s, a host stall (a row inside a gesture with busy - cpu > 20 ms and busy > 3 cpu).
 Verdict per (pair, program, gesture, phase), pairs by rep: PASS = the one-sided 5 % sign test does not fail AND the median and
@@ -34,7 +36,7 @@ the 95th percentile of the per-run values are at or below the reference's. Fewer
 page's clock against a fling's decel); --rows FILE (.gz allowed) appends every kept run's rows (t:dt:busy:cpu:ev:ins:cyc:mi:mc).
 
 attribute.py imports this file for the readers and for phase_rows(), so that a time profile is cut by the same rows."""
-import sys, os, re, glob, math, gzip, statistics as st
+import sys, os, re, glob, math, gzip, bisect, statistics as st
 
 PROGRAMS = {'n': ['pull'], 'f': ['pull'], 'n3': ['pull', 'back', 'pull'], 'n2': ['pull', 'pull'], 'fl': ['fling'], 't': ['tap']}
 NOMINAL = {'n': 1.0, 'f': 0.3, 'n3': 1.0, 'n2': 1.0, 'fl': 0.3}   # the move's length when the log has no event counts
@@ -43,6 +45,7 @@ ORDER = ['start', 'early', 'late', 'late95', 'hold', 'lift', 'after', 'decel', '
 # How a phase's rows become one value per run: the dearest row, the 95th percentile, or (the rest) the median.
 TOP = {'start': None, 'lift': None, 'late95': .95, 'decel95': .95, 'clock95': .95}
 LOADMAX = float(os.environ.get('COST_LOADMAX') or 30)
+IDLEMIN = float(os.environ.get('COST_IDLEMIN') or 0)
 
 
 def q(v, k):
@@ -123,7 +126,22 @@ def read_lane(d, lane):
     for f in glob.glob('%s/%s-b*.full.log' % (d, lane)):
         for m in re.finditer(r'COSTRUN (\S+) try (\d+) load0 ([\d.]+) load1 ([\d.]+)', open(f, errors='replace').read()):
             loads['%s-t%s' % (m.group(1), m.group(2))] = [float(m.group(3)), float(m.group(4))]
-    return read_busy(sorted(glob.glob('%s/%s-b*.busy.log' % (d, lane))), loads)
+    runs = read_busy(sorted(glob.glob('%s/%s-b*.busy.log' % (d, lane))), loads)
+    # hostidle.py's samples beside the batch (monotonic time = the rows' clock, idle CPU percent over the 2 s before it): each
+    # run's lowest and median sample become the notes host.idle.min / host.idle.med, which the rows file keeps.
+    host = []
+    for f in glob.glob('%s/%s-b*.host.log' % (d, lane)):
+        for line in open(f, errors='replace'):
+            w = line.split()
+            try: host.append((float(w[0]), float(w[1])))
+            except (IndexError, ValueError): pass
+    host.sort()
+    ts = [t for t, _ in host]
+    for r in runs.values():
+        if not host or not r['rows']: continue
+        v = [x for _, x in host[bisect.bisect_right(ts, r['rows'][0][0]):bisect.bisect_right(ts, r['rows'][-1][0] + 2.5)]]
+        if v: r['notes'].update({'host.idle.min': '%.0f' % min(v), 'host.idle.med': '%.0f' % st.median(v)})
+    return runs
 
 
 def phase_rows(rows, g, prog):
@@ -203,7 +221,9 @@ def analyse(r, prog):
     if not rows:
         out['void'] = 'norows'; return out
     first = g[0].get('slop', g[0]['down'])
+    idle = num(r['notes'].get('host.idle.min', ''))
     if ld >= LOADMAX: out['void'] = 'load%.0f' % ld
+    elif idle is not None and idle < IDLEMIN: out['void'] = 'idle%.0f' % idle
     elif rows[0][0] > first - 0.3: out['void'] = 'lead%.2f' % (first - rows[0][0])
     elif rows[-1][0] < g[-1]['up'] + 0.5: out['void'] = 'short'
     for x in g:

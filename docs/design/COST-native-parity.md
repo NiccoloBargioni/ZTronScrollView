@@ -1,15 +1,18 @@
 # Render cost against native: what item 108's data shows, and a staged strategy to close the gap without changing behaviour (proposed D127)
 
-Status 2026-12-23: **design only**. This document changes no library, demo or kit file. Nothing was measured today: the Mac's
-1-minute load was 870–960 from other sessions (the kit needs it below 30). Every number comes from saved runs
-(`scripts/cost/reference/nt-runs.tsv.gz`, the 1020 kept runs of 2026-12-23, and older raw logs where named). Every mechanism
-comes from reading this branch's sources (`claude/d100-item106`, 813fa83). Each statement says how it is known: **measured**,
-**read** (in code, not profiled) or **inferred**. It answers the reopening of items 108 and 107 (ruling of 2026-12-13).
+Status 2026-12-23: **design, with Stage 0 under way**. No library file has changed. §2.1 to §2.5 and §3 stand as first
+written, before anything was measured: their numbers come from saved runs (`scripts/cost/reference/nt-runs.tsv.gz`, the 1020
+kept runs of 2026-12-23, and older raw logs where named) and their mechanisms from reading this branch's sources
+(`claude/d100-item106`, 813fa83). Each statement says how it is known: **measured**, **read** (in code, not profiled) or
+**inferred**. §2.6 adds Stage 0's first readings, taken the same day on a Mac saturated by other sessions (load 400–1000;
+the kit's timing needs it below 30) and therefore read in main-thread instructions only. The document answers the
+reopening of items 108 and 107 (ruling of 2026-12-13).
 
 **Accepted by the user on 2026-12-23** ("Accept. We will run when the machine load drops"): decisions 1, 2 and 7 of §9 (the
 per-phase pass rule, Release carries the verdict, the instruction counter in the kit only). Stage 0 is therefore started: its
-kit is built on this branch (299b621 to 8b26750; `scripts/cost/README.md`, "Stage 0"; §5.0.1 says what it covers), and its run waits
-for the Mac's load to drop. Decisions 3 to 6 stay open until their stage.
+kit is built on this branch (299b621 to 01c63fd; `scripts/cost/README.md`, "Stage 0"; §5.0.1 says what it covers) and has run.
+Its first readings, in main-thread instructions and taken on a saturated Mac, are §2.6. The verdict in milliseconds (§4)
+waits for the Mac's load to drop. Decisions 3 to 6 stay open until their stage.
 
 Names used throughout: **D** = this branch's ZTron page, **NT** = the same app's native `ScrollView` page (`COST-item108.md` §1).
 Lanes: **27p** = iOS 27.0 preferred path, **27f** = iOS 27.0 with every fallback forced, **175** = iOS 17.5. Configs: **long** (30 rows,
@@ -58,6 +61,23 @@ close to native on finger frames. A collapsing header will stay above the native
 view every frame, which is what the feature is. Clock frames, which are most of the frames of real scrolling, need Stage 3.
 Whether pure SwiftUI can reach **at or below** native on every row is not known today. Stage 0's floor experiment (§5.0, six bare
 pages) answers it before any library change, and Stage 6 puts the options to the user if the answer is no.
+
+**After the first readings (§2.6; instructions on a loaded Mac, one to three runs, 27.0 only: to be confirmed in milliseconds).**
+
+- The excess is mostly the library's own, not the price of pure SwiftUI. Per touch event of a drag the native page retires
+  2.4–2.7 M instructions, the bare two-gesture structure the library is built on 3.1–3.2 M, the library 4.4 M. Stage 2 is
+  where a finger frame's gain is.
+- The largest ratios are single frames that repeat at every gesture: the lift (9.8 M against 1.0 M, every lift; 21 M
+  against 2.5 M after a fling) and the start (9.5 M against 2.0–2.3 M from the second drag on). Neither is first use.
+  Stage 4 moves forward.
+- The tracking clock costs about 0.1 M per frame and a held finger is already at native. Stage 1's gain is small, and on
+  27.0 its flush has to be the synchronous one.
+- Drawing a clock motion in one pass saves 6 % of a bare clock frame. A SwiftUI-animated effect halves it and is the only
+  bare structure near native's spring-back frame (not yet like for like). Stage 3's variant C is near its own drop line;
+  variant A becomes the question of decision 4.
+- A bare pure-SwiftUI scroller with one gesture is at the full-screen native page (0.98–1.10x) and about 1.2–1.3x the
+  native page of its own viewport (one run). If the calm run confirms that, "at or below native" on finger frames is out
+  of pure SwiftUI's reach whatever the library does, and Stage 6 is reached.
 
 **Decisions needed from the user: §9.** The first is whether the per-phase pass rule of §4 replaces item 108's pooled windows.
 
@@ -195,6 +215,127 @@ Not in §5 at all: the 17.5 lift frame (F5) and the clock-driven ratio (F6).
   others.
 - **No attribution.** No profiler has ever been run on these rows (`COST-item107.md` §4).
 
+### 2.6 Stage 0's first readings, in main-thread instructions (2026-12-23, a saturated Mac)
+
+**What ran.** Two batches on a private iOS 27.0 simulator (iPhone 18 Pro, preferred path), both with the load limit raised
+because the Mac never went below a load of 400: the kit's check (suite `smoke`: 18 cells, one kept run each, every program
+and page) and the floor suite, which I stopped at 43 of its 84 runs (12 cells, two or three kept runs each): one launch in
+five to twenty stalled, each resume added four runs in eight to ten minutes, and a running lane holds the machine-wide UI
+lane lock against the other sessions. Release build unless said. The rows are saved
+(`scripts/cost/reference/s0-smoke-2026-12-23-rows.tsv.gz`, `s0-floor-2026-12-23-rows.tsv.gz`; README, "The first readings",
+recomputes every number below).
+
+**The unit.** Millions of instructions the main thread retired: per display frame (`Mmain`), or per touch event of the
+phase (`Mev`) where a finger moves, because a loaded host delivers no event in 0 to 12 % of the frames and the work of
+one event then spreads over two. It can be read on a loaded Mac and busy milliseconds cannot: the same cell in the two
+batches agrees within a few percent (the library's lift frame 9.7 to 9.9 M in seven readings, native's 0.98 to 1.07 M;
+D's drag frame 4.2 to 4.6 M per event), while in milliseconds the native page came out dearer than the ZTron page in one
+pair and cheaper in the next.
+
+**What these readings are not.** They are not §4's verdict: that needs milliseconds too, medians and 95th percentiles
+over at least ten pairs, on a calm Mac. They are one lane (no 17.5, no forced path), one to three runs a cell, and the
+header pages have one run. Instructions are work, not time: a wake-up or a cache miss costs time without many instructions.
+
+Names: **NT** = the native page (874 pt of the screen, under the status bar and the home indicator), **NTs** = the native
+page kept inside the safe area (776 pt, the viewport of every other page here), **D** = the ZTron page without header and
+without the demo's chrome (778 pt), **B1 … B6, BP** = appendix B's bare pages. g1, g2, g3 = the three drags of one launch
+(pull, back, pull; 310 pt at 300 pt/s).
+
+Finger frames, 30 rows, M instructions per touch event (`late`: the second half of each drag):
+
+| Page | g1 | g2 | g3 | against NT |
+|---|---|---|---|---|
+| NT | 2.68 | 2.44 | 2.45 | 1 |
+| NTs (one run, the other batch) | 2.20 | 2.12 | 2.00 | 0.81–0.91x |
+| B1: one gesture, one effect | 2.63 | 2.68 | 2.64 | 0.98–1.10x |
+| B3: B1 and a ticking clock | 2.72 | 2.77 | 2.82 | 1.01–1.15x |
+| B2: B1 and a second gesture | 3.17 | 3.10 | 3.64 | 1.18–1.49x |
+| B23: both, the library's structure, bare | 3.14 | 3.18 | 3.07 | 1.17–1.30x |
+| D | 4.36 | 4.37 | 4.43 | 1.63–1.81x |
+
+The other phases, M instructions per frame (g1 / g2 / g3; start and lift are the dearest frame of the four around the
+slop and around the lift):
+
+| Phase | NT | B1 | B23 | D | D against NT |
+|---|---|---|---|---|---|
+| start | 5.01 / 2.04 / 2.27 | 6.42 / 2.76 / 2.60 | 6.93 / 3.30 / 3.27 | 9.64 / 9.54 / 9.52 | 1.9x, 4.7x, 4.2x |
+| hold (finger down, still) | 0.61 / 0.62 / 0.60 | 0.43 | 0.54 | 0.57 | 0.92–0.95x |
+| lift | 1.06 / 1.00 / 0.98 | 1.33 / 0.73 / 0.74 | 1.70 / 1.63 / 1.66 | 9.88 / 9.82 / 9.81 | 9.3–10.0x |
+| at rest | 0.15 | 0.15 | 0.15 | 0.15 | 1.0x |
+
+A fling (60 rows, 310 pt at 1000 pt/s, lifted without a hold) and the clock frames, M instructions per frame:
+
+| Row | Native | D | Bare |
+|---|---|---|---|
+| Fling, per touch event | 2.84–2.94 | 5.73–5.84 (2.0x) | |
+| Fling, lift frame | 2.48 | 21.3 (8.6x) | |
+| Deceleration, median frame | 1.57 | 4.00 (2.55x) | |
+| Deceleration, 95th percentile | 1.98 | 4.07 (2.1x) | |
+| Band spring-back, 2 rows and a header (one run) | 0.78 | 2.74–3.11 (3.5–4.0x) | |
+| Band pull, 2 rows and a header, per frame (one run) | 1.81–1.84 | 4.42–5.25 (2.4–2.9x) | |
+| A spring stepped by the clock's action (B4) | | | 1.61 |
+| The same spring sampled in the clock's closure (B5, variant C) | | | 1.52 |
+| The same spring sampled by a SwiftUI-animated effect (B6, variant A) | | | 0.84 |
+
+**R1. F3's rise is slower execution, not more work (measured on the loaded host).** Frame by frame through the first
+pull, D's main-thread instructions stay at 4.2–4.5 M for 45 frames, with one touch event in every frame, while its
+cycles rise from 3.8–4.1 M to 5–8 M and its busy time from 1.3 ms to 2–3 ms. So of §2.5's three explanations the first
+holds here (the host runs the thread slower) and the other two do not (more work, more events). Ratios between the two
+pages at the same frame are the truth, absolute milliseconds are the host's. On the calm runs of item 108 the rise was
+2.5–5x, so this is to be seen again on a calm Mac.
+
+**R2. A finger frame costs D 1.6–1.8x the native page, and about 2.0–2.2x the native page of the same viewport.** The
+native `ScrollView` under the status bar is itself 10–20 % dearer per event than the same page inside the safe area
+(one run). Item 108 compared a 520 pt ZTron view with the 874 pt native one. The like-for-like reference is NTs; it is
+now in the `floor` suite beside `phases`.
+
+**R3. About two thirds of that excess is the library's own.** Of D's 1.7–2.0 M above NT per event, about 0.5 M is the
+second gesture (B2 and B23 against B1), at most 0.1–0.2 M the tracking clock (B3 against B1; nothing on top of the second
+gesture), and 1.2–1.4 M what D does beyond its bare structure (D against B23; that includes its indicator and its
+refresher, which B23 does not have). The one sampled pair says what kind of
+work that is: 95 % of the samples of D's drag frames have no library function on their stack. They are SwiftUI's update
+and AttributeGraph (F12 again). The cost is how much of the graph the library's writes make SwiftUI update, which is
+Stage 2's premise.
+
+**R4. A held finger is already at native** (0.57 against 0.60–0.62 M). The clock's tick alone is 0.11 M per frame
+(B3 against B1). F11's 0.8 ms per held frame (an older Debug build) had no native row beside it: native's held
+frame costs four times its frame at rest too.
+
+**R5. The lift frame costs 9–10x native at every lift** (9.8 M against 1.0 M; the bare structure 1.7 M). It is the same
+on the second and the third lift, so it is not first use. After a fling the lift frame is 21 M against 2.5 M. At the
+rate of the same runs' first drag frames (1.3 ms for 4.4 M) that is about 3 ms at the end of every drag and 6 ms at the
+start of every deceleration (inferred). F5's 18–20 ms on 17.5 may be the same work on a slower path; that lane has not
+run.
+
+**R6. The start frame costs 4–5x native from the second drag on** (9.5 M against 2.0–2.3 M; the bare structure 3.3 M).
+On the first drag native's own first use hides it (9.6 against 5.0). D's start frame has no first-use share of its own:
+it is the same on all three drags.
+
+**R7. Clock frames: the excess is the per-frame work again, not the two passes.** A deceleration frame costs D 4.0 M
+against 1.57 M, the band's spring-back 2.7–3.1 M against 0.78 M. The bare stepped clock (B4, 1.61 M) is already at
+native's deceleration frame; D is 2.5 times its own bare structure. Drawing the motion in one pass (B5) saves 0.09 M of
+the 1.61, 6 %. The SwiftUI-animated effect (B6) halves it: 0.84 M, with 142 of 147 effect evaluations off the main thread
+(`floor.effect.off`). That is the level of native's spring-back frame, though the two are not like for like yet: native's
+spring-back row here is the 2-row page with a header and B4 to B6 move 30 rows. The like-for-like band row (`snh`, in
+the `phases` suite) has not run.
+
+**R8. A flush performed on the run loop is drawn one frame late on 27.0 (Stage 1's open point, measured).** The probe
+page's marks per display frame: `BEEZPAG` in 58 of 62 frames, in four of five runs. In order: the gesture writes, SwiftUI
+updates (leaf body, effects, the marker's effect), and only then the performed block runs; no second pass follows, so the
+marker shows the block's write in the next frame's update. The fifth run, the busiest launch, has the same order split
+across frame boundaries (`BEEPAG`, then `ZG`). In one frame of about 310 the block ran before the update. The reason is
+in the stacks of the sampled run: the touch's dispatch and SwiftUI's render are inside one run-loop callout on this OS
+(`_UIUpdateSequenceRunNext` holds 96 % of D's drag samples), so a block performed from the gesture cannot run between
+them.
+
+**R9. Touch cadence.** One touch event per display frame in 88–100 % of the first frames of a pull, none in the rest. No
+frame with two, apart from 1 % on one page under this load. Decision 3's case has not occurred.
+
+**R10. Debug against Release (one run).** D's Debug build retires 0.3–0.5 M more per event (about 8–10 %) and 133 M in
+the first lift frame of a launch; the native page is the same in both. Release carries the verdict (decision 2).
+
+**What the readings do to the plan** is in §1 ("After the first readings") and at each stage of §5.
+
 ## 3. Where the cost comes from
 
 ### 3.1 One frame, native and D
@@ -304,7 +445,7 @@ Kit and demo scratch only (`scripts/cost/`). No library change.
    - A held finger of 0.5 s or more on both pages (cause A).
    - A band row without a header.
 4. **A second unit.** Instructions and cycles per frame from `proc_pid_rusage(RUSAGE_INFO_V4)`. Checked on this host today:
-   it returns both counters for the calling process without privileges. Still to check: that it works inside a simulator process.
+   it returns both counters for the calling process without privileges. It works inside a simulator process too (§5.0.1).
    Instructions per frame do not depend on which core ran the thread or how fast. If instructions stay flat across F3's rise,
    the rise is the host's and ratios are the truth. If they rise too, the rise is real work and becomes a finding.
 5. **Event cadence.** Touch events and `didScroll` calls per display frame, on both pages (Stage 1 needs this).
@@ -320,26 +461,45 @@ Kit and demo scratch only (`scripts/cost/`). No library change.
 **Exit.** Per-phase tables for D, NT and the six floor pages on 27.0 and 17.5, Debug and Release, first and second drag. F3's
 rise explained. The attribution table. A measured bound in place of each estimate in this document.
 
-#### 5.0.1 The kit as built (2026-12-23, 299b621; not yet run)
+#### 5.0.1 The kit as built (2026-12-23, 299b621 to 01c63fd; compiled, and run once as a check on a saturated Mac)
 
 `scripts/cost/run.sh -S <suite>` (README, "Stage 0"). What each item of the list became:
 
 | Item | In the kit | State |
 |---|---|---|
-| 1 rows | `out/rows-<lane>.tsv.gz`: every frame of every run (time, interval, busy, CPU, touch events, instructions, cycles), re-read by `phases.py --from` | built |
-| 2 per phase | `phases.py`: start, early, late, late95, hold, lift, after, decel, decel95, clock, clock95, idle; a verdict per (pair, program, gesture, phase) by §4's rule | built |
-| 3 script rows | Programs: `n3` = pull, the same drag back, pull again (second drag; each held 0.6 s = the held finger); `n2` on band pages; `fl` = a fling lifted without a hold; config `snh` = the band without a header | built |
-| 4 second unit | `ins` / `cyc` per frame, the whole process, `proc_pid_rusage` looked up by name in the meter | built; whether a simulator process may call it is the smoke run's first check |
-| 5 cadence | `ev` = touch events delivered per display frame; the flush probe page `floorBP` (appendix B) for Stage 1's open point | built; `didScroll` calls per frame are not counted yet |
-| 6 Release | A second app from the same worktree, `-configuration Release`, cells `rel-*`; the Debug subset `dbg-*` beside it | built |
-| 7 attribution | Signposts at down / slop / up are in the meter; the profile recording itself needs a live simulator to write | not built |
-| 8 floor | Suite `floor`: B1, B2, B3, B23, B4, B5, B6 and the references in the same batch | built |
+| 1 rows | `out/rows-<lane>.tsv.gz`: every frame of every run (time, interval, busy, CPU, touch events, instructions and cycles of the process and of the main thread), re-read by `phases.py --from` | built, read back |
+| 2 per phase | `phases.py`: start, early, late, late95, hold, lift, after, decel, decel95, clock, clock95, idle; a verdict per (pair, program, gesture, phase) by §4's rule | built, read back |
+| 3 script rows | Programs: `n3` = pull, the same drag back, pull again (second drag; each held 0.6 s = the held finger); `n2` on band pages; `fl` = a fling lifted without a hold; config `snh` = the band without a header | built; every program's marks arrive |
+| 4 second unit | `ins` / `cyc` per frame for the whole process (`proc_pid_rusage`) and `mi` / `mc` for the main thread alone (`proc_pidinfo`, PROC_PIDTHREADCOUNTS). Both calls work inside a simulator process. The process's count carries other threads' work (an idle app: up to 22 M instructions in a frame against 0.08 M on the main thread), so the main thread's is the unit (`Mmain`; `Mev` = per touch event) | built, checked |
+| 5 cadence | `ev` = touch events delivered per display frame; the flush probe page `floorBP` (appendix B). `didScroll` is at most one per flush by construction (`State/ZTronScrollState.swift:349-352`), so it is not counted | built, checked |
+| 6 Release | A second app from the same worktree, `-configuration Release`, cells `rel-*`; the Debug subset `dbg-*` beside it | built by Xcode (Debug, UI tests, Release) |
+| 7 attribution | The kit's own stack sampler in the app (`CostSampler.swift`, `-ZTronCostSample 1000`): it stops the main thread 1000 times a second, copies its frame-pointer chain, skips the ticks that find the run loop asleep and tags each sample with the meter row it falls in. `attribute.py` cuts the samples by the rows `phases.py` reads and names them: per cell and phase by run-loop root, by owner of the leaf, by outermost library function, and the difference of each pair. Suite `attr` | built, checked: the samples cover 0.90–1.02 of the meter's busy time; iOS 27.0's frameworks are named from a copy extracted from the runtime's shared cache (`dsc-extract.sh`) |
+| 8 floor | Suite `floor`: B1, B2, B3, B23, B4, B5, B6, BP and the references in the same batch | built; the pages scroll, spring and note their counts |
 | 9 size | Suite `size`: 30 / 300 / 3000 rows, rows with two controls at 30 and 300 | built |
 | 10 device | Not offered | open |
 
-One more cell than the list asked for: `rel-Dx-*`, the ZTron page without its refresher (§2.5's asymmetry), so the refresher's
-share is a measured row and not an argument. The kit was checked without a simulator only (the overlay type-checks against the
-iOS simulator SDK; pooling and analysis read back synthetic logs of every program): nothing in this section is a measurement.
+Cells beyond the list, each because an asymmetry between the two pages would otherwise be an argument and not a row:
+
+- `rel-Dx-*`: the ZTron page without its refresher (§2.5).
+- **Viewports.** The calibration lines show what item 108 compared on an iPhone 18 Pro: a ZTron scroller of 520 pt under the
+  demo's chrome (buttons, pickers, a readout) against a native one of 874 pt. Every ZTron cell now runs without the chrome
+  (`-ZTronCostNoChrome 1`, 778 pt: the safe area); `rel-Dc-nh` keeps it, as the bridge to §2's saved numbers. The native
+  `ScrollView` still extends under the status bar and the home indicator (874 pt); `rel-NTs-nh` is the native page kept
+  inside the safe area (776 pt), so the 96 pt are a row too.
+
+**What the check run is and is not.** On 2026-12-23 the Mac never had a calm minute: about 1850 runnable threads from other
+sessions' simulators, and a 1-minute load average that wraps at about 1000, so that it read 10 to 60 for a few seconds every
+45 s (which is what the "lulls" this document's first version waited for were). The kit was therefore run with its
+load limit raised: once as a check (18 cells, every program and page, 36 of 36 runs; marks, notes, both counters, samples,
+attribution and pair tables read back), then the floor suite, stopped at 43 of 84 runs. Busy milliseconds of that run mean nothing (the native page came out dearer than the ZTron page in
+one pair and cheaper in the next). The main thread's instructions do not move with the load; §2.6 reads them.
+
+**What the runs taught the kit** (all in `scripts/cost/README.md`): the calm gate also reads the host's idle CPU share,
+which cannot wrap, and a sampler files it every 2 s beside each batch; one launch in five to twenty timed out (the stalled
+process sat in `dyld_sim`, mapping the runtime's shared cache) and XCTest ends the test there, so the lane resumes with
+the runs that are left; a CoreSimulator service that did not answer returned no app container, so the logs are now read
+from the device's directory after every test run; crash reports of other sessions' `xctest` processes count as failures
+of the running test, so a plan that ran whole is complete whatever the test reported.
 
 ### 5.1 Stage 1: one wake per finger frame
 
@@ -376,6 +536,13 @@ the run loop instead of ticking. New oracle: zero `clock.tick` during a drag wit
 
 **Estimate.** F11's 0.6–1.5 ms per held frame is roughly a fifth of a late-pull frame in the same logs. It is an estimate until
 Stage 0's held-finger row exists for both pages.
+
+**Read on 27.0 (§2.6, R4, R8).** The estimate does not hold in instructions: the tick is 0.11 M per frame, about 3 % of a
+finger frame, and the held-finger row is already at native (0.57 against 0.60–0.62 M). And the open point is answered for
+this lane: a block performed on the run loop runs after SwiftUI's update of the frame, so the flush here is the
+synchronous one, at the exit of the handler that wrote. The stage stays behind Stage 2 and Stage 4 until the calm run
+says what the second wake costs in time; if that is as small as its instructions, the stage is dropped and nothing of
+`didScroll`'s delivery changes.
 
 ### 5.2 Stage 2: per-frame work equals what changes on screen
 
@@ -466,6 +633,13 @@ physics calibration rows run unchanged.
 **Gate.** The deceleration and band rows of §4. **Drop the stage** if appendix B's pages show no gain from one pass (B5 against
 B4) on any lane.
 
+**Read at the floor on 27.0 (§2.6, R7).** One pass saves 6 % of a bare clock frame (1.52 against 1.61 M), and the bare
+stepped clock is already at native's deceleration frame. Most of D's clock-frame excess (4.0 M against its bare 1.6 M) is
+the per-frame work Stage 2 removes. Variant C is therefore near its drop line: it is decided after Stage 2, on what is
+left. Variant A's bare frame is 0.84 M, half the stepped clock's and the only one near native's spring-back (0.78 M on a
+page with other content; the like-for-like row has not run): it is the candidate for the band's rows if they still fail
+then, on the user's go (§9, decision 4). 17.5 and the forced path have not run.
+
 ### 5.4 Stage 4: start, lift and touch-down
 
 Attribution first (Stage 0, items 3 and 7). Then, by finding:
@@ -484,6 +658,13 @@ Attribution first (Stage 0, items 3 and 7). Then, by finding:
 Main's D121 and proposed D122–D124 change the engagement and lift paths. This stage is measured on the tree that has them, or
 measured again after they land.
 
+**Read on 27.0 (§2.6, R5, R6).** Neither frame is first use: the lift costs 9.8 M at each of three lifts (native 1.0 M,
+the bare structure 1.7 M), the start 9.5 M from the second drag on (native 2.0–2.3 M, bare 3.3 M), and a fling's lift
+21 M (native 2.5 M). So warming does not help here, and the cost is in what the library writes at a phase edge. The
+attribution suite samples these frames at 4000 Hz (one frame at 1000 Hz is two to five samples); its first run names the
+work. These are the largest ratios of the whole table and they repeat at every gesture, so this stage runs beside Stage 2,
+not after Stage 3.
+
 ### 5.5 Stage 5: cost independent of content size
 
 Stage 0's sweep decides whether there is anything to do. If the per-frame cost grows with the row count on a lane, the cause is
@@ -500,6 +681,12 @@ platform's and no further diet closes it. The options then go to the user with t
 3. A stated residual, with its number, on the rows and lanes where nothing else is left.
 
 It is never recorded as a known limit without that decision.
+
+**Read at the floor on 27.0 (§2.6, R2, R3).** The bare structure with two gestures is at 1.17–1.30x the native page per
+touch event, and the bare page with one gesture at 0.98–1.10x (about 1.2–1.3x the native page of its own viewport, on
+one run). If the calm run confirms it, this gate is reached on finger frames however lean the library becomes, and option
+2 needs its number first: a D cell with D60's opt-in pan as the drag source, on the tree that has it (this branch's demo
+page has no switch for it).
 
 ### 5.7 Considered and not proposed
 
@@ -540,18 +727,20 @@ It is never recorded as a known limit without that decision.
 
 ## 8. What is not known, and what settles it
 
-| Unknown | Settled by |
-|---|---|
-| Why cost rises 2.5–5x about 0.1 s into a motion (F3) | Instructions and cycles per frame; an idle host; a device |
-| What a held finger costs on the native page | The held-finger row |
-| Where D's dropped frames on 27.0 sit (F10) | Raw rows kept |
-| How much of the start and of the 17.5 lift is first use (F4, F5) | The second-drag rows; a profile of the lift |
-| Release against Debug on these rows | The Release lane |
-| The pure-SwiftUI floor against native | Appendix B, B1 against B0 |
-| Whether a clock frame really takes two passes, and what one pass saves | B5 against B4 |
-| Where a SwiftUI-animated effect runs off the main thread | B6, with a main-thread counter per lane |
-| Native's `didScroll` cadence under the same drag | The cadence counter on NT |
-| Whether cost grows with content | The size sweep |
+| Unknown | Settled by | Read so far (§2.6: instructions, a loaded Mac, 27.0 only) |
+|---|---|---|
+| Why cost rises 2.5–5x about 0.1 s into a motion (F3) | Instructions and cycles per frame; an idle host; a device | Instructions flat, cycles up: slower execution (R1). A calm Mac to confirm |
+| What a held finger costs on the native page | The held-finger row | 0.60–0.62 M a frame; D 0.57 M (R4) |
+| Where D's dropped frames on 27.0 sit (F10) | Raw rows kept | Open: needs a calm run |
+| How much of the start and of the 17.5 lift is first use (F4, F5) | The second-drag rows; a profile of the lift | None on 27.0 (R5, R6). 17.5 open |
+| Release against Debug on these rows | The Release lane | Debug +8 % per event, and 133 M once at the first lift (R10) |
+| The pure-SwiftUI floor against native | Appendix B, B1 against B0 | 0.98–1.10x NT, about 1.2–1.3x NTs (R2, R3) |
+| Whether a clock frame really takes two passes, and what one pass saves | B5 against B4 | 6 % of the bare frame (R7) |
+| Where a SwiftUI-animated effect runs off the main thread | B6, with a main-thread counter per lane | 27.0 preferred: 142 of 147 evaluations (R7). Other lanes open |
+| Native's `didScroll` cadence under the same drag | The cadence counter on NT | One touch event per frame or none (R9) |
+| Whether cost grows with content | The size sweep | Open: the suite has not run |
+| What the lift and the start frames do (R5, R6) | The attribution suite at 4000 Hz | Open |
+| Whether a flush performed from the gesture is drawn with the move | BP per lane | 27.0: no, one frame late (R8). 17.5 and the forced path open |
 
 ## 9. Decisions for the user (proposed D127)
 
@@ -561,9 +750,12 @@ It is never recorded as a known limit without that decision.
    **ACCEPTED 2026-12-23: Release.**
 3. **`didScroll` cadence (Stage 1), only if a lane ever delivers two touch moves in one frame.** Either the wording becomes
    "once per delivered touch move", which is UIKit's own cadence, or the clock stays on during a drag while a delegate or an
-   observer is attached on that lane. Recommended: the wording, after Stage 0 shows native's count.
+   observer is attached on that lane. Recommended: the wording, after Stage 0 shows native's count. Read so far: no frame
+   with two moves (§2.6, R9), and Stage 1 itself may be dropped (§5.1).
 4. **Variant A (Stage 3).** It is pure SwiftUI and inside the non-negotiables, but it changes what drives a motion, and it is
-   close in mechanism to the lead D109 dropped. Recommended: decide after B6's numbers.
+   close in mechanism to the lead D109 dropped. Recommended: decide after B6's numbers. B6's first numbers (§2.6, R7): half
+   the bare clock frame, at native's spring-back level, on 27.0 preferred. Still recommended: decide after the calm run
+   and after Stage 2, on the rows that still fail.
 5. **Stages 4 and 6**, only if reached: the `.disabled` flip's remedies and the residual options.
 6. **A device**, if one can be attached, for one lane of Stage 0.
 7. **`proc_pid_rusage` in the kit's meter.** The macOS SDK declares it (`libproc.h`, marked available from iOS 7). The iOS and
@@ -573,6 +765,11 @@ It is never recorded as a known limit without that decision.
    and not yet tried on a simulator. Recommended: yes for the kit, because F3 needs the per-frame number. The fallback is
    `XCTCPUMetric` per run and time alone on an idle Mac. **ACCEPTED 2026-12-23.** The counter is the whole app process's
    (every thread), since the per-thread counters have no declared interface.
+   **Built beyond this, to be confirmed or refused:** the process's count turned out unusable (an idle app's other threads
+   retire up to 22 M instructions in a frame against the main thread's 0.08 M), so the kit's scratch meter also reads the
+   main thread's own counters with `proc_pidinfo` and the flavor `PROC_PIDTHREADCOUNTS`, looked up by name. That flavor
+   is not in any SDK header. It is in the kit's demo overlay only, never in the library, and every number of §2.6 comes
+   from it. Refused, §2.6 falls back to the process's count and loses its resolution.
 
 ## 10. Order of work
 
@@ -581,6 +778,10 @@ It is never recorded as a known limit without that decision.
 3. Stage 3: the floor pages decide. Variant C if B5 beats B4.
 4. Stage 4 as soon as its attribution exists. The 17.5 lift (F5) does not wait for the other stages.
 5. Stage 5 and Stage 6 as their data requires.
+
+**Proposed after §2.6, once the calm run confirms it:** Stage 0's exit, then Stage 4's attribution and Stage 2 together
+(the largest ratios and the largest share), then what is left decides Stage 3 (variant C or A) and whether Stage 1 is
+worth its change; Stage 6 is prepared early, because the floor reading says it will be needed for finger frames.
 
 None of this blocks the fold of `claude/cool-stonebraker-0015c9`, which stays the user's call. The stages build on the fold
 candidate.
@@ -631,17 +832,17 @@ file. F11 and F12 come from logs that are not in the repository (named in each f
 
 All in the kit's scratch overlay, the same 30 rows as `nh`, no library code.
 
-| Page | What it is | Answers |
-|---|---|---|
-| B0 | Native `ScrollView` (today's NT) | The reference |
-| B1 | Rows under one `GeometryEffect`, a `geometryGroup`, a clip; one `DragGesture(minimumDistance: 10)` writing one observable value read by one leaf | The smallest pure-SwiftUI finger frame |
-| B2 | B1 and a second simultaneous observer gesture | The second gesture's cost (cause E) |
-| B3 | B1 and a ticking `TimelineView` with an empty `onChange` | The tracking clock's cost (cause A) |
-| B23 | B2 and B3 together, the clock from touch-down to the lift (added with the kit) | The library's structure while a finger tracks, bare |
-| B4 | A closed-form spring, stepped: tick, `onChange`, write, body, effect | Today's clock-frame structure, bare |
-| B5 | The same spring, the effect built in the `TimelineView` closure from `sample(at: date)` | Variant C's gain |
-| B6 | The same spring, a linear animation of one scalar, `effectValue` sampling; counts main-thread evaluations | Variant A's gain and reach |
-| BP | B1 with the flush probe (added with the kit): the gesture performs a block on the run loop that writes a second value; the marks of each display frame are filed in order | Stage 1's open point: is a flush performed from the gesture drawn with the move, per lane |
+| Page | What it is | Answers | Read on 27.0 (§2.6; M instructions) |
+|---|---|---|---|
+| B0 | Native `ScrollView` (today's NT; NTs = the same inside the safe area, the floor pages' viewport) | The reference | 2.44–2.68 per touch event; NTs 2.00–2.20 |
+| B1 | Rows under one `GeometryEffect`, a `geometryGroup`, a clip; one `DragGesture(minimumDistance: 10)` writing one observable value read by one leaf | The smallest pure-SwiftUI finger frame | 2.63–2.68 |
+| B2 | B1 and a second simultaneous observer gesture | The second gesture's cost (cause E) | 3.10–3.64: about +0.5 |
+| B3 | B1 and a ticking `TimelineView` with an empty `onChange` | The tracking clock's cost (cause A) | 2.72–2.82: +0.1 to +0.2 |
+| B23 | B2 and B3 together, the clock from touch-down to the lift (added with the kit) | The library's structure while a finger tracks, bare | 3.07–3.18 (D: 4.36–4.43) |
+| B4 | A closed-form spring, stepped: tick, `onChange`, write, body, effect | Today's clock-frame structure, bare | 1.61 per frame |
+| B5 | The same spring, the effect built in the `TimelineView` closure from `sample(at: date)` | Variant C's gain | 1.52 per frame |
+| B6 | The same spring, a linear animation of one scalar, `effectValue` sampling; counts main-thread evaluations | Variant A's gain and reach | 0.84 per frame; 142 of 147 evaluations off the main thread |
+| BP | B1 with the flush probe (added with the kit): the gesture performs a block on the run loop that writes a second value; the marks of each display frame are filed in order | Stage 1's open point: is a flush performed from the gesture drawn with the move, per lane | No: after the update, one frame late (58 of 62 frames) |
 
 B1 against B0 says whether D's excess is the library's own structure or the platform's floor. That one comparison decides how
 far Stages 1 and 2 can go and whether Stage 6 is ever reached.

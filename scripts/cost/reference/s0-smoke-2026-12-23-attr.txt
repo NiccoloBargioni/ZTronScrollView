@@ -1,0 +1,107 @@
+cell rel-D-nhs [n]: 1 runs, coverage median 0.90 (0.90 to 0.90), left out 0:warm
+cell rel-NT-nhs [n]: 1 runs, coverage median 0.91 (0.91 to 0.91), left out 0:warm
+== rel-D-nhs [n] g1 pull start: 4 frames, 1.31 ms per frame (the meter's mean; 5 samples, coverage 0.95)
+   roots    port sources / UIKit update 1.31
+   self     libswiftCore.dylib 0.52 | libsystem_pthread.dylib 0.26 | QuartzCore 0.26 | AttributeGraph 0.26
+   under    (no library function) 1.31
+   library  -
+   all      _UIUpdateSequenceRunNext 1.31 | schedulerStepScheduledMainSectionContinue 1.31 | UC::DriverCore::continueProcessing() 1.31 | __CFMachPortPerform 1.31 | __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE1_PERFORM_FUNCTION__ 1.31 | _CFRunLoopRunSpecificWithOptions 1.31 | closure #1 in KitRendererCommon(_:) 1.31 | runApp<A>(_:) 1.31 | static App.main() 1.31 | (outside the listed images) 1.31 | AG::Graph::UpdateStack::update() 0.79 | closure #1 in ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:) 0.79 | ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:) 0.79 | ViewGraphHost.displayLinkTimer(timestamp:targetTimestamp:isAsyncThread:) 0.79 | ViewGraphDisplayLink.displayLinkTimer(_:) 0.79 | @objc ViewGraphDisplayLink.displayLinkTimer(_:) 0.79 | CA::Display::DisplayLinkItem::dispatch_(CA::SignPost::Interval<(CA::SignPost::CAEventCode)835322056>&) 0.79 | CA::Display::DisplayLink::dispatch_items(unsigned long long, unsigned long long, unsigned long long) 0.79 | CA::Display::DisplayLink::dispatch_deferred_display_links(unsigned int) 0.79 | AG::Subgraph::update(unsigned int) 0.52 | GraphHost.flushTransactions() 0.52 | swift_deallocObject 0.26 | _swift_release_dealloc 0.26 | bool swift::RefCounts<swift::RefCountBitsT<(swift::RefCountInlinedness)1>>::doDecrementSlow<(swift::PerformDeinit)1>(swift::RefCountBitsT<(swift::RefCountInlinedness)1>, unsigned int) 0.26
+== rel-D-nhs [n] g1 pull early: 4 frames, 1.28 ms per frame (the meter's mean; 5 samples, coverage 0.98)
+   roots    port sources / UIKit update 1.28
+   self     AttributeGraph 0.51 | QuartzCore 0.26 | Gestures 0.26 | libsystem_kernel.dylib 0.26
+   under    (no library function) 1.28
+   library  -
+   all      _UIUpdateSequenceRunNext 1.28 | schedulerStepScheduledMainSectionContinue 1.28 | UC::DriverCore::continueProcessing() 1.28 | __CFMachPortPerform 1.28 | __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE1_PERFORM_FUNCTION__ 1.28 | _CFRunLoopRunSpecificWithOptions 1.28 | closure #1 in KitRendererCommon(_:) 1.28 | runApp<A>(_:) 1.28 | static App.main() 1.28 | (outside the listed images) 1.28 | closure #1 in ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:) 0.51 | ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:) 0.51 | ViewGraphHost.displayLinkTimer(timestamp:targetTimestamp:isAsyncThread:) 0.51 | ViewGraphDisplayLink.displayLinkTimer(_:) 0.51 | @objc ViewGraphDisplayLink.displayLinkTimer(_:) 0.51 | CA::Display::DisplayLinkItem::dispatch_(CA::SignPost::Interval<(CA::SignPost::CAEventCode)835322056>&) 0.51 | CA::Display::DisplayLink::dispatch_items(unsigned long long, unsigned long long, unsigned long long) 0.51 | CA::Display::DisplayLink::dispatch_deferred_display_links(unsigned int) 0.51 | Gestures+0x9000 0.51 | -[UIGestureEnvironment _updateForEvent:window:] 0.51 | -[UIWindow sendEvent:] 0.51 | -[UIApplication sendEvent:] 0.51 | UIApplication.d100_sendEvent(_:) 0.51 | @objc D100BusyMeter.tick(_:) 0.51
+== rel-D-nhs [n] g1 pull late: 32 frames, 1.83 ms per frame (the meter's mean; 55 samples, coverage 0.94)
+   roots    port sources / UIKit update 1.77 | other 0.03 | observers 0.03
+   self     SwiftUICore 0.40 | AttributeGraph 0.30 | libswiftCore.dylib 0.27 | libxpc.dylib 0.13 | libobjcMsgSend.dylib 0.13 | ? 0.13 | QuartzCore 0.10 | library 0.07 | libsystem_platform.dylib 0.07 | libobjc.A.dylib 0.07 | UIKitCore 0.03 | CoreFoundation 0.03
+   under    (no library function) 1.73 | closure #1 in ScrollIndicatorsLeaf.body.getter 0.03 | closure #2 in PanGestureAdapter.pan(send:) 0.03 | closure #1 in CompletionObserver.body(content:) 0.03
+   library  closure #1 in ScrollIndicatorsLeaf.body.getter 0.03 | ObservationStorage.targetOffset.setter 0.03 | partial apply for closure #1 in closure #1 in ZTronScrollState.writeDragOffset(_:) 0.03 | specialized ZTronScrollState.unanimated(_:) 0.03 | specialized ZTronScrollState.batch(deferScroll:_:) 0.03 | PanCoordinator.apply(_:env:) 0.03 | PanCoordinator.handle(_:) 0.03 | closure #1 in PanGestureAdapter.body(content:) 0.03 | closure #1 in closure #2 in PanGestureAdapter.pan(send:) 0.03 | partial apply for closure #1 in closure #2 in PanGestureAdapter.pan(send:) 0.03 | closure #2 in PanGestureAdapter.pan(send:) 0.03 | closure #1 in closure #1 in CompletionObserver.body(content:) 0.03
+   all      _CFRunLoopRunSpecificWithOptions 1.83 | closure #1 in KitRendererCommon(_:) 1.83 | runApp<A>(_:) 1.83 | static App.main() 1.83 | (outside the listed images) 1.83 | _UIUpdateSequenceRunNext 1.77 | schedulerStepScheduledMainSectionContinue 1.77 | UC::DriverCore::continueProcessing() 1.77 | __CFMachPortPerform 1.77 | __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE1_PERFORM_FUNCTION__ 1.77 | closure #1 in ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:) 0.90 | ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:) 0.90 | ViewGraphHost.displayLinkTimer(timestamp:targetTimestamp:isAsyncThread:) 0.90 | ViewGraphDisplayLink.displayLinkTimer(_:) 0.90 | @objc ViewGraphDisplayLink.displayLinkTimer(_:) 0.90 | CA::Display::DisplayLinkItem::dispatch_(CA::SignPost::Interval<(CA::SignPost::CAEventCode)835322056>&) 0.90 | CA::Display::DisplayLink::dispatch_items(unsigned long long, unsigned long long, unsigned long long) 0.90 | CA::Display::DisplayLink::dispatch_deferred_display_links(unsigned int) 0.90 | updateCycleEntry 0.73 | __dispatchPreprocessedEventFromEventQueue 0.70 | AG::Graph::UpdateStack::update() 0.60 | -[UIApplication sendEvent:] 0.57 | UIApplication.d100_sendEvent(_:) 0.57 | @objc D100BusyMeter.tick(_:) 0.57
+== rel-D-nhs [n] g1 pull hold: 15 frames, 0.56 ms per frame (the meter's mean; 5 samples, coverage 0.60)
+   roots    port sources / UIKit update 0.56
+   self     SwiftUICore 0.33 | libswiftCore.dylib 0.11 | AttributeGraph 0.11
+   under    (no library function) 0.56
+   library  -
+   all      ViewGraphHost.displayLinkTimer(timestamp:targetTimestamp:isAsyncThread:) 0.56 | ViewGraphDisplayLink.displayLinkTimer(_:) 0.56 | @objc ViewGraphDisplayLink.displayLinkTimer(_:) 0.56 | CA::Display::DisplayLinkItem::dispatch_(CA::SignPost::Interval<(CA::SignPost::CAEventCode)835322056>&) 0.56 | CA::Display::DisplayLink::dispatch_items(unsigned long long, unsigned long long, unsigned long long) 0.56 | CA::Display::DisplayLink::dispatch_deferred_display_links(unsigned int) 0.56 | _UIUpdateSequenceRunNext 0.56 | schedulerStepScheduledMainSectionContinue 0.56 | UC::DriverCore::continueProcessing() 0.56 | __CFMachPortPerform 0.56 | __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE1_PERFORM_FUNCTION__ 0.56 | _CFRunLoopRunSpecificWithOptions 0.56 | closure #1 in KitRendererCommon(_:) 0.56 | runApp<A>(_:) 0.56 | static App.main() 0.56 | (outside the listed images) 0.56 | closure #1 in ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:) 0.44 | ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:) 0.44 | ViewGraph.updateOutputs(at:) 0.33 | AG::Graph::value_set(AG::data::ptr<AG::Node>, AGSwiftMetadata const*, void const*) 0.22 | ViewGraph.beginNextUpdate(at:) 0.22 | static Alignment.center.getter 0.11 | specialized closure #1 in TimelineView<>.init(_:content:) 0.11 | closure #1 in TimelineView<>.init(_:content:) 0.11
+== rel-D-nhs [n] g1 pull lift: 4 frames, 1.02 ms per frame (the meter's mean; 4 samples, coverage 0.98)
+   roots    port sources / UIKit update 0.76 | main queue 0.25
+   self     AttributeGraph 0.25 | SwiftUI 0.25 | UIKitCore 0.25 | ? 0.25
+   under    (no library function) 1.02
+   library  -
+   all      _CFRunLoopRunSpecificWithOptions 1.02 | closure #1 in KitRendererCommon(_:) 1.02 | runApp<A>(_:) 1.02 | static App.main() 1.02 | (outside the listed images) 1.02 | closure #1 in ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:) 0.76 | ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:) 0.76 | ViewGraphHost.displayLinkTimer(timestamp:targetTimestamp:isAsyncThread:) 0.76 | ViewGraphDisplayLink.displayLinkTimer(_:) 0.76 | @objc ViewGraphDisplayLink.displayLinkTimer(_:) 0.76 | CA::Display::DisplayLinkItem::dispatch_(CA::SignPost::Interval<(CA::SignPost::CAEventCode)835322056>&) 0.76 | CA::Display::DisplayLink::dispatch_items(unsigned long long, unsigned long long, unsigned long long) 0.76 | CA::Display::DisplayLink::dispatch_deferred_display_links(unsigned int) 0.76 | _UIUpdateSequenceRunNext 0.76 | schedulerStepScheduledMainSectionContinue 0.76 | UC::DriverCore::continueProcessing() 0.76 | __CFMachPortPerform 0.76 | __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE1_PERFORM_FUNCTION__ 0.76 | AG::Graph::UpdateStack::update() 0.51 | ViewGraph.updateOutputs(at:) 0.51 | AG::Subgraph::update(unsigned int) 0.25 | GraphHost.flushTransactions() 0.25 | SwiftUI+0x23000 0.25 | AccessibilityNode.attachmentIndex(of:) 0.25
+== rel-D-nhs [n] g1 pull after: 26 frames, 0.19 ms per frame (the meter's mean; 2 samples, coverage 0.41)
+   roots    observers 0.09 | main queue 0.09
+   self     SwiftUICore 0.09 | QuartzCore 0.09
+   under    (no library function) 0.19
+   library  -
+   all      SwiftUICore+0x2b0000 0.19 | _CFRunLoopRunSpecificWithOptions 0.19 | closure #1 in KitRendererCommon(_:) 0.19 | runApp<A>(_:) 0.19 | static App.main() 0.19 | (outside the listed images) 0.19 | specialized AnimatorState.update(_:at:environment:) 0.09 | SwiftUICore+0x1db000 0.09 | specialized implicit closure #1 in closure #1 in closure #1 in Attribute.init<A>(_:) 0.09 | AG::Graph::UpdateStack::update() 0.09 | AG::Subgraph::update(unsigned int) 0.09 | GraphHost.flushTransactions() 0.09 | SwiftUI+0x248000 0.09 | SwiftUICore+0xa55000 0.09 | ViewGraphRootValueUpdater._updateViewGraph<A>(body:) 0.09 | ViewGraphRootValueUpdater.updateGraph<A>(body:) 0.09 | closure #1 in closure #1 in _UIHostingView.beginTransaction() 0.09 | specialized static NSRunLoop.flushObservers() 0.09 | @objc closure #1 in static NSRunLoop.addObserver(_:) 0.09 | __CFRUNLOOP_IS_CALLING_OUT_TO_AN_OBSERVER_CALLBACK_FUNCTION__ 0.09 | CAObject_defaultValueForAtom 0.09 | -[CALayer setCornerRadius:] 0.09 | CALayer.setRoundedCorners(from:) 0.09 | DisplayList.ViewUpdater.Platform.updateClipShapes(_:state:) 0.09
+== rel-D-nhs [n] g1 pull idle: 21 frames, 0.00 ms per frame (the meter's mean; 0 samples, coverage 0.00)
+   roots    -
+   self     -
+   under    -
+   library  -
+   all      -
+== rel-NT-nhs [n] g1 pull start: 4 frames, 1.16 ms per frame (the meter's mean; 4 samples, coverage 0.86)
+   roots    main queue 0.58 | port sources / UIKit update 0.58
+   self     libsystem_kernel.dylib 0.29 | SwiftUICore 0.29 | SwiftUI 0.29 | ? 0.29
+   under    (no library function) 1.16
+   library  -
+   all      _CFRunLoopRunSpecificWithOptions 1.16 | closure #1 in KitRendererCommon(_:) 1.16 | runApp<A>(_:) 1.16 | static App.main() 1.16 | (outside the listed images) 1.16 | ___UIUpdateCycleNotifyIdle_block_invoke 0.58 | _dispatch_call_block_and_release 0.58 | _dispatch_client_callout 0.58 | libdispatch.dylib+0x38000 0.58 | _dispatch_main_queue_drain 0.58 | _UIUpdateSequenceRunNext 0.58 | schedulerStepScheduledMainSectionContinue 0.58 | UC::DriverCore::continueProcessing() 0.58 | __CFMachPortPerform 0.58 | __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE1_PERFORM_FUNCTION__ 0.58 | __openat 0.29 | _os_trace_read_file_at 0.29 | _os_trace_read_plist_at 0.29 | _os_log_preferences_load_base_sysprefs_file 0.29 | _os_log_preferences_load 0.29 | _os_log_preferences_refresh 0.29 | os_log_create 0.29 | __UILogGetCategoryImpl 0.29 | specialized static ViewTransform.UnsafeBuffer.== infix(_:_:) 0.29
+== rel-NT-nhs [n] g1 pull early: 4 frames, 1.00 ms per frame (the meter's mean; 4 samples, coverage 1.00)
+   roots    port sources / UIKit update 0.75 | main queue 0.25
+   self     SwiftUI 0.25 | ? 0.25 | libswiftCore.dylib 0.25 | Gestures 0.25
+   under    (no library function) 1.00
+   library  -
+   all      _CFRunLoopRunSpecificWithOptions 1.00 | closure #1 in KitRendererCommon(_:) 1.00 | runApp<A>(_:) 1.00 | static App.main() 1.00 | (outside the listed images) 1.00 | _UIUpdateSequenceRunNext 0.75 | schedulerStepScheduledMainSectionContinue 0.75 | UC::DriverCore::continueProcessing() 0.75 | __CFMachPortPerform 0.75 | __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE1_PERFORM_FUNCTION__ 0.75 | -[UIGestureEnvironment _updateForEvent:window:] 0.50 | -[UIWindow sendEvent:] 0.50 | -[UIApplication sendEvent:] 0.50 | UIApplication.d100_sendEvent(_:) 0.50 | @objc D100BusyMeter.tick(_:) 0.50 | -[UIApplicationAccessibility sendEvent:] 0.50 | __dispatchPreprocessedEventFromEventQueue 0.50 | updateCycleEntry 0.50 | ScrollViewHelper.prefetch(until:) 0.25 | @objc ScrollViewHelper._updateCycleIdle(until:) 0.25 | ___UIUpdateCycleNotifyIdle_block_invoke 0.25 | _dispatch_call_block_and_release 0.25 | _dispatch_client_callout 0.25 | libdispatch.dylib+0x38000 0.25
+== rel-NT-nhs [n] g1 pull late: 32 frames, 2.25 ms per frame (the meter's mean; 71 samples, coverage 0.99)
+   roots    port sources / UIKit update 1.78 | main queue / CA commit 0.22 | main queue 0.13 | other 0.06 | events 0.03 | port sources 0.03
+   self     AttributeGraph 0.38 | UIKitCore 0.29 | SwiftUICore 0.19 | libswiftCore.dylib 0.19 | CoreFoundation 0.16 | ? 0.16 | libsystem_kernel.dylib 0.16 | QuartzCore 0.16 | libobjc.A.dylib 0.10 | libsystem_trace.dylib 0.06 | libobjcMsgSend.dylib 0.06 | libsystem_malloc.dylib 0.06
+   under    (no library function) 2.25
+   library  -
+   all      _CFRunLoopRunSpecificWithOptions 2.25 | closure #1 in KitRendererCommon(_:) 2.25 | runApp<A>(_:) 2.25 | static App.main() 2.25 | (outside the listed images) 2.25 | __CFMachPortPerform 1.81 | __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE1_PERFORM_FUNCTION__ 1.81 | _UIUpdateSequenceRunNext 1.78 | schedulerStepScheduledMainSectionContinue 1.78 | UC::DriverCore::continueProcessing() 1.78 | CA::Context::commit_transaction(CA::Transaction*, double, double*) 0.82 | CA::Transaction::commit() 0.82 | CA::Transaction::flush() 0.82 | -[CALayer layoutSublayers] 0.70 | CA::Layer::perform_update_(CA::Layer*, CALayer*, unsigned int, CA::LayerUpdateReason, CA::Transaction*) 0.70 | CA::Layer::update_if_needed_(CA::Transaction*, CA::LayerUpdateReason) 0.70 | CA::Layer::layout_and_display_if_needed(CA::Transaction*) 0.70 | __dispatchPreprocessedEventFromEventQueue 0.70 | updateCycleEntry 0.70 | -[UIView(CALayerDelegate) layoutSublayersOfLayer:] 0.67 | CA::Transaction::flush_as_runloop_observer(bool) 0.60 | _UIApplicationFlushCATransaction 0.60 | __setupUpdateSequence_block_invoke_2 0.60 | UIKitCore+0x17df000 0.57
+== rel-NT-nhs [n] g1 pull hold: 14 frames, 0.64 ms per frame (the meter's mean; 7 samples, coverage 0.78)
+   roots    port sources / UIKit update 0.37 | main queue 0.18 | main queue / CA commit 0.09
+   self     libsystem_kernel.dylib 0.37 | CoreFoundation 0.09 | UIKitCore 0.09 | libxpc.dylib 0.09
+   under    (no library function) 0.64
+   library  -
+   all      _CFRunLoopRunSpecificWithOptions 0.64 | closure #1 in KitRendererCommon(_:) 0.64 | runApp<A>(_:) 0.64 | static App.main() 0.64 | (outside the listed images) 0.64 | _dispatch_client_callout 0.46 | _UIUpdateSequenceRunNext 0.37 | schedulerStepScheduledMainSectionContinue 0.37 | UC::DriverCore::continueProcessing() 0.37 | __CFMachPortPerform 0.37 | __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE1_PERFORM_FUNCTION__ 0.37 | _dispatch_main_queue_drain 0.28 | ___os_activity_stream_reflect_block_invoke_2 0.28 | _dispatch_block_invoke_direct 0.28 | dispatch_block_perform 0.28 | _os_activity_stream_reflect 0.28 | _os_log_impl_stream 0.28 | _os_log_impl_flatten_and_send 0.28 | _os_log 0.28 | _os_log_impl 0.28 | __dispatchPreprocessedEventFromEventQueue 0.28 | updateCycleEntry 0.28 | ___UIUpdateCycleNotifyIdle_block_invoke 0.18 | _dispatch_call_block_and_release 0.18
+== rel-NT-nhs [n] g1 pull lift: 4 frames, 0.31 ms per frame (the meter's mean; 1 samples, coverage 0.79)
+   roots    port sources 0.31
+   self     CoreFoundation 0.31
+   under    (no library function) 0.31
+   library  -
+   all      CFRunLoopSourceSignal 0.31 | _UIUpdateInputSetInputChanged 0.31 | __setupCA_block_invoke 0.31 | CA::Display::DisplayLink::callback(_CADisplayTimer*, unsigned long long, unsigned long long, unsigned long long, bool, void*) 0.31 | display_timer_callback(__CFMachPort*, void*, long, void*) 0.31 | __CFMachPortPerform 0.31 | __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE1_PERFORM_FUNCTION__ 0.31 | _CFRunLoopRunSpecificWithOptions 0.31 | closure #1 in KitRendererCommon(_:) 0.31 | runApp<A>(_:) 0.31 | static App.main() 0.31 | (outside the listed images) 0.31
+== rel-NT-nhs [n] g1 pull after: 26 frames, 0.00 ms per frame (the meter's mean; 0 samples, coverage 0.00)
+   roots    -
+   self     -
+   under    -
+   library  -
+   all      -
+== rel-NT-nhs [n] g1 pull idle: 21 frames, 0.17 ms per frame (the meter's mean; 2 samples, coverage 0.56)
+   roots    other 0.09 | observers 0.09
+   self     libsystem_platform.dylib 0.09 | libswift_Concurrency.dylib 0.09
+   under    (no library function) 0.17
+   library  -
+   all      _CFRunLoopRunSpecificWithOptions 0.17 | closure #1 in KitRendererCommon(_:) 0.17 | runApp<A>(_:) 0.17 | static App.main() 0.17 | (outside the listed images) 0.17 | _platform_memset 0.09 | swift_task_getMainExecutorImpl 0.09 | thunk for @escaping @callee_guaranteed (@guaranteed CFRunLoopObserverRef?, @unowned CFRunLoopActivity) -> () 0.09 | __CFRUNLOOP_IS_CALLING_OUT_TO_AN_OBSERVER_CALLBACK_FUNCTION__ 0.09
+== rel-D-nhs minus rel-NT-nhs [n] g1 start: 1.31 - 1.16 = +0.15 ms per frame
+   roots    port sources / UIKit update +0.73 (1.31 - 0.58) | main queue -0.58 (0.00 - 0.58)
+   self     libswiftCore.dylib +0.52 (0.52 - 0.00) | libsystem_kernel.dylib -0.29 (0.00 - 0.29) | ? -0.29 (0.00 - 0.29) | SwiftUI -0.29 (0.00 - 0.29) | SwiftUICore -0.29 (0.00 - 0.29) | AttributeGraph +0.26 (0.26 - 0.00) | QuartzCore +0.26 (0.26 - 0.00) | libsystem_pthread.dylib +0.26 (0.26 - 0.00)
+== rel-D-nhs minus rel-NT-nhs [n] g1 early: 1.28 - 1.00 = +0.28 ms per frame
+   roots    port sources / UIKit update +0.53 (1.28 - 0.75) | main queue -0.25 (0.00 - 0.25)
+   self     AttributeGraph +0.51 (0.51 - 0.00) | QuartzCore +0.26 (0.26 - 0.00) | libsystem_kernel.dylib +0.26 (0.26 - 0.00) | ? -0.25 (0.00 - 0.25) | libswiftCore.dylib -0.25 (0.00 - 0.25) | SwiftUI -0.25 (0.00 - 0.25) | Gestures +0.01 (0.26 - 0.25)
+== rel-D-nhs minus rel-NT-nhs [n] g1 late: 1.83 - 2.25 = -0.42 ms per frame
+   roots    main queue / CA commit -0.22 (0.00 - 0.22) | main queue -0.13 (0.00 - 0.13) | observers +0.03 (0.03 - 0.00) | port sources -0.03 (0.00 - 0.03) | events -0.03 (0.00 - 0.03) | other -0.03 (0.03 - 0.06) | port sources / UIKit update -0.01 (1.77 - 1.78)
+   self     UIKitCore -0.25 (0.03 - 0.29) | SwiftUICore +0.21 (0.40 - 0.19) | libsystem_kernel.dylib -0.13 (0.03 - 0.16) | CoreFoundation -0.13 (0.03 - 0.16) | libxpc.dylib +0.10 (0.13 - 0.03) | AttributeGraph -0.08 (0.30 - 0.38) | libswiftCore.dylib +0.08 (0.27 - 0.19) | libobjcMsgSend.dylib +0.07 (0.13 - 0.06) | library +0.07 (0.07 - 0.00) | libsystem_trace.dylib -0.06 (0.00 - 0.06) | SwiftUI -0.06 (0.00 - 0.06) | Foundation -0.06 (0.00 - 0.06)
+== rel-D-nhs minus rel-NT-nhs [n] g1 hold: 0.56 - 0.64 = -0.09 ms per frame
+   roots    port sources / UIKit update +0.19 (0.56 - 0.37) | main queue -0.18 (0.00 - 0.18) | main queue / CA commit -0.09 (0.00 - 0.09)
+   self     libsystem_kernel.dylib -0.37 (0.00 - 0.37) | SwiftUICore +0.33 (0.33 - 0.00) | libswiftCore.dylib +0.11 (0.11 - 0.00) | AttributeGraph +0.11 (0.11 - 0.00) | UIKitCore -0.09 (0.00 - 0.09) | libxpc.dylib -0.09 (0.00 - 0.09) | CoreFoundation -0.09 (0.00 - 0.09)
+== rel-D-nhs minus rel-NT-nhs [n] g1 lift: 1.02 - 0.31 = +0.70 ms per frame
+   roots    port sources / UIKit update +0.76 (0.76 - 0.00) | port sources -0.31 (0.00 - 0.31) | main queue +0.25 (0.25 - 0.00)
+   self     CoreFoundation -0.31 (0.00 - 0.31) | UIKitCore +0.25 (0.25 - 0.00) | SwiftUI +0.25 (0.25 - 0.00) | AttributeGraph +0.25 (0.25 - 0.00) | ? +0.25 (0.25 - 0.00)
+== rel-D-nhs minus rel-NT-nhs [n] g1 after: 0.19 - 0.00 = +0.19 ms per frame
+   roots    main queue +0.09 (0.09 - 0.00) | observers +0.09 (0.09 - 0.00)
+   self     QuartzCore +0.09 (0.09 - 0.00) | SwiftUICore +0.09 (0.09 - 0.00)
+== rel-D-nhs minus rel-NT-nhs [n] g1 idle: 0.00 - 0.17 = -0.17 ms per frame
+   roots    other -0.09 (0.00 - 0.09) | observers -0.09 (0.00 - 0.09)
+   self     libswift_Concurrency.dylib -0.09 (0.00 - 0.09) | libsystem_platform.dylib -0.09 (0.00 - 0.09)

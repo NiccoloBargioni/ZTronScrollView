@@ -1,56 +1,58 @@
 # M8b-d100-cost-stage0-kit handoff · 2026-12-23 · Fable 5.2
-Status: partial — Stage 0's kit is built and committed (299b621, review fixes 749d933 and 8b26750); nothing is built by Xcode
-  or measured yet: the Mac's
-  1-minute load stayed at 530–740 from other sessions (`ps` and `simctl list` took over a minute). The build step is armed
-  and waits for the load to fall below 150; the smoke run and the measurement runs follow it (Next).
-Changed (branch `claude/d100-item106`, not pushed; kit and docs only, no library, demo or test file):
+Status: partial — Stage 0's kit is built by Xcode, checked on a simulator, and has its first readings, in main-thread
+  instructions (design §2.6). The verdict in milliseconds and Stage 0's exit wait for a calm Mac: the load was 400–1000 all
+  day from other sessions. One run is armed for it (Next 1). No library, demo or test file changed.
+Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only):
 - The user accepted decisions 1, 2 and 7 of `docs/design/COST-native-parity.md` §9 ("Accept. We will run when the machine
   load drops"): the per-phase pass rule, Release carries the verdict, the instruction counter in the kit only (55ae767).
-- `scripts/cost/phases.py` (new): the runs read per phase of each gesture (start, early, late, late95, hold, lift, after,
-  decel, decel95, clock, clock95, idle); a verdict per (pair, program, gesture, phase) in busy ms and instructions per frame;
-  `--cells`, `--profile`, `--cadence`, `--rows` / `--from` (every frame row kept, re-readable).
-- `scripts/cost/harness/overlay/…/D100CostMeter.swift`: rows kept as numbers; `ev` (touch events), `ins` / `cyc` (the
-  process's instructions and cycles, `proc_pid_rusage` by name) per frame; every gesture of a launch stamped; `NOTE` lines;
-  signposts at down / slop / up.
-- `…/ShortCostUITests.swift`: programs instead of one drag (`n`, `f`, `n3`, `n2`, `fl`, `t`); the load limit from the
-  environment.
-- `…/CostFloorScreens.swift` (new): floor pages B1, B2, B3, B23, B4, B5, B6 and the flush probe BP. `…/CostRows.swift` (new):
-  rows with controls. `harness/D.patch`: routes `-ZTronShortHost floor*` and `-ZTronCostRowControls 1`.
-- `scripts/cost/run.sh -S <suites>` (`configs/cells-s0.txt`: `phases`, `floor`, `size`, `smoke`), `--build-only`,
-  `--minpairs`; `build-app.sh` takes a configuration (a Release app `dev.ztron.cost.R` beside the Debug one) and builds the UI
-  tests with the Debug app; `lane.sh` cells mode and `COST_LOADMAX`; `pool.py` takes any program name and renumbers the
-  runner's `COSTRUN` lines (before, a second batch lost its runner load readings).
-- `scripts/cost/README.md` "Stage 0"; design §5.0.1 (what each Stage 0 item became) and appendix B (B23, BP).
+- 299b621 to 8b26750: `phases.py` (a verdict per phase of each gesture; `--cells`, `--profile`, `--cadence`, `--rows` /
+  `--from`), gesture programs in `ShortCostUITests` (`n`, `f`, `n3`, `n2`, `fl`, `t`), the meter's `ev` / `ins` / `cyc`, the
+  floor pages B1–B6, B23 and the flush probe BP, `run.sh -S <suites>` with a Release app beside the Debug one.
+- d5453d5, b8d5c6e, 01c63fd: both apps and the UI tests build (`run.sh --build-only`). The meter reads the main thread's own
+  instructions (`mi` / `mc`; `Mmain` per frame, `Mev` per touch event). Attribution is the kit's own stack sampler in the
+  app (`CostSampler.swift`, `attribute.py`, `dsc-extract.sh` for iOS 27.0's frameworks). The lane resumes a test run that
+  ended early whatever its exit code, copies the meter's log after every test run, keeps a device it could not read.
+  Viewports like for like (`-ZTronCostNoChrome`, `rel-NTs-nh`, `rel-Dc-nh`).
+- This commit: `calm` also needs 10 % of the CPUs idle (a reading that cannot wrap), `hostidle.py` samples the host beside
+  each batch and `phases.py` files each run's lowest sample (`host.idle.min`; `COST_IDLEMIN` voids below it, off by default);
+  a lane that waits for a calm Mac after an abort gives the UI lane lock back; `rel-NTs-nh` in `floor`; `attr` at 4000 Hz
+  with B23; `phtab.py` (pair lines as a table in one unit); the two runs' rows in `scripts/cost/reference/s0-*`.
+- Design: §2.6 (readings R1–R10), §1 "After the first readings", a "Read" note at Stages 1, 3, 4 and 6, §8's third column,
+  notes at decisions 3, 4 and 7, §10's proposed order, appendix B's read column, §5.0.1 rewritten.
 Decisions:
-- Phases are a separate script and not an option of `analyze.py` — item 107's and 108's tables stay reproducible unchanged.
-- One launch runs a gesture program — the second drag, the held finger and the fling need more than one gesture per launch;
-  the single-pull programs `n` / `f` are item 108's run unchanged.
-- `n3` holds 0.6 s and its steps are 2 s apart — a hold window of half a second, and the native page's fling after the
-  hold (about 1.7 s from 300 pt/s) is over before the next press.
-- The ZTron page without its refresher is its own cell (`rel-Dx-*`) — every D config carries a `.system` refresher the
-  native page lacks; its share becomes a measured row.
-- The kit's own check may run on a busy Mac (`COST_LOADMAX`), a verdict never.
+- Loaded runs are read in main-thread instructions only, per touch event on drag frames — the same cell agrees within a
+  few percent between two batches at load 400–1000, while busy ms flips sign between pairs.
+- The floor batch was stopped at 43 of 84 runs, and `attr` / `phases` were not started under load — one launch in five to
+  twenty stalled, a resume added four runs in eight to ten minutes, and the lane holds the machine-wide UI lane lock.
+- `COST_IDLEMIN` is off by default — no calm batch has shown what a clean run reads; set it from the first one.
+- The main thread's counters come from `proc_pidinfo` with the flavor `PROC_PIDTHREADCOUNTS`, which no SDK header
+  declares (kit's demo overlay only) — the process's count that decision 7 names carries other threads' work (22 M in an
+  idle frame against 0.08 M). Beyond the letter of decision 7: written at §9 for the user to confirm or refuse.
 Open:
-- Reading the kit again before any build found one bug that a run would have hidden for a batch: the meter stopped 1.4 s after
-  the first lift while a program's gestures are 2 s apart (749d933: the meter is told the gesture count). Expect more of this
-  kind in the smoke run: the kit's Swift has never executed.
-- Not built by Xcode yet. Checked without a simulator: the overlay type-checks against the iOS simulator SDK in Swift 6 mode
-  (stubs for the demo's two helpers); pooling and analysis read back synthetic logs of every program. Unknown until the
-  build: whether the demo compiles in Release (its `ZTronRenderCounters` uses are all inside `#if DEBUG`), whether a
-  simulator process may call `proc_pid_rusage`, whether the floor pages behave as written.
-- Stage 0 item 7 (the attribution profile) is not built: it needs a live simulator to write. `didScroll` calls per frame
-  (item 5) are not counted; touch events per frame are.
-- `pool.py` before this change did not renumber the runner's lines: in item 108's two-batch pools the second batch's void
-  rule used the app's own two load readings only. Not re-run; the app's readings bracket each run.
-- With exactly two configs (`-c nh` alone) the legacy plan never alternates the pair's order (rotation cancels the
-  reversal). Stage 0's suites have 10 to 18 cells and alternate.
+- No millisecond verdict yet. Not run at all: lanes `175` and `27f`, suites `phases` (header pages, the band without a
+  header, `rel-Dx`, `rel-Dc`, Debug), `size`, `attr` at 4000 Hz. `rel-NTs-nh` has one run.
+- The floor reading that decides the most: a bare one-gesture page is 0.98–1.10x the full-screen native page per touch
+  event and about 1.2–1.3x the native page of its own viewport (one run, two batches). If the calm run confirms it,
+  finger frames cannot reach native in pure SwiftUI and design §5.6's gate is reached.
+- Tested in isolation only, not in a lane run: the host sampler lines of `lane.sh`, the lock give-back, `TESTRC`. The
+  resume whatever the exit code ran for real (4 resumes, 43 runs).
+- Stopping a lane with TaskStop left its simulator behind (the trap did not finish): delete the device by its UDID from
+  the status file (`CREATED <udid>`) and its `~/Library/Logs/CoreSimulator/<udid>`.
+- One run's meter block was missing once (`rel-D-nhc`, a loaded launch): such a run is void, not explained.
 Next:
-1. The armed build (`GATE_LOAD=150 run.sh -S smoke,phases,floor,size --build-only -o <scratch>/s0`, at 8b26750): read
-   `build-D.log` / `build-R.log`, fix what does not compile.
-2. Smoke: `COST_LOADMAX=100000 scripts/cost/run.sh -S smoke -l 27p -r 2 --minpairs 1 --settle 30 --no-build --keep -o <scratch>/s0`;
-   check every program's marks, `ins=`, the NOTE lines, the Release pages.
-3. On an idle Mac (load < 30): `-S phases -l 27p,175,27f -r 13`, then `-S floor -l 27p,175`, then `-S size -l 27p`; tables
-   into the design (§2 beside the saved numbers, a bound for each estimate), then the attribution profile.
-Tests: none run by Xcode (host load). `swiftc -typecheck` of the overlay: 0 errors; `phases.py` on the saved rex-cost27 logs
-  (136 runs) and on synthetic logs of every program: reads back the planted values.
+1. The armed run, if this session is still alive when the Mac calms: `run.sh -S phases -l 27p:2 -r 9 --no-build --keep
+   --tag ms -o /private/tmp/claude-501/s/518981355033/scratchpad/s0` (log `…/s0/arm-ms.log`). When it has ended:
+   `out/phases-ms27p.txt` (the verdict per phase; `phtab.py` for one unit), `HOSTIDLE` in `out/raw/ms27p*.status` (then
+   choose `COST_IDLEMIN`), `out/rows-ms27p.tsv.gz` into `scripts/cost/reference/`. No such file = it never ran: start it.
+2. Then one suite at a time: `-S floor -l 27p -r 9`, `-S attr -l 27p -r 5` (coverage at 4000 Hz first; then the lift and
+   start tables, design R5 / R6), `-S phases -l 175` and `-l 27f`, `-S size -l 27p -r 9`.
+3. Milliseconds beside the instructions in design §2.6, a bound for each estimate, Stage 0's exit. Then Stage 4's
+   attribution and Stage 2 (design §10, proposed order), after the user's word on it.
+If the scratchpad is gone: `run.sh -S smoke,phases,floor,size,attr --build-only -o <dir>`, then
+  `scripts/cost/dsc-extract.sh` for the 27.0 frameworks (3.4 GB, about 25 s).
+Tests: `run.sh --build-only` → rc 0 (Debug + UI tests, Release). Kit check on a private 27.0 device (`-S smoke`, load limit
+  raised) → 36 of 36 runs, 17 of 18 kept runs valid. `-S floor` → stopped at 43 of 84, 31 kept runs, 29 valid.
+  `phases.py` on the saved logs before and after this commit → identical. `calm 30` with a load mocked to 5 on the
+  saturated Mac → refused (0 % idle). `hostidle.py` → samples, ends with its parent. Per-run idle note and void with a
+  planted host log → as planted. No library suite run (no library change).
 Usage: not measured
