@@ -1,8 +1,8 @@
 # M8b-d100-cost-stage0-kit handoff · 2026-12-23 · Fable 5.2
-Status: partial — Stage 0's kit is built by Xcode, checked on a simulator, and has its first readings, in main-thread
-  instructions (design §2.6). The verdict in milliseconds and Stage 0's exit wait for a calm Mac: other sessions kept the
-  load at 400–1000 all of 2026-12-23 and into the night. One run is armed for it (Next 1; armed again on 2026-12-24 after
-  a false start). 2026-12-24: the user will not pause the other sessions now or soon, so that half has no date.
+Status: partial, and STOPPED BY THE USER on 2026-12-24 ("stop") — nothing of this work runs and nothing is armed; start
+  or arm no cost run until the user says so. Stage 0's kit is built by Xcode, checked on a simulator, and has its first
+  readings, in main-thread instructions (design §2.6). There is no verdict in milliseconds and Stage 0 has not exited:
+  other sessions kept the Mac loaded through 2026-12-23 and 2026-12-24, and the user will not pause them soon.
   No library, demo or test file changed.
 Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only):
 - The user accepted decisions 1, 2 and 7 of `docs/design/COST-native-parity.md` §9 ("Accept. We will run when the machine
@@ -44,26 +44,42 @@ Decisions:
   idle frame against 0.08 M). Beyond the letter of decision 7; the user accepted it on 2026-12-23 ("I accept it"), for
   the kit's scratch meter only (design §9).
 - 2026-12-24, the user, asked to pause the other sessions for about three hours: "Not now, and won't soon" — the
-  millisecond half of design §4 has no date. The armed run stays armed; do not ask for the pause again.
+  millisecond half of design §4 has no date. Do not ask for the pause again.
+- 2026-12-24 21:33, the user, asked whether to run Stage 0's instruction half on the loaded Mac: "stop" — taken as: no
+  loaded runs, and the armed run stopped too (it had just created a device on a calm Mac). A TERM to `run.sh`: both
+  processes gone within 10 s, the 18-second-old device deleted by the trap, the UI lane lock never taken. Nothing is
+  armed, and nothing starts again without the user's word.
 Open:
-- Asked on 2026-12-24, not answered when this was written: Stage 0's instruction half on the loaded Mac
-  (`COST_LOADMAX=100000`, one suite and one batch at a time: `attr` at 4000 Hz, `phases` on 27p, `floor`, `size`, `phases`
-  on 175 and 27f; about 350 runs, six batches of up to an hour at the 2026-12-23 rate of 32–47 s a run). It needs the
-  armed run stopped first (one `out/` per scratch dir, and its own simulator would keep the calm gate shut), and it
-  shares the Mac and the UI lane with the other sessions, which is why it was asked. Design §10 lets nothing start
-  before Stage 0's exit, and the exit includes the millisecond run: stages starting on instructions alone is a further
-  decision for the user.
-- The armed run waited from 00:17 to 10:50 on 2026-12-24 and started nothing: 24 readings in its progress log, 23 with
-  0 % of the CPUs idle (loads 40–970); 10:42 read load 28 / 43 % idle, 10:50 load 160 / 0 %. Since 10:53 a host log with
-  one line every 10 s runs beside it (`…/s0/hostwatch.log`: time, idle %, load; it ends with the armed run).
+- Not taken up (the user's "stop"): Stage 0's instruction half on the loaded Mac (`COST_LOADMAX=100000`, one suite and
+  one batch at a time: `attr` at 4000 Hz, `phases` on 27p, `floor`, `size`, `phases` on 175 and 27f; about 350 runs, six
+  batches of up to an hour at the 2026-12-23 rate of 32–47 s a run; it shares the Mac and the UI lane with the other
+  sessions). It is the one way to move without a calm Mac, and the user's to choose at a resume. Design §10 lets nothing
+  start before Stage 0's exit, and the exit includes the millisecond run: stages starting on instructions alone is a
+  further decision for the user.
+- What the armed run met on 2026-12-24 (00:17–21:33; nothing measured). Until 10:50: 24 progress readings, 23 at 0 % of
+  the CPUs idle. From 10:53 a host log every 10 s (`…/s0/hostwatch.log`, 3,838 samples): 62 % of them at 0–1 % idle, 17 %
+  calm (40 % idle and load below 30); eleven calm stretches of 2 min or more, the longest 11.5 min (still running at the
+  stop), the others 8.5 min or less. The gate opened twice: at 17:01 after 6 calm minutes, ending in `FALSESTART` at
+  17:07 (device deleted, no lock, no test, hold doubled to 600 s: the first run of that path in a real lane); at 21:32
+  after 11 calm minutes, cut 18 s later by the user's "stop". A run of three hours had no room anywhere in the day.
+- Suspected, not checked: the 17:01 false start was the lane's own boot. Within a minute of the device's creation
+  (17:01:53) the host went from 70–79 % idle at load 3 to 0–3 % idle, stayed there four minutes with the load at 554 by
+  17:05, and the 1-min load still read 112 at the re-read, 4 min 17 s after the boot ended (a load average needs about
+  3 min to fall from 554 below 30). Other sessions were busy again from 17:08, with the device already gone, so the two
+  are not separated. If it is the boot, the single re-read after `SETTLE` (240 s) refuses every start. Check first at a
+  resume: boot one device on a calm Mac beside `hostidle.py`; then let the re-read wait, within a bound, for the calm
+  to return instead of reading once (and give `dryrun-lane.sh` a case for it).
+- One leftover: `~/Library/Logs/CoreSimulator/C8DF3D10-92D1-4B8F-ABCE-FF44D5AFA26F` (240 KB, the log folder of the 17:01
+  device, which the lane deleted). Auto mode blocked its removal on 2026-12-24; the user can remove it.
 - No millisecond verdict yet. Not run at all: lanes `175` and `27f`, suites `phases` (header pages, the band without a
   header, `rel-Dx`, `rel-Dc`, Debug), `size`, `attr` at 4000 Hz. `rel-NTs-nh` has one run.
 - The floor reading that decides the most: a bare one-gesture page is 0.98–1.10x the full-screen native page per touch
   event and about 1.2–1.3x the native page of its own viewport (one run, two batches). If the calm run confirms it,
   finger frames cannot reach native in pure SwiftUI and design §5.6's gate is reached.
-- Not yet seen in a real lane run: the lasting-calm gate (`steady`, `FALSESTART`) and `TESTRC`; `dryrun-lane.sh` covers
-  them against a scripted host. Seen for real: the resume whatever the exit code (4 resumes, 43 runs), the lock given
-  back after an abort and the host sampler (2026-12-23 night).
+- Not yet seen in a real lane run: `TESTRC`, and a start that passes the re-read after the boot; `dryrun-lane.sh` covers
+  them against a scripted host. Seen for real: `steady` and `FALSESTART` (2026-12-24, 17:01–17:07, and the 600 s hold
+  after it), the resume whatever the exit code (4 resumes, 43 runs), the lock given back after an abort and the host
+  sampler (2026-12-23 night).
 - The UI test itself reads only the load average (two readings 6 s apart, which a wrap can pass) and holds the lock
   through three waits of 300 s before `COSTABORT`. Changing it needs a rebuild of the UI tests; until then the lane's
   gate and each run's `host.idle.min` are the guard.
@@ -72,17 +88,18 @@ Open:
   lets the traps finish (2026-12-24: device deleted, `EXIT` written 45 s later).
 - One run's meter block was missing once (`rel-D-nhc`, a loaded launch): such a run is void, not explained.
 Next:
-1. The armed run (armed again 2026-12-24; it dies with this session): `run.sh -S phases -l 27p:2 -r 9 --no-build --keep
-   --tag ms -o /private/tmp/claude-501/s/518981355033/scratchpad/s0` (log `…/s0/arm-ms.log`). While it waits it holds
-   neither a device nor the lock; `…/s0/out/progress.log` has its readings, `FALSESTART` in `out/raw/ms27p*.status` what it
-   met. When it has ended:
-   `out/phases-ms27p.txt` (the verdict per phase; `phtab.py` for one unit), `HOSTIDLE` in `out/raw/ms27p*.status` (then
-   choose `COST_IDLEMIN`), `out/rows-ms27p.tsv.gz` into `scripts/cost/reference/`. No such file = it never ran: start it.
+1. Nothing, until the user says to resume (their "stop" of 2026-12-24). Nothing is armed and nothing is running.
+   At a resume: the boot check of Open first, then the verdict run `run.sh -S phases -l 27p:2 -r 9 --no-build --keep
+   --tag ms -o /private/tmp/claude-501/s/518981355033/scratchpad/s0` (move the stopped run's `…/s0/out` aside first; while
+   it waits it holds neither a device nor the lock, and it dies with its session). When it has ended:
+   `out/phases-ms27p.txt` (the verdict per phase; `phtab.py` for one unit), `HOSTIDLE` and `FALSESTART` in
+   `out/raw/ms27p*.status` (then choose `COST_IDLEMIN`), `out/rows-ms27p.tsv.gz` into `scripts/cost/reference/`.
 2. Then one suite at a time: `-S floor -l 27p -r 9`, `-S attr -l 27p -r 5` (coverage at 4000 Hz first; then the lift and
    start tables, design R5 / R6), `-S phases -l 175` and `-l 27f`, `-S size -l 27p -r 9`.
 3. Milliseconds beside the instructions in design §2.6, a bound for each estimate, Stage 0's exit. Then Stage 4's
    attribution and Stage 2 (design §10, proposed order), after the user's word on it.
-If the scratchpad is gone: `run.sh -S smoke,phases,floor,size,attr --build-only -o <dir>`, then
+The scratchpad was left in place on 2026-12-24 (`…/scratchpad/s0`, 3.9 GB: the built apps, DerivedData, 3.4 GB of
+  extracted 27.0 frameworks, the logs of the runs). If the scratchpad is gone: `run.sh -S smoke,phases,floor,size,attr --build-only -o <dir>`, then
   `scripts/cost/dsc-extract.sh` for the 27.0 frameworks (3.4 GB, about 25 s).
 Tests: `run.sh --build-only` → rc 0 (Debug + UI tests, Release). Kit check on a private 27.0 device (`-S smoke`, load limit
   raised) → 36 of 36 runs, 17 of 18 kept runs valid. `-S floor` → stopped at 43 of 84, 31 kept runs, 29 valid.
@@ -91,5 +108,7 @@ Tests: `run.sh --build-only` → rc 0 (Debug + UI tests, Release). Kit check on 
   planted host log → as planted. 2026-12-24: `scripts/cost/dryrun-lane.sh` → 24 of 24 checks (two false starts, an abort
   with the lock free during the wait, the deadline, a complete plan that exits 65); the same script against the previous
   `lane.sh` / `lib.sh` → 15 of 24 (it fails where the old lane starts at once and retakes the lock at the deadline).
+  2026-12-24, a real lane: `steady` passed twice (after 6 and 11 calm minutes), `FALSESTART` once (device deleted, no
+  lock taken, hold 600 s); stopped by a TERM to `run.sh` (processes gone in 10 s, the device deleted). No run completed.
   No library suite run (no library change).
 Usage: not measured
