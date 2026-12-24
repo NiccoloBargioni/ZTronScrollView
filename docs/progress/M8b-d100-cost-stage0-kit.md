@@ -2,7 +2,8 @@
 Status: partial — Stage 0's kit is built by Xcode, checked on a simulator, and has its first readings, in main-thread
   instructions (design §2.6). The verdict in milliseconds and Stage 0's exit wait for a calm Mac: other sessions kept the
   load at 400–1000 all of 2026-12-23 and into the night. One run is armed for it (Next 1; armed again on 2026-12-24 after
-  a false start). No library, demo or test file changed.
+  a false start). 2026-12-24: the user will not pause the other sessions now or soon, so that half has no date.
+  No library, demo or test file changed.
 Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only):
 - The user accepted decisions 1, 2 and 7 of `docs/design/COST-native-parity.md` §9 ("Accept. We will run when the machine
   load drops"): the per-phase pass rule, Release carries the verdict, the instruction counter in the kit only (55ae767).
@@ -42,7 +43,19 @@ Decisions:
   declares (kit's demo overlay only) — the process's count that decision 7 names carries other threads' work (22 M in an
   idle frame against 0.08 M). Beyond the letter of decision 7; the user accepted it on 2026-12-23 ("I accept it"), for
   the kit's scratch meter only (design §9).
+- 2026-12-24, the user, asked to pause the other sessions for about three hours: "Not now, and won't soon" — the
+  millisecond half of design §4 has no date. The armed run stays armed; do not ask for the pause again.
 Open:
+- Asked on 2026-12-24, not answered when this was written: Stage 0's instruction half on the loaded Mac
+  (`COST_LOADMAX=100000`, one suite and one batch at a time: `attr` at 4000 Hz, `phases` on 27p, `floor`, `size`, `phases`
+  on 175 and 27f; about 350 runs, six batches of up to an hour at the 2026-12-23 rate of 32–47 s a run). It needs the
+  armed run stopped first (one `out/` per scratch dir, and its own simulator would keep the calm gate shut), and it
+  shares the Mac and the UI lane with the other sessions, which is why it was asked. Design §10 lets nothing start
+  before Stage 0's exit, and the exit includes the millisecond run: stages starting on instructions alone is a further
+  decision for the user.
+- The armed run waited from 00:17 to 10:50 on 2026-12-24 and started nothing: 24 readings in its progress log, 23 with
+  0 % of the CPUs idle (loads 40–970); 10:42 read load 28 / 43 % idle, 10:50 load 160 / 0 %. Since 10:53 a host log with
+  one line every 10 s runs beside it (`…/s0/hostwatch.log`: time, idle %, load; it ends with the armed run).
 - No millisecond verdict yet. Not run at all: lanes `175` and `27f`, suites `phases` (header pages, the band without a
   header, `rel-Dx`, `rel-Dc`, Debug), `size`, `attr` at 4000 Hz. `rel-NTs-nh` has one run.
 - The floor reading that decides the most: a bare one-gesture page is 0.98–1.10x the full-screen native page per touch
