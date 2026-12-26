@@ -505,7 +505,9 @@ of the running test, so a plan that ran whole is complete whatever the test repo
 calm Mac: the first armed verdict run started in a lull of less than six minutes (load 17, 16 % of the CPUs idle) and
 got one warm-up run in 22 min, holding the machine-wide UI lane lock; a batch now opens only on a Mac that stayed calm
 through a hold (300 s, 40 % idle), is read again after the boot and at the lock, and deletes its device where it is
-loaded again (`steady`, `FALSESTART`; checked without a simulator by `dryrun-lane.sh`).
+loaded again (`steady`, `FALSESTART`; checked without a simulator by `dryrun-lane.sh`). The boot loads the Mac by
+itself (2026-12-27, a calm Mac, one fresh 27.0 device: 0 % of the CPUs idle for 1 min 45 s, the load at 202, below 30
+only 3 min 12 s after the boot), so the reading after the boot waits for the calm, 300 s at most (`settled`).
 
 ### 5.1 Stage 1: one wake per finger frame
 

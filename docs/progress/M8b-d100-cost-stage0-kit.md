@@ -1,9 +1,10 @@
 # M8b-d100-cost-stage0-kit handoff · 2026-12-23 · Fable 5.2
-Status: partial, and STOPPED BY THE USER on 2026-12-24 ("stop") — nothing of this work runs and nothing is armed; start
-  or arm no cost run until the user says so. Stage 0's kit is built by Xcode, checked on a simulator, and has its first
-  readings, in main-thread instructions (design §2.6). There is no verdict in milliseconds and Stage 0 has not exited:
-  other sessions kept the Mac loaded through 2026-12-23 and 2026-12-24, and the user will not pause them soon.
-  No library, demo or test file changed.
+Status: partial, RESUMED on the user's word on 2026-12-27 ("resume", then "reference COST-native-parity.md": Stage 0 as
+  design §5.0 and §10 have it; the stop of 2026-12-24 is lifted). The millisecond verdict run is RUNNING: armed at
+  00:25 on a Mac that was calm (no simulator of another session booted), its first batch measuring since 00:37 at
+  about 17 s a run; two batches of 180 runs, expected end about 02:40. Stage 0's kit is built by Xcode, checked on a
+  simulator, and has its first readings, in main-thread instructions (design §2.6). No verdict in milliseconds yet and
+  Stage 0 has not exited. No library, demo or test file changed.
 Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only):
 - The user accepted decisions 1, 2 and 7 of `docs/design/COST-native-parity.md` §9 ("Accept. We will run when the machine
   load drops"): the per-phase pass rule, Release carries the verdict, the instruction counter in the kit only (55ae767).
@@ -27,6 +28,9 @@ Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only
   lock is held, and where it is loaded again runs no test, gives the lock back, deletes its device and waits with twice
   the hold (`FALSESTART`); the wait after a `COSTABORT` uses `steady` and takes no lock at the deadline; a waiting lane
   writes its readings to the progress log about every 30 min. `dryrun-lane.sh`: that gating against a scripted host.
+- 9644f46 (2026-12-27): the reading after the settle waits for the calm, `SETTLEMAX` seconds at most (300; `settled` in
+  `lane.sh`, `SETTLED <time> after <s> s` in the status file), and `FALSESTART` names its reason; `dryrun-lane.sh` has
+  the case (scenario D); README, "The boot loads the Mac by itself".
 Decisions:
 - Loaded runs are read in main-thread instructions only, per touch event on drag frames — the same cell agrees within a
   few percent between two batches at load 400–1000, while busy ms flips sign between pairs.
@@ -49,37 +53,47 @@ Decisions:
   loaded runs, and the armed run stopped too (it had just created a device on a calm Mac). A TERM to `run.sh`: both
   processes gone within 10 s, the 18-second-old device deleted by the trap, the UI lane lock never taken. Nothing is
   armed, and nothing starts again without the user's word.
+- 2026-12-27, the user: "resume", then "reference COST-native-parity.md" — the stop is lifted and the design is the
+  reference: Stage 0 to its exit (§5.0), nothing else before it (§10). The Mac was calm at the resume, so the
+  millisecond run was armed at once and the loaded, instruction-only route of Open was not needed.
+- The reading after the settle became a bounded wait and not a longer settle — a boot's own load is gone within it
+  (the load average falls by a factor e a minute), and a Mac that other sessions load is still refused at its end.
+- `BATCHMAX=9000` for the verdict run (the default is 6300 s for its 180 runs) — no calm batch had been timed, and a
+  batch cut at its deadline loses its last rep. Measured since: about 17 s a run, so the default would have done.
 Open:
-- Not taken up (the user's "stop"): Stage 0's instruction half on the loaded Mac (`COST_LOADMAX=100000`, one suite and
-  one batch at a time: `attr` at 4000 Hz, `phases` on 27p, `floor`, `size`, `phases` on 175 and 27f; about 350 runs, six
-  batches of up to an hour at the 2026-12-23 rate of 32–47 s a run; it shares the Mac and the UI lane with the other
-  sessions). It is the one way to move without a calm Mac, and the user's to choose at a resume. Design §10 lets nothing
-  start before Stage 0's exit, and the exit includes the millisecond run: stages starting on instructions alone is a
-  further decision for the user.
+- Not taken up, and not needed on 2026-12-27 (the Mac was calm at the resume): Stage 0's instruction half on a loaded
+  Mac (`COST_LOADMAX=100000`, one suite and one batch at a time; it shares the Mac and the UI lane with the other
+  sessions). It stays the one way to move if the Mac is loaded again before the suites of Next 2 are through, and it
+  is the user's to choose. Design §10 lets nothing start before Stage 0's exit, and the exit includes the millisecond
+  run: stages starting on instructions alone is a further decision for the user.
 - What the armed run met on 2026-12-24 (00:17–21:33; nothing measured). Until 10:50: 24 progress readings, 23 at 0 % of
   the CPUs idle. From 10:53 a host log every 10 s (`…/s0/hostwatch.log`, 3,838 samples): 62 % of them at 0–1 % idle, 17 %
   calm (40 % idle and load below 30); eleven calm stretches of 2 min or more, the longest 11.5 min (still running at the
   stop), the others 8.5 min or less. The gate opened twice: at 17:01 after 6 calm minutes, ending in `FALSESTART` at
   17:07 (device deleted, no lock, no test, hold doubled to 600 s: the first run of that path in a real lane); at 21:32
   after 11 calm minutes, cut 18 s later by the user's "stop". A run of three hours had no room anywhere in the day.
-- Suspected, not checked: the 17:01 false start was the lane's own boot. Within a minute of the device's creation
-  (17:01:53) the host went from 70–79 % idle at load 3 to 0–3 % idle, stayed there four minutes with the load at 554 by
-  17:05, and the 1-min load still read 112 at the re-read, 4 min 17 s after the boot ended (a load average needs about
-  3 min to fall from 554 below 30). Other sessions were busy again from 17:08, with the device already gone, so the two
-  are not separated. If it is the boot, the single re-read after `SETTLE` (240 s) refuses every start. Check first at a
-  resume: boot one device on a calm Mac beside `hostidle.py`; then let the re-read wait, within a bound, for the calm
-  to return instead of reading once (and give `dryrun-lane.sh` a case for it).
-- One leftover: `~/Library/Logs/CoreSimulator/C8DF3D10-92D1-4B8F-ABCE-FF44D5AFA26F` (240 KB, the log folder of the 17:01
-  device, which the lane deleted). Auto mode blocked its removal on 2026-12-24; the user can remove it.
+- Checked on 2026-12-27 (it was the suspicion of 2026-12-24): the boot loads the Mac by itself. One fresh 27.0 device
+  on a calm Mac with no other simulator, the lane's own steps (`…/scratchpad/tools/bootcheck.sh`, its log in
+  `…/s0/bootcheck/`): created 00:14:24 at load 3.9 and 67 % idle; 0 % idle from 5 s later for 1 min 45 s; the load at
+  202 after 80 s; the idle share back after 2 min 50 s; the load below 30 only 3 min 12 s after the boot had ended,
+  54 s inside the settle of 240 s. So the 17:01 false start of 2026-12-24 was the lane's own boot beside three other
+  simulators (load 554; 112 at the one reading, with 52 % idle): a start refused on a calm Mac. Fixed by 9644f46; the
+  first real start after it read `SETTLED 00:36:52 after 0 s load 8.73 idle 67`.
+- The Mac at rest on 2026-12-27 reads 57–75 % idle at load 2.5–6 with no simulator booted (`dasd` alone held a core at
+  00:20). The floor of 40 % leaves that margin; a clean batch's `host.idle.min` will show what to set `COST_IDLEMIN` to.
+- Leftovers: a deleted device leaves its log folder, `~/Library/Logs/CoreSimulator/<udid>` (about 250 KB each), and auto
+  mode blocked its removal on 2026-12-24 (not tried again). So far `C8DF3D10-92D1-4B8F-ABCE-FF44D5AFA26F` (2026-12-24)
+  and `930A447E-FE1A-4F03-A135-E04081F760C7` (the boot check); every batch adds one (the udid is the `CREATED` line of
+  its status file). The user can remove them.
 - No millisecond verdict yet. Not run at all: lanes `175` and `27f`, suites `phases` (header pages, the band without a
   header, `rel-Dx`, `rel-Dc`, Debug), `size`, `attr` at 4000 Hz. `rel-NTs-nh` has one run.
 - The floor reading that decides the most: a bare one-gesture page is 0.98–1.10x the full-screen native page per touch
   event and about 1.2–1.3x the native page of its own viewport (one run, two batches). If the calm run confirms it,
   finger frames cannot reach native in pure SwiftUI and design §5.6's gate is reached.
-- Not yet seen in a real lane run: `TESTRC`, and a start that passes the re-read after the boot; `dryrun-lane.sh` covers
+- Not yet seen in a real lane run: `TESTRC`, and a wait in `settled` that is longer than 0 s; `dryrun-lane.sh` covers
   them against a scripted host. Seen for real: `steady` and `FALSESTART` (2026-12-24, 17:01–17:07, and the 600 s hold
-  after it), the resume whatever the exit code (4 resumes, 43 runs), the lock given back after an abort and the host
-  sampler (2026-12-23 night).
+  after it), a start that passes both readings after the boot (2026-12-27, 00:36–00:37), the resume whatever the exit
+  code (4 resumes, 43 runs), the lock given back after an abort and the host sampler (2026-12-23 night).
 - The UI test itself reads only the load average (two readings 6 s apart, which a wrap can pass) and holds the lock
   through three waits of 300 s before `COSTABORT`. Changing it needs a rebuild of the UI tests; until then the lane's
   gate and each run's `host.idle.min` are the guard.
@@ -88,12 +102,13 @@ Open:
   lets the traps finish (2026-12-24: device deleted, `EXIT` written 45 s later).
 - One run's meter block was missing once (`rel-D-nhc`, a loaded launch): such a run is void, not explained.
 Next:
-1. Nothing, until the user says to resume (their "stop" of 2026-12-24). Nothing is armed and nothing is running.
-   At a resume: the boot check of Open first, then the verdict run `run.sh -S phases -l 27p:2 -r 9 --no-build --keep
-   --tag ms -o /private/tmp/claude-501/s/518981355033/scratchpad/s0` (move the stopped run's `…/s0/out` aside first; while
-   it waits it holds neither a device nor the lock, and it dies with its session). When it has ended:
-   `out/phases-ms27p.txt` (the verdict per phase; `phtab.py` for one unit), `HOSTIDLE` and `FALSESTART` in
+1. The verdict run is running (2026-12-27; `run.sh`'s pid in `…/s0/run.pid`, its output in `…/s0/arm-ms-1227.log`, a
+   host record every 10 s in `…/s0/hostwatch-1227.log`): `BATCHMAX=9000 scripts/cost/run.sh -S phases -l 27p:2 -r 9
+   --no-build --keep --tag ms -o /private/tmp/claude-501/s/518981355033/scratchpad/s0` (the stopped run's `out` is now
+   `…/s0/out-ms-stopped-1224`). It dies with its session; to stop it, a TERM to that pid. When it has ended:
+   `out/phases-ms27p.txt` (the verdict per phase; `phtab.py` for one unit), `SETTLED`, `HOSTIDLE` and `FALSESTART` in
    `out/raw/ms27p*.status` (then choose `COST_IDLEMIN`), `out/rows-ms27p.tsv.gz` into `scripts/cost/reference/`.
+   If it is found dead with no `out/phases-ms27p.txt`: the same command again (move `out` aside first).
 2. Then one suite at a time: `-S floor -l 27p -r 9`, `-S attr -l 27p -r 5` (coverage at 4000 Hz first; then the lift and
    start tables, design R5 / R6), `-S phases -l 175` and `-l 27f`, `-S size -l 27p -r 9`.
 3. Milliseconds beside the instructions in design §2.6, a bound for each estimate, Stage 0's exit. Then Stage 4's
@@ -110,5 +125,8 @@ Tests: `run.sh --build-only` → rc 0 (Debug + UI tests, Release). Kit check on 
   `lane.sh` / `lib.sh` → 15 of 24 (it fails where the old lane starts at once and retakes the lock at the deadline).
   2026-12-24, a real lane: `steady` passed twice (after 6 and 11 calm minutes), `FALSESTART` once (device deleted, no
   lock taken, hold 600 s); stopped by a TERM to `run.sh` (processes gone in 10 s, the device deleted). No run completed.
-  No library suite run (no library change).
+  2026-12-27: the boot check on a calm Mac → the numbers of Open; `scripts/cost/dryrun-lane.sh` → 27 of 27 checks (the 24,
+  and scenario D: a boot that loads the host, calm within the bound, one device, no false start); the real lane →
+  `steady` after 5 min 46 s, `SETTLED … after 0 s`, the lock at 00:36:53, 13 runs in the first 7 min at loads 4–6, none
+  retaken. No library suite run (no library change).
 Usage: not measured
