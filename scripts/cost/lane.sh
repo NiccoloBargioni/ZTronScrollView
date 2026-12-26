@@ -3,7 +3,8 @@
 # One batch = one private device boot: reps 0..<reps>-1 of every config and speed (rep 0 is the discarded warm-up after the boot).
 # Environment (set by run.sh): COST_CFG (config file: `label|args` lines), COST_WT (the D worktree: the UI tests build and run
 # from it), COST_DD (its DerivedData), COST_APPS (dir with D.app and T.app), COST_LOG, DEVPREFIX, SETTLE (s, default 240),
-# SPEEDS (default "n f"), FORCEDFLAG (--forced for the iOS 15-16 path), BIDS, BATCHMAX (s, default 6000), COORD.
+# SETTLEMAX (s, default 300: the longest wait after the settle for a Mac that reads calm again), SPEEDS (default "n f"),
+# FORCEDFLAG (--forced for the iOS 15-16 path), BIDS, BATCHMAX (s, default 6000), COORD.
 # Stage 0 (run.sh -S): COST_CELLS replaces COST_CFG and SPEEDS: a file of `label|program|args` cells, each run once per rep
 # (a program is the gesture script of one launch: n, f, n3, n2, fl, t; ShortCostUITests). COST_LOADMAX (default 30): the
 # 1-min load the batch waits for and above which a run is retaken (a smoke run of the kit on a busy Mac sets it high).
@@ -11,9 +12,10 @@
 # CALM_HOLD = 300 s) and for a CoreSimulator service that answers (simgate, before create, boot and test) ->
 # create + boot a private device (light, accessibility off, read back) -> install the apps
 # (APPSIDES: D and T, or D alone with run.sh -N) ->
-# settle -> read the Mac again (calm) -> take the machine-wide UI lane lock (waits, never breaks a live owner) -> read it once
-# more; a Mac that is loaded again at either reading gets no test run: the device is deleted, the lock given back, and the
-# lane waits again with twice the hold (FALSESTART in the status file) -> ShortCostUITests/testCost via
+# settle -> wait until the Mac reads calm again (settled: the boot's own load has to pass; SETTLEMAX s at most, SETTLED in
+# the status file) -> take the machine-wide UI lane lock (waits, never breaks a live owner) -> read it once more; a Mac
+# that is not calm by then, or loaded again once the lock is held, gets no test run: the device is deleted, the lock given
+# back, and the lane waits again with twice the hold (FALSESTART in the status file) -> ShortCostUITests/testCost via
 # scripts/test-demo-ui.sh -> copy the apps' tmp/busy.log (and tmp/samples) -> shut down, delete the device, release the lock. Per rep the speeds
 # and configs are rotated, odd reps forward and even reps reversed (ABAB / BAAB pairs), so that each pair's order alternates.
 # A test run that ends before the end of its plan (a launch that timed out, a Mac that was not calm) is resumed with the
@@ -72,9 +74,22 @@ waitcalm() { local n=0
   done; }
 # A batch takes hours, and the calm reading that opens it is ten minutes old once the device has booted and settled. So the
 # Mac is read again before the machine-wide UI lane lock is taken, and once more when it is held (the wait for it can be
-# long). Loaded again at either reading: no test run, the lock given back, the device deleted (a lane that waits holds
+# long). Not calm at either: no test run, the lock given back, the device deleted (a lane that waits holds
 # nothing), and the wait starts again with twice the hold, up to 30 min. On 2026-12-23 a lull of less than six minutes
 # opened a batch on a saturated Mac: the test then held the lock for 22 min of launches and waits, for one warm-up run.
+# settled: the reading after the settle waits, SETTLEMAX seconds at most (300), because the boot loads the Mac by itself.
+# Measured on 2026-12-27 on a calm Mac with no other simulator booted (one fresh iOS 27.0 device, these very steps): 0 % of
+# the CPUs idle from 5 s after the create for 1 min 45 s, the 1-min load at 202 after 80 s, the idle share back after
+# 2 min 50 s, and the load below 30 only 3 min 12 s after the boot had ended: 54 s inside the settle of 240 s. On
+# 2026-12-24, with three simulators of other sessions booted, the same boot took the load to 554; at the one reading the
+# lane then took, 4 min 17 s after the boot, 52 % of the CPUs were idle and the load average still read 112 (it falls by
+# a factor e a minute: 80 s short of 30). That start was refused, and the device deleted, on a Mac that was calm. A boot's
+# own load is gone within the wait; a Mac that other sessions load is still refused at its end. `w` = the seconds from the
+# end of the settle to the first reading of the calm that passed.
+settled() { local t0=$SECONDS w
+  while :; do w=$((SECONDS - t0)); calm "$LOADMAX" && break
+    [ $SECONDS -lt $((t0 + ${SETTLEMAX:-300})) ] || return 1; sleep 10; done
+  echo "SETTLED $(date +%T) after $w s load $(load1) idle $(cpuidle)" >> "$st"; }
 HOLD0="${CALM_HOLD:-300}"; hold=$HOLD0; starts=0
 while :; do
   waitcalm "$hold"
@@ -90,14 +105,15 @@ while :; do
   for b2 in $BIDS; do xcrun simctl uninstall "$udid" "$b2" >/dev/null 2>&1; done
   for a in ${APPSIDES:-D T}; do xcrun simctl install "$udid" "$COST_APPS/$a.app" || { echo "lane.sh: install of $a.app failed" >&2; exit 4; }; done
   pause "$SETTLE"
-  if calm "$LOADMAX"; then
+  why="not calm again ${SETTLEMAX:-300} s after the settle"
+  if settled; then
     takelock "$UILOCK" "ztron-cost107 lane $lane"
     calm "$LOADMAX" && break
-    droplocks
+    droplocks; why="loaded again once the UI lane lock was held"
   fi
   starts=$((starts + 1)); hold=$((hold * 2)); [ $hold -le 1800 ] || hold=1800
-  echo "FALSESTART $starts $(date +%T) load $(load1) idle $(cpuidle): not calm after the boot, device $udid deleted, next hold $hold s" >> "$st"
-  prog "lane $lane: the Mac did not stay calm through the boot (load $(load1), idle $(cpuidle) %): no test run, device deleted, waiting again with a hold of $hold s ($starts)"
+  echo "FALSESTART $starts $(date +%T) load $(load1) idle $(cpuidle): $why, device $udid deleted, next hold $hold s" >> "$st"
+  prog "lane $lane: the Mac did not stay calm through the boot ($why; load $(load1), idle $(cpuidle) %): no test run, device deleted, waiting again with a hold of $hold s ($starts)"
   rmdev "$udid"; udid=""
 done
 echo "UILOCK $(date +%T) load $(load1) idle $(cpuidle)" >> "$st"

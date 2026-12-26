@@ -158,10 +158,18 @@ instrument is repaired before anything in the library changes. Nothing here touc
   0 % whatever its load average shows.
   **A calm that lasts**: `calm` looks at 20 s, a batch needs hours and its boot six minutes. A batch therefore opens only
   when `calm` held at every check through `CALM_HOLD` seconds (300; `steady`), and the Mac is read again after the device
-  has settled and once more when the UI lane lock is held. Loaded again at either reading, the lane runs no test: it gives
-  the lock back, deletes its device and waits again with twice the hold, up to 30 min (`FALSESTART` in the status file),
-  so a lane that waits holds neither the lock nor a simulator. It writes its readings to the progress log when a wait
-  begins and about every 30 min. Why: on 2026-12-23 a Mac that other sessions kept saturated for fourteen hours read load
+  has settled and once more when the UI lane lock is held. Not calm at either, the lane runs no test: it gives
+  the lock back, deletes its device and waits again with twice the hold, up to 30 min (`FALSESTART` in the status file,
+  with the reason), so a lane that waits holds neither the lock nor a simulator. It writes its readings to the progress
+  log when a wait begins and about every 30 min.
+  **The boot loads the Mac by itself**, so the reading after the settle waits for the calm, `SETTLEMAX` seconds at most
+  (300; `SETTLED <time> after <s> s` in the status file = how long). One fresh iOS 27.0 device booted on a calm Mac with
+  no other simulator (2026-12-27, the lane's own steps): 0 % of the CPUs idle for 1 min 45 s, the 1-min load at 202
+  after 80 s, the idle share back after 2 min 50 s, the load below 30 only 3 min 12 s after the boot had ended, which
+  is 54 s inside the settle of 240 s. With three simulators of other sessions booted (2026-12-24) the same boot took the
+  load to 554, and the single reading the lane then took refused the start at load 112 with 52 % of the CPUs idle: the
+  load average falls by a factor e a minute, whatever the CPUs do.
+  Why the hold: on 2026-12-23 a Mac that other sessions kept saturated for fourteen hours read load
   17 with 16 % of its CPUs idle for less than six minutes; the armed batch started in it, took the lock at load 183 and
   held it for 22 min of launches and waits, for one warm-up run, and in the two hours after not one of 4,089 samples had
   10 % idle. `dryrun-lane.sh` checks this gating without a simulator.
