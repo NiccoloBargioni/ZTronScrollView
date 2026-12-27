@@ -62,6 +62,12 @@ import Observation
 //   floorB1e  B1 with rows whose background does not read the safe area (`ignoresSafeAreaEdges: []`): what part of a
 //             moved row's cost is its background resolving the safe area through the moving transform (R51)
 //   floorB1x  B1 moved by a visual effect's offset (17+) in place of the GeometryEffect
+// The seventh set (design 2.18; suite `rowsbg`): a scroll view that cannot scroll, as what ends the rows' safe-area chain
+// and as a layer of its own. Pure SwiftUI; bounds, not proposals.
+//   floorB1y  B1's rows and leaf INSIDE a native ScrollView with scrolling off: the rows are moved by the SwiftUI effect
+//             as in B1, and a scroll view ends its content's safe-area chain at itself (R51)
+//   floorB1w  the rows in a native ScrollView with scrolling off that is as tall as they are, and B1's leaf moves the
+//             scroll view: whether SwiftUI then moves one platform layer where B1 moves every row's
 //   floorB23L B23t with everything the library puts around its content that does not change during a drag, in its order
 //             (`FloorLibraryChain`): what is left between it and the library page is the library's own hot leaves and code
 //   floorB23M B23L's chain with each wrapper behind a bit of `-ZTronCostChainMask` (`FloorMaskedChain`; every wrapper
@@ -403,7 +409,7 @@ struct CostFloorScreen: View {
                  mover: mover)
         case "floorBN23":
             pull(observer: true, clock: true, probe: false, moved: FloorScrolled(rows: rows, mover: mover), mover: mover)
-        case "floorB1s", "floorB1i", "floorB1x":
+        case "floorB1s", "floorB1i", "floorB1x", "floorB1w", "floorB1y":
             pull(observer: false, clock: false, probe: false, moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot)))
         case "floorB1e":
             pull(observer: false, clock: false, probe: false,
@@ -777,6 +783,18 @@ struct FloorVariant: ViewModifier {
                 .modifier(FloorGroup()).modifier(FloorLeaf(hot: hot)).modifier(FloorNamedSpace(name: "floor.space.viewport"))
         case "floorB1i": content.modifier(FloorGroup()).modifier(FloorLeaf(hot: hot)).ignoresSafeArea(.all, edges: .vertical)
         case "floorB1x": content.modifier(FloorGroup()).modifier(FloorVisualLeaf(hot: hot))
+        case "floorB1y":
+            let _ = CostNotes.set("floor.inert.scroll", "inside")
+            ScrollView(.vertical, showsIndicators: false) { content.modifier(FloorGroup()).modifier(FloorLeaf(hot: hot)) }
+                .modifier(FloorScrollOff())
+        case "floorB1w":
+            // 50 pt a row (`HeaderRow`): the scroll view is as tall as its content, so there is nothing to scroll.
+            let count = Int(HeaderDemo.argument("-ZTronShortRows", "30")) ?? 30
+            let _ = CostNotes.set("floor.inert.scroll", "moved \(count)")
+            ScrollView(.vertical, showsIndicators: false) { content }
+                .modifier(FloorScrollOff())
+                .frame(height: CGFloat(count) * 50)
+                .modifier(FloorGroup()).modifier(FloorLeaf(hot: hot))
         case "floorB23L": content.modifier(FloorLibraryChain(hot: hot))
         default: content.modifier(FloorGroup()).modifier(FloorLeaf(hot: hot))
         }
