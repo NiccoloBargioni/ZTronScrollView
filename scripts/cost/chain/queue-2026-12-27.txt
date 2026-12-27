@@ -1,0 +1,15 @@
+pebuild7 bash /private/tmp/claude-501/s/518981355033/scratchpad/tools/pe-build7.sh
+rowsbg327p env COST_PARTIAL=1 scripts/cost/run.sh -S rowsbg3,rowsbg3r -l 27p -r 5 --minpairs 4 --no-build --keep --tag rc -o /private/tmp/claude-501/s/518981355033/scratchpad/s0
+rowsbg3175 env COST_PARTIAL=1 scripts/cost/run.sh -S rowsbg3,rowsbg3r -l 175 -r 5 --minpairs 4 --no-build --keep --tag rc -o /private/tmp/claude-501/s/518981355033/scratchpad/s0
+floor3s27p scripts/cost/run.sh -S floor3s -l 27p -r 7 --minpairs 6 --no-build --keep --tag v3s -o /private/tmp/claude-501/s/518981355033/scratchpad/s0
+floor527p env COST_PARTIAL=1 scripts/cost/run.sh -S floor5 -l 27p -r 7 --minpairs 6 --no-build --keep --tag v5 -o /private/tmp/claude-501/s/518981355033/scratchpad/s0
+edge2175 env COST_PARTIAL=1 scripts/cost/run.sh -S edge2 -l 175 -r 5 --minpairs 4 --no-build --keep --tag e2 -o /private/tmp/claude-501/s/518981355033/scratchpad/s0
+floor2175 scripts/cost/run.sh -S floor2 -l 175 -r 5 --no-build --keep --tag f2 -o /private/tmp/claude-501/s/518981355033/scratchpad/s0
+ms27f env BATCHMAX=9000 scripts/cost/run.sh -S phases -l 27f:2 -r 9 --no-build --keep --tag ms -o /private/tmp/claude-501/s/518981355033/scratchpad/s0
+floor4175 env COST_PARTIAL=1 scripts/cost/run.sh -S floor4 -l 175 -r 7 --minpairs 6 --no-build --keep --tag v4 -o /private/tmp/claude-501/s/518981355033/scratchpad/s0
+floor27f scripts/cost/run.sh -S floor -l 27f -r 11 --no-build --keep --tag fl -o /private/tmp/claude-501/s/518981355033/scratchpad/s0
+floor2 scripts/cost/run.sh -S floor2 -l 27p -r 5 --no-build --keep --tag f2 -o /private/tmp/claude-501/s/518981355033/scratchpad/s0
+floor427p env COST_PARTIAL=1 scripts/cost/run.sh -S floor4 -l 27p -r 7 --minpairs 6 --no-build --keep --tag v4 -o /private/tmp/claude-501/s/518981355033/scratchpad/s0
+fling2175 bash /private/tmp/claude-501/s/518981355033/scratchpad/tools/lane-s0b.sh fling2175 -S fling2 -l 175 -r 11 --tag f3
+fling2 bash /private/tmp/claude-501/s/518981355033/scratchpad/tools/lane-s0b.sh fling2 -S fling2 -l 27p -r 11 --tag f3
+sp27p env BATCHMAX=9000 scripts/cost/run.sh -S phases -l 27p -r 11 --no-build --keep --tag sp -o /private/tmp/claude-501/s/518981355033/scratchpad/s0

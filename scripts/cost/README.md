@@ -406,6 +406,24 @@ the test the frame through an element of the page's size. The recomputed table e
 rows of the `after` and `idle` phases (six in whole-process instructions, one in efficiency-core cycles) whose
 values tie at the rows file's precision: a ratio or a sign count moves by one step, no verdict changes.
 
+The seventh set on 27.0 (`env COST_PARTIAL=1 run.sh -S rowsbg,rowsbg18,ins3k -l 27p -r 5 --minpairs 4`, 190 runs, 4
+pairs, 2.2 MB; design 2.20, R95 to R98): the scroll view moved whole holds there (B1z 1.20x native's instructions at 300
+rows, 1.28x at 3000), the effect ignored by layout does not (B1b 3.56x at 3000 rows), the page without its geometry
+group costs 90 M an event at 3000 rows where the bare page has 216 M (B1n), rows that UIKit moves are below native. The
+pack (`s0-rowsbg-27p-2026-12-27.tar.gz`, 4.3 MB) is lean: one kept run of six 3000-row cells, two of four 300-row cells.
+
+    COST_PARTIAL=1 COST_IDLEMIN=20 python3 $K/phases.py --from $K/reference/s0-rowsbg-27p-2026-12-27-rows.tsv.gz --cells --cadence --profile "$(grep '^rowsbg|\|^rowsbg18|\|^ins3k|' $K/configs/cells-s0.txt | cut -d'|' -f2 | paste -sd, -)" x rb27p "$(pairs rowsbg) $(pairs rowsbg18) $(pairs ins3k)" 4 > /tmp/rb27p.txt
+    python3 $K/phtab.py /tmp/rb27p.txt Mmain "vs rel-NTs-nh300"; python3 $K/phtab.py /tmp/rb27p.txt Mev "vs rel-NTs-nh3000"; python3 $K/phtab.py /tmp/rb27p.txt busy "vs rel-NTs-nh3000"
+    mkdir /tmp/rb27 && tar -xzf $K/reference/s0-rowsbg-27p-2026-12-27.tar.gz -C /tmp/rb27
+    COST_PARTIAL=1 python3 $K/roots.py $K /tmp/rb27/s0-rowsbg-27p-2026-12-27 rb27p late 2 rel-NTs-nh3000,rel-B1r3000,rel-B1n3000,rel-B1b3000,rel-B1z3000,rel-B1u3000
+
+At 3000 rows read `Mev` (per touch event): a meter row of the slow pages holds two events. `roots.py` prints means over a
+phase's meter rows, the tables medians. The recomputed table equals the lane's own but for 13 rows of the `idle` phase
+whose values tie at the rows file's precision (a ratio or a sign count moves by one step, no verdict changes).
+
+`chain/` holds copies of the scratch scripts that ran these suites one after another, and the queue as it stood at the
+pause (`chain/README.md`).
+
 **Runs that end before their last gesture (`COST_PARTIAL=1`).** The meter's window is 24 s. Under XCUI the native
 page at 3000 rows gets its touch-downs about 10 s apart, so only two of a three-drag program's gestures fall inside
 the window and `phases.py` voids such a run as `nomark`. With `COST_PARTIAL=1` a run with at least two complete

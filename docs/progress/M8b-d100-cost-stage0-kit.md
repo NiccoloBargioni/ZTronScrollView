@@ -1,5 +1,14 @@
 # M8b-d100-cost-stage0-kit handoff · 2026-12-23 · Fable 5.2
-Status: partial. LATEST (2026-12-27 15:30; bullets marked 15:30 under Changed, Open and Next): the seventh set on
+Status: partial, PAUSED ON THE USER'S WORD (2026-12-27 17:00: "yes pause the handout for the resume"). The chain was
+  stopped BETWEEN two steps (stop file found at 16:59:39, before `pebuild7`): no run was lost, no simulator and no
+  UI lock of this session is left, the queue is intact. RESUME = Next 0 (17:05). Bullets marked 17:05 under
+  Changed, Open and Next are the state at the pause.
+  LATEST RESULT (17:05): the seventh set on 27.0 is IN (design §2.20, R95 to R98): the scroll view moved whole
+  HOLDS on 27.0 (B1z 1.20x native's instructions at 300 rows, 1.28x at 3000, 1.16x its milliseconds), so (d1) is
+  near native on both OS lines; the effect ignored by layout does NOT (B1b 1.2x at 300 rows, 3.56x at 3000: on
+  27.0 the cost is the display list's); the geometry group is the larger part of the bare page's frame at 3000
+  rows on 27.0 (90 M an event without it, 216 M with it); rows that UIKit moves are below native there (0.87–0.89x).
+  BEFORE THAT (15:30; bullets marked 15:30): the seventh set on
   17.5 is IN (design §2.20, commit 44c1f44): on 17.5 a pure-SwiftUI structure reaches native's milliseconds on long
   content, as a FLOOR (the rows inside a scroll view that cannot scroll, moved whole by the effect: 1.18–1.23x
   native's instructions per finger frame and 1.02–1.12x its milliseconds at 300 and 3000 rows; the bare page
@@ -152,8 +161,27 @@ Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only
 - (13:55) 95a16fc, 7225551: the fifth set on 17.5. Design §2.18 (R81 to R85), §1, §8, decision 12's facts, §10,
   appendix B; README; reference `s0-floor5-175-2026-12-27-rows.tsv.gz` (2.1 MB) and `.tar.gz` (4.5 MB: samples and
   frame log of the six 300-row cells of the table by run-loop root; `roots.py` on the unpacked pack reproduces it).
+- (17:05) The seventh set's 27.0 lane (`rowsbg27p`, 15:25 to 16:57, rc 0, 190 runs, none left, 4 kept; host idle
+  median 88 %, one sample of 2364 below 10 %): design §2.20's 27.0 block (table, by-root table at 3000 rows, R95 to
+  R98, §1, decision 12's fact block, the plan bullets), README paragraph with its recompute commands (run: the
+  lane's own table but for 13 tied `idle` rows), reference rows `s0-rowsbg-27p-2026-12-27-rows.tsv.gz` (2.2 MB) and
+  a LEAN pack `s0-rowsbg-27p-2026-12-27.tar.gz` (4.3 MB: one kept run of rel-NTs-nh3000, B1r3000, B1n3000, B1b3000,
+  B1z3000, B1u3000; two of rel-NTs-nh300, B1r300, B1z300, B1u300; `roots.py` on it gives the design's by-root table).
+  The lane's full output is in the scratchpad only (`S/s0/out-rowsbg27p`, 55 MB of samples).
+  What it reads, second drag's finger frame, M main-thread instructions (300 rows: median frame; 3000 rows: per
+  touch event), native 5.9 / 44.4: bare page 13.3 / 216.0; B1j, B1x the same; B1e 7.4 / 158.1; B1b 7.2–7.4 / 158.1;
+  B1y 11.4 / 198.4; B1z 7.1 / 56.8; BN 7.5–7.8 / 57.1; BNs 10.4–10.5 / 83.3; B1u 5.2–5.3 / 38.4; B1n (no group) - /
+  89.8; B1c, B1g, B1k - / 216.0–216.4; B1o - / 224.8; the library at 300 rows 17.7–18.2, with plain rows 10.7–11.3,
+  with `.always` 16.8–17.3 (0.92–0.93x of its `.automatic` twin). B1w void again (same build).
+- (17:05) One more page in the eighth set after the early look at that lane (4ce79df): `floorB1ne` = no geometry
+  group and rows that do not read the safe area (a bound), with `rel-B1n300` and the reference `rel-B1n3000`.
+  Suite `rowsbg3` is now 22 cells, `rowsbg3r` 14 references, 51 pairs: 180 runs a lane with 5 reps, about 80 min.
+  `S/tools/pe-build7.sh` also checks the marker `floor.group.absent`. Typechecked rc 0, NOT built.
+- (17:05) `scripts/cost/chain/`: copies of the scratch scripts a resume needs (`chain.sh`, `pe-build7.sh`,
+  `hostwatch.sh`, `read-rowsbg.sh`, `read-rowsbg3.sh`, `early.py`, `incl.py`) and the queue as it stood at the pause
+  (`queue-2026-12-27.txt`), with a README. The scratchpad is not durable; these are.
 - (15:45) 9b2810d, 8e4aa8b: FOUR MORE PAGES in the eighth set (kit scratch, typechecked rc 0, NOT built yet; suite
-  `rowsbg3` now 20 cells + 13 references in `rowsbg3r`, 43 pairs; `S/tools/pe-build7.sh` also checks the marker
+  `rowsbg3` then 19 cells + 13 references in `rowsbg3r`, 43 pairs; `S/tools/pe-build7.sh` also checks the marker
   `floor.uikit.move`), after an attribution of the 17.5 lane at 3000 rows (design §2.20's second by-root table
   and R94; `COST_PARTIAL=1 roots.py … late 2 <the seven 3000-row cells>` on `S/s0/out-rowsbg175`): the touch event
   costs 24–33 M at 3000 rows on every page whose rows share the touched view's graph, NATIVE INCLUDED (27.9 M),
@@ -267,6 +295,18 @@ Decisions:
   growth exists on the current OS is the number most missed), then the second set on 17.5 with the 300-row edge
   cells, then the fourth set.
 Open:
+- (17:05) DECISION 12 IS READY TO BE PUT TO THE USER once the eighth set is read (not asked yet; the user paused
+  first). What both OS lines say: (d1) = content inside a native scroll view that cannot scroll, moved whole, is
+  the only pure-SwiftUI structure near native on both (17.5: 1.18–1.23x instructions, 1.02–1.12x ms; 27.0:
+  1.20–1.28x, 1.16x ms at 3000 rows), and it would also take R97's geometry-group term away (the group would hold
+  one layer); (d2) = layout-blind effect is a 17.5 result only; (b) = UIKit-hosted content is below native on 27.0
+  and 1.13–1.18x on 17.5 before its fairer bounds (B1ue, B1ul) are read; (a) = stated residual. My recommendation,
+  NOT accepted by anyone: a spike of (d1) in the library, zoom first, with (b) as the fallback. Starting any
+  library stage still needs the user's word.
+- (17:05) Not done at the pause: the 27.0 lane's attribution by named function (`attrw.py` / `incl.py` on
+  `S/s0/out-rowsbg27p`, or on the pack: what B1z's 12 M over native is at 3000 rows, what B1n still pays, why the
+  by-root MEANS (native 37.6, B1z 44.4) sit below the table's MEDIANS (44.4, 56.8)); the eighth set; the hand
+  checks of touches under B1z / B1b / B1bc; 17.5's edges without an accessibility client; the rest of the queue.
 - (15:45) (d1)'s first hazard to settle in a spike is ZOOM: a scale applied outside a platform view magnifies its
   bitmap, so zoomed text would blur (expected, not measured); the scale would have to stay inside the scroll view
   and only the translation move it. Also unmeasured: where the per-row cost of a touch event comes from (0.009 M
@@ -487,7 +527,28 @@ Open:
   lets the traps finish (2026-12-24: device deleted, `EXIT` written 45 s later).
 - One run's meter block was missing once (`rel-D-nhc`, a loaded launch): such a run is void, not explained.
 Next:
-0. (15:30) Running: `rowsbg27p` (started 15:25; suites `rowsbg,rowsbg18,ins3k`, 38 cells, 190 runs, about 17:00).
+0. (17:05) RESUME (only on the user's word; the Mac's calm is theirs to judge, the lanes wait for it by themselves).
+   State: nothing of this session runs. `S` = `/private/tmp/claude-501/s/518981355033/scratchpad`. `S/s0/chain.stop`
+   EXISTS and must be removed first. `S/s0/chain.queue` starts with `pebuild7` (15 steps: `pebuild7`, `rowsbg327p`,
+   `rowsbg3175`, `floor3s27p`, `floor527p`, `edge2175`, `floor2175`, `ms27f`, `floor4175`, `floor27f`, `floor2`,
+   `floor427p`, `fling2175`, `fling2`, `sp27p`; a copy is `scripts/cost/chain/queue-2026-12-27.txt`).
+   (a) Check the scratchpad is still there: `ls S/s0/apps S/s0/dd-D S/tools/chain.sh S/s0/chain.queue`. If it is
+   gone, see `scripts/cost/chain/README.md` (rebuild the kit, restore the scripts and the queue).
+   (b) `rm -f S/s0/chain.stop`, then start in the background, one command each:
+   `S=<S>/s0; exec bash <S>/tools/chain.sh > $S/chain-<mmdd>.log 2>&1` and
+   `exec bash <S>/tools/hostwatch.sh "$(cat <S>/s0/chain.pid)" <S>/s0/hostwatch-chain-<mmdd>.log 10`.
+   (c) One background waiter per step (`until [ -e $S/out-<name> ] || [ -e $S/chain.stop ] || ! kill -0 "$(cat
+   $S/chain.pid)"; do sleep 20; done`). `pebuild7` takes about 3 min: read `S/s0/chain-pebuild7.log` (typecheck rc,
+   built rc, "new apps in place"); if it wrote SKIPPED the eighth set's lanes do not run and the overlay needs a fix.
+   (d) Read `rowsbg327p` and `rowsbg3175` with `scripts/cost/chain/read-rowsbg3.sh <phases file> notes` first (every
+   new page must say where its rows were drawn: −248 / 62 / −248 on 27.0, −251 / 59 / −251 on 17.5; B1wm must
+   have slop marks now), then `m300`, `m3000`, `lib`, `ms`. Write them as design §2.21 (B1zb = R94's prediction,
+   B1zc and B1bc = the lift of a committed blind move, B1ue / B1ul = (b)'s fairer bounds, B1ne, Zs / Zn = (d1)'s
+   structure around the library's own content, the drawn probe on the library and on native), reference rows,
+   commit. THEN put decision 12 to the user (Open, 17:05).
+   (e) Before or beside (d): the 27.0 lane's attribution (Open, 17:05).
+   Do not edit `scripts/cost/*.sh`, the overlay or `S/s0/wt-D` once the chain runs a build or a lane.
+0. (15:30) SUPERSEDED by 17:05 (the lane ended 16:57 and is read). Was: Running: `rowsbg27p` (started 15:25; suites `rowsbg,rowsbg18,ins3k`, 38 cells, 190 runs, about 17:00).
    Read it as the 17.5 lane was read (`S/tools/read-rowsbg.sh <phases file> notes|m300|m3000|m30|ms`; then
    `attrw.py` at 300 and 3000 rows for the re-insertion's share on B1z / B1y / B1e / B1b and the `ins3k` variants),
    add its part to design §2.20 (or a §2.21 if it ranks the structures differently), reference rows, commit.
