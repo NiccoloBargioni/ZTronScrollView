@@ -4,7 +4,8 @@ Status 2026-12-27: **design, with Stage 0 under way** (on 27.0 preferred its ver
 attribution with the core each frame ran on, §2.9; on 17.5 its verdict run, §2.10, its floor, attribution and size
 runs, §2.11 to §2.14; on 27.0 the size sweep, §2.15, the start and the lift attributed, §2.16, and a run driven by hand
 without an accessibility client, §2.17; on 17.5 the fifth set of floor pages, §2.18; on 27.0 the sixth set, §2.19;
-the seventh set, the forced path and the remaining floor suites follow). No library file has changed. §2.1 to §2.5 and §3 stand as first
+on 17.5 the seventh set, §2.20; its 27.0 lane, an eighth set, the forced path and the remaining floor suites
+follow). No library file has changed. §2.1 to §2.5 and §3 stand as first
 written, before anything was measured: their numbers come from saved runs (`scripts/cost/reference/nt-runs.tsv.gz`, the 1020
 kept runs of 2026-12-23, and older raw logs where named) and their mechanisms from reading this branch's sources
 (`claude/d100-item106`, 813fa83). Each statement says how it is known: **measured**, **read** (in code, not profiled) or
@@ -268,6 +269,21 @@ cell).**
 - The finger frame that grows faster than the rows is the floor's. At 3000 rows one update of the bare page costs
   216 M instructions against native's 44 M (4.9x); the library adds 14–17 %. 70 M of the 216 is SwiftUI
   re-inserting every row's layer, a call whose cost grows with the square of the rows.
+
+**After the seventh set on 17.5 (§2.20).**
+
+- A pure-SwiftUI structure reaches native's milliseconds there. With the rows inside a scroll view that cannot
+  scroll, and that scroll view moved whole by the effect, a finger frame costs 1.18x native's instructions at 300
+  rows and 1.23x at 3000, and 1.02–1.12x and 1.02x of its milliseconds (the bare page: 2.66x and 2.97x; rows that
+  a UIKit layer moves: 1.13x and 1.18x).
+- An effect that layout ignores is below native (0.87x of its instructions at both sizes, 0.95x and 0.60x of its
+  milliseconds). It is a bound: nothing under it sees the move.
+- Consuming the safe area above the effect changes nothing, on the bare page and in the library alike (the
+  library with `contentInsetAdjustmentBehavior = .always`: 34.5 against 34.6 M). The suspect of §2.18 is refuted:
+  only a scroll view, or rows that do not read the safe area, end the chain.
+- These are floors. The library's own work comes on top (4.8 M a finger frame over its bare structure with plain
+  rows), so no structure measured brings the library to native's instructions on 17.5 by itself. An eighth set
+  measures the first structure in the library itself, through its public API.
 
 **Decisions needed from the user: §9.** The first is whether the per-phase pass rule of §4 replaces item 108's pooled windows.
 
@@ -2228,6 +2244,121 @@ not been measured. The lift costs native 2.5 M and 6–8 ms, and the library 2 3
 - The first-touch and edge rows of §4 keep their two readings: with a client, where the kit runs, and without one
   (§2.17). A row judged on XCUI sessions alone overstates the library's edges seven to ten times at 300 rows.
 
+### 2.20 The seventh set of floor pages on 17.5 (2026-12-27, a calm Mac): what ends the rows' safe-area chain, and what moves the rows as one layer
+
+**What ran.** Suite `rowsbg` on a private iOS 17.5 simulator: 30 cells and 5 reps, 150 runs, none left over, 4 kept
+runs a cell; the host's idle share had a median of 91 % and was never below 35 %. Release builds, three drags a
+launch, sampled at 4000 Hz; XCUI sessions (`AX start=47 end=47`), so the edge rows are with a client. Rows:
+`scripts/cost/reference/s0-rowsbg-175-2026-12-27-rows.tsv.gz`; the samples of the seven 300-row cells of the table
+by root: `s0-rowsbg-175-2026-12-27.tar.gz` beside it. The pages are in appendix B.
+The cells at 3000 rows that hold a scroll view (native, B1y, B1z, BN) fit two drags in the meter's window and are
+read for those (`COST_PARTIAL=1`, §2.19); against native at 3000 rows only the second drag has a pair.
+
+**Where the rows were drawn (the probe added for this set).** Each new page says, 0.3 s after each lift, the least
+window y of a layer of a row's size and how many such layers there are. All pages but one moved their rows as
+meant: −251, 59 and −251 pt after the three lifts (the pull is 310 pt), as BN's scroll view reports its own offset
+(251, −59, 251). B1i's rows stand 59 pt higher at every lift (0 at rest): it ignores the safe area's vertical
+edges and has no inset in their place, so it is a page of another layout, read for its cost only.
+**B1w is void.** The page whose scroll view is as tall as its rows got no drag: the test pressed and released at
+one point (0 to 2 touch events a press where the other pages have 63). XCUI reports that page's frame as 15 059 pt
+high (the scroll view stretches the frame of the page's accessibility container), and the test starts its drag at
+85 % of that frame, at y = 12 800 pt, far below the screen. The kit's fault, not the page's; the eighth set gives the test the
+frame through an element of the page's size (`FloorScrollerMark`).
+The probe counts 300 of 300 rows as layers 50 pt high on the pages that hold the rows in a scroll view (B1y, B1z)
+and on the page with plain rows (B1e), and 298 or 299 on every page whose rows read the safe area. There a row
+that touches the top or the bottom safe area is not drawn as a layer of its own size: at rest the first row is
+missing from the count and the least 50 pt layer stands at 109 pt, the second row's place (the first row's
+background reaches under the status bar). Rows inside a scroll view are never drawn so. Whether the library's are
+is asked in the eighth set (a note-only cell, with the height of such layers).
+
+A finger frame of the second and third drag (the median frame), against the native page at the same number of
+rows. M = millions of main-thread instructions; ms = main-thread busy time; cycles = M cycles on performance cores:
+
+| Page | 300 rows: M | ms | cycles | 3000 rows: M | ms | cycles |
+|---|---|---|---|---|---|---|
+| Native | 9.8 | 2.05 | 2.84 | 84.3 | 9.08 | 35.1 |
+| B1: the bare page | 26.1 (2.66x) | 2.95–3.02 (1.45–1.47x) | 6.8 (2.40x) | 250.2 (2.97x) | 24.3 (2.67x) | 91.7 (2.62x) |
+| B1j: every safe-area edge consumed above the effect | 26.1 (2.67x) | 3.05–3.07 (1.49–1.51x) | 6.8 (2.38–2.40x) | 250.5 (2.97x) | 23.8 (2.62x) | 91.5 (2.61x) |
+| B1x: moved by a visual effect | 26.1 (2.67x) | 2.93–3.02 (1.43–1.49x) | 6.8 (2.40x) | | | |
+| B1e: rows whose background does not read the safe area | 14.9 (1.52x) | 2.28 (1.11–1.12x) | 4.1 (1.43x) | 138.8 (1.65x) | 12.0 (1.32x) | 46.4 (1.32x) |
+| B1y: rows and effect inside a scroll view that cannot scroll | 15.4 (1.57x) | 2.36–2.37 (1.15–1.16x) | 4.2 (1.47–1.49x) | 142.0 (1.69x) | 12.7 (1.40x) | 49.2 (1.40x) |
+| B1z: the rows in a scroll view that cannot scroll, moved whole | 11.6 (1.18–1.19x) | 2.08–2.28 (1.02–1.12x) | 3.2–3.3 (1.12–1.18x) | 103.5 (1.23x) | 9.3 (1.02x) | 35.9 (1.02x) |
+| B1b: the effect ignored by layout (a bound) | 8.5 (0.86–0.87x) | 1.93–1.95 (0.95x) | 2.5 (0.87–0.88x) | 73.2 (0.87x) | 5.45 (0.60x) | 20.8 (0.59x) |
+| BN: a scroll view moved through a scroll reader | 14.3 (1.47x) | 2.30–2.61 (1.13–1.27x) | 4.0 (1.42x) | 130.4 (1.55x) | 13.9 (1.54x) | 53.9 (1.54x) |
+| B1u: rows that a UIKit layer moves | 11.0 (1.13x) | 1.96–2.19 (0.96–1.08x) | 2.93 (1.03x) | 99.3 (1.18x) | 9.06 (1.00x) | 35.0 (1.00x) |
+
+At 30 rows: native 2.36 M, B1 3.96 M (1.68x), B1j 3.97 M, B1e 2.75 M (1.17x).
+
+By run-loop root at 300 rows (M instructions per finger frame; `roots.py`):
+
+| | Native | B1 | B1e | B1y | B1z | B1b | B1u |
+|---|---|---|---|---|---|---|---|
+| The frame (the meter) | 9.88 | 26.10 | 14.92 | 15.54 | 11.68 | 8.49 | 11.05 |
+| The commit (the frame's layout pass) | 5.36 | 20.07 | 10.46 | 10.47 | 6.23 | 4.42 | 9.20 |
+| The touch event | 3.63 | 4.15 | 3.99 | 4.35 | 4.80 | 3.81 | 1.70 |
+| Run-loop observers | 0.09 | 1.68 | 0.38 | 0.61 | 0.52 | 0.18 | 0.01 |
+| Under a graph update, in the commit | 5.06 | 15.25 | 5.88 | 6.38 | 5.88 | 0.08 | 6.29 |
+
+**R90. A scroll view ends the rows' safe-area chain; nothing else in pure SwiftUI does.** Inside a scroll view
+that cannot scroll the bare page's finger frame falls from 26.1 to 15.4 M at 300 rows and from 250 to 142 M at
+3000 (B1y), which is what rows with a background that does not read the safe area cost (14.9 and 139 M, B1e).
+Consuming every safe-area edge above the effect (B1j), ignoring the vertical edges there as the library's viewport
+does (B1i) and moving by a visual effect (B1x) change nothing: 26.1 M each. In the library itself
+`contentInsetAdjustmentBehavior = .always`, which makes the viewport consume every edge, changes nothing either:
+34.5 against 34.6 M a finger frame (Z-96 against Z-64; Z-64 equals Z-0, 34.5 M; plain rows 19.7 M). §2.18's
+suspect is refuted, and decision 12's (d) cannot be "consume more edges".
+
+**R91. A scroll view that is moved whole is near native in instructions and at native in time.** B1z holds the
+rows in a scroll view that cannot scroll and is as tall as they are; B1's effect moves that scroll view; a second
+scroll view that cannot scroll, of the page's size, stands around both (it keeps the safe area from the moved one).
+A finger frame costs 11.6 M at 300 rows and 103.5 M at 3000: 1.18–1.19x and 1.23x native's instructions, 1.02–1.12x
+and 1.02x its milliseconds, 1.12–1.18x and 1.02x its cycles. It is what rows moved by a UIKit layer cost (B1u:
+11.0 and 99.3 M), reached without UIKit in the page's own code. Its commit is 6.2 M against native's 5.4 M: the
+rows are no longer walked (B1's commit is 20.1 M). What it has over native is the touch event (4.8 against
+3.6 M: SwiftUI's drag gesture and the write, where native has UIKit's pan) and 0.9 M of commit.
+Its edges: a start of 11.6 M at the second drag and 20.9 M at the third (native 10.8 and 10.7 M; the first of a
+launch 11.9 against 16.7 M); a lift of 5.9 M at 300 rows and 37.5 M at 3000 against native's 2.7–2.8 M, about
+what the bare page's lift costs (5.1 and 30.5 M; with a client).
+
+**R92. An effect that layout ignores is below native.** B1b: 8.5 M at 300 rows and 73.2 M at 3000, 0.87x
+native's instructions at both sizes, 0.95x and 0.60x its milliseconds. Its commit holds no graph update (0.08 M
+where B1 has 15.3 M): SwiftUI moves one layer and derives nothing. The probe shows what that means: wherever the
+rows are drawn, the first row stays out of the 50 pt layers (the least stands at −201, 109 and −201 pt, the
+second row's place; on the pages that layout follows, the first row is a 50 pt layer again after a pull, at
+−251 pt), because it was laid out touching the status bar and no layout follows the move. Touches, geometry readers and anything else that reads a transform see the
+rows where they were laid out. So B1b is a bound. A page that could use it would have to give layout the offset
+whenever something may read it (at rest, at least); the eighth set has that page (B1bc: the move ignored by layout
+while the finger is down, made a layout offset at the lift).
+
+**R93. BN and B1u on 17.5, second reading.** As §2.18 read them at 300 rows (BN 1.47x native's instructions, B1u
+1.13x), and at 3000 rows BN 1.55x and B1u 1.18x (1.54x and 1.00x in milliseconds). BN's lift is 10 M at 300 rows
+and 79 M at 3000 (its scroll reader again); B1u's is below native's at both sizes (0.84x, 0.87x).
+
+**What this does to the plan.**
+
+- Decision 12 has two candidates inside pure SwiftUI, measured as floors on 17.5, neither built in the library:
+  **(d1)** the content inside a native scroll view that cannot scroll, as tall as the content, moved whole by the
+  library's own transform (B1z: 1.18–1.23x instructions, 1.02–1.12x milliseconds); **(d2)** the transform ignored
+  by layout while the content moves and committed to layout at rest (B1b's bound: 0.87x). Their costs in behaviour
+  are different and are what a spike has to settle before either is proposed:
+  (d1) keeps layout, touches and geometry as they are, and puts a native scroll view around the content, whose own
+  behaviours have to be switched off or shielded one by one (its pan and bounce: `scrollDisabled`, iOS 16 and
+  later only, so iOS 15 keeps today's path; the safe area it turns into content insets; keyboard avoidance;
+  `refreshable` in its environment; the scroll-edge effects of iOS 26; UIKit's chrome, which follows the first
+  scroll view it finds; clipping at its bounds before iOS 17's `scrollClipDisabled`).
+  (d2) keeps the view tree as it is and changes what content can observe while it moves: a geometry reader in the
+  content sees the offset at rest only, where under a native scroll view it sees every frame. By the rule for a
+  contested behaviour that would be an option with today's behaviour as the default, not a replacement.
+- Neither is the whole answer. The library's finger frame is 4.8 M above its bare structure with plain rows on
+  17.5 (19.7 against 14.9 M), so on (d1)'s floor it would stand near 1.7x native's instructions unless Stage 2's
+  items remove its own work. The eighth set measures this directly: the library through its public API with its
+  content inside such a scroll view (Zs), and that page inside a second one (Zn).
+- The eighth set (suite `rowsbg3`, a build of its own, queued after the seventh set's 27.0 lane): B1w with the
+  frame given to the test; B1bc; Zs and Zn, and with hidden rows at 3000 rows; the probe on the library as it is
+  and on the native page.
+- 27.0's lane of this set is running. There the term to remove is another (R88: the re-insertion of every row's
+  layer), so 27.0 may rank these structures differently.
+
 ## 3. Where the cost comes from
 
 ### 3.1 One frame, native and D
@@ -2899,7 +3030,7 @@ SwiftUI, appendix B).
 | Why an observable write runs a graph update inside its setter, and what makes several writes one update (R30) | A floor page with two writes in one gesture callback | Read in the stacks and the source (R30): one event's writes carry two transactions (offsets unanimated, flags plain) and each change of transaction flushes the pending one; 2.7 M per start, 1.5 M per lift. The rule in isolation and each remedy's gain: floor page BW, to be added |
 | On which kind of core the unsampled verdict runs' frames ran (R26) | The verdict cells again with the split (`sp27p`) | Queued (last in the chain). 17.5's verdict run had the split: late, held and lift frames on efficiency cores at 30 rows, finger frames on performance cores at 300 (§2.10, §2.13) |
 | What the dearest frame of a first drag is (F8) | The attribution | Settled (R28): the accessibility runtime's image scan, on every page, because XCUI switches accessibility on |
-| Whether pure SwiftUI can reach native on 17.5 | The floor pages, the size sweep, the third set | No (R42, R56, R59, R61): a finger frame's floor is 1.7x native's instructions at 30 rows and 2.7x at 300, a clock frame's 2.2x, and no arrangement of modifiers moves it. Rows moved by a UIKit layer are at native (R63; decision 12). Reopened by §2.18 (R83): that floor is for rows whose background reads the safe area, which is 43 % of the library's finger frame at 300 rows; rows in SwiftUI's own scroll view moved through a reader cost 1.47x native (R82). The bare page with plain rows, and with its rows inside a scroll view that cannot scroll: suite `rowsbg`, queued |
+| Whether pure SwiftUI can reach native on 17.5 | The floor pages, the size sweep, the third set | No (R42, R56, R59, R61): a finger frame's floor is 1.7x native's instructions at 30 rows and 2.7x at 300, a clock frame's 2.2x, and no arrangement of modifiers moves it. Rows moved by a UIKit layer are at native (R63; decision 12). Reopened by §2.18 (R83): that floor is for rows whose background reads the safe area, which is 43 % of the library's finger frame at 300 rows; rows in SwiftUI's own scroll view moved through a reader cost 1.47x native (R82). The bare page with plain rows, and with its rows inside a scroll view that cannot scroll: suite `rowsbg`, queued Since the seventh set (§2.20): yes in time and within 1.18–1.23x in instructions, as a floor, with the rows inside a scroll view that cannot scroll and is moved whole (R91); below native with an effect that layout ignores (R92, a bound). The library's own work is on top of either |
 | Whether pure SwiftUI can reach native on 27.0 | The size sweep (§2.15) | On short content yes: the one-gesture page is at native at 30 rows (1.04x instructions, 0.74x milliseconds). On long content no (R67): 2.1x native's instructions and 1.74x its cycles at equal cores per finger frame at 300 rows, 0.039 M per row against 0.014 M; a stepped clock frame 1.71x at 60 rows (R68). The bounds for rows moved by UIKit (B1u, BN) and the seventh set (`rowsbg`: plain rows, a scroll view that cannot scroll, 3000 rows) are queued on this lane |
 | Whether every drag pays the start and the lift that grow with the content (R57) | The library page at 300 rows with three drags | 17.5: yes (R60), 1.30 and 1.17 M instructions per row, 31–37 ms each at 300 rows. 27.0: yes (§2.16, R71): 219–221 M and 232 M at each of three drags at 300 rows (R66: 0.78 and 0.82 M per row, 17.6 and 32 ms at 300 rows, a second each at 3000, with an accessibility client) |
 | Whether D11's flip alone reproduces it, and which half | Floor pages BF, BFd, BFh, BFe at 300 rows, plain rows and rows with controls | 27.0 (§2.16, R72, R73): the flip adds 96 M per edge to the bare page, all of it the `.disabled` half, the same for a custom environment key, nothing for the hit-testing half; the library's edges are 2.0–2.1 times the flip page's because its accessibility attachments are three times as many (three gesture modifiers above the content: checked by BF2 / BF3, queued). 17.5: queued (`floor2`, `floor4`) |
@@ -3014,6 +3145,14 @@ SwiftUI, appendix B).
     re-inserts every row's layer in every frame of a page that moves its rows by an effect above them. The bare
     page at that size is measured (§2.19, R88): 216 M an update against native's 44 M (4.9x), 70 M of it the
     re-insertion, whose cost per row grows with the rows. On 27.0 the floor on long content is this.
+    Facts added by §2.20 (17.5, the seventh set): (d) exists, in two forms, as floors. (d1) the content inside a
+    native scroll view that cannot scroll, moved whole: 1.18–1.23x native's instructions per finger frame and
+    1.02–1.12x its milliseconds at 300 and 3000 rows, the cost of UIKit-moved rows without UIKit. (d2) the
+    transform ignored by layout while the content moves: 0.87x native's instructions, and content that reads
+    geometry sees the move at rest only, so it could only be an option. "Consume more safe-area edges" is not a
+    form of (d): it changes nothing. What each costs in behaviour is in §2.20; the library's own work stays on top
+    of either. Recommended now: read 27.0's lane and the eighth set (the library with (d1)'s structure through its
+    public API), then choose between a spike of (d1), a spike of (b), and (a).
     Facts added by §2.18 (17.5, the fifth set): both bounds are read there. B1u is 1.13x native's instructions per
     finger frame at 300 rows (0.93x in milliseconds). BN is 1.47x (1.13x in milliseconds), half the bare page's
     frame, and its excess is the scroll reader's own update at every event. And the floor that this decision
@@ -3083,6 +3222,12 @@ every frame (43 % at 300 rows), and native's scroll view does not pay it. The se
 the rest of the queue on both OS lines, because its answer decides how decision 12 is put to the user: if the bare
 page with the chain ended is near native, the floor on long content is not the obstacle that §2.11 to §2.15 took
 it for, and the remedy is a change of structure inside pure SwiftUI.
+
+**After the seventh set on 17.5 (§2.20).** The floor on long content has a pure-SwiftUI answer on 17.5, measured
+as two floors: a scroll view that cannot scroll around the content, moved whole (R91), and a transform that layout
+ignores (R92). Stage 0 goes on with 27.0's lane of that set and with the eighth set, which puts the first
+structure around the library's own content through its public API. Nothing is built in the library, and which of
+(a), (b), (d1) and (d2) is spiked is decision 12, the user's.
 
 **After the sixth set on 27.0 (§2.19).** Two things are settled. The edges with a client are the flip times the
 number of gesture modifiers above the content, so decision 5 has a second lever (fewer modifiers) beside the first
@@ -3204,6 +3349,8 @@ the sampler), at 30 and at 300 rows: what the library has between its rows and t
 | B1b | B1 with its effect ignored by layout (`ignoredByLayout()`) | A bound for a render-only move: what a frame costs when nothing below reads the move in its transform. Not a page: a touch lands where the rows were laid out |
 | Z, masks 64 and 96 | The library page with a state object of its own (64) and, on it, `contentInsetAdjustmentBehavior = .always` (96): the viewport consumes every safe-area edge | In the library itself, whether consuming all four edges removes the rows' safe-area resolution (R83). In portrait the layout is that of mask 0 |
 | BN | The rows in SwiftUI's own `ScrollView` with scrolling off (`scrollDisabled`), moved from the page's one `DragGesture` through a scroll reader: `ScrollViewProxy.scrollTo` with a unit-point anchor on the whole content, which places it at any offset inside the scrollable range. No SwiftUI view reads the pull; UIKit's scroll view does the move. NOTE `floor.scroll.y1/y2/y3` = where the content was at each lift. BNp = the same page with a probe of the display frame a move lands in (a move, UIKit's offset change and the end of the gesture's run-loop turn, in order). BN23 = BN under the observer gesture and the clock; BN4 = B4's stepped spring moving BN's scroll view (a clock frame with this mover); BNe and B0e = BN and the native page with rows whose background does not read the safe area. Suite `floor5` | Whether a pure-SwiftUI page can have its rows moved at native's cost per row (R61 found no effect that does, R63 only a UIKit layer). A measured bound for offsets inside the range at zoom 1: a scroll reader cannot place content past an edge, and nothing here zooms |
+| B1bc | B1b whose move becomes a layout offset at the lift: two effects, the committed part as B1's and the rest ignored by layout (the eighth set, suite `rowsbg3`) | What a page pays that moves below native and keeps touches and geometry right at rest: its lift is one ordinary move of the rows. Not read yet |
+| Zs, Zn | The LIBRARY page (Z) with its content inside a native `ScrollView` that cannot scroll and is as tall as its rows (Zs); that page inside a second such scroll view of the page's size (Zn); `Zsa`, `Zna`: rows hidden from accessibility (the eighth set) | (d1)'s structure in the library itself, through its public API: what the library's finger frame costs when its transform moves one platform view. Not read yet |
 | BNs | BN with a `ScrollPosition` binding in place of the scroll reader (`scrollPosition`, `scrollTo(y:)`; iOS 18 and later, so the 27.0 lanes only: suite `rowsbg18`) | Whether BN's excess on 17.5 (R82: the scroll reader's own update at every event) belongs to the reader and not to moving rows through a scroll view. Not read yet |
 
 B1 against B0 says whether D's excess is the library's own structure or the platform's floor. That one comparison decides how
