@@ -77,6 +77,9 @@ import Observation
 //   floorB1b  B1 with the effect ignored by layout (`ignoredByLayout()`): nothing below sees the move in its transform,
 //             so no safe area, responder or coordinate space follows it. A bound for a render-only move, not a page:
 //             a touch lands where the rows were laid out
+//   floorBNs  BN moved through a scroll position (`ScrollPosition.scrollTo(y:)`, iOS 18; before, and with every
+//             fallback forced, BN itself) in place of the scroll reader, whose `scrollTo` runs an update of its own at
+//             every event (design 2.18, R82). Suite `rowsbg18`, the 27.0 lanes only
 // Every page of this set, and B1e, B1i, B1s, B1x (never run before it), says where its rows are DRAWN after each lift
 // (NOTE floor.drawn.y<lift> = <least window y of a layer of a row's size> of <such layers>, `FloorDrawn`): a page whose
 // rows never moved cannot pass for a cheap one, and neither can one that draws fewer rows.
@@ -413,6 +416,12 @@ struct CostFloorScreen: View {
             pull(observer: false, clock: false, probe: false, moved: FloorHosted(rows: rows, mover: mover), mover: mover)
         case "floorBN":
             pull(observer: false, clock: false, probe: false, moved: FloorScrolled(rows: rows, mover: mover), mover: mover)
+        case "floorBNs":
+            if #available(iOS 18.0, *), !CostFloor.forced {
+                pull(observer: false, clock: false, probe: false, moved: FloorPositioned(rows: rows, mover: mover), mover: mover)
+            } else {
+                pull(observer: false, clock: false, probe: false, moved: FloorScrolled(rows: rows, mover: mover), mover: mover)
+            }
         case "floorBNe":
             pull(observer: false, clock: false, probe: false, moved: FloorScrolled(rows: rows, mover: mover, plain: true),
                  mover: mover)
@@ -1281,6 +1290,38 @@ struct FloorScrolled: View {
                     try? await Task.sleep(nanoseconds: 400_000_000)
                     mover.find()
                 }
+            }
+        }
+    }
+}
+
+/// BNs (18+): BN moved through a scroll position in place of the scroll reader. The move is a state write of this
+/// view, so its body runs at every event; the rows' body does not (`floor.rows` stays 1).
+@available(iOS 18.0, *)
+struct FloorPositioned: View {
+    let rows: Int
+    let mover: FloorMover
+    @State private var position = ScrollPosition(edge: .top)
+
+    var body: some View {
+        let rows = rows, mover = mover
+        ScrollView(.vertical, showsIndicators: false) {
+            FloorRows(count: rows)
+        }
+        .scrollPosition($position)
+        .scrollDisabled(true)
+        .background(GeometryReader { geometry in
+            Color.clear.onAppear {
+                mover.range = CGFloat(rows) * 50 - geometry.size.height
+                CostNotes.set("floor.scroll.range", String(Int(mover.range)))
+            }
+        })
+        .onAppear {
+            CostNotes.set("floor.scroll.driver", "position")
+            mover.scroll = { fraction in position.scrollTo(y: fraction * mover.range) }
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                mover.find()
             }
         }
     }

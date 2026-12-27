@@ -472,3 +472,10 @@ pairs|rowsbg|rel-NTs-nh300:rel-B1r300 rel-B1r300:rel-B1e300 rel-NTs-nh300:rel-B1
 pairs|rowsbg|rel-B1r300:rel-B1j300 rel-B1e300:rel-B1j300 rel-B1i300:rel-B1j300 rel-NTs-nh300:rel-B1j300 rel-B1r300:rel-B1b300 rel-B1e300:rel-B1b300 rel-B1u300:rel-B1b300 rel-NTs-nh300:rel-B1b300
 pairs|rowsbg|rel-Z-0r300:rel-Z-16r300 rel-NTs-nh300:rel-Z-16r300 rel-B1e300:rel-Z-16r300 rel-Z-0r300:rel-Z-64r300 rel-Z-64r300:rel-Z-96r300 rel-Z-16r300:rel-Z-96r300 rel-NTs-nh300:rel-Z-96r300 rel-NTs-nh300:rel-BNr300 rel-NTs-nh300:rel-B1u300 rel-BNr300:rel-B1e300 rel-B1u300:rel-B1e300
 pairs|rowsbg|rel-NTs-nh3000:rel-B1r3000 rel-B1r3000:rel-B1e3000 rel-NTs-nh3000:rel-B1e3000 rel-B1r3000:rel-B1y3000 rel-NTs-nh3000:rel-B1y3000 rel-B1r3000:rel-B1w3000 rel-NTs-nh3000:rel-B1w3000 rel-NTs-nh3000:rel-BNr3000 rel-NTs-nh3000:rel-B1u3000 rel-B1u3000:rel-B1w3000 rel-B1r3000:rel-B1z3000 rel-NTs-nh3000:rel-B1z3000 rel-B1u3000:rel-B1z3000 rel-B1r3000:rel-B1j3000 rel-NTs-nh3000:rel-B1j3000 rel-B1r3000:rel-B1b3000 rel-NTs-nh3000:rel-B1b3000
+
+# The 27.0 lanes only, with `rowsbg` (`-S rowsbg,rowsbg18`): BN moved through a scroll position (`ScrollPosition.scrollTo(y:)`,
+# iOS 18) in place of the scroll reader, whose own update at every event is BN's excess over native on 17.5 (design
+# 2.18, R82). NOTE floor.scroll.driver = position says that the page ran as meant; floor.scroll.y<lift> where it stood.
+rowsbg18|rel-BNs300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBNs -ZTronShortRows 300 -ZTronCostSample 4000
+rowsbg18|rel-BNs3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBNs -ZTronShortRows 3000 -ZTronCostSample 4000
+pairs|rowsbg18|rel-NTs-nh300:rel-BNs300 rel-BNr300:rel-BNs300 rel-B1u300:rel-BNs300 rel-NTs-nh3000:rel-BNs3000 rel-BNr3000:rel-BNs3000 rel-B1u3000:rel-BNs3000
