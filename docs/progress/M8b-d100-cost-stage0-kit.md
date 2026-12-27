@@ -174,7 +174,10 @@ Open:
   per-frame leaves and gestures (the next page to write then: a second hot leaf outside the content, as the
   indicator's, and the library's gesture set).
 - Proposed decision 12 (17.5's floor: a stated residual, or a spike of UIKit-moved content, or wait for 27.0's
-  sweep and the forced path): the user's; nothing is built for it.
+  sweep): the user's; nothing is built for it. iOS 15–16's own floor cannot be measured on this Mac (the forced
+  lane is the fallback code on 27.0's SwiftUI); the second Mac's 15.0 / 16.0 simulators could.
+- The queue was reordered at 10:00: the forced-path verdict (`ms27f`, an exit criterion) now runs right after the
+  two 17.5 lanes (`floor2175`, `floor4175`), before 27.0's second, third and fourth set.
 - Read in the library's source on 2026-12-27, not measured yet: two `.transaction { }` hooks sit around the content
   (`ContentSizeMeasure`, directly around it; `CompletionObserver`, above the transform), and every drag offset is
   written inside `withTransaction(disablesAnimations)` (`unanimated`). A write whose transaction differs from the

@@ -2242,9 +2242,10 @@ measured bound, not an option of this design as it stands (§5.7); whether it be
     one structure measured at native's cost there (R63), and a change to the non-negotiables that only the user can
     make (the environment, preferences, focus, named coordinate spaces and anchors would have to cross a hosting
     boundary; S4 would need its wording; D87 and D60 are the precedents for scoped UIKit); (c) decide after 27.0's
-    size sweep and the forced path are read, which say whether 26 and later, and the 15–16 fallbacks, have the same
-    floor. Recommended: (c) now, since nothing of Stages 2 and 4 depends on the answer; then (b) as a spike only if
-    the user wants native's cost on 17.x. Not decided, and nothing is built for it.
+    size sweep is read, which says whether 26 and later have the same floor at 300 rows. (iOS 15–16's own floor
+    cannot be measured on this Mac: the forced lane runs the fallback code on 27.0's SwiftUI. The second Mac's 15.0
+    and 16.0 simulators could.) Recommended: (c) now, since nothing of Stages 2 and 4 depends on the answer; then
+    (b) as a spike only if the user wants native's cost on 17.x. Not decided, and nothing is built for it.
 
 ## 10. Order of work
 
