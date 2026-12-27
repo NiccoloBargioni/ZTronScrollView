@@ -411,3 +411,11 @@ edge2|rel-BW0r3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBW0 -ZTronShort
 pairs|edge2|rel-BW0r300:rel-BF300 rel-BF300:rel-BFa300 rel-BW0r300:rel-BFa300 rel-BF300:rel-BF2r300 rel-BF300:rel-BF3r300 rel-BF3r300:rel-BF3a300 rel-BW0r300:rel-BF3a300 rel-BW0r300:rel-BW3g300 rel-BF3r300:rel-D-nh300
 pairs|edge2|rel-Z-0r300:rel-Za-0r300 rel-NTs-nh300:rel-Za-0r300 rel-BW0r300:rel-Za-0r300 rel-Z-0r300:rel-D-nh300 rel-NTs-nh300:rel-D-nh300
 pairs|edge2|rel-NTs-nh3000:rel-Z-0r3000 rel-Z-0r3000:rel-Za-0r3000 rel-NTs-nh3000:rel-Za-0r3000 rel-BW0r3000:rel-BF3000 rel-BF3000:rel-BFa3000 rel-BW0r3000:rel-BFa3000 rel-NTs-nh3000:rel-BW0r3000
+# Rows with a Button and a Toggle at 300 rows, three drags: whether the native page pays the platform's hit test
+# (8 600 M instructions on the bare page, edge) at every drag as the SwiftUI pages do, and what hiding the rows from
+# accessibility leaves of the library's lift there.
+edge2|rel-NT-nhc300|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronCostRowControls 1 -ZTronShortRows 300 -ZTronCostSample 4000
+edge2|rel-D-nhc300|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronCostRowControls 1 -ZTronShortRows 300 -ZTronCostSample 4000
+edge2|rel-Z-0c300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZ -ZTronCostRowControls 1 -ZTronShortRows 300 -ZTronCostZMask 0 -ZTronCostSample 4000
+edge2|rel-Za-0c300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZa -ZTronCostRowControls 1 -ZTronShortRows 300 -ZTronCostZMask 0 -ZTronCostSample 4000
+pairs|edge2|rel-NT-nhc300:rel-D-nhc300 rel-NT-nhc300:rel-Z-0c300 rel-Z-0c300:rel-Za-0c300 rel-NT-nhc300:rel-Za-0c300
