@@ -145,6 +145,22 @@ Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only
 - (13:55) 95a16fc, 7225551: the fifth set on 17.5. Design §2.18 (R81 to R85), §1, §8, decision 12's facts, §10,
   appendix B; README; reference `s0-floor5-175-2026-12-27-rows.tsv.gz` (2.1 MB) and `.tar.gz` (4.5 MB: samples and
   frame log of the six 300-row cells of the table by run-loop root; `roots.py` on the unpacked pack reproduces it).
+- (14:55) fb13dfe, 5cbe4da, f0e1ded: an EIGHTH set of floor pages, kit scratch only, typechecked, NOT built yet
+  (build step `pebuild7` queued after `rowsbg27p`, then lanes `rowsbg327p` and `rowsbg3175`: `-S rowsbg3,rowsbg3r`,
+  23 cells, tag `rc`): B1w with the scroller's frame given to the UI test by a clear element (`FloorScrollerMark`;
+  cells `rel-B1wm*`), B1bc (the layout-blind move committed as a layout offset at the lift), Zs / Zn (the LIBRARY by
+  public API with its content inside a scroll view that cannot scroll and is as tall as its rows, alone and inside a
+  second such scroll view of the page's size; `a` = rows hidden from accessibility), the drawn probe at every
+  touch's end for any page (`-ZTronCostDrawn 1`; it also counts rows whose background is taller than the row:
+  `tall <height>x<count>`), two note-only cells (the library as it is, the native page). Also suite `ins3k` for the
+  27.0 lane of the seventh set (the third set's structure variants at 3000 rows, no build).
+- (14:55) An early look at the seventh set on 17.5 (warm-up rep and one more, per finger frame at 300 rows, M
+  instructions; native 9.8, the bare page 26.1): rows inside a scroll view that cannot scroll and is moved whole by
+  the effect (B1z) 11.6, and 104 at 3000 rows against native's 84–102; rows and effect inside an inert scroll view
+  (B1y) 15.4 = plain rows (B1e 14.9); every safe-area edge consumed above the effect (B1j, B1i) and the library with
+  `.always` (Z-96) change NOTHING (26.1; 34.6 = 34.6): the suspect of 13:55 is refuted; an effect ignored by layout
+  (B1b) 8.5, below native. B1w got NO drags (a press and a release at one point: its page's frame as XCUI reports
+  it is taller than the screen, the test's start point lay below it): void on this lane, rebuilt as B1wm.
 - (14:25) a1bd896: the sixth set on 27.0. Design §2.19 (R86 to R89), §1, §8, decisions 5 and 12, §10, appendix B
   (BF2, BF3, BW3g, BFa, BF3a, Za, BNs); `phases.py` reads runs that end before their last gesture
   (`COST_PARTIAL=1`, off by default: under XCUI the native page at 3000 rows fits two of three drags in the meter's
@@ -418,8 +434,11 @@ Open:
   lets the traps finish (2026-12-24: device deleted, `EXIT` written 45 s later).
 - One run's meter block was missing once (`rel-D-nhc`, a loaded launch): such a run is void, not explained.
 Next:
+0. (14:55) The queue after `rowsbg27p` is now `pebuild7`, `rowsbg327p`, `rowsbg3175` (the eighth set), then the
+   rest as below. Read the eighth set by its notes first too (`floor.scroller.mark`, `floor.shield.scroll`,
+   `floor.inert.scroll`, `floor.drawn.y<lift>` with its `tall` count).
 0. (14:25) Running: `rowsbg175` (started 14:16, 30 cells, 150 runs, about 15:30). Then `rowsbg27p` (with
-   `rowsbg18`), `floor3s27p`, `floor527p`, `edge2175`, `floor2175`, `ms27f`, `floor4175`, `floor27f`, `floor2`,
+   `rowsbg18` and `ins3k`), `floor3s27p`, `floor527p`, `edge2175`, `floor2175`, `ms27f`, `floor4175`, `floor27f`, `floor2`,
    `floor427p`, `fling2175`, `fling2`, `sp27p`. The suites with 3000-row cells run with `env COST_PARTIAL=1`.
    Read `rowsbg175` by its notes first (`grep '^note' <phases file>`: `floor.drawn.y<lift>` says where each new
    page's rows were drawn after each lift; a page whose rows did not move is not a cheap page), then the pairs:
