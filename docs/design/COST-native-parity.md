@@ -128,6 +128,22 @@ pages) answers it before any library change, and Stage 6 puts the options to the
 - A finger frame: the library adds 0.76 M to its bare structure's 3.02 M (native 2.21 M), and a header 1.55 M more.
   Removing all of the first leaves D at 1.37x native in instructions and 1.09–1.27x in performance-core cycles.
 
+**After the 17.5 verdict run (§2.10; iOS 17.5, Release, 16 pairs; its floor, attribution and size runs follow).**
+
+- 17.5 fails the rows 27.0 fails, the first start included, and by more: a finger frame costs 2.6x native's
+  instructions and 1.9–2.4x its milliseconds (6.0 against 2.27 M, 4.1–4.3 against 1.9–2.3 ms), a start 5.2–6.1x, a
+  lift 3.2–3.5x, a deceleration frame 3.3–3.7x.
+- The excess over 27.0 is work per row of content: 0.11–0.12 M instructions per row in every finger frame, against
+  0.05 M on 27.0 and 0.025 M on the native page. With two rows the 17.5 page costs what the 27.0 page does. What that
+  work is has not been read: the 17.5 attribution run says. Stage 5 is no longer conditional.
+- F5 is the first lift of a launch: 13–15 ms against 3 ms in Release (34–36 M instructions against 2.8 M), 24 ms in
+  Debug; later lifts 6 ms against 2.5 ms. 26 M of it is first use, which 27.0 does not have at its lift.
+- A held finger fails in milliseconds (1.12–1.15x) with the instructions equal: 10–12 % more cycles for the same
+  count, in every held frame.
+- 27.0's dear first touch (104 M on the main thread) is not on 17.5 (24 M against 13.5 M).
+- On 17.5 the two pages run each phase on the same kind of core, so its milliseconds agree with its cycles; the
+  equal-core column there is the efficiency core's (decision 10's wording has to allow it).
+
 **Decisions needed from the user: §9.** The first is whether the per-phase pass rule of §4 replaces item 108's pooled windows.
 
 ## 2. What the saved measurements say
