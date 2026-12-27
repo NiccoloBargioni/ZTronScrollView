@@ -346,4 +346,9 @@ floor5|rel-BNr300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBN -ZTronShortRo
 # rel-BNp: BN with the probe of the frame a move lands in (NOTE flush.GSC = in the gesture's own run-loop turn,
 # flush.GCS = a later turn of the same display frame, GC then S... = a display frame late); its costs are not read.
 floor5|rel-BNp|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBNp -ZTronShortRows 30 -ZTronCostSample 4000
+# Rows whose background does not read the safe area, on the native page (B0e) and on BN (BNe), at 300 rows: whether
+# native's own cost per row is that resolution.
+floor5|rel-B0e300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB0e -ZTronShortRows 300 -ZTronCostSample 4000
+floor5|rel-BNer300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBNe -ZTronShortRows 300 -ZTronCostSample 4000
 pairs|floor5|rel-B1:rel-BN rel-NTs-nh:rel-BN rel-B1r300:rel-BNr300 rel-NTs-nh300:rel-BNr300
+pairs|floor5|rel-NTs-nh300:rel-B0e300 rel-BNr300:rel-BNer300 rel-B0e300:rel-BNer300

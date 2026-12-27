@@ -20,6 +20,7 @@ import Observation
 //   floorBN   the rows in a native ScrollView with scrolling off, moved from the page's DragGesture through a scroll reader
 //             (`scrollTo` with a unit-point anchor on the whole content): pure SwiftUI, UIKit's scroll view does the move
 //   floorBN23 BN under the observer gesture and the clock
+//   floorBNe  BN with rows whose background does not read the safe area; floorB0e = the native page with those rows
 //   floorBNp  BN with a probe of the frame a move lands in (NOTE flush.GSC = with the gesture, flush.GCS = one frame late)
 //   floorZ    the library itself in this frame, its optional parts by mask (`CostLibraryScreens.swift`)
 // The second set (design 2.9, appendix B "Pages to add"; suite `floor2`):
@@ -380,13 +381,16 @@ struct CostFloorScreen: View {
         case "floorB23": pull(observer: true, clock: true, probe: false)
         case "floorB23t": pull(observer: true, clock: true, probe: false, transacted: true)
         case "floorBP": pull(observer: false, clock: false, probe: true)
-        case "floorB0g", "floorB0b", "floorB0p", "floorB0a": FloorNativePage(kind: kind, rows: rows)
+        case "floorB0g", "floorB0b", "floorB0p", "floorB0a", "floorB0e": FloorNativePage(kind: kind, rows: rows)
         case "floorB1v", "floorB1n", "floorB1c", "floorB1k", "floorB1g", "floorB1o", "floorB1a":
             pull(observer: false, clock: false, probe: false, moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot)))
         case "floorB1u":
             pull(observer: false, clock: false, probe: false, moved: FloorHosted(rows: rows, mover: mover), mover: mover)
         case "floorBN":
             pull(observer: false, clock: false, probe: false, moved: FloorScrolled(rows: rows, mover: mover), mover: mover)
+        case "floorBNe":
+            pull(observer: false, clock: false, probe: false, moved: FloorScrolled(rows: rows, mover: mover, plain: true),
+                 mover: mover)
         case "floorBNp":
             pull(observer: false, clock: false, probe: false, moved: FloorScrolled(rows: rows, mover: mover, probing: true),
                  mover: mover)
@@ -509,6 +513,9 @@ struct FloorNativePage: View {
                     ForEach(0..<rows, id: \.self) { i in
                         HeaderRow(index: i).onTapGesture { CostNotes.bump("floor.tap") }
                     }
+                } else if kind == "floorB0e" {
+                    // The fifth set: rows whose background does not read the safe area, on the native page.
+                    ForEach(0..<rows, id: \.self) { FloorPlainRow(index: $0) }
                 } else {
                     ForEach(0..<rows, id: \.self) { HeaderRow(index: $0) }
                 }
@@ -1106,13 +1113,15 @@ struct FloorScrolled: View {
     let mover: FloorMover
     /// BNp: with the probe of where a move lands (`FloorMover.probing`).
     var probing = false
+    /// BNe: rows whose background does not read the safe area.
+    var plain = false
     static let contentID = "floor.scrolled.content"
 
     var body: some View {
-        let rows = rows, mover = mover, probing = probing
+        let rows = rows, mover = mover, probing = probing, plain = plain
         ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) {
-                FloorRows(count: rows).id(FloorScrolled.contentID)
+                FloorRows(count: rows, plain: plain).id(FloorScrolled.contentID)
             }
             .modifier(FloorScrollOff())
             .background(GeometryReader { geometry in
