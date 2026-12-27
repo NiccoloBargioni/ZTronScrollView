@@ -2217,8 +2217,10 @@ not been measured. The lift costs native 2.5 M and 6–8 ms, and the library 2 3
   nothing to a user without one. Whether the three gestures can share one modifier without changing D31's, D60's
   and D86's behaviour is not known; nothing is built.
 - R80 is no longer the library's to fix: the re-insertion is the floor's on 27.0. The seventh set's cells at 3000
-  rows say which pure-SwiftUI structure avoids it, if any (rows inside a scroll view that the effect moves whole;
-  `floor3s` adds a compositing group between the effect and the rows).
+  rows say which pure-SwiftUI structure avoids it, if any (rows inside a scroll view that the effect moves whole,
+  rows whose background does not read the safe area). A suite added for this question runs in the same lane
+  (`ins3k`, no build: the third set's structure variants at 3000 rows; no geometry group, a compositing group in
+  its place or under it, a clip, SwiftUI's own offset, a visual effect).
 - The first-touch and edge rows of §4 keep their two readings: with a client, where the kit runs, and without one
   (§2.17). A row judged on XCUI sessions alone overstates the library's edges ten times at 300 rows.
 

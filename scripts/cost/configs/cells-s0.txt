@@ -479,3 +479,16 @@ pairs|rowsbg|rel-NTs-nh3000:rel-B1r3000 rel-B1r3000:rel-B1e3000 rel-NTs-nh3000:r
 rowsbg18|rel-BNs300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBNs -ZTronShortRows 300 -ZTronCostSample 4000
 rowsbg18|rel-BNs3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBNs -ZTronShortRows 3000 -ZTronCostSample 4000
 pairs|rowsbg18|rel-NTs-nh300:rel-BNs300 rel-BNr300:rel-BNs300 rel-B1u300:rel-BNs300 rel-NTs-nh3000:rel-BNs3000 rel-BNr3000:rel-BNs3000 rel-B1u3000:rel-BNs3000
+
+# The 27.0 lanes only, with `rowsbg` in one lane (`-S rowsbg,rowsbg18,ins3k`): the bare page's structure variants of the
+# third set at 3000 rows, for design 2.19's R88 (on 27.0 SwiftUI re-inserts every row's layer in every frame under a
+# moving effect, 70 of the bare page's 216 M an update at 3000 rows). Which structure keeps the rows' layers out of the
+# per-frame update: no geometry group (B1n), a compositing group in its place (B1c) or under it (B1g), a clip (B1k),
+# SwiftUI's own offset (B1o), a visual effect (B1x). No build: the page kinds are the third set's. References in `rowsbg`.
+ins3k|rel-B1n3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1n -ZTronShortRows 3000 -ZTronCostSample 4000
+ins3k|rel-B1c3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1c -ZTronShortRows 3000 -ZTronCostSample 4000
+ins3k|rel-B1g3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1g -ZTronShortRows 3000 -ZTronCostSample 4000
+ins3k|rel-B1k3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1k -ZTronShortRows 3000 -ZTronCostSample 4000
+ins3k|rel-B1o3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1o -ZTronShortRows 3000 -ZTronCostSample 4000
+ins3k|rel-B1x3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1x -ZTronShortRows 3000 -ZTronCostSample 4000
+pairs|ins3k|rel-B1r3000:rel-B1n3000 rel-B1r3000:rel-B1c3000 rel-B1r3000:rel-B1g3000 rel-B1r3000:rel-B1k3000 rel-B1r3000:rel-B1o3000 rel-B1r3000:rel-B1x3000 rel-NTs-nh3000:rel-B1n3000 rel-NTs-nh3000:rel-B1c3000 rel-NTs-nh3000:rel-B1g3000 rel-NTs-nh3000:rel-B1k3000 rel-NTs-nh3000:rel-B1o3000 rel-NTs-nh3000:rel-B1x3000
