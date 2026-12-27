@@ -106,8 +106,11 @@ Open:
   transaction inside one event flushes the pending one (one update per start, 2.7 M; two per lift, 1.5 M; none in a
   finger frame). The rule in isolation and what each remedy of design §5.4 item 1 saves: floor page BW, five
   variants, to add before Stage 4's first item is designed.
-- Design R31: the touch-down's 3.2 M of gesture and hit-test machinery over the bare structure is not named (the
-  samples of `s0-attr-27p-2026-12-27.tar.gz` can say).
+- Design R31: the touch-down's 3.2 M of gesture and hit-test machinery over the bare structure is named (event
+  binding to more responders, gesture values rebuilt at each touch-down, deeper hit testing). 0.9 M of it is the
+  pinch, which the library attaches also where the page cannot zoom (`PinchGestureAttach` is unconditional; UIKit has
+  no pinch recognizer when zooming is disabled): floor pages B23p / B23q measure it. Why the content is hit-tested
+  down to the rows' text is not read.
 - Design R32: an environment value that changes every frame on a header page (0.49 M of environment checks a frame)
   is not located in the sources.
 - Another session's simulator (iPhone 18 Pro 897F9D8D-…, booted at 01:13 on 2026-12-27) was still booted at 03:00. Not

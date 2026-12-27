@@ -851,8 +851,25 @@ deceleration frames.
 **R31. The start and the touch-down, attributed (answers R14).** The start is the lift's two mechanisms again (the flag
 writes and the flip: accessibility 2.7 M, observation 1.7 M, graph updates 3.3 M) and 2.4 M more in SwiftUI's gesture
 machinery than the bare structure spends recognising the same drag. A later touch-down's excess is that machinery
-almost alone: 8.0 M against 4.8 M. What makes D's tree dearer to hit-test and bind than the bare structure's is not
-read yet (the hit gates and the modifier stack around the content are the candidates; the same samples can say).
+almost alone: 8.0 M against 4.8 M. **Named since (the same samples, each function with everything it calls, per later
+touch-down; D's three no-chrome cells, 24 touch-downs, against the bare structure's 8; the figures overlap):**
+
+| Where | D | B23 |
+|---|---|---|
+| Delivering the touch-down to SwiftUI's gestures (`EventBindingManager.sendDownstream`) | 5.0 M | 2.4 M |
+| of which binding the event to the gesture responders (`GestureResponder.bindEvent`) | 1.65 M | 0.34 M |
+| of which building gesture values again (`makeDebuggableGesture`) | 1.19 M | none |
+| of that, the magnify gesture's (`MagnifyGesture._makeGesture` under the simultaneous pair) | 0.90 M | none |
+| Hit testing: gesture responders / content shapes / the rows' text responders | 1.66 / 1.38 / 0.96 M | 0.66 / 0.49 / none |
+| Graph updates in the touch-down's frame (the tracking flags and their readers) | 3.4 M | 1.8 M |
+
+Two things follow. The library attaches its pinch (and builds it at every touch-down) on a page that cannot zoom:
+`PinchGestureAttach` is unconditional (`PanGestureAdapter.swift:81`, `PinchGestureAdapter.swift:83`–`106`) and the
+session ignores its events when zoom is off (`PinchSession.swift:136`). UIKit's scroll view has no pinch recognizer
+at all then (`UIScrollView.h`: "`pinchGestureRecognizer` will return nil when zooming is disabled"). That is 0.9 M
+of a touch-down and an unmeasured share of every finger frame's 0.21 M of gesture machinery over the bare structure.
+And the content is hit-tested down to every row's text at each touch-down, which the bare page's is not; why is not
+read (the bare page's gesture sits on a shape that covers the content).
 
 **R32. Finger frames, attributed.** Instructions per late finger frame, second and third drag (means over every late
 frame, so a little below §2.7's medians):
@@ -1336,8 +1353,14 @@ after Stage 3.
 2. **The flip on the content (§3.2, cause D; decision 5).** Measured at 1.5 M of environment checks and 2.5 M of
    accessibility attachments per lift (0.5 M and 2.7 M per start), 36 % of the lift's excess, and both grow with the
    content. Its remedies touch D11's ruling and stay the user's.
-3. **The touch-down's 3.2 M of gesture and hit-test machinery** over the bare structure (8.0 M against 4.8 M): read
-   in the samples which responders and gates it is, then decide.
+3. **The touch-down's 3.2 M of gesture and hit-test machinery** over the bare structure (8.0 M against 4.8 M), named
+   in R31: event binding to more gesture responders, gesture values rebuilt at each touch-down, deeper hit testing.
+   One candidate is plain parity: **no pinch (and no double tap) attached while the page cannot zoom**, as UIKit has
+   no pinch recognizer then; 0.9 M of each touch-down and part of each finger frame. Zoom can become possible while
+   the view lives (limits relative to the fit scale are recomputed on a resize), so the gesture follows
+   `isZoomEnabled`, a value that changes at a resize at most. Whether a gesture disabled by name costs nothing or
+   must be absent is measured first (floor pages B23p, B23q). It touches `PinchGestureAttach` beside `GestureAttach`:
+   the whole UI suite on every lane.
 4. **The first touch of a launch leaves this list** (R27): 71–75 % of it is the Swift runtime's conformance lookups
    for SwiftUI's own gesture types, the rest is at native's level, and warming cannot reach it (no public call
    builds a gesture's graph before its first event). It comes back only if B0g shows that a native page with a tap
@@ -1446,7 +1469,8 @@ has needed the whole UI suite, and D86's rule for 26+; it is listed here, not pr
 | Native's `didScroll` cadence under the same drag | The cadence counter on NT | One touch event per frame or none (R9) |
 | Whether pure SwiftUI can reach native at all | The floor pages on a calm Mac | 27.0: finger frames at native in ms and 1.04–1.12x in instructions (1.30x like for like); the first touch 5x; every other row at or below native (§2.8). 17.5: running |
 | Whether cost grows with content | The size sweep | Open: queued |
-| What the lift, the start and the touch-down frames do (R12 to R14) | The attribution suite at 4000 Hz | Read (R29 to R31): graph updates inside the observable writes, the flip's environment and accessibility work, gesture machinery; the library's own code 3–4 %. The touch-down's 3.2 M of gesture machinery: not yet named |
+| What the lift, the start and the touch-down frames do (R12 to R14) | The attribution suite at 4000 Hz | Read (R29 to R31): graph updates inside the observable writes, the flip's environment and accessibility work, gesture machinery; the library's own code 3–4 %. The touch-down's 3.2 M of gesture machinery is named (R31): event binding, gesture values rebuilt (0.9 M of it the pinch on a page that cannot zoom), deeper hit testing |
+| What the pinch costs a page that cannot zoom, per touch-down and per finger frame, and whether a gesture disabled by name is free (R31) | Floor pages B23p, B23q | Open: pages written, not yet run |
 | What the first touch of a launch pays for, and whether once per process or once per page (R12) | The floor and attribution runs; a second page in one launch | Read (R27): 71–75 % conformance lookups of the Swift runtime for SwiftUI's gesture types. Once per process: inferred, not run |
 | Whether a native page with a SwiftUI gesture in its rows pays the first-touch lookups too (R27) | The size sweep's native page with controls; floor page B0g; a sampled run of both | It pays 190–192 M at its first touch-down (three kit-check runs; the ZTron page on the same rows 240–241 M). That they are the same lookups: not sampled yet |
 | What the ZTron page's first start spends 127 M on when the rows hold controls (R27) | The size sweep; a sampled three-drag run of the pair | Open: the flip reaching the controls for the first time is the candidate |
