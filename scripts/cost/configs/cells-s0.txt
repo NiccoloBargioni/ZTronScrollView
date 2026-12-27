@@ -313,3 +313,26 @@ floor4|rel-B23M-noA|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23M -ZTronSho
 floor4|rel-B23M-noR|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23M -ZTronShortRows 30 -ZTronCostChainMask 6780 -ZTronCostSample 4000
 pairs|floor4|rel-B23L:rel-B23M-all rel-B23t:rel-B23M-0 rel-B23M-0:rel-B23M-H rel-B23M-0:rel-B23M-G rel-B23M-0:rel-B23M-S rel-B23M-0:rel-B23M-A rel-B23M-0:rel-B23M-R
 pairs|floor4|rel-B23M-all:rel-B23M-noH rel-B23M-all:rel-B23M-noG rel-B23M-all:rel-B23M-noS rel-B23M-all:rel-B23M-noA rel-B23M-all:rel-B23M-noR
+
+# The library itself in the floor pages' frame, its optional parts by launch-argument mask (floor page Z,
+# harness/overlay CostLibraryScreens.swift; design appendix B): the floor pages take the library's structure from
+# below with no library code, this suite takes the library from above through its public API. -ZTronCostZMask: 1 the
+# scroll indicators, 2 the default scroll anchor, 4 the refresher, 16 rows whose background does not read the safe
+# area. Mask 0 is the library's smallest configuration, mask 7 the demo's page without a header (rel-D-nh) in the
+# floor pages' frame. Three drags each, sampled; at 30 and 300 rows.
+floor5|rel-NTs-nh|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 30 -ZTronCostNativeSafe 1 -ZTronCostSample 4000
+floor5|rel-B23t|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23t -ZTronShortRows 30 -ZTronCostSample 4000
+floor5|rel-D-nh|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronShortRows 30 -ZTronCostSample 4000
+floor5|rel-Dx-nh|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronShortRefresher 0 -ZTronShortRows 30 -ZTronCostSample 4000
+floor5|rel-Z-0|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZ -ZTronShortRows 30 -ZTronCostZMask 0 -ZTronCostSample 4000
+floor5|rel-Z-1|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZ -ZTronShortRows 30 -ZTronCostZMask 1 -ZTronCostSample 4000
+floor5|rel-Z-3|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZ -ZTronShortRows 30 -ZTronCostZMask 3 -ZTronCostSample 4000
+floor5|rel-Z-7|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZ -ZTronShortRows 30 -ZTronCostZMask 7 -ZTronCostSample 4000
+floor5|rel-Z-16|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZ -ZTronShortRows 30 -ZTronCostZMask 16 -ZTronCostSample 4000
+floor5|rel-NTs-nh300|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 300 -ZTronCostNativeSafe 1 -ZTronCostSample 4000
+floor5|rel-B23t300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23t -ZTronShortRows 300 -ZTronCostSample 4000
+floor5|rel-D-nh300|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronShortRows 300 -ZTronCostSample 4000
+floor5|rel-Z-0r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZ -ZTronShortRows 300 -ZTronCostZMask 0 -ZTronCostSample 4000
+floor5|rel-Z-16r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZ -ZTronShortRows 300 -ZTronCostZMask 16 -ZTronCostSample 4000
+pairs|floor5|rel-Z-0:rel-Z-1 rel-Z-1:rel-Z-3 rel-Z-3:rel-Z-7 rel-Z-7:rel-D-nh rel-Z-3:rel-Dx-nh rel-B23t:rel-Z-0 rel-NTs-nh:rel-Z-0 rel-Z-0:rel-Z-16 rel-NTs-nh:rel-D-nh
+pairs|floor5|rel-Z-0r300:rel-Z-16r300 rel-B23t300:rel-Z-0r300 rel-Z-0r300:rel-D-nh300 rel-NTs-nh300:rel-Z-0r300 rel-NTs-nh300:rel-Z-16r300 rel-NTs-nh300:rel-D-nh300

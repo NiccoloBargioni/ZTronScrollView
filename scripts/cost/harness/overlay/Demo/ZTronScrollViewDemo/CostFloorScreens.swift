@@ -395,6 +395,7 @@ struct CostFloorScreen: View {
                  moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot)))
         case "floorBW0", "floorBW1", "floorBW3", "floorBWc", "floorBF", "floorBFd", "floorBFh", "floorBFe":
             FloorEdgePage(kind: kind, rows: rows)
+        case "floorZ": CostLibraryPage(rows: rows)   // the library itself, its optional parts by mask (CostLibraryScreens.swift)
         case "floorB2d": pull(observer: false, clock: true, probe: false).modifier(FloorExtraGesture(kind: kind))
         case "floorB23p", "floorB23q": pull(observer: true, clock: true, probe: false).modifier(FloorExtraGesture(kind: kind))
         default: pull(observer: false, clock: false, probe: false)
