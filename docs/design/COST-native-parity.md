@@ -2162,14 +2162,14 @@ milliseconds, and the accessibility attachments from the samples, summed over th
 | Za: the library, rows hidden | 3 | 37.4–39.9 M, 3.3–3.6 ms | 49.9 M, 11.4–12.0 ms | 16.1 / 13.2 M |
 
 **R86. With a client, the flip costs one accessibility pass per gesture modifier above the content (R73, now by
-experiment).** 111, 172 and 233 M at each edge for one, two and three modifiers: 61 M a modifier at 300 rows
-(0.20 M per row and modifier at that size, and about 2 M at 3000 rows: the term is quadratic). The sampled
-attachments say the same (61, 122 and 180 M at the start; 55, 109 and
-162 M at the lift). Without a flip three modifiers cost nothing at the edges (BW3g equals BW0 within 4 %) and 4 %
-of a finger frame (13.9 against 13.3 M). The library equals the three-modifier page (0.95x at the start, 1.00x at
-the lift): in the measured page it has three, the catch observer and the pan as two simultaneous gestures
-(`GestureAttach`, `PanGestureAdapter.swift:155`) and the pinch (`PinchGestureAdapter.swift:97`). A double-tap zoom
-adds a fourth; the pan's other modes compose the observer and the pan into one.
+experiment).** 111, 172 and 233 M at each edge for one, two and three modifiers: 61 M a modifier at 300 rows (0.20 M
+per row and modifier at that size, and about 2 M at 3000 rows: the term is quadratic). The sampled attachments say the
+same (61, 122 and 180 M at the start; 55, 109 and 162 M at the lift). Without a flip three modifiers cost nothing at
+the edges (BW3g equals BW0 within 4 %) and 4 % of a finger frame (13.9 against 13.3 M). The library equals the
+three-modifier page (0.95x at the start, 1.00x at the lift): in the measured page it has three, the catch observer and
+the pan as two simultaneous gestures (`GestureAttach`, `PanGestureAdapter.swift:155`) and the pinch
+(`PinchGestureAdapter.swift:97`). A double-tap zoom adds a fourth; the pan's other modes compose the observer and the
+pan into one.
 
 **R87. With the rows hidden from accessibility the per-modifier term is gone.** Three modifiers then cost 4.4 M more
 than one at the start and 2.1–2.4 M more at the lift. What is left of the flip is 36–37 M above the page without a
@@ -2226,7 +2226,7 @@ not been measured. The lift costs native 2.5 M and 6–8 ms, and the library 2 3
   (`ins3k`, no build: the third set's structure variants at 3000 rows; no geometry group, a compositing group in
   its place or under it, a clip, SwiftUI's own offset, a visual effect).
 - The first-touch and edge rows of §4 keep their two readings: with a client, where the kit runs, and without one
-  (§2.17). A row judged on XCUI sessions alone overstates the library's edges ten times at 300 rows.
+  (§2.17). A row judged on XCUI sessions alone overstates the library's edges seven to ten times at 300 rows.
 
 ## 3. Where the cost comes from
 
