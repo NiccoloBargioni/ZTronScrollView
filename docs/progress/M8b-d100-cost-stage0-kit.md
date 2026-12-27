@@ -152,6 +152,20 @@ Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only
 - (13:55) 95a16fc, 7225551: the fifth set on 17.5. Design §2.18 (R81 to R85), §1, §8, decision 12's facts, §10,
   appendix B; README; reference `s0-floor5-175-2026-12-27-rows.tsv.gz` (2.1 MB) and `.tar.gz` (4.5 MB: samples and
   frame log of the six 300-row cells of the table by run-loop root; `roots.py` on the unpacked pack reproduces it).
+- (15:45) 9b2810d, 8e4aa8b: FOUR MORE PAGES in the eighth set (kit scratch, typechecked rc 0, NOT built yet; suite
+  `rowsbg3` now 20 cells + 13 references in `rowsbg3r`, 43 pairs; `S/tools/pe-build7.sh` also checks the marker
+  `floor.uikit.move`), after an attribution of the 17.5 lane at 3000 rows (design §2.20's second by-root table
+  and R94; `COST_PARTIAL=1 roots.py … late 2 <the seven 3000-row cells>` on `S/s0/out-rowsbg175`): the touch event
+  costs 24–33 M at 3000 rows on every page whose rows share the touched view's graph, NATIVE INCLUDED (27.9 M),
+  and 2.8 M on B1u; the commit has two halves: under a graph update (native 54.5, B1e / B1y / B1z 66–73, B1 172,
+  B1b 0.2, B1u 59.7) and the rest = display list and layers (native 0.6, B1z 1.0, every other page 34–48, B1b
+  44.6). So B1z removes the display-list half, B1b the graph half, and no measured page has both.
+  `floorB1zb` = B1z's inner scroll view moved by `FloorBlindLeaf` (prediction: about 30 M a frame at 3000 rows, a
+  third of native's; a bound, as B1b); `floorB1zc` = that move committed at the lift (`FloorBlindOrCommitLeaf`,
+  `commits` in `pull`); `floorB1ue` = B1u with plain rows (`FloorHosted(plain:)`); `floorB1ul` = B1u moved through
+  `target.layer.setAffineTransform` (`FloorMover.layerOnly`: UIKit tells no geometry observer, SwiftUI does
+  nothing while the rows move). The two UIKit cells run with `-ZTronCostDrawn 1` (they are not in
+  `FloorDrawn.kinds`).
 - (15:30) 44c1f44: the seventh set on 17.5. Design §2.20 (R90 to R93; §1, §8, decision 12's fact block, §10,
   appendix B rows for B1bc and Zs / Zn), README (the set's paragraph with its recompute commands; `rowsbg3` and
   `rowsbg3r` in the suite list; `-ZTronCostDrawn`), reference rows `s0-rowsbg-175-2026-12-27-rows.tsv.gz` (1.6 MB)
@@ -253,6 +267,11 @@ Decisions:
   growth exists on the current OS is the number most missed), then the second set on 17.5 with the 300-row edge
   cells, then the fourth set.
 Open:
+- (15:45) (d1)'s first hazard to settle in a spike is ZOOM: a scale applied outside a platform view magnifies its
+  bitmap, so zoomed text would blur (expected, not measured); the scale would have to stay inside the scroll view
+  and only the translation move it. Also unmeasured: where the per-row cost of a touch event comes from (0.009 M
+  per row, native's too on 17.5; read it on 27.0, where SwiftUI's symbols have names, from `rowsbg27p`'s 3000-row
+  cells before calling it irreducible).
 - (15:30) Decision 12 has two pure-SwiftUI candidates since §2.20, both measured as floors on 17.5 only, neither
   built in the library, the choice the user's: (d1) the content inside a native scroll view that cannot scroll,
   moved whole (keeps layout, touches and geometry; the scroll view's own behaviours must be switched off or
