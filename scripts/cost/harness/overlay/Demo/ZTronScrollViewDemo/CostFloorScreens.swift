@@ -21,6 +21,7 @@ import Observation
 //             (`scrollTo` with a unit-point anchor on the whole content): pure SwiftUI, UIKit's scroll view does the move
 //   floorBN23 BN under the observer gesture and the clock
 //   floorBNe  BN with rows whose background does not read the safe area; floorB0e = the native page with those rows
+//   floorBN4  B4's stepped spring moving BN's scroll view (a clock frame with the native mover)
 //   floorBNp  BN with a probe of the frame a move lands in (NOTE flush.GSC = with the gesture, flush.GCS = one frame late)
 //   floorZ    the library itself in this frame, its optional parts by mask (`CostLibraryScreens.swift`)
 // The second set (design 2.9, appendix B "Pages to add"; suite `floor2`):
@@ -280,13 +281,19 @@ struct FloorClock: View {
 struct FloorStepper: View {
     let hot: FloorHot
     @ObservedObject var phase: FloorPhase
+    /// BN4: the tick also moves the native scroll view (nothing reads `hot` there).
+    var mover: FloorMover? = nil
     var body: some View {
         TimelineView(.animation(paused: !phase.ticking)) { ctx in
             Color.clear.costOnChange(of: ctx.date) { date in
                 CostNotes.bump("floor.tick")
                 let t = date.timeIntervalSince(phase.t0)
                 hot.y = CostFloor.travel * CGFloat(CostFloor.spring(t))
-                if t >= CostFloor.duration { phase.ticking = false }
+                mover?.move(to: hot.y)
+                if t >= CostFloor.duration {
+                    phase.ticking = false
+                    mover?.lifted()
+                }
             }
         }
     }
@@ -375,7 +382,7 @@ struct CostFloorScreen: View {
 
     @ViewBuilder private var page: some View {
         switch kind {
-        case "floorB4", "floorB5", "floorB6": motion
+        case "floorB4", "floorB5", "floorB6", "floorBN4": motion
         case "floorB2": pull(observer: true, clock: false, probe: false)
         case "floorB3": pull(observer: false, clock: true, probe: false)
         case "floorB23": pull(observer: true, clock: true, probe: false)
@@ -458,7 +465,7 @@ struct CostFloorScreen: View {
     }
 
     private var motion: some View {
-        let hot = hot, phase = phase, kind = kind
+        let hot = hot, phase = phase, kind = kind, mover = mover
         let tap = DragGesture(minimumDistance: 0).onEnded { _ in
             guard !phase.started else { return }
             phase.started = true
@@ -473,6 +480,7 @@ struct CostFloorScreen: View {
         return frame(Group {
             switch kind {
             case "floorB4": content.modifier(FloorLeaf(hot: hot)).background(FloorStepper(hot: hot, phase: phase))
+            case "floorBN4": FloorScrolled(rows: rows, mover: mover).background(FloorStepper(hot: hot, phase: phase, mover: mover))
             case "floorB5": content.modifier(FloorSampled(phase: phase))
             default: content.modifier(FloorAnimated(phase: phase))
             }

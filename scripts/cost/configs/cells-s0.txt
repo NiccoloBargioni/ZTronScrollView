@@ -352,3 +352,11 @@ floor5|rel-B0e300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB0e -ZTronShortR
 floor5|rel-BNer300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBNe -ZTronShortRows 300 -ZTronCostSample 4000
 pairs|floor5|rel-B1:rel-BN rel-NTs-nh:rel-BN rel-B1r300:rel-BNr300 rel-NTs-nh300:rel-BNr300
 pairs|floor5|rel-NTs-nh300:rel-B0e300 rel-BNr300:rel-BNer300 rel-B0e300:rel-BNer300
+# BN under the observer gesture and the clock (the library's bare structure with the native mover) against B23t, and
+# B4's stepped spring moving BN's scroll view (a clock frame with the native mover) against B4, at 60 rows as the
+# size sweep's clock cells (NOTE floor.scroll.y1 = where the spring left the content, about 300).
+floor5|rel-BN23|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBN23 -ZTronShortRows 30 -ZTronCostSample 4000
+floor5|rel-BN23r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBN23 -ZTronShortRows 300 -ZTronCostSample 4000
+floor5|rel-B4r60|t|@bid=dev.ztron.cost.R -ZTronShortHost floorB4 -ZTronShortRows 60 -ZTronCostSample 4000
+floor5|rel-BN4r60|t|@bid=dev.ztron.cost.R -ZTronShortHost floorBN4 -ZTronShortRows 60 -ZTronCostSample 4000
+pairs|floor5|rel-B23t:rel-BN23 rel-B23t300:rel-BN23r300 rel-NTs-nh:rel-BN23 rel-NTs-nh300:rel-BN23r300 rel-BN:rel-BN23 rel-B4r60:rel-BN4r60

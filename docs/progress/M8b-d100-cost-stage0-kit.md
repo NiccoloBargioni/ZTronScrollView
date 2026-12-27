@@ -179,9 +179,10 @@ Open:
 - The queue as rewritten at 10:12 (the one before: `S/s0/chain.queue.before-1012`): `pebuild4` = `bash
   S/tools/pe-build4.sh` (the build with floor page Z; on a failure the old apps stay, the chain goes on and the two
   `floor5` lanes are switched off by `out-<name>/SKIPPED`; previous apps to `S/s0/apps-old4`), `floor2175`,
-  `floor5175` = `-S floor5 -l 175 -r 7 --minpairs 6 --tag v5` (19 cells, 133 runs, about 50 min), `floor4175`,
-  `ms27f` (the forced-path verdict, an exit criterion, moved up), `floor3s27p`, `floor2`, `floor527p`, `floor427p`,
-  `fling2175`, `fling2`, `sp27p`.
+  `floor5175` = `-S floor5 -l 175 -r 7 --minpairs 6 --tag v5` (25 cells, 175 runs, about 65 min), `floor4175`,
+  `ms27f` (the forced-path verdict, an exit criterion, moved up), `floor27f` = `-S floor -l 27f -r 11 --tag fl` (the
+  first set of floor pages with every fallback forced, added 10:18), `floor3s27p`, `floor2`, `floor527p`,
+  `floor427p`, `fling2175`, `fling2`, `sp27p`.
 - Floor page Z (7b497aa; `CostLibraryScreens.swift`, the one overlay file that imports the library): the library in
   the floor pages' frame, its optional parts by `-ZTronCostZMask` (1 indicators, 2 default scroll anchor, 4
   refresher, 16 rows whose background does not read the safe area). Typechecked against the library's module of the
@@ -200,7 +201,12 @@ Open:
   an edge, no zoom), not a proposal. `rel-BNp` is the same page with a probe of the frame a move lands in: NOTE
   `flush.GSC` = UIKit's offset changed in the gesture's own run-loop turn (drawn with the gesture), `flush.GCS` = in
   a later turn of the same display frame, `flush.GC` with frames that start with `S` = a display frame late (a
-  scroller that trails the finger by a frame is not an option, whatever it costs).
+  scroller that trails the finger by a frame is not an option, whatever it costs). In the same suite: `rel-BN23`
+  (BN under the observer gesture and the clock, against `rel-B23t`: the library's bare structure with each
+  mover), `rel-BN4r60` (the stepped spring moving the scroll view, against `rel-B4r60`: a clock frame with each
+  mover; `floor.scroll.y1` = where the spring left the content), and `rel-B0e300` / `rel-BNer300` (rows whose
+  background does not read the safe area on the native page and on BN: whether native's own 0.021 M per row is
+  that resolution).
 - Read in the library's source on 2026-12-27, not measured yet: two `.transaction { }` hooks sit around the content
   (`ContentSizeMeasure`, directly around it; `CompletionObserver`, above the transform), and every drag offset is
   written inside `withTransaction(disablesAnimations)` (`unanimated`). A write whose transaction differs from the
