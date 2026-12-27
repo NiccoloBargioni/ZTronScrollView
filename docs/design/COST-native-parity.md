@@ -2363,10 +2363,11 @@ layout ignores the effect (B1b, 0.2 M). The rest, which is the display list and 
 So B1z removes the display-list half and B1b the graph half, and no page of this set has both. A scroll view moved
 whole by an effect that layout ignores should pay neither: by these parts, about 30 M a frame at 3000 rows, a
 third of native's. That is a prediction, not a measurement; the eighth set has the page (B1zb).
-B1u's commit (93.7 M) is the largest of the cheap pages': its hosting view is told of every move (UIKit tells a
-view's geometry observers when its transform changes), and its rows, which read the safe area, resolve again.
-The eighth set has the two fairer bounds: the same page with rows that do not read the safe area (B1ue), and the
-page moved through the hosting view's layer, which tells nobody (B1ul).
+B1u's commit (93.7 M) is the largest of the cheap pages', 59.7 M of it under a graph update: the hosted rows are
+derived again in every frame although no SwiftUI view reads the pull. The likely cause, not shown by this lane:
+UIKit tells a hosting view when its transform changes, and its rows, which read the safe area, resolve again.
+The eighth set tests it with two fairer bounds: the same page with rows that do not read the safe area (B1ue), and
+the page moved through the hosting view's layer, which should tell nobody (B1ul).
 
 **What this does to the plan.**
 
