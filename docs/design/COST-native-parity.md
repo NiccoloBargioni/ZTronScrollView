@@ -1712,6 +1712,127 @@ A late frame's 95th percentile follows its median on every page (D 19.1 M at 300
   question on this OS.
 - Stage 3: at equal content variant A is the only clock variant below native; variant C buys 4 %.
 
+### 2.16 The start and the lift at 300 rows on 27.0, attributed (2026-12-27, a calm Mac)
+
+**What ran.** Suite `edge` on a private iOS 27.0 simulator, put at the head of the queue after §2.15: 12 cells and
+5 reps, 60 runs, none left over, 4 kept runs a cell, all valid. The host's idle share had a median of 89 %. Release
+builds, three drags a launch (program `n3`), sampled at 4000 Hz. The cells are 12 of the fourth set's: the native
+page in the safe area and the library page at 300 rows, and the bare one-gesture page with the library's edge
+writes (BW0) to which the gates' flip is added whole (BF), its `.disabled` half alone (BFd), its hit-testing half
+alone (BFh), or a custom environment key that no view reads in the flip's place (BFe); each of the five on plain
+rows and on rows with a `Button` and a `Toggle`. Rows: `scripts/cost/reference/s0-edge-27p-2026-12-27-rows.tsv.gz`;
+the raw files of the seven plain-row cells: `s0-edge-27p-2026-12-27.tar.gz` beside it.
+
+The start and the lift of each of the three drags, 300 plain rows, M instructions of the largest frame:
+
+| Page | Start, drag 1 / 2 / 3 | Lift, drag 1 / 2 / 3 | Second drag, ms: start / lift |
+|---|---|---|---|
+| Native | 18.3 / 5.9 / 5.9 | 3.0 / 2.5 / 2.5 | 0.9 / 2.1 |
+| BW0, no flip | 23.1 / 15.4 / 15.3 | 14.8 / 14.6 / 14.7 | 1.8 / 7.7 |
+| BFh, the hit-testing gate alone | 23.2 / 15.5 / 15.4 | 14.9 / 14.7 / 14.7 | |
+| BFd, `.disabled` alone | 118.6 / 111.0 / 110.7 | 110.5 / 110.6 / 110.6 | |
+| BFe, a custom environment key | 118.7 / 110.9 / 110.7 | 110.9 / 110.8 / 110.5 | |
+| BF, both gates | 118.9 / 111.0 / 110.9 | 111.1 / 111.0 / 110.7 | 8.9 / 26.5 |
+| D, the library | 221.1 / 220.8 / 219.3 | 232.5 / 232.4 / 232.4 | 14.6 / 32.6 |
+
+(The lifts run on efficiency cores on every page, so their milliseconds are those cores'; the starts run on
+performance cores.)
+
+Where a start's and a lift's instructions go, second and third drag, M per occurrence over all its frames
+(`attrw.py`, each stack sample weighted by its frame's instructions):
+
+| | Native | BW0 | BFh | BF | D |
+|---|---|---|---|---|---|
+| Start, all | 27.5 | 53.4 | 55.1 | 147.5 | 291.9 |
+| accessibility attachments | 0.3 | 0.0 | 0.3 | 62.5 | 189.2 |
+| environment fan-out | 0.2 | 0.5 | 0.2 | 19.0 | 17.9 |
+| graph updates, transactions | 13.4 | 22.3 | 22.9 | 28.7 | 29.1 |
+| display list, render, commit | 1.4 | 22.1 | 22.0 | 25.5 | 28.3 |
+| Lift, all | 4.6 | 17.4 | 17.5 | 113.4 | 248.8 |
+| accessibility attachments | 0.3 | 0.7 | 0.3 | 54.8 | 168.3 |
+| environment fan-out | 0.0 | 0.0 | 0.2 | 22.7 | 36.3 |
+| graph updates, transactions | 1.1 | 7.9 | 8.5 | 22.8 | 17.6 |
+| observation | 0.0 | 0.1 | 0.1 | 0.2 | 7.4 |
+
+A phase's sum holds the frames beside its dearest one (a start's has about four ordinary finger frames), so it is
+larger than the first table's figure.
+
+**R71. Every drag pays the start and the lift on 27.0 too (answers §8's row; R60 on 17.5).** 219–221 M
+instructions at each of the three starts and 232 M at each of the three lifts, against native's 5.9 and 2.5 M from
+the second drag on: 37 and 93 to 95 times. In time, with the sampler running: 14.6 ms and 32.6 ms against 0.9 and
+2.1 ms.
+
+**R72. The mechanism is an environment change above the rows; which key does not matter, and the hit-testing gate
+is free.** The flip adds 96 M to each start and each lift of the bare page (BF against BW0). Its `.disabled` half
+alone is all of it (BFd equals BF within 0.5 %), a custom environment key that no view reads costs the same (BFe),
+and the hit-testing half alone costs nothing (BFh equals BW0 within 1.2 %, with no attachment and no fan-out in its
+samples). So D11's `.disabled` is dear as an environment write, not for what disabling does to plain rows.
+
+**R73. Two thirds of the library's start and lift is accessibility work, done only with an accessibility client
+attached, and XCUI is one.** 189 M of a start's 292 M (65 %) and 168 M of a lift's 249 M (68 %) are one call
+chain: `AccessibilityViewGraph.needsUpdate(graph:)` → `PropertiesTransform.updateValue()` →
+`AccessibilityViewModifierAccessor.updatedAttachment(modifier:for:nodes:atIndex:)` → `AccessibilityGestureModifier`
+`.updatedAttachment(for:nodes:atIndex:)` → `.initialAttachment(for:)`. SwiftUI gives the accessibility nodes below
+a gesture modifier an attachment for that gesture, and derives it again for every node when the environment above
+them changes. The bare flip page has 62.5 and 54.8 M of it (42 and 48 %), and without the flip there is none (BW0,
+BFh: at most 0.7 M). The library has 3.03 and 3.07 times the bare page's: the bare page has one gesture modifier
+above its rows and the library three (its pan, its pinch, its touch observer). That reading of the factor is
+checked by the sixth set (BF2, BF3: the flip under two and three gestures).
+A user without an assistive technology has no accessibility client, and SwiftUI then keeps no attachments (R29):
+VoiceOver, Switch Control, Voice Control and Full Keyboard Access users have one, and so has every UI test.
+
+**R74. The part that grows with the square of the rows is this one.** The leaf functions of the chain walk the
+node list for each node (`AccessibilityProperties.index(of:)`, `find(_:key:filter:)`,
+`AccessibilityProperties.visibility`, `resolvesToHidden`). In numbers: the library's attachments cost 2.5–2.7 M an
+edge at 30 rows (R30) and 168–189 M at 300, which fits 0.03 M per row and 0.0019 M per pair of rows; the totals of
+R66's three sizes fit 4 M and 0.13 M per row and 0.0020 M per pair of rows. The same square term from two routes:
+it is the attachments', 0.0006 M per pair of rows and gesture modifier (the bare page's 62 M at 300 rows is 0.0007
+M). At 3000 rows it makes about 17 000 of the start's 17 964 M. So the frames of a second at 3000 rows (R66, and
+R57 on 17.5 if the mechanism is the same there) are the cost of a drag's edge **with an accessibility client**;
+without one the fit leaves 0.13 M per row, about 40 M at 300 rows and 400 M at 3000.
+That last figure is an estimate. XCUI cannot drive the app without being an accessibility client, so no lane of
+this kit measures an edge without one. The sixth set measures the nearest thing under XCUI, the same pages with the
+rows hidden from accessibility (suite `edge2`: BFa, BF3a, the library page Za, at 300 and 3000 rows); a run without
+any client needs another touch source.
+
+**R75. What a start and a lift cost beside the attachments.** At 300 rows the start's dearest frame keeps 33–43 M
+of its 221 M (the fit gives 43 M; the phase's 292 M less the attachments and four ordinary finger frames gives
+33 M), against the bare page's 15 M and native's 6 M. The lift's keeps 64–81 M of its 232 M (the frame, or the
+phase, less the attachments), against 15 M and 2.5 M. Of the lift: the environment fan-out 36 M (0.12 M a row; the
+flip page has 23 M, the start of both 18–19 M), graph updates 18 M, observation 7 M: R30's items, read at 30 rows
+there, at ten times the rows here. These are paid by every user, and the lift is the larger of the two.
+
+**R76. With controls in the rows the dearest frame is the platform's hit test, at every drag (attributes R69).**
+On the bare page with 300 rows of a `Button` and a `Toggle` and no flip (BW0 with controls) the start of the second
+and of the third drag costs 9 000–10 100 M instructions (the first: 5 200 M), and 97 % of it is one call chain:
+`-[UIGestureEnvironment _updateForEvent:window:]` → `-[_UIFlexInteractionPanGestureRecognizer
+touchesBegan:withEvent:]` → `-[UIGestureRecognizer _shouldBegin]` → `PlatformHitTestingManager.hitTest(…)` →
+`uncachedResponderBasedHitTest` → `ViewResponder.hitTest(globalPoints:…)` →
+`GestureResponder.containsGlobalPoints` → `MultiViewResponder` and
+`ContentShapeResponder.containsGlobalPoints`: SwiftUI's responder-based hit test, asked by a system gesture
+recognizer of UIKit's, walking the 600 gesture responders. R69's first-touch frame of 0.95 s, the same on the
+native page (13 350 M), is this by its size; the sixth set samples the native page with these rows and three drags
+(`rel-NT-nhc300`), which says whether native pays it at every drag. 17.5 does not have it (§2.13: native's first
+start with the same rows costs 37 M). It is not the library's, and both pages carry it.
+With these rows the flip costs more per row: a lift of 1 210 M on the flip page against 36 M without the flip, of
+which attachments 503 M, the fan-out 249 M, graph updates 297 M, bodies and layout 55 M; a custom key 861 M, so
+350 M is what `.disabled` itself does to 600 controls; the hit-testing gate alone 41 M.
+
+**What this does to the plan** (details at Stage 4, §5.4):
+
+- Stage 4's first item has its name: no environment change above the content at a drag's start and lift. Its cost
+  has two parts. The fan-out proper, 18–36 M at 300 plain rows and linear in the rows, which every user pays. And
+  the accessibility attachments, 168–189 M at 300 rows and quadratic in the rows, which a session with an
+  accessibility client pays. Removing the write removes both, on plain rows and on rows with controls.
+- The hit-testing gate is free, so D11's hit-testing half can stay as it is. What its `.disabled` half is for (a
+  `Button` under the finger is cancelled when a drag is recognized) has to be had without an environment write:
+  decision 5, the user's, now with these numbers.
+- The square term is SwiftUI's, per gesture modifier above the content: three in the library. Fewer SwiftUI gesture
+  modifiers above the content would cut what any environment change of the app's own costs there with an
+  accessibility client (a colour-scheme change, the app's own `.disabled`): a note for Stage 4, not a proposal.
+- §2.15's R66 stands as measured and needs its condition stated: the kit's start and lift rows are those of a
+  session with an accessibility client. The verdict needs both readings; native pays nothing at an edge in either.
+
 ## 3. Where the cost comes from
 
 ### 3.1 One frame, native and D
