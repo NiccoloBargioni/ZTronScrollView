@@ -187,6 +187,14 @@ Open:
   long suites reach them. Read: the pairs against `rel-BW0r300` (does the flip alone make the start and lift, and
   which half), `rel-BF300:rel-D-nh300` (what of the library's edges the flip explains), then `attrw.py` on the
   start and lift frames of `rel-D-nh300`.
+- The queue was reordered at 10:59 (the one before: `S/s0/chain.queue.before-1059`), the two lanes of `floor5`
+  first because they hold both bounds of proposed decision 12 on both OS lines: `floor5175`, `floor527p`,
+  `floor2175`, `ms27f`, `floor4175`, `floor27f`, `floor3s27p`, `floor2`, `floor427p`, `fling2175`, `fling2`,
+  `sp27p`. `floor5` now has 27 cells and 34 pairs (e8aa3e5: `rel-B1u` and `rel-B1u300`, the UIKit-moved rows,
+  beside BN; 189 runs a lane, about 70 min). BN has not run on a device yet: about 4 min after `floor5175`'s
+  `UILOCK` its first runs are in the device container's `busy.log` (Next 1's mid-lane look): read the NOTE lines
+  `floor.move`, `floor.scroll.found`, `floor.scroll.range` and `floor.scroll.y1/y2/y3` (about 300 / 0 / 300)
+  before trusting a BN number, and fix the page with a build step before `floor527p` if they are wrong.
 - The queue as rewritten at 10:12 (the one before: `S/s0/chain.queue.before-1012`): `pebuild4` = `bash
   S/tools/pe-build4.sh` (the build with floor page Z; on a failure the old apps stay, the chain goes on and the two
   `floor5` lanes are switched off by `out-<name>/SKIPPED`; previous apps to `S/s0/apps-old4`), `floor2175`,
