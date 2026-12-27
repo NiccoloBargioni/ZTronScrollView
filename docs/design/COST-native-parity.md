@@ -901,11 +901,13 @@ subject, as R24 said. A held frame costs D 0.58 M, of which its own code 0.04 M,
 
 - The verdict needs a time unit the host's choice of core does not move (decision 10); the verdict cells run once
   more, unsampled, with the split (`sp27p`).
-- Stage 4 has its work list for the lift and the start: one update per turn instead of one per write; the flip
-  (decision 5); the touch-down's 3.2 M to be read. A third of the edge rows' excess is accessibility and environment
-  work that grows with the content.
+- Stage 4 has its work list for the lift and the start: one update per event instead of one per change of
+  transaction (2.7 M per start, 1.5 M per lift); the flip (decision 5); the touch-down's 3.2 M to be read. A third of
+  the edge rows' excess is accessibility and environment work that grows with the content.
 - Stage 2's reach on a finger frame is measured: 0.76 M of 3.78 M without a header, 1.55 M more with one.
-- The first touch leaves the library's list unless B0g shows a native page does not pay it (decision 11).
+- The first touch leaves the library's list: a native page with controls in its rows pays 190 M at its first
+  touch-down, the ZTron page on the same rows 241 M (decision 11). The ZTron page's 127 M at its first start on
+  those rows is new and open.
 - Two of the instrument's largest frames were the test driver's (R28, R29).
 
 ## 3. Where the cost comes from
