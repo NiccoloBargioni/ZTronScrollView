@@ -14,7 +14,14 @@ Status: partial. The millisecond verdict on 17.5 is IN (06:12 on 2026-12-27, a c
   that draws the write, and 27.0 names the per-row rules (layers, the background's safe-area resolution, responders,
   accessibility); the first lift's first use is conformance lookups under one traversal of the graph. A third set of
   floor pages (seven ways of moving rows at 30 and 300 rows, the library's transacted write under a clock, rows moved
-  by a UIKit layer as a measured bound) is written and queued. The attribution on 27.0 is IN (04:12, four runs a cell at 4000 Hz, with the meter's new split per kind
+  by a UIKit layer as a measured bound) is built and RUNNING on 17.5 since 08:15. The size sweep on 17.5 is IN
+  (08:10, 187 runs, 10 pairs; design §2.13): per row and finger frame native costs 0.027 M instructions, the bare
+  one-gesture page 0.082 M, the library 0.107 M (three quarters of the library's cost per row is the bare
+  structure's); the library's first start and first lift grow faster than the content (28, 388 and 58 400 M
+  instructions at 30, 300 and 3000 rows; 34 ms and 55 ms at 300 rows, a 3.6 s frame at 3000 rows; 273 ms and 291 ms
+  with a Button and a Toggle per row at 300 rows), which the bare structure does not have; a clock frame's floor is
+  2.2x native's deceleration frame at equal content. A fourth set (the library's static wrappers rebuilt in scratch,
+  piece by piece) is written, typechecked and queued. The attribution on 27.0 is IN (04:12, four runs a cell at 4000 Hz, with the meter's new split per kind
   of core; design §2.9): F3's rise is the efficiency core (the host moves the main thread there about 0.3 s after a
   touch, 5–6x the cycles per instruction, and keeps a heavier page on the fast cores longer, so busy ms compare the
   pages at different cores; at equal cores a finger frame costs D 1.49–1.80x native, its bare structure 1.09–1.27x,
@@ -30,11 +37,11 @@ Status: partial. The millisecond verdict on 17.5 is IN (06:12 on 2026-12-27, a c
   kept runs, 16 pairs; design §2.7): the ZTron page fails every row in which something moves or a touch begins or ends, in
   milliseconds and in instructions, and equals native held, at rest and idle. The kit's start and lift rows were cut one
   frame late and are corrected, and a touch-down row is new (4f9172e). Stage 0's remaining suites are RUNNING as a
-  chain since 02:51 (done: floor and attribution on 27.0; phases, floor and attribution on 17.5; running since 07:27:
-  the size sweep on 17.5; queued in this order: the build of the second and third set of floor pages, the third set
-  on 17.5, the second set on 17.5, the forced path, the third set sampled on 27.0, the second set on 27.0, the size
-  sweep on 27.0, the two-fling suite on 17.5 and on 27.0, the verdict cells on 27.0 again with the split; until
-  about 18:00 if the Mac stays calm). Stage 0 has not exited. No library, demo or test file changed. (Resumed on the user's word
+  chain since 02:51 (done: floor and attribution on 27.0; phases, floor, attribution and size sweep on 17.5; the
+  build of the second and third set; running since 08:15: the third set on 17.5; queued in this order: the build of
+  the fourth set, the size sweep on 27.0, the second set on 17.5, the fourth set on 17.5, the third set sampled on
+  27.0, the second set on 27.0, the fourth set on 27.0, the forced path, the two-fling suite on 17.5 and on 27.0,
+  the verdict cells on 27.0 again with the split; until about 20:00 if the Mac stays calm). Stage 0 has not exited. No library, demo or test file changed. (Resumed on the user's word
   on 2026-12-27: "resume", then "reference COST-native-parity.md"; the stop of 2026-12-24 is lifted.)
 Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only):
 - The user accepted decisions 1, 2 and 7 of `docs/design/COST-native-parity.md` §9 ("Accept. We will run when the machine
@@ -73,9 +80,17 @@ Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only
   300 rows and the clock pages at 60 rows in `size` (20e9a15, ffa63ef); reference data, each a commit of its own:
   `s0-phases-175-2026-12-27-rows.tsv.gz` (8c7741a), `s0-floor-175-2026-12-27-rows.tsv.gz` (931318f),
   `s0-attr-175-2026-12-27.tar.gz` (cb3edab).
-- NOT committed yet (in the worktree): the third set of floor pages in `harness/overlay/.../CostFloorScreens.swift`
-  (floorB1v, B1n, B1c, B1k, B1g, B1o, B1a, B0p, B0a, B23t, B1u; design appendix B) and its suites `floor3` /
-  `floor3s` in `configs/cells-s0.txt` (25 cells, 35 pairs each). To commit once `pebuild2` has built them.
+- 6ef948b: the third set of floor pages in `harness/overlay/.../CostFloorScreens.swift` (floorB1v, B1n, B1c, B1k,
+  B1g, B1o, B1a, B0p, B0a, B23t, B1u; design appendix B) and its suites `floor3` / `floor3s` in
+  `configs/cells-s0.txt` (26 cells, 37 pairs each, the library page at 300 rows with three drags among them);
+  typechecked and built by `pebuild2` at 08:13 (rc 0, both apps carry the markers).
+- c04106b, b4db4bb, f39ccc1: the size sweep on 17.5: its rows (`s0-size-175-2026-12-27-rows.tsv.gz`, recomputed byte
+  for byte by `phases.py --from`), design §2.13 (R56 to R59) and §1, README; `floor2` gains eight sampled cells at
+  300 rows (the library and the native page with three drags, plain rows and rows with controls; the content
+  gates' flip alone, BF against BW0).
+- bd4305f: the fourth set (floorB1s, B1i, B1e, B1x, B23L; `FloorLibraryChain` = the library's static wrappers in
+  the library's order with no library code) and its sampled suite `floor4` (19 cells, 20 pairs); typechecked at
+  08:25 (rc 0); `pebuild3` (`…/scratchpad/tools/pe-build3.sh`) builds it as the chain's next step.
 Decisions:
 - Loaded runs are read in main-thread instructions only, per touch event on drag frames — the same cell agrees within a
   few percent between two batches at load 400–1000, while busy ms flips sign between pairs.
@@ -124,7 +139,21 @@ Decisions:
   §5.7 lists that option as not proposed; its number is the bound a decision at §5.6's gate would rest on.
 - The hosted page's note is `floor.hosted.size` and the wrapper's `floor.variant.body` — `pebuild2` greps the built
   binaries for them, and Swift keeps a literal of 15 bytes or fewer inline, where grep does not find it.
+- The queue was reordered again at 08:22 and 08:26: 27.0's size sweep right after the lane in flight (whether R57's
+  growth exists on the current OS is the number most missed), then the second set on 17.5 with the 300-row edge
+  cells, then the fourth set.
 Open:
+- R57 (the library's start and lift grow faster than the content) names a candidate, not a cause: the `.disabled`
+  flip on the whole content at a drag's start and lift (`ContentInteractionGate`, D11). `floor3`'s `rel-D-nh300`
+  says whether every drag pays it; `floor2`'s BF300 / BFc300 against BW0r300 / BW0c300 whether the flip alone
+  reproduces it; `size27p` whether 27.0 has it.
+- Read in the library's source on 2026-12-27, not measured yet: two `.transaction { }` hooks sit around the content
+  (`ContentSizeMeasure`, directly around it; `CompletionObserver`, above the transform), and every drag offset is
+  written inside `withTransaction(disablesAnimations)` (`unanimated`). A write whose transaction differs from the
+  empty one changes the graph's transaction for that update and again when it resets, and the animatable
+  attributes of every row read it. If that is R50's second update and R51's per-row term in the flush, the remedy
+  is Stage 4's candidate (b) applied to finger frames too: write the offset plainly and disable animations where it
+  is drawn. B23t (third set) and the chain B23, B23t, B23L, D (fourth set, sampled) measure it.
 - R50's cause is a hypothesis until `floorB23t` is read: that the library's transacted write under a ticking clock
   is what gives its page a second graph update per finger frame on 17.5. If B23t reads as B23, the split comes from
   something else the library has (the clock's action writing state in `step(to:)`, `deliverPending`'s callbacks):
@@ -249,11 +278,16 @@ Next:
    B4, B5, B6 at 60 rows (07:05; like for like with a deceleration frame of the 60-row fling cells): 17 cells, 16
    pairs, about an hour a lane.
    Done at 07:25: `attr175` (rc 0, 45 of 45 runs, `HOSTIDLE` median 69; read: design §2.12; raw files:
-   `scripts/cost/reference/s0-attr-175-2026-12-27.tar.gz`). `size175` started 07:27. The queue as rewritten at 07:46
-   (the previous one is `S/s0/chain.queue.before-v3`), in order: `pebuild2` (now: typecheck of the overlay, then
-   the build of the second AND third set, markers `cost.floor.pinch`, `floor.variant.body`, `floor.hosted.size`,
-   `l0i=`), `floor3175` = `-S floor3 -l 175 -r 11 --tag v3`, `floor2175`, `ms27f`, `floor3s27p` = `-S floor3s -l 27p
-   -r 7 --minpairs 6 --tag v3s`, `floor2`, `size27p`, `fling2175`, `fling2`, `sp27p`.
+   `scripts/cost/reference/s0-attr-175-2026-12-27.tar.gz`). Done at 08:10: `size175` (rc 0, 187 of 187 runs,
+   `HOSTIDLE` median 67; read: design §2.13; rows: `scripts/cost/reference/s0-size-175-2026-12-27-rows.tsv.gz`).
+   Done at 08:13: `pebuild2` (typecheck rc 0, both builds rc 0, the new apps in `S/s0/apps`, the previous ones in
+   `S/s0/apps-old2`). `floor3175` = `-S floor3 -l 175 -r 11 --tag v3` started 08:15 (26 cells, 286 runs, until about
+   09:50). The queue as rewritten at 08:26 (earlier ones: `S/s0/chain.queue.before-v3`, `.before-0822`), in order:
+   `pebuild3` = `bash S/tools/pe-build3.sh` (typecheck, then the build with the fourth set; markers
+   `floor.chain.body`, `floor.space.content` beside the earlier ones; previous apps to `S/s0/apps-old3`), `size27p`,
+   `floor2175` (27 cells, `-r 5`), `floor4175` = `-S floor4 -l 175 -r 7 --minpairs 6 --tag v4`, `floor3s27p` =
+   `-S floor3s -l 27p -r 7 --minpairs 6 --tag v3s`, `floor2`, `floor427p` = the fourth set with `-l 27p`, `ms27f`,
+   `fling2175`, `fling2`, `sp27p`.
 2. As each step ends: `out-<name>/phases-<lane>.txt` (and `attr-<lane>.txt`; its coverage column first), `SETTLED` /
    `HOSTIDLE` / `RC` in `out-<name>/raw/*.status`, the reading into the design (the floor against §2.6's and §5.6's;
    the attribution of the lift, the start, the first touch and of early against late frames, R11 to R14; 17.5 against
