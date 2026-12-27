@@ -343,4 +343,7 @@ floor5|rel-B1|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1 -ZTronShortRows 3
 floor5|rel-B1r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1 -ZTronShortRows 300 -ZTronCostSample 4000
 floor5|rel-BN|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBN -ZTronShortRows 30 -ZTronCostSample 4000
 floor5|rel-BNr300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBN -ZTronShortRows 300 -ZTronCostSample 4000
+# rel-BNp: BN with the probe of the frame a move lands in (NOTE flush.GSC = in the gesture's own run-loop turn,
+# flush.GCS = a later turn of the same display frame, GC then S... = a display frame late); its costs are not read.
+floor5|rel-BNp|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBNp -ZTronShortRows 30 -ZTronCostSample 4000
 pairs|floor5|rel-B1:rel-BN rel-NTs-nh:rel-BN rel-B1r300:rel-BNr300 rel-NTs-nh300:rel-BNr300

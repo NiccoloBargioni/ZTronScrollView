@@ -20,6 +20,7 @@ import Observation
 //   floorBN   the rows in a native ScrollView with scrolling off, moved from the page's DragGesture through a scroll reader
 //             (`scrollTo` with a unit-point anchor on the whole content): pure SwiftUI, UIKit's scroll view does the move
 //   floorBN23 BN under the observer gesture and the clock
+//   floorBNp  BN with a probe of the frame a move lands in (NOTE flush.GSC = with the gesture, flush.GCS = one frame late)
 //   floorZ    the library itself in this frame, its optional parts by mask (`CostLibraryScreens.swift`)
 // The second set (design 2.9, appendix B "Pages to add"; suite `floor2`):
 //   floorB0g  the NATIVE page in the floor pages' viewport, a tap gesture on every row
@@ -386,6 +387,9 @@ struct CostFloorScreen: View {
             pull(observer: false, clock: false, probe: false, moved: FloorHosted(rows: rows, mover: mover), mover: mover)
         case "floorBN":
             pull(observer: false, clock: false, probe: false, moved: FloorScrolled(rows: rows, mover: mover), mover: mover)
+        case "floorBNp":
+            pull(observer: false, clock: false, probe: false, moved: FloorScrolled(rows: rows, mover: mover, probing: true),
+                 mover: mover)
         case "floorBN23":
             pull(observer: true, clock: true, probe: false, moved: FloorScrolled(rows: rows, mover: mover), mover: mover)
         case "floorB1s", "floorB1i", "floorB1x":
@@ -983,11 +987,26 @@ struct FloorMaskedChain: ViewModifier {
     /// hierarchy), read at each lift only: where the content really is.
     private var scrolled: [() -> UIScrollView?] = []
     private var lifts = 0
+    /// BNp: the order, per display frame, of a move (G), UIKit's offset changing (S) and the end of the run-loop turn
+    /// the move was made in (C: a before-waiting observer placed after Core Animation's own, so the turn's implicit
+    /// transaction is committed by then). A frame ends at the meter's display-link tick. `GSC`: the offset changed in the
+    /// gesture's own turn, so the move is in that turn's commit. `GCS`: it changed in a later turn of the same display
+    /// frame. `GC` and then a frame that starts with `S`: it changed a display frame late.
+    /// (NOTE flush.<string>=<frames>, `FloorProbe`.)
+    var probing = false
+    private var observations: [NSKeyValueObservation] = []
+    private var turnOpen = false
+    private var turnObserver: CFRunLoopObserver?
 
     func move(to y: CGFloat) {
         CostNotes.bump("floor.move")
         if let scroll {
-            if range > 0 { scroll(min(max(-y / range, 0), 1)) }
+            guard range > 0 else { return }
+            if probing {
+                FloorProbe.mark("G")
+                turnOpen = true
+            }
+            scroll(min(max(-y / range, 0), 1))
         } else {
             target?.transform = CGAffineTransform(translationX: 0, y: y)
         }
@@ -1014,6 +1033,25 @@ struct FloorMaskedChain: ViewModifier {
         }
         scrolled = found
         CostNotes.set("floor.scroll.found", String(found.count))
+        if probing {
+            observations = found.compactMap { $0() }.map { view in
+                view.observe(\.contentOffset, options: [.old, .new]) { _, change in
+                    if change.oldValue != change.newValue { FloorProbe.mark("S") }
+                }
+            }
+            // Core Animation commits the implicit transaction from a before-waiting observer of order 2 000 000.
+            let o = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, 2_000_001) { [weak self] _, _ in
+                MainActor.assumeIsolated {
+                    guard let self, self.turnOpen else { return }
+                    self.turnOpen = false
+                    FloorProbe.mark("C")
+                }
+            }
+            if let o {
+                CFRunLoopAddObserver(CFRunLoopGetMain(), o, .commonModes)
+                turnObserver = o
+            }
+        }
     }
 }
 
@@ -1066,10 +1104,12 @@ final class FloorHostController: UIViewController {
 struct FloorScrolled: View {
     let rows: Int
     let mover: FloorMover
+    /// BNp: with the probe of where a move lands (`FloorMover.probing`).
+    var probing = false
     static let contentID = "floor.scrolled.content"
 
     var body: some View {
-        let rows = rows, mover = mover
+        let rows = rows, mover = mover, probing = probing
         ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) {
                 FloorRows(count: rows).id(FloorScrolled.contentID)
@@ -1084,6 +1124,10 @@ struct FloorScrolled: View {
             })
             .onAppear {
                 mover.scroll = { fraction in proxy.scrollTo(FloorScrolled.contentID, anchor: UnitPoint(x: 0.5, y: fraction)) }
+                if probing {
+                    mover.probing = true
+                    D100BusyMeter.shared.onTick = { FloorProbe.tick() }
+                }
                 Task { @MainActor in
                     try? await Task.sleep(nanoseconds: 400_000_000)
                     mover.find()

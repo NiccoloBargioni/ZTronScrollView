@@ -179,7 +179,7 @@ Open:
 - The queue as rewritten at 10:12 (the one before: `S/s0/chain.queue.before-1012`): `pebuild4` = `bash
   S/tools/pe-build4.sh` (the build with floor page Z; on a failure the old apps stay, the chain goes on and the two
   `floor5` lanes are switched off by `out-<name>/SKIPPED`; previous apps to `S/s0/apps-old4`), `floor2175`,
-  `floor5175` = `-S floor5 -l 175 -r 7 --minpairs 6 --tag v5` (18 cells, 126 runs, about 50 min), `floor4175`,
+  `floor5175` = `-S floor5 -l 175 -r 7 --minpairs 6 --tag v5` (19 cells, 133 runs, about 50 min), `floor4175`,
   `ms27f` (the forced-path verdict, an exit criterion, moved up), `floor3s27p`, `floor2`, `floor527p`, `floor427p`,
   `fling2175`, `fling2`, `sp27p`.
 - Floor page Z (7b497aa; `CostLibraryScreens.swift`, the one overlay file that imports the library): the library in
@@ -197,7 +197,10 @@ Open:
   `floor.move` (the gesture arrived), `floor.scroll.found` (UIKit scroll views in the windows), `floor.scroll.range`
   and `floor.scroll.y1/y2/y3` (each scroll view's offset at each lift, about 300/0/300 for the page's own): if the
   content did not move, the cells say nothing. A bound for offsets inside the range at zoom 1 only (no bounce past
-  an edge, no zoom), not a proposal.
+  an edge, no zoom), not a proposal. `rel-BNp` is the same page with a probe of the frame a move lands in: NOTE
+  `flush.GSC` = UIKit's offset changed in the gesture's own run-loop turn (drawn with the gesture), `flush.GCS` = in
+  a later turn of the same display frame, `flush.GC` with frames that start with `S` = a display frame late (a
+  scroller that trails the finger by a frame is not an option, whatever it costs).
 - Read in the library's source on 2026-12-27, not measured yet: two `.transaction { }` hooks sit around the content
   (`ContentSizeMeasure`, directly around it; `CompletionObserver`, above the transform), and every drag offset is
   written inside `withTransaction(disablesAnimations)` (`unanimated`). A write whose transaction differs from the
