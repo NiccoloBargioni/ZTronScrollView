@@ -144,6 +144,29 @@ pages) answers it before any library change, and Stage 6 puts the options to the
 - On 17.5 the two pages run each phase on the same kind of core, so its milliseconds agree with its cycles; the
   equal-core column there is the efficiency core's (decision 10's wording has to allow it).
 
+**After the floor and the attribution on 17.5 (§2.11, §2.12; iOS 17.5, Release; 10 pairs, then four sampled runs a
+cell).**
+
+- On 17.5 the smallest pure-SwiftUI scroller is itself above native on a finger frame: 1.7x in instructions and
+  1.35–1.45x in milliseconds (on 27.0 it is at native). Of D's 3.7 M over native, 1.6 M are that floor, 0.26 M the
+  bare structure's and 1.9 M the library's own. No library change removes the floor's part unless another way of
+  moving rows costs less: the third set of floor pages (appendix B) measures seven.
+- The held finger's cost is the clock: a page with one gesture and no clock holds at half of native's cost.
+- From the second drag on, the lift, the start and the touch-down have a floor at native. The excess is the
+  library's (5 M per lift, 13 M per start), and so is the first use at the first start and the first lift.
+- SwiftUI's names are stripped in the 17.5 runtime, so the attribution is read by run-loop root. The floor's excess
+  is SwiftUI's update of the moved rows. The library page updates the graph in two places in every finger frame (the
+  gesture's write, 2.0 M, and the clock's tick, 1.8 M) where its bare structure, and 27.0, update once; so Stage 1
+  may be worth far more on 17.5 than the clock alone (one floor page of the third set measures it).
+- The cost per row sits in the update that draws the write, and its leaf is the Swift runtime: identities compared
+  and existentials cast per row and frame. 27.0 names the rules that run per row: the layer update, the background's
+  safe-area resolution through the moved transform, the hit-test responder, accessibility. That is Stage 5's list.
+- The library's own code is 0.12 M of a 6.09 M finger frame; the rest is what its structure has SwiftUI do.
+- A SwiftUI-animated effect stays on the main thread on 17.5 (148 evaluations of 148): variant A saves 6 % of a
+  clock frame's instructions there, not half.
+- A flush performed from the gesture is drawn with the move on 17.5 and one frame late on 27.0; the synchronous
+  flush is right on both.
+
 **Decisions needed from the user: §9.** The first is whether the per-phase pass rule of §4 replaces item 108's pooled windows.
 
 ## 2. What the saved measurements say
@@ -2044,14 +2067,33 @@ All in the kit's scratch overlay, the same 30 rows as `nh`, no library code.
 | B6 | The same spring, a linear animation of one scalar, `effectValue` sampling; counts main-thread evaluations | Variant A's gain and reach | 0.84 per frame; 142 of 147 evaluations off the main thread |
 | BP | B1 with the flush probe (added with the kit): the gesture performs a block on the run loop that writes a second value; the marks of each display frame are filed in order | Stage 1's open point: is a flush performed from the gesture drawn with the move, per lane | No: after the update, one frame late (58 of 62 frames) |
 
-Pages to add (after the runs of 2026-12-27; §2.9):
+The second set (after the runs of 2026-12-27, §2.9; in the kit since df8e3d7, suite `floor2`, every cell with the
+sampler):
 
 | Page | What it is | Answers |
 |---|---|---|
-| B0g | B0 with a tap gesture on its rows, and B0 with each row a `Button` (B0b) | What a native page with one SwiftUI gesture or control pays at its first touch, sampled (R27, decision 11). The size sweep's page with a `Button` and a `Toggle` per row already shows 190 M |
-| NT-nhc, D-nhc with three drags, sampled | The size sweep's pair with controls, programs `n3`, the sampler on | What both pages' first touch is made of, and whether the ZTron page's 127 M at its first start comes back at a second start (R27, decision 5) |
-| BW | B1 with a flag written at the drag's edges and read by one leaf, in five variants: every write plain (BW0); the offset unanimated and no flag (BWu); the library's order, flag plain and offsets unanimated, `[flag][offset]` at the start and `[offset][flag][offset]` at the lift (BW1); the same with `[flag][offset]` at the lift (BW3); every write plain and the leaf's own `transaction` modifier disabling animations (BWc) | Does a change of transaction inside one event run a graph update inside the write (R30), what does each cost, and what do Stage 4's candidates (a) and (b) save? |
-| B2m | B2 with the observer attached only while the page moves | What a drag from rest costs with one gesture and a catch still possible in motion (§5.6) |
+| B0g, B0b | The native page in the floor pages' viewport with a tap gesture on every row (B0g), with every row a `Button` (B0b) | What a native page with one SwiftUI gesture or control pays at its first touch (R27, decision 11). The size sweep's page with a `Button` and a `Toggle` per row already shows 190 M |
+| NT-nhc, D-nhc with three drags | The size sweep's pair with controls under program `n3` | What both pages' first touch is made of, and whether the ZTron page's 127 M at its first start comes back at a second start (R27, decision 5) |
+| BW0, BW1, BW3, BWc | B1 with the library's edge writes (a gesture state, a flag read by one leaf, one more offset at the lift): in one transaction (BW0); with the library's transactions and order, the offsets inside `withTransaction(disablesAnimations)` and the flag plain (BW1); BW1 with the lift reordered to one change of transaction (BW3); every write plain and the leaf's own `transaction` modifier disabling animations (BWc) | Does a change of transaction inside one event run a graph update inside the write (R30), what does each cost, and what do Stage 4's candidates (a) and (b) save? |
+| BF, and BFc against BW0c | BW0 with the flag flipping the library's two content gates (`.disabled` between the geometry group and the effect, hit-testing above the effect), on plain rows and on rows with controls | What the gates' flip costs per row at a start and at a lift (R30, R31) |
+| B2d | B3 with the observer gesture attached by name and disabled (18 and later; before: masked to the subviews) | Whether a gesture disabled by name is free in a finger frame (R31); with B3, whether the gesture or the clock has the rows' responders refreshed in every frame (R51) |
+| B23p, B23q | B23 with a simultaneous magnify gesture that does nothing (the library's pinch on a page that cannot zoom); the same gesture attached by name and disabled | What the pinch costs a page that cannot zoom, per touch-down and per finger frame (R31, §5.4) |
+
+Not built: BWu (the offset unanimated and no flag; BW0 against B1 and BW1 against BW0 bracket it) and B2m (B2 with
+the observer attached only while the page moves: §5.6's question, asked only if Stage 6 is reached).
+
+The third set (after the floor and the attribution on 17.5, §2.11 and §2.12; suites `floor3` and, with the sampler,
+`floor3s`), at 30 and at 300 rows: B1 with one thing changed between its rows and its effect, chosen once in a view
+that is never re-evaluated.
+
+| Page | What it is | Answers |
+|---|---|---|
+| B1v | B1 through the set's wrapper, nothing changed | The wrapper's own cost: it must read as B1 |
+| B1n, B1c, B1g, B1k | B1 without the geometry group (B1n); with a compositing group in its place (B1c) or between it and the effect (B1g); with the rows clipped to their own bounds between the group and the effect (B1k) | Whether something between the rows and the moving transform stops a finger frame's work per row (R51), on each OS |
+| B1o | B1 moved by `.offset(y:)` in the `GeometryEffect`'s place | Whether SwiftUI's own offset costs less per row than a geometry effect |
+| B1a against B1, B0a against B0p | B1 and the native page with their rows hidden from accessibility (B0p = the native page with the plain rows in the floor pages' viewport) | What part of a frame is the accessibility that XCUI switches on (R29, R49) |
+| B23t | B23 with the offset written inside the library's transaction, as `ZTronScrollState.writeDragOffset` writes it | Whether a transacted write under a ticking clock is drawn in an update of its own beside the tick's (R50): Stage 1's bound on 17.5 |
+| B1u | The rows in a hosting controller of their own inside a UIKit view, moved from the gesture by that view's transform; no SwiftUI view reads the offset | What a frame costs when it is the gesture and one layer change: the bound of the option §5.7 lists as not proposed. A measurement in the kit's scratch, not a proposal |
 
 B1 against B0 says whether D's excess is the library's own structure or the platform's floor. That one comparison decides how
 far Stages 1 and 2 can go and whether Stage 6 is ever reached.
