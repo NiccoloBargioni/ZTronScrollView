@@ -1799,6 +1799,9 @@ BFh: at most 0.7 M). The library has 3.03 and 3.07 times the bare page's: the ba
 above its rows and the library three (the catch observer and the pan of `PanGestureAdapter`, attached
 separately in its default mode, and the pinch of `PinchGestureAttach`). That reading of the factor is
 checked by the sixth set (BF2, BF3: the flip under two and three gestures).
+Inside the attachment's update the samples are copies of each node's `AccessibilityAttachment?` and lookups of each
+node's visibility (`AccessibilityProperties.visibility`, `resolvesToHidden`): each node's update walks the nodes,
+which is where the square comes from.
 A user without an assistive technology has no accessibility client, and SwiftUI then keeps no attachments (R29):
 VoiceOver, Switch Control, Voice Control and Full Keyboard Access users have one, and so has every UI test.
 
@@ -2350,7 +2353,8 @@ What a remedy has to keep is D11 narrowed (ruling 16.11.1): a `Button` under the
 recognized, and nothing in the content fires at the lift of a drag. What is free: the hit-testing gate
 (`ContentHitGate`), measured at nothing per row, so every remedy may keep it. The candidates, none built, all the
 user's (decision 5): (1) cancel the content's touches at the drag's recognition in UIKit, the route item 135's
-proposed D123 takes on iOS 18 and later for the same press, which costs nothing per row; (2) on the OS lines
+proposed D123 takes on iOS 18 and later for the same press, which costs nothing per row (D123's spike has not run,
+and its own first risk is that SwiftUI treats such a recognizer's `cancelsTouchesInView` specially); (2) on the OS lines
 without that route, keep the write and accept its cost there; (3) a press-cancelling gesture arrangement in pure
 SwiftUI, which has to be found and measured first. The lift's other items (the graph updates SwiftUI runs inside
 the observable writes of one event, R30) stand as they were: at 300 rows the graph updates are 18 M and the

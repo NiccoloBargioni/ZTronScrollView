@@ -197,11 +197,18 @@ Open:
   `floor527p`, `edge2175`, `floor2175`, `ms27f`, `floor4175`, `floor27f`, `floor3s27p`, `floor2`, `floor427p`,
   `fling2175`, `fling2`, `sp27p`. The overlay sources are frozen until `pebuild5` has run.
 - What `edge2` cannot say: what an edge costs with NO accessibility client. XCUI is a client, so every lane of the
-  kit has one. A run without it needs another touch source: `simctl launch` the app with the UI test's arguments
-  (`-ZTronScreen shortContent -ZTronD100Busy 1.5,24,1.4,3 -ZTronCostLabel <label>-t1 -ZTronCostNoProbe 1` and the
-  cell's own; the meter stamps touches itself and writes `busy.log` at its window's end, readable by `phases.py`
-  as in the mid-lane recipe of Next 1) and drag by HID (the simulator tool's `touch_path`, never its `inspect`,
-  which reads the accessibility tree), with the chain held for it. Not done; decide after `edge227p` is read.
+  kit has one. The direct check is a hand-driven run, queued at 11:47 as the chain's next step: `hold1` =
+  `bash S/tools/hold.sh 2400` keeps the chain from starting a lane for at most 40 min, takes the machine-wide UI
+  lane lock as a lane does, and at its end deletes the device named in `S/s0/hold.udid` and gives the lock back,
+  whatever happened. Inside it: `bash S/tools/noax.sh prep` (a private iOS 27.0 iPhone 18 Pro as `lane.sh` makes it,
+  `R.app` installed), `noax.sh run <suite> <cell> <rep>` (`simctl launch` with the UI test's arguments, the cell's
+  own from the config, the meter's window up to 75 s), the three drags of program `n3` through the desktop app's
+  simulator tool (`touch_path`; the point lists come from `python3 S/tools/noax-points.py <tap-space w> <h>`; never
+  the tool's `inspect` or `read_screen`, which read the accessibility tree), `noax.sh log`, `noax.sh collect
+  S/noax nx`, `noax.sh table S/noax nx "<pairs>"` (`pool.py` drops rep 0, so the first launch is a rep 0),
+  `noax.sh end`. The proof that no client attached is the meter's `AX start=3 end=3` line (under XCUI: `end=70`).
+  If the simulator tool needs the user's grant and gets none, nothing is driven another way: `noax.sh end`, and the
+  question stays with the sixth set's hidden rows.
 - Added at 10:47 at the queue's head: `edge27p` = `-S edge -l 27p -r 5 --minpairs 4 --tag ed` (suite `edge`,
   62cec58: 12 of `floor4`'s cells, sampled, three drags each: the native and the library page at 300 rows, and the
   gates' flip whole and by halves (BF, BFd, BFh, BFe against BW0) on plain rows and on rows with controls; 60 runs,
