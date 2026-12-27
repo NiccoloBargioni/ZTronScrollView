@@ -492,3 +492,36 @@ ins3k|rel-B1k3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1k -ZTronShortR
 ins3k|rel-B1o3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1o -ZTronShortRows 3000 -ZTronCostSample 4000
 ins3k|rel-B1x3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1x -ZTronShortRows 3000 -ZTronCostSample 4000
 pairs|ins3k|rel-B1r3000:rel-B1n3000 rel-B1r3000:rel-B1c3000 rel-B1r3000:rel-B1g3000 rel-B1r3000:rel-B1k3000 rel-B1r3000:rel-B1o3000 rel-B1r3000:rel-B1x3000 rel-NTs-nh3000:rel-B1n3000 rel-NTs-nh3000:rel-B1c3000 rel-NTs-nh3000:rel-B1g3000 rel-NTs-nh3000:rel-B1k3000 rel-NTs-nh3000:rel-B1o3000 rel-NTs-nh3000:rel-B1x3000
+
+# The eighth set (design 2.20), one lane with its references (`-S rowsbg3,rowsbg3r`), after a build of its own: the
+# seventh set's two cheap structures taken further. B1wm = B1w with the scroller's frame given by a clear element (B1w
+# got no drags: the test's start point lay below the screen). B1bc = B1b whose move becomes a layout offset at the
+# lift. Zs = the LIBRARY with its content inside a scroll view that cannot scroll and is as tall as its rows; Zn = that
+# page inside a second such scroll view of the page's size (B1z's shield); `a` = rows hidden from accessibility, for
+# the finger frames at 3000 rows, which a client's one-second edges hide (design 2.19). Read the notes first
+# (`floor.drawn.y<lift>`, `floor.scroller.mark`, `floor.shield.scroll`, `floor.inert.scroll`).
+rowsbg3|rel-B1wm300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1w -ZTronShortRows 300 -ZTronCostSample 4000
+rowsbg3|rel-B1wm3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1w -ZTronShortRows 3000 -ZTronCostSample 4000
+rowsbg3|rel-B1bc300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1bc -ZTronShortRows 300 -ZTronCostSample 4000
+rowsbg3|rel-B1bc3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1bc -ZTronShortRows 3000 -ZTronCostSample 4000
+rowsbg3|rel-Zs-0r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZs -ZTronShortRows 300 -ZTronCostZMask 0 -ZTronCostSample 4000
+rowsbg3|rel-Zn-0r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZn -ZTronShortRows 300 -ZTronCostZMask 0 -ZTronCostSample 4000
+rowsbg3|rel-Zna-0r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZna -ZTronShortRows 300 -ZTronCostZMask 0 -ZTronCostSample 4000
+rowsbg3|rel-Zna-0r3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZna -ZTronShortRows 3000 -ZTronCostZMask 0 -ZTronCostSample 4000
+rowsbg3|rel-Zsa-0r3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZsa -ZTronShortRows 3000 -ZTronCostZMask 0 -ZTronCostSample 4000
+pairs|rowsbg3|rel-NTs-nh300:rel-B1wm300 rel-NTs-nh300:rel-B1bc300 rel-NTs-nh300:rel-Zs-0r300 rel-NTs-nh300:rel-Zn-0r300 rel-NTs-nh300:rel-Zna-0r300 rel-NTs-nh3000:rel-B1wm3000 rel-NTs-nh3000:rel-B1bc3000 rel-NTs-nh3000:rel-Zna-0r3000 rel-NTs-nh3000:rel-Zsa-0r3000
+pairs|rowsbg3|rel-B1r300:rel-B1wm300 rel-B1r300:rel-B1bc300 rel-B1r3000:rel-B1wm3000 rel-B1r3000:rel-B1bc3000 rel-B1z300:rel-B1wm300 rel-B1z3000:rel-B1wm3000 rel-B1b300:rel-B1bc300 rel-B1b3000:rel-B1bc3000
+pairs|rowsbg3|rel-Z-0r300:rel-Zs-0r300 rel-Z-0r300:rel-Zn-0r300 rel-Zs-0r300:rel-Zn-0r300 rel-Za-0r300:rel-Zna-0r300 rel-Za-0r3000:rel-Zna-0r3000 rel-Za-0r3000:rel-Zsa-0r3000 rel-B1u300:rel-Zn-0r300 rel-B1z300:rel-Zn-0r300
+# Its references: the cells of `rowsbg` and `edge2` under their own labels (never with those suites in one call).
+rowsbg3r|rel-NTs-nh300|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 300 -ZTronCostNativeSafe 1 -ZTronCostSample 4000
+rowsbg3r|rel-NTs-nh3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 3000 -ZTronCostNativeSafe 1 -ZTronCostSample 4000
+rowsbg3r|rel-B1r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1 -ZTronShortRows 300 -ZTronCostSample 4000
+rowsbg3r|rel-B1r3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1 -ZTronShortRows 3000 -ZTronCostSample 4000
+rowsbg3r|rel-B1z300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1z -ZTronShortRows 300 -ZTronCostSample 4000
+rowsbg3r|rel-B1z3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1z -ZTronShortRows 3000 -ZTronCostSample 4000
+rowsbg3r|rel-B1b300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1b -ZTronShortRows 300 -ZTronCostSample 4000
+rowsbg3r|rel-B1b3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1b -ZTronShortRows 3000 -ZTronCostSample 4000
+rowsbg3r|rel-B1u300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1u -ZTronShortRows 300 -ZTronCostSample 4000
+rowsbg3r|rel-Z-0r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZ -ZTronShortRows 300 -ZTronCostZMask 0 -ZTronCostSample 4000
+rowsbg3r|rel-Za-0r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZa -ZTronShortRows 300 -ZTronCostZMask 0 -ZTronCostSample 4000
+rowsbg3r|rel-Za-0r3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZa -ZTronShortRows 3000 -ZTronCostZMask 0 -ZTronCostSample 4000

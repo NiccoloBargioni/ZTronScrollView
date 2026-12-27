@@ -62,6 +62,9 @@ import os
     private var loadStart = 0.0
     /// Called at every display-link tick while the meter runs (the flush probe's frame boundary).
     var onTick: (() -> Void)?
+    /// Called at a touch's end, after its mark (the eighth set's library pages have no gesture of their own to ask
+    /// where their rows are drawn: `FloorDrawn.atEveryLift`).
+    var onUp: (() -> Void)?
     private static let poi = OSLog(subsystem: "dev.ztron.cost", category: .pointsOfInterest)
 
     private typealias Rusage = @convention(c) (Int32, Int32, UnsafeMutableRawPointer) -> Int32
@@ -188,6 +191,7 @@ import os
             os_signpost(.event, log: Self.poi, name: "cost.up")
             lifts += 1
             if lifts >= expected { softEnd = t + tail }
+            onUp?()
         default: break
         }
     }

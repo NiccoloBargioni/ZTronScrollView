@@ -80,6 +80,16 @@ import Observation
 //   floorBNs  BN moved through a scroll position (`ScrollPosition.scrollTo(y:)`, iOS 18; before, and with every
 //             fallback forced, BN itself) in place of the scroll reader, whose `scrollTo` runs an update of its own at
 //             every event (design 2.18, R82). Suite `rowsbg18`, the 27.0 lanes only
+// The eighth set (design 2.20; suite `rowsbg3`): the seventh set's two cheap structures, taken further. Pure SwiftUI.
+//   floorB1w  as above, with the scroller's frame given to the UI test by a clear element of the page's size
+//             (`FloorScrollerMark`): on 17.5 the page got no drags, the test's start point lay below the screen
+//   floorB1bc B1b whose move becomes a layout offset at the lift: ignored by layout while the finger is down, one
+//             ordinary move of the rows when it lifts. What a page pays that keeps touches and geometry right at rest
+//   floorZs   the LIBRARY (floorZ) with its content inside a native ScrollView that cannot scroll and is as tall as
+//             its rows: the library's own transform then moves one platform view. floorZsa: rows hidden from
+//             accessibility
+//   floorZn   floorZs inside a second scroll view that cannot scroll, of the page's size, which keeps the safe area
+//             from the moved one (B1z's outer scroll view, around the library). floorZna: rows hidden
 // Every page of this set, and B1e, B1i, B1s, B1x (never run before it), says where its rows are DRAWN after each lift
 // (NOTE floor.drawn.y<lift> = <least window y of a layer of a row's size> of <such layers>, `FloorDrawn`): a page whose
 // rows never moved cannot pass for a cheap one, and neither can one that draws fewer rows.
@@ -394,11 +404,18 @@ struct CostFloorScreen: View {
     private let rows = Int(HeaderDemo.argument("-ZTronShortRows", "30")) ?? 30
 
     var body: some View {
-        page
-            .border(Color.gray)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("short.scroller")
-            .padding(.horizontal, 6)
+        if FloorScrollerMark.kinds.contains(kind) {
+            page
+                .border(Color.gray)
+                .overlay { FloorScrollerMark() }
+                .padding(.horizontal, 6)
+        } else {
+            page
+                .border(Color.gray)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("short.scroller")
+                .padding(.horizontal, 6)
+        }
     }
 
     @ViewBuilder private var page: some View {
@@ -432,6 +449,9 @@ struct CostFloorScreen: View {
             pull(observer: true, clock: true, probe: false, moved: FloorScrolled(rows: rows, mover: mover), mover: mover)
         case "floorB1s", "floorB1i", "floorB1x", "floorB1w", "floorB1y", "floorB1z", "floorB1j", "floorB1b":
             pull(observer: false, clock: false, probe: false, moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot)))
+        case "floorB1bc":
+            pull(observer: false, clock: false, probe: false,
+                 moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot, committed: marker)))
         case "floorB1e":
             pull(observer: false, clock: false, probe: false,
                  moved: FloorRows(count: rows, plain: true).modifier(FloorGroup()).modifier(FloorLeaf(hot: hot)))
@@ -472,6 +492,13 @@ struct CostFloorScreen: View {
         case "floorZa":
             let _ = CostNotes.set("floor.library.hidden", "1")
             CostLibraryPage(content: FloorRows(count: rows, plain: CostLibraryMask.value & 16 != 0).accessibilityHidden(true))
+        // The eighth set: the library's content inside a scroll view that cannot scroll (Zs), that page shielded (Zn).
+        case "floorZs", "floorZsa":
+            CostLibraryPage(content: FloorInertRows(rows: rows, plain: CostLibraryMask.value & 16 != 0, hidden: kind == "floorZsa"))
+        case "floorZn", "floorZna":
+            FloorShielded {
+                CostLibraryPage(content: FloorInertRows(rows: rows, plain: CostLibraryMask.value & 16 != 0, hidden: kind == "floorZna"))
+            }
         case "floorB2d": pull(observer: false, clock: true, probe: false).modifier(FloorExtraGesture(kind: kind))
         case "floorB23p", "floorB23q": pull(observer: true, clock: true, probe: false).modifier(FloorExtraGesture(kind: kind))
         default: pull(observer: false, clock: false, probe: false)
@@ -494,6 +521,7 @@ struct CostFloorScreen: View {
                                    mover: FloorMover? = nil) -> some View {
         let hot = hot, marker = marker, phase = phase
         let drawn = FloorDrawn.kinds.contains(kind)
+        let commits = kind == "floorB1bc"
         let drag = DragGesture(minimumDistance: 10)
             .onChanged { value in
                 if clock, !observer, !phase.ticking { phase.ticking = true }
@@ -506,6 +534,7 @@ struct CostFloorScreen: View {
                 phase.base = hot.y
                 if clock, !observer { phase.ticking = false }
                 mover?.lifted()
+                if commits { marker.y = hot.y }
                 if drawn { FloorDrawn.lifted() }
             }
         return frame(moved)
@@ -791,6 +820,8 @@ struct FloorOffsetLeaf: ViewModifier {
 struct FloorVariant: ViewModifier {
     let kind: String
     let hot: FloorHot
+    /// B1bc: the offset the layout knows, written at each lift.
+    var committed: FloorHot? = nil
 
     func body(content: Content) -> some View {
         let _ = CostNotes.bump("floor.variant.body")
@@ -838,6 +869,9 @@ struct FloorVariant: ViewModifier {
                     .modifier(FloorGroup()).modifier(FloorLeaf(hot: hot))
             }
             .modifier(FloorScrollOff())
+        case "floorB1bc":
+            let _ = CostNotes.set("floor.layout.blind", "committed at the lift")
+            content.modifier(FloorGroup()).modifier(FloorCommitLeaf(hot: hot, committed: committed ?? hot))
         case "floorB23L": content.modifier(FloorLibraryChain(hot: hot))
         default: content.modifier(FloorGroup()).modifier(FloorLeaf(hot: hot))
         }
@@ -849,8 +883,11 @@ struct FloorVariant: ViewModifier {
 /// effect of B1b and of B1x is invisible to SwiftUI's own geometry, so a geometry reader could not say it.
 @MainActor enum FloorDrawn {
     static let kinds: Set<String> = ["floorB1e", "floorB1i", "floorB1s", "floorB1x", "floorB1y", "floorB1w", "floorB1z",
-                                     "floorB1j", "floorB1b"]
+                                     "floorB1j", "floorB1b", "floorB1bc"]
     private static var lifts = 0
+
+    /// For a page with no gesture of its own (the library's): ask at every touch's end, through the meter.
+    static func atEveryLift() { D100BusyMeter.shared.onUp = { FloorDrawn.lifted() } }
 
     static func lifted() {
         lifts += 1
@@ -915,6 +952,92 @@ struct FloorBlindLeafO: ViewModifier {
 struct FloorBlindLeafC: ViewModifier {
     @ObservedObject var hot: FloorHotC
     func body(content: Content) -> some View { content.modifier(FloorEffect(y: hot.y).ignoredByLayout()) }
+}
+
+@available(iOS 17.0, *)
+struct FloorCommitLeafO: ViewModifier {
+    let hot: FloorHotO
+    let committed: FloorHotO
+    func body(content: Content) -> some View {
+        let base = committed.y
+        content.modifier(FloorEffect(y: base)).modifier(FloorEffect(y: hot.y - base).ignoredByLayout())
+    }
+}
+
+struct FloorCommitLeafC: ViewModifier {
+    @ObservedObject var hot: FloorHotC
+    @ObservedObject var committed: FloorHotC
+    func body(content: Content) -> some View {
+        let base = committed.y
+        content.modifier(FloorEffect(y: base)).modifier(FloorEffect(y: hot.y - base).ignoredByLayout())
+    }
+}
+
+/// B1bc's hot leaf: the part of the move the layout knows (`committed`, written at each lift) as B1's effect, and the
+/// rest ignored by layout. While the finger is down only the second changes; at the lift both do, in one update, and
+/// what is drawn stays where it was.
+struct FloorCommitLeaf: ViewModifier {
+    let hot: FloorHot
+    let committed: FloorHot
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *), let o = hot.o as? FloorHotO, let c = committed.o as? FloorHotO {
+            content.modifier(FloorCommitLeafO(hot: o, committed: c))
+        } else {
+            content.modifier(FloorCommitLeafC(hot: hot.c, committed: committed.c))
+        }
+    }
+}
+
+/// The scroller's frame for the UI test on a page that holds a UIKit scroll view taller than the screen directly: the
+/// test drags from 85 % of the frame XCUI reports for "short.scroller", and on 17.5 B1w's page got a press and a
+/// release at one point (no move events, design 2.20). A clear element of the page's own size carries the identifier
+/// there, and the page's own container does not.
+struct FloorScrollerMark: View {
+    static let kinds: Set<String> = ["floorB1w", "floorZs", "floorZsa"]
+    var body: some View {
+        let _ = CostNotes.set("floor.scroller.mark", "clear element")
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("scroller")
+            .accessibilityIdentifier("short.scroller")
+    }
+}
+
+/// The eighth set's content for the library: the rows inside a native `ScrollView` that cannot scroll and is as tall
+/// as they are (50 pt a row), so that whatever moves it moves one platform view.
+struct FloorInertRows: View {
+    let rows: Int
+    var plain = false
+    var hidden = false
+    var body: some View {
+        let _ = CostNotes.set("floor.inert.scroll", "library \(rows)\(hidden ? " hidden" : "")")
+        let _ = FloorDrawn.atEveryLift()
+        ScrollView(.vertical, showsIndicators: false) {
+            if hidden {
+                FloorRows(count: rows, plain: plain).accessibilityHidden(true)
+            } else {
+                FloorRows(count: rows, plain: plain)
+            }
+        }
+        .modifier(FloorScrollOff())
+        .frame(height: CGFloat(rows) * 50)
+    }
+}
+
+/// A page inside a native `ScrollView` that cannot scroll and has the page's own size: what it holds meets no safe
+/// area (B1z's outer scroll view, around a whole page).
+struct FloorShielded<Page: View>: View {
+    @ViewBuilder let page: () -> Page
+    var body: some View {
+        let _ = CostNotes.set("floor.shield.scroll", "outer")
+        GeometryReader { geometry in
+            ScrollView(.vertical, showsIndicators: false) {
+                page().frame(width: geometry.size.width, height: geometry.size.height)
+            }
+            .modifier(FloorScrollOff())
+        }
+    }
 }
 
 /// B1b's hot leaf: `FloorLeaf` with its effect ignored by layout.
