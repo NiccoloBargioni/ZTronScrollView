@@ -1,5 +1,12 @@
 # M8b-d100-cost-stage0-kit handoff · 2026-12-23 · Fable 5.2
-Status: partial. LATEST (2026-12-27 14:25; bullets marked 14:25 under Changed, Open and Next): the sixth set on
+Status: partial. LATEST (2026-12-27 15:30; bullets marked 15:30 under Changed, Open and Next): the seventh set on
+  17.5 is IN (design §2.20, commit 44c1f44): on 17.5 a pure-SwiftUI structure reaches native's milliseconds on long
+  content, as a FLOOR (the rows inside a scroll view that cannot scroll, moved whole by the effect: 1.18–1.23x
+  native's instructions per finger frame and 1.02–1.12x its milliseconds at 300 and 3000 rows; the bare page
+  2.66x / 2.97x); an effect that layout ignores is below native (0.87x; a bound, nothing under it sees the move);
+  consuming the safe area above the effect changes nothing, in the library too (the suspect of 13:55 is refuted).
+  The set's 27.0 lane runs since 15:25 (about 17:00), then the eighth set's build and lanes.
+  BEFORE THAT (14:25; bullets marked 14:25): the sixth set on
   27.0 is IN (design §2.19; XCUI sessions, so with an accessibility client): the flip costs one accessibility pass
   per gesture modifier above the content (111 / 172 / 233 M instructions at each edge at 300 rows for one / two /
   three modifiers; the library has three and equals the three-modifier page), rows hidden from accessibility remove
@@ -145,6 +152,21 @@ Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only
 - (13:55) 95a16fc, 7225551: the fifth set on 17.5. Design §2.18 (R81 to R85), §1, §8, decision 12's facts, §10,
   appendix B; README; reference `s0-floor5-175-2026-12-27-rows.tsv.gz` (2.1 MB) and `.tar.gz` (4.5 MB: samples and
   frame log of the six 300-row cells of the table by run-loop root; `roots.py` on the unpacked pack reproduces it).
+- (15:30) 44c1f44: the seventh set on 17.5. Design §2.20 (R90 to R93; §1, §8, decision 12's fact block, §10,
+  appendix B rows for B1bc and Zs / Zn), README (the set's paragraph with its recompute commands; `rowsbg3` and
+  `rowsbg3r` in the suite list; `-ZTronCostDrawn`), reference rows `s0-rowsbg-175-2026-12-27-rows.tsv.gz` (1.6 MB)
+  and the pack `s0-rowsbg-175-2026-12-27.tar.gz` (2.7 MB: names, status, filtered frame log, 28 sample files of
+  the seven 300-row cells of the by-root table). Checked before the commit: the README's recompute command gives
+  the lane's own table but for seven idle rows whose whole-process instructions tie at the file's precision (sign
+  counts move by one, no verdict of a finger, start or lift row changes); `roots.py` on the unpacked pack gives
+  the by-root table to the digit.
+  What it reads, per finger frame of the second and third drag, M main-thread instructions at 300 / 3000 rows
+  (ms): native 9.8 / 84.3 (2.05 / 9.08); bare page 26.1 / 250 (2.95–3.02 / 24.3); B1j (every edge consumed) 26.1 /
+  250; B1i, B1x 26.1; B1e (plain rows) 14.9 / 139 (2.28 / 12.0); B1y (rows and effect inside an inert scroll view)
+  15.4 / 142 (2.36 / 12.7); B1z (the rows' inert scroll view moved whole) 11.6 / 103.5 (2.08–2.28 / 9.3); B1b
+  (ignored by layout) 8.5 / 73.2 (1.93–1.95 / 5.45); BN 14.3 / 130; B1u 11.0 / 99.3 (1.96–2.19 / 9.06); the library
+  Z-0 34.5, Z-64 34.6, Z-96 (`.always`) 34.5, Z-16 (plain rows) 19.7. B1w VOID (no drag: XCUI reports the page's
+  frame as 15 059 pt high, the test's start point lay below the screen; `COSTCAL` line in the lane's full log).
 - (14:55) fb13dfe, 5cbe4da, f0e1ded: an EIGHTH set of floor pages, kit scratch only, typechecked, NOT built yet
   (build step `pebuild7` queued after `rowsbg27p`, then lanes `rowsbg327p` and `rowsbg3175`: `-S rowsbg3,rowsbg3r`,
   23 cells, tag `rc`): B1w with the scroller's frame given to the UI test by a clear element (`FloorScrollerMark`;
@@ -231,6 +253,18 @@ Decisions:
   growth exists on the current OS is the number most missed), then the second set on 17.5 with the 300-row edge
   cells, then the fourth set.
 Open:
+- (15:30) Decision 12 has two pure-SwiftUI candidates since §2.20, both measured as floors on 17.5 only, neither
+  built in the library, the choice the user's: (d1) the content inside a native scroll view that cannot scroll,
+  moved whole (keeps layout, touches and geometry; the scroll view's own behaviours must be switched off or
+  shielded: pan and bounce need `scrollDisabled` = iOS 16+, so iOS 15 keeps today's path; safe-area insets,
+  keyboard avoidance, `refreshable`, iOS 26's scroll-edge effects, UIKit chrome following the first scroll view,
+  clipping before iOS 17); (d2) the transform ignored by layout while moving and committed at rest (geometry
+  readers in content see the move at rest only: an option at best). Not yet known: what 27.0 says (its term is the
+  layers' re-insertion, R88), what the library costs with (d1)'s structure through its public API (eighth set:
+  Zs, Zn), where touches land under B1z and B1b (hand check).
+- (15:30) The library's own work stays on top of any floor: 4.8 M a finger frame over its bare structure with
+  plain rows on 17.5 (19.7 against 14.9 M). On (d1)'s floor that is about 1.7x native's instructions unless
+  Stage 2's items remove it.
 - (14:25) Decision 5 has a second lever since §2.19, not built and the user's: fewer gesture modifiers above the
   content (three in the measured page: the catch observer and the pan as two simultaneous gestures,
   `PanGestureAdapter.swift:155`, and the pinch; a double-tap zoom adds a fourth). One in place of three is worth
@@ -434,6 +468,13 @@ Open:
   lets the traps finish (2026-12-24: device deleted, `EXIT` written 45 s later).
 - One run's meter block was missing once (`rel-D-nhc`, a loaded launch): such a run is void, not explained.
 Next:
+0. (15:30) Running: `rowsbg27p` (started 15:25; suites `rowsbg,rowsbg18,ins3k`, 38 cells, 190 runs, about 17:00).
+   Read it as the 17.5 lane was read (`S/tools/read-rowsbg.sh <phases file> notes|m300|m3000|m30|ms`; then
+   `attrw.py` at 300 and 3000 rows for the re-insertion's share on B1z / B1y / B1e / B1b and the `ins3k` variants),
+   add its part to design §2.20 (or a §2.21 if it ranks the structures differently), reference rows, commit.
+   B1w will be void there too (same build, same test). Then `pebuild7` (check `S/tc/tc-pebuild7.log`: typecheck,
+   build, the two new markers, the swap), `rowsbg327p`, `rowsbg3175`. After both lanes of the eighth set are read,
+   put decision 12 to the user with both OS lines.
 0. (14:55) The queue after `rowsbg27p` is now `pebuild7`, `rowsbg327p`, `rowsbg3175` (the eighth set), then the
    rest as below. Read the eighth set by its notes first too (`floor.scroller.mark`, `floor.shield.scroll`,
    `floor.inert.scroll`, `floor.drawn.y<lift>` with its `tall` count).
