@@ -2351,9 +2351,11 @@ and 79 M at 3000 (its scroll reader again); B1u's is below native's at both size
 **R94. At 3000 rows the two cheap structures remove different halves of the commit, and the touch event is
 native's too.** Three readings of the 3000-row table.
 The touch event costs 24–33 M on every page whose rows are in the page's own view graph, the native page included
-(27.9 M, 26.8 M of it under SwiftUI's gesture code), and 2.8 M where the rows live in a hosting controller of their
-own (B1u). It is what a touch event costs SwiftUI with 3000 rows under the touched view, not the move's; no
-structure of this set changes it, and native pays it.
+(27.9 M, 26.8 M of it under UIKit's delivery of the touch to a gesture recognizer, which there is the scroll view's
+pan and on the other pages SwiftUI's own; 7.6 M of it under a graph update, 21–30 M on the other pages), and 2.8 M
+where the rows live in a hosting controller of their own (B1u). So a touch event costs about 0.009 M per row
+wherever the rows share the touched view's graph, whoever moves them; no structure of this set changes it, and
+native pays it.
 The commit is where the pages differ, and it has two parts. Under a graph update: 54.5 M on native, 66–73 M on
 every page whose effect layout sees (B1e, B1y, B1z), 172 M with rows that read the safe area (B1), and nothing where
 layout ignores the effect (B1b, 0.2 M). The rest, which is the display list and the layers: 0.6 M on native and
