@@ -63,6 +63,7 @@ ORDER = ['down', 'start', 'early', 'late', 'late95', 'hold', 'lift', 'after', 'd
 TOP = {'down': None, 'start': None, 'lift': None, 'late95': .95, 'decel95': .95, 'clock95': .95}
 LOADMAX = float(os.environ.get('COST_LOADMAX') or 30)
 IDLEMIN = float(os.environ.get('COST_IDLEMIN') or 0)
+PARTIAL = os.environ.get('COST_PARTIAL') == '1'   # read a run cut short by the meter's window (truncated())
 LAG = 0.026   # how far before a mark the frame that handles the mark's event can lie (the docstring says why)
 NF = 13       # a row's fields: t, dt, busy, cpu, ev, ins, cyc, mi, mc, and the meter's split per core type since 2026-12-27:
               # l0i, l0c (the main thread's M instructions and M cycles on core type 0), l0t, l1t (its CPU ms on types 0 and 1)
@@ -253,6 +254,21 @@ def marks_ok(r, prog):
     return not (len(g) != len(kinds) or any('up' not in x for x in g) or any('slop' not in x for x, k in zip(g, kinds) if k != 'tap'))
 
 
+def truncated(r, prog):
+    """With COST_PARTIAL=1: a run whose meter window closed before the program's last gestures (XCUI takes about 10 s
+    before each gesture on a native page of 3000 rows, so a three-drag program does not fit the 24 s window). At least two
+    complete gestures, and less time between the last lift and the last row than between any lift and the next
+    touch-down, so that no gesture can be missing in between or after. Its gestures are read as the program's first ones;
+    the pair and cell lines count such runs (`partial`)."""
+    if not PARTIAL: return False
+    kinds = PROGRAMS.get(prog, ['pull'])
+    g = r['touch']
+    if not (2 <= len(g) < len(kinds)) or not r['rows']: return False
+    if any('down' not in x or 'up' not in x for x in g) or any('slop' not in x for x, k in zip(g, kinds) if k != 'tap'): return False
+    gaps = [g[i + 1]['down'] - g[i]['up'] for i in range(len(g) - 1)]
+    return max(y[0] for y in r['rows']) - g[-1]['up'] < min(gaps)
+
+
 def analyse(r, prog):
     """-> dict(void=reason or None, load=, drops=, ph={(gesture index, phase): (busy, the process's instructions or None,
     the main thread's instructions or None, the main thread's instructions per touch event or None: early and late, the main
@@ -262,10 +278,12 @@ def analyse(r, prog):
     rows = sorted(set(r['rows']))
     g = r['touch']
     ld = max(r['runner']) if r['runner'] else -1
-    out = dict(void=None, load=ld, drops=0, ph={}, geo={})
+    out = dict(void=None, load=ld, drops=0, ph={}, geo={}, partial=0)
     r['an'] = out
     if not marks_ok(r, prog):
-        out['void'] = 'nomark'; return out
+        if not truncated(r, prog):
+            out['void'] = 'nomark'; return out
+        out['partial'] = len(g)
     if not rows:
         out['void'] = 'norows'; return out
     first = g[0].get('slop', g[0]['down'])
@@ -333,9 +351,11 @@ def main():
             keys = sorted(x for x in C if x in R and not C[x]['void'] and not R[x]['void'])
             vo = sorted('%d:%s/%s' % (x, C[x]['void'] if x in C else '-', R[x]['void'] if x in R else '-')
                         for x in set(C) | set(R) if x not in C or x not in R or C[x]['void'] or R[x]['void'])
-            print('%s vs %s [%s]: %d pairs maxload %.1f void %s drops %d vs %d' % (
+            pa = (sum(1 for x in keys if C[x]['partial']), sum(1 for x in keys if R[x]['partial']))
+            print('%s vs %s [%s]: %d pairs maxload %.1f void %s drops %d vs %d%s' % (
                 cfg, ref, prog, len(keys), max([max(C[x]['load'], R[x]['load']) for x in keys] or [0]), vo or '-',
-                sum(C[x]['drops'] for x in keys), sum(R[x]['drops'] for x in keys)))
+                sum(C[x]['drops'] for x in keys), sum(R[x]['drops'] for x in keys),
+                ' partial %d vs %d' % pa if any(pa) else ''))
             for gi, kind in enumerate(PROGRAMS.get(prog, ['pull'])):
                 for name in ORDER:
                     b = cell(C, R, keys, (gi, name), 0)
@@ -355,8 +375,10 @@ def main():
             A = reps(cfg, prog)
             ok = [a for a in A.values() if not a['void']]
             vo = sorted('%d:%s' % (x, a['void']) for x, a in A.items() if a['void'])
-            print('cell %s [%s]: %d of %d runs valid, drops %d%s' % (cfg, prog, len(ok), len(A), sum(a['drops'] for a in ok),
-                                                                     ', void ' + ' '.join(vo) if vo else ''))
+            pa = sorted('%d:%d' % (x, a['partial']) for x, a in A.items() if not a['void'] and a['partial'])
+            print('cell %s [%s]: %d of %d runs valid, drops %d%s%s' % (cfg, prog, len(ok), len(A), sum(a['drops'] for a in ok),
+                                                                       ', void ' + ' '.join(vo) if vo else '',
+                                                                       ', partial (run:gestures) ' + ' '.join(pa) if pa else ''))
             for gi, kind in enumerate(PROGRAMS.get(prog, ['pull'])):
                 geo = [a['geo'][gi] for a in ok if gi in a['geo']]
                 if geo:   # what the script did: a move or a hold far from the program's is a broken run, not a cost
