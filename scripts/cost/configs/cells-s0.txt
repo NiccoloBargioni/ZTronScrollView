@@ -512,6 +512,10 @@ rowsbg3|rel-Zsa-0r3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZsa -ZTronS
 pairs|rowsbg3|rel-NTs-nh300:rel-B1wm300 rel-NTs-nh300:rel-B1bc300 rel-NTs-nh300:rel-Zs-0r300 rel-NTs-nh300:rel-Zn-0r300 rel-NTs-nh300:rel-Zna-0r300 rel-NTs-nh3000:rel-B1wm3000 rel-NTs-nh3000:rel-B1bc3000 rel-NTs-nh3000:rel-Zna-0r3000 rel-NTs-nh3000:rel-Zsa-0r3000
 pairs|rowsbg3|rel-B1r300:rel-B1wm300 rel-B1r300:rel-B1bc300 rel-B1r3000:rel-B1wm3000 rel-B1r3000:rel-B1bc3000 rel-B1z300:rel-B1wm300 rel-B1z3000:rel-B1wm3000 rel-B1b300:rel-B1bc300 rel-B1b3000:rel-B1bc3000
 pairs|rowsbg3|rel-Z-0r300:rel-Zs-0r300 rel-Z-0r300:rel-Zn-0r300 rel-Zs-0r300:rel-Zn-0r300 rel-Za-0r300:rel-Zna-0r300 rel-Za-0r3000:rel-Zna-0r3000 rel-Za-0r3000:rel-Zsa-0r3000 rel-B1u300:rel-Zn-0r300 rel-B1z300:rel-Zn-0r300
+# For their notes only (`-ZTronCostDrawn 1`: where the rows are drawn after each touch, and whether a row's background
+# is taller than the row, `tall <height>x<count>`): the library as it is, and the native page.
+rowsbg3|rel-Z-0r300d|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZ -ZTronShortRows 300 -ZTronCostZMask 0 -ZTronCostDrawn 1 -ZTronCostSample 4000
+rowsbg3|rel-NTs-nh300d|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 300 -ZTronCostNativeSafe 1 -ZTronCostDrawn 1 -ZTronCostSample 4000
 # Its references: the cells of `rowsbg` and `edge2` under their own labels (never with those suites in one call).
 rowsbg3r|rel-NTs-nh300|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 300 -ZTronCostNativeSafe 1 -ZTronCostSample 4000
 rowsbg3r|rel-NTs-nh3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 3000 -ZTronCostNativeSafe 1 -ZTronCostSample 4000

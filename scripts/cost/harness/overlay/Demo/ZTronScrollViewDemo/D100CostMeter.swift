@@ -113,6 +113,8 @@ import os
         if parts.count > 2 { shared.tail = parts[2] }
         if parts.count > 3 { shared.expected = max(1, Int(parts[3])) }
         D100TouchStamp.install()
+        // `-ZTronCostDrawn 1`: any page says where its rows are drawn after each touch (NOTE floor.drawn.y<lift>).
+        if let d = a.firstIndex(of: "-ZTronCostDrawn"), d + 1 < a.count, a[d + 1] == "1" { FloorDrawn.atEveryLift() }
         DispatchQueue.main.asyncAfter(deadline: .now() + parts[0]) { shared.begin(parts[1]) }
     }
 

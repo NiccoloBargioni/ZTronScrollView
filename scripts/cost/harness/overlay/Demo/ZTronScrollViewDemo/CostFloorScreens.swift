@@ -896,18 +896,26 @@ struct FloorVariant: ViewModifier {
             try? await Task.sleep(nanoseconds: 300_000_000)
             var top = CGFloat.greatestFiniteMagnitude
             var count = 0
+            // Layers of a row's width that are taller than a row and shorter than a page: a row's background that
+            // reaches into the safe area (the first row of a page whose rows read it is one, 109 pt at rest).
+            var tall = 0
+            var tallest: CGFloat = 0
             func walk(_ layer: CALayer, in root: CALayer) {
                 let bounds = layer.bounds
                 if abs(bounds.height - 50) < 0.5, bounds.width > 300 {
                     top = min(top, layer.convert(bounds, to: root).minY)
                     count += 1
+                } else if bounds.width > 300, bounds.height > 50.5, bounds.height < 400 {
+                    tall += 1
+                    tallest = max(tallest, bounds.height)
                 }
                 for sub in layer.sublayers ?? [] { walk(sub, in: root) }
             }
             for scene in UIApplication.shared.connectedScenes {
                 for window in (scene as? UIWindowScene)?.windows ?? [] { walk(window.layer, in: window.layer) }
             }
-            CostNotes.set("floor.drawn.y\(lift)", count == 0 ? "none" : "\(Int(top.rounded())) of \(count)")
+            let rows = count == 0 ? "none" : "\(Int(top.rounded())) of \(count)"
+            CostNotes.set("floor.drawn.y\(lift)", tall == 0 ? rows : "\(rows) tall \(Int(tallest.rounded()))x\(tall)")
         }
     }
 }
