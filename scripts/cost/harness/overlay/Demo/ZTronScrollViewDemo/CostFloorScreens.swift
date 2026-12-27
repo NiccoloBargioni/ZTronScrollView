@@ -418,8 +418,33 @@ struct CostFloorScreen: View {
             pull(observer: true, clock: true, probe: false, transacted: true,
                  moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot)))
         case "floorBW0", "floorBW1", "floorBW3", "floorBWc", "floorBF", "floorBFd", "floorBFh", "floorBFe":
-            FloorEdgePage(kind: kind, rows: rows)
-        case "floorZ": CostLibraryPage(rows: rows)   // the library itself, its optional parts by mask (CostLibraryScreens.swift)
+            FloorEdgePage(kind: kind, rows: FloorRows(count: rows).modifier(FloorGroup()))
+        // The sixth set (design 2.16): what the flip costs with the rows hidden from accessibility, and under two and
+        // three gesture modifiers (the library has three above its content).
+        case "floorBFa":
+            let _ = CostNotes.set("floor.edge.gestures", "1 hidden")
+            FloorEdgePage(kind: "floorBF", rows: FloorRows(count: rows).accessibilityHidden(true).modifier(FloorGroup()))
+        case "floorBF2":
+            let _ = CostNotes.set("floor.edge.gestures", "2")
+            FloorEdgePage(kind: "floorBF", rows: FloorRows(count: rows).modifier(FloorGroup()))
+                .modifier(FloorExtraGesture(kind: "floorB23p"))
+        case "floorBF3":
+            let _ = CostNotes.set("floor.edge.gestures", "3")
+            FloorEdgePage(kind: "floorBF", rows: FloorRows(count: rows).modifier(FloorGroup()))
+                .modifier(FloorObserver(on: true, phase: nil)).modifier(FloorExtraGesture(kind: "floorB23p"))
+        case "floorBF3a":
+            let _ = CostNotes.set("floor.edge.gestures", "3 hidden")
+            FloorEdgePage(kind: "floorBF", rows: FloorRows(count: rows).accessibilityHidden(true).modifier(FloorGroup()))
+                .modifier(FloorObserver(on: true, phase: nil)).modifier(FloorExtraGesture(kind: "floorB23p"))
+        case "floorBW3g":
+            let _ = CostNotes.set("floor.edge.gestures", "3 no flip")
+            FloorEdgePage(kind: "floorBW0", rows: FloorRows(count: rows).modifier(FloorGroup()))
+                .modifier(FloorObserver(on: true, phase: nil)).modifier(FloorExtraGesture(kind: "floorB23p"))
+        // The library itself, its optional parts by mask (CostLibraryScreens.swift); floorZa: its rows hidden from accessibility.
+        case "floorZ": CostLibraryPage(content: FloorRows(count: rows, plain: CostLibraryMask.value & 16 != 0))
+        case "floorZa":
+            let _ = CostNotes.set("floor.library.hidden", "1")
+            CostLibraryPage(content: FloorRows(count: rows, plain: CostLibraryMask.value & 16 != 0).accessibilityHidden(true))
         case "floorB2d": pull(observer: false, clock: true, probe: false).modifier(FloorExtraGesture(kind: kind))
         case "floorB23p", "floorB23q": pull(observer: true, clock: true, probe: false).modifier(FloorExtraGesture(kind: kind))
         default: pull(observer: false, clock: false, probe: false)
@@ -610,17 +635,18 @@ struct FloorQuietLeaf: ViewModifier {
     }
 }
 
-/// BW0, BW1, BW3, BWc, BF: B1 with the writes the library makes at a drag's edges.
-struct FloorEdgePage: View {
+/// BW0, BW1, BW3, BWc, BF: B1 with the writes the library makes at a drag's edges. Generic over the rows it moves, so
+/// that the sixth set's variants (rows hidden from accessibility) leave the earlier pages' view tree as it was.
+struct FloorEdgePage<Rows: View>: View {
     let kind: String
-    let rows: Int
+    let rows: Rows
     @State private var hot = FloorHot()
     @State private var phase = FloorPhase()
     /// The library's `panActive`: set by the first update of the drag, reset by SwiftUI when the drag ends or is cancelled.
     @GestureState private var active = false
 
     var body: some View {
-        let hot = hot, phase = phase, kind = kind
+        let hot = hot, phase = phase, kind = kind, rows = rows
         let mixed = kind == "floorBW1" || kind == "floorBW3"
         let drag = DragGesture(minimumDistance: 10)
             .updating($active) { _, active, _ in active = true }
@@ -648,7 +674,7 @@ struct FloorEdgePage: View {
                 }
                 phase.base = y
             }
-        return Color.clear.overlay(alignment: .top) { moved(FloorRows(count: rows).modifier(FloorGroup())) }
+        return Color.clear.overlay(alignment: .top) { moved(rows) }
             .clipped().contentShape(Rectangle())
             .modifier(FloorGate(hot: hot, kind: .mark))
             .gesture(drag)

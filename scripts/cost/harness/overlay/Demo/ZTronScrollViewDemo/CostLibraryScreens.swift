@@ -10,18 +10,26 @@ import ZTronScrollView
 //   bit 1 (2)    `defaultScrollAnchor(.center, for: .alignment)`, as the demo's page has it
 //   bit 2 (4)    the refresher (`refresher(style: .system)`), as the demo's page has it
 //   bit 4 (16)   rows whose background does not read the safe area (`FloorPlainRow`, as floor page B1e)
+//   -ZTronShortHost floorZa: the same page with the rows hidden from accessibility (suite `edge2`, design 2.16): with an
+//   accessibility client attached (XCUI is one) SwiftUI updates every row's accessibility attachment at a drag's start
+//   and lift; a hidden row has none, so the difference to floorZ is that work.
 // Mask 0 is the smallest configuration the library has. Mask 7 is the demo's page without a header and without its
 // chrome (cell `rel-D-nh`) in the floor pages' frame. The page's content is `FloorRows`, whose body counts itself
 // (`floor.rows`): it runs once however far the page is dragged (SPEC S4).
-struct CostLibraryPage: View {
-    let rows: Int
-    static let mask = Int(HeaderDemo.argument("-ZTronCostZMask", "0")) ?? 0
+enum CostLibraryMask {
+    static let value = Int(HeaderDemo.argument("-ZTronCostZMask", "0")) ?? 0
+}
+
+/// Generic over its content so that floorZ's view tree stays `ZTronScrollView<FloorRows>` while floorZa wraps the rows.
+struct CostLibraryPage<Rows: View>: View {
+    let content: Rows
 
     var body: some View {
-        let _ = CostNotes.set("floor.library.mask", String(Self.mask))
-        let rows = rows, mask = Self.mask
+        let mask = CostLibraryMask.value
+        let _ = CostNotes.set("floor.library.mask", String(mask))
+        let content = content
         var view = ZTronScrollView(.vertical, showsIndicators: mask & 1 != 0) {
-            FloorRows(count: rows, plain: mask & 16 != 0)
+            content
         }
         if mask & 2 != 0 { view = view.defaultScrollAnchor(.center, for: .alignment) }
         if mask & 4 != 0 { view = view.refresher(style: .system) { await HeaderDemo.load() } }
