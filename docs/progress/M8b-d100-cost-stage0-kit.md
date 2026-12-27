@@ -51,10 +51,14 @@ Status: partial. The millisecond verdict on 17.5 is IN (06:12 on 2026-12-27, a c
   17.5; the size sweep on 27.0 (IN at 10:45, design §2.15: the start and the lift that grow with the content are on
   27.0 too, 17.6 ms and 32 ms at 300 rows and a second each at 3000; per row and finger frame native 0.014 M, the
   bare page 0.039 M, the library 0.047 M, so the floor fails on long content on 27.0 as on 17.5); the builds of the
-  second to fifth set; running since 10:50: the short suite `edge` on 27.0; queued in this order: the second, fifth
-  and fourth set on 17.5, the forced path's verdict and floor, the third set sampled, the second, fifth and fourth
-  set on 27.0, the two-fling suite on 17.5 and on 27.0, the verdict cells on 27.0 again with the split; until after
-  midnight if the Mac stays calm). Stage 0 has not exited. No library, demo or test file changed. (Resumed on the user's word
+  second to fifth set; the short suite `edge` on 27.0 (IN at 11:24, design §2.16: every drag pays the start and
+  the lift; they are an environment write above the rows, D11's `.disabled`; two thirds of them at 300 rows and
+  nearly all at 3000 is SwiftUI re-deriving every row's accessibility attachment per gesture modifier above the
+  content, done only with an accessibility client, which XCUI is; the hit-testing gate is free); running since
+  11:26: the fifth set on 17.5; queued in this order: the build of the sixth set, the sixth and the fifth set on
+  27.0, the sixth, second and fourth set on 17.5 with the forced path's verdict between, the forced floor, the
+  third set sampled, the second and fourth set on 27.0, the two-fling suite on 17.5 and on 27.0, the verdict cells
+  on 27.0 again with the split; until after midnight if the Mac stays calm). Stage 0 has not exited. No library, demo or test file changed. (Resumed on the user's word
   on 2026-12-27: "resume", then "reference COST-native-parity.md"; the stop of 2026-12-24 is lifted.)
 Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only):
 - The user accepted decisions 1, 2 and 7 of `docs/design/COST-native-parity.md` §9 ("Accept. We will run when the machine
@@ -180,6 +184,24 @@ Open:
   (a stated residual with long content steered to the lazy stack, or a spike of UIKit-moved content, or decide
   after the bounds B1u on 27.0 and BN on both lanes are read: recommended): the user's; nothing is built for it. iOS 15–16's own floor cannot be measured on this Mac (the forced
   lane is the fallback code on 27.0's SwiftUI); the second Mac's 15.0 / 16.0 simulators could.
+- The sixth set (0623833, c3f2021; typechecked 11:30, rc 0; NOT built yet): suite `edge2`, 21 cells and 25 pairs,
+  sampled, three drags: BFa / BF3a / Za = the flip page, the flip under three gestures and the library page (page
+  Z) with the rows hidden from accessibility; BF2 / BF3 = the flip under two and three gesture modifiers (is the
+  library's factor of three its three gesture modifiers); BW3g = three gestures and no flip; the same at 3000 rows
+  (does what is left without attachments still grow faster than the rows); and rows with controls (the native and
+  the library page with three drags; the library with hidden rows). `FloorEdgePage` and `CostLibraryPage` are
+  generic over their rows now, so the earlier pages' view trees are unchanged. Queue as rewritten at 11:33 (the one
+  before: `S/s0/chain.queue.before-1133`): `pebuild5` = `bash S/tools/pe-build5.sh` (as `pe-build4.sh`; markers
+  `floor.edge.gestures`, `floor.library.hidden`; on a failure the two `edge2` lanes are switched off; previous apps
+  to `S/s0/apps-old5`), `edge227p` = `-S edge2 -l 27p -r 5 --minpairs 4 --tag e2` (105 runs, about 40 min),
+  `floor527p`, `edge2175`, `floor2175`, `ms27f`, `floor4175`, `floor27f`, `floor3s27p`, `floor2`, `floor427p`,
+  `fling2175`, `fling2`, `sp27p`. The overlay sources are frozen until `pebuild5` has run.
+- What `edge2` cannot say: what an edge costs with NO accessibility client. XCUI is a client, so every lane of the
+  kit has one. A run without it needs another touch source: `simctl launch` the app with the UI test's arguments
+  (`-ZTronScreen shortContent -ZTronD100Busy 1.5,24,1.4,3 -ZTronCostLabel <label>-t1 -ZTronCostNoProbe 1` and the
+  cell's own; the meter stamps touches itself and writes `busy.log` at its window's end, readable by `phases.py`
+  as in the mid-lane recipe of Next 1) and drag by HID (the simulator tool's `touch_path`, never its `inspect`,
+  which reads the accessibility tree), with the chain held for it. Not done; decide after `edge227p` is read.
 - Added at 10:47 at the queue's head: `edge27p` = `-S edge -l 27p -r 5 --minpairs 4 --tag ed` (suite `edge`,
   62cec58: 12 of `floor4`'s cells, sampled, three drags each: the native and the library page at 300 rows, and the
   gates' flip whole and by halves (BF, BFd, BFh, BFe against BW0) on plain rows and on rows with controls; 60 runs,
@@ -367,8 +389,11 @@ Next:
    `S/s0/apps-old3`). Done at 10:45: `size27p` = `-S size -l 27p -r 11 --tag sz` (rc 0, 187 of 187 runs,
    `HOSTIDLE` median 87; read: design §2.15; rows: `scripts/cost/reference/s0-size-27p-2026-12-27-rows.tsv.gz`).
    Done at 10:48: `pebuild4` (typecheck rc 0, both builds rc 0, the fifth set's markers in both apps, no lane
-   switched off; the previous apps in `S/s0/apps-old4`). `edge27p` started 10:50. The queue before these, as
-   rewritten at
+   switched off; the previous apps in `S/s0/apps-old4`). Done at 11:24: `edge27p` (rc 0, 60 of 60 runs,
+   `HOSTIDLE` median 89; read: design §2.16; rows and the plain-row cells' raw files:
+   `scripts/cost/reference/s0-edge-27p-2026-12-27-rows.tsv.gz` and `.tar.gz`; the five cells with controls have
+   their samples in `S/s0/out-edge27p` only). `floor5175` started 11:26 (`UILOCK` 11:37:55, 189 runs, until about
+   12:50). The queue before these, as rewritten at
    08:26 (earlier ones: `S/s0/chain.queue.before-v3`, `.before-0822`): `floor2175` (27 cells, `-r 5`), `floor4175` =
    `-S floor4 -l 175 -r 7 --minpairs 6 --tag v4` (45 cells, 315 runs, about 100 min), `floor3s27p` = `-S floor3s -l
    27p -r 7 --minpairs 6 --tag v3s`, `floor2`, `floor427p` = the fourth set with `-l 27p`, `ms27f`, `fling2175`,
