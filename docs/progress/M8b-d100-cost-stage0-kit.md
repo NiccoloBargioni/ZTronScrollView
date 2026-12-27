@@ -216,9 +216,12 @@ Decisions:
   cells, then the fourth set.
 Open:
 - (14:25) Decision 5 has a second lever since §2.19, not built and the user's: fewer gesture modifiers above the
-  content (three today on iOS 18 and later: the catch observer, the pan, the pinch). One in place of three is worth
+  content (three in the measured page: the catch observer and the pan as two simultaneous gestures,
+  `PanGestureAdapter.swift:155`, and the pinch; a double-tap zoom adds a fourth). One in place of three is worth
   two thirds of the client's term (233 to 111 M an edge at 300 rows, 18.0 to about 6.4 G at 3000) and nothing to a
-  user without a client. Whether three gestures can share one modifier under D31 / D60 / D86 is unknown.
+  user without a client. The pan's `.gesture` and `.high` modes already compose observer and pan into one modifier;
+  that a composed gesture counts as one pass is expected, not measured. Whether three gestures can share one
+  modifier under D31 / D60 / D86 is unknown.
 - (14:25) On 27.0 the floor on long content is SwiftUI's re-insertion of every row's layer in every frame under a
   moving effect (R88: 70 of 216 M an update at 3000 rows, the call grows with the square of the rows). The
   seventh set's 3000-row cells (B1w / B1z: a scroll view moved whole; B1y) and `floor3s27p` (a compositing group

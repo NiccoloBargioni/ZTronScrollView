@@ -2167,7 +2167,9 @@ experiment).** 111, 172 and 233 M at each edge for one, two and three modifiers:
 attachments say the same (61, 122 and 180 M at the start; 55, 109 and
 162 M at the lift). Without a flip three modifiers cost nothing at the edges (BW3g equals BW0 within 4 %) and 4 %
 of a finger frame (13.9 against 13.3 M). The library equals the three-modifier page (0.95x at the start, 1.00x at
-the lift): on iOS 18 and later it has three, the catch observer, the pan and the pinch.
+the lift): in the measured page it has three, the catch observer and the pan as two simultaneous gestures
+(`GestureAttach`, `PanGestureAdapter.swift:155`) and the pinch (`PinchGestureAdapter.swift:97`). A double-tap zoom
+adds a fourth; the pan's other modes compose the observer and the pan into one.
 
 **R87. With the rows hidden from accessibility the per-modifier term is gone.** Three modifiers then cost 4.4 M more
 than one at the start and 2.1–2.4 M more at the lift. What is left of the flip is 36–37 M above the page without a
@@ -2214,8 +2216,10 @@ not been measured. The lift costs native 2.5 M and 6–8 ms, and the library 2 3
   modifier above the content, at 300 rows, at every edge. So besides removing the write (§5.4, candidate 1), a
   second lever exists and is new: one gesture modifier above the content in place of three. It is worth two thirds
   of the attachments' term to a user with a client (233 to 111 M at 300 rows; 18.0 to about 6.4 G at 3000) and
-  nothing to a user without one. Whether the three gestures can share one modifier without changing D31's, D60's
-  and D86's behaviour is not known; nothing is built.
+  nothing to a user without one. The library already composes the observer and the pan into one modifier in two
+  of the pan's modes (`simultaneously(with:)`); that a composed gesture counts as one pass is expected, not
+  measured, and whether the three can share one modifier without changing D31's, D60's and D86's behaviour is not
+  known. Nothing is built.
 - R80 is no longer the library's to fix: the re-insertion is the floor's on 27.0. The seventh set's cells at 3000
   rows say which pure-SwiftUI structure avoids it, if any (rows inside a scroll view that the effect moves whole,
   rows whose background does not read the safe area). A suite added for this question runs in the same lane
