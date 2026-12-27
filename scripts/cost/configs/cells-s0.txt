@@ -336,3 +336,11 @@ floor5|rel-Z-0r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZ -ZTronShortRo
 floor5|rel-Z-16r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZ -ZTronShortRows 300 -ZTronCostZMask 16 -ZTronCostSample 4000
 pairs|floor5|rel-Z-0:rel-Z-1 rel-Z-1:rel-Z-3 rel-Z-3:rel-Z-7 rel-Z-7:rel-D-nh rel-Z-3:rel-Dx-nh rel-B23t:rel-Z-0 rel-NTs-nh:rel-Z-0 rel-Z-0:rel-Z-16 rel-NTs-nh:rel-D-nh
 pairs|floor5|rel-Z-0r300:rel-Z-16r300 rel-B23t300:rel-Z-0r300 rel-Z-0r300:rel-D-nh300 rel-NTs-nh300:rel-Z-0r300 rel-NTs-nh300:rel-Z-16r300 rel-NTs-nh300:rel-D-nh300
+# Floor page BN in the same suite: the rows in a native ScrollView with scrolling off, moved from the page's
+# DragGesture through a scroll reader (pure SwiftUI; UIKit's scroll view does the move), against the one-gesture
+# page B1 and native. NOTE floor.scroll.y1/y2/y3 = where the content was at each lift (about 300/0/300).
+floor5|rel-B1|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1 -ZTronShortRows 30 -ZTronCostSample 4000
+floor5|rel-B1r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1 -ZTronShortRows 300 -ZTronCostSample 4000
+floor5|rel-BN|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBN -ZTronShortRows 30 -ZTronCostSample 4000
+floor5|rel-BNr300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBN -ZTronShortRows 300 -ZTronCostSample 4000
+pairs|floor5|rel-B1:rel-BN rel-NTs-nh:rel-BN rel-B1r300:rel-BNr300 rel-NTs-nh300:rel-BNr300

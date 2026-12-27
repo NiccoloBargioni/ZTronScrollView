@@ -179,7 +179,7 @@ Open:
 - The queue as rewritten at 10:12 (the one before: `S/s0/chain.queue.before-1012`): `pebuild4` = `bash
   S/tools/pe-build4.sh` (the build with floor page Z; on a failure the old apps stay, the chain goes on and the two
   `floor5` lanes are switched off by `out-<name>/SKIPPED`; previous apps to `S/s0/apps-old4`), `floor2175`,
-  `floor5175` = `-S floor5 -l 175 -r 7 --minpairs 6 --tag v5` (14 cells, 98 runs, about 40 min), `floor4175`,
+  `floor5175` = `-S floor5 -l 175 -r 7 --minpairs 6 --tag v5` (18 cells, 126 runs, about 50 min), `floor4175`,
   `ms27f` (the forced-path verdict, an exit criterion, moved up), `floor3s27p`, `floor2`, `floor527p`, `floor427p`,
   `fling2175`, `fling2`, `sp27p`.
 - Floor page Z (7b497aa; `CostLibraryScreens.swift`, the one overlay file that imports the library): the library in
@@ -190,6 +190,14 @@ Open:
   claims), then `rel-Z-0` against `rel-B23t` (the library's smallest configuration over its bare structure), then
   each part's pair. Its NOTE line carries `floor.library.mask=<n>` and `floor.rows=1` (the content's body runs
   once: SPEC S4).
+- Floor page BN (the same build and suite): the rows in a native `ScrollView` with scrolling off, moved from the
+  page's `DragGesture` through `ScrollViewProxy.scrollTo` with a unit-point anchor on the whole content. Pure
+  SwiftUI, and UIKit's scroll view does the move. It asks whether rows can be moved at native's cost per row without
+  UIKit code (R61: no effect does; R63: a UIKit layer does). NOT run yet on any device: read its NOTE first,
+  `floor.move` (the gesture arrived), `floor.scroll.found` (UIKit scroll views in the windows), `floor.scroll.range`
+  and `floor.scroll.y1/y2/y3` (each scroll view's offset at each lift, about 300/0/300 for the page's own): if the
+  content did not move, the cells say nothing. A bound for offsets inside the range at zoom 1 only (no bounce past
+  an edge, no zoom), not a proposal.
 - Read in the library's source on 2026-12-27, not measured yet: two `.transaction { }` hooks sit around the content
   (`ContentSizeMeasure`, directly around it; `CompletionObserver`, above the transform), and every drag offset is
   written inside `withTransaction(disablesAnimations)` (`unanimated`). A write whose transaction differs from the

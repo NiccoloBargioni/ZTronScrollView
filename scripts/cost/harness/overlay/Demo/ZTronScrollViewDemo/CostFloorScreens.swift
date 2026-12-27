@@ -16,6 +16,11 @@ import Observation
 //   floorB6   the same spring sampled by `effectValue` under one linear SwiftUI animation of a scalar (variant A)
 //   floorBP   B1 + the flush probe: where a block performed on the run loop from the gesture runs, and whether what it
 //             writes is drawn in the frame of the move (NOTE flush.<marks of one display frame>=<frames>; `FloorProbe`)
+// The fifth set (suite `floor5`):
+//   floorBN   the rows in a native ScrollView with scrolling off, moved from the page's DragGesture through a scroll reader
+//             (`scrollTo` with a unit-point anchor on the whole content): pure SwiftUI, UIKit's scroll view does the move
+//   floorBN23 BN under the observer gesture and the clock
+//   floorZ    the library itself in this frame, its optional parts by mask (`CostLibraryScreens.swift`)
 // The second set (design 2.9, appendix B "Pages to add"; suite `floor2`):
 //   floorB0g  the NATIVE page in the floor pages' viewport, a tap gesture on every row
 //   floorB0b  the native page, every row a Button
@@ -379,6 +384,10 @@ struct CostFloorScreen: View {
             pull(observer: false, clock: false, probe: false, moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot)))
         case "floorB1u":
             pull(observer: false, clock: false, probe: false, moved: FloorHosted(rows: rows, mover: mover), mover: mover)
+        case "floorBN":
+            pull(observer: false, clock: false, probe: false, moved: FloorScrolled(rows: rows, mover: mover), mover: mover)
+        case "floorBN23":
+            pull(observer: true, clock: true, probe: false, moved: FloorScrolled(rows: rows, mover: mover), mover: mover)
         case "floorB1s", "floorB1i", "floorB1x":
             pull(observer: false, clock: false, probe: false, moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot)))
         case "floorB1e":
@@ -428,6 +437,7 @@ struct CostFloorScreen: View {
             .onEnded { _ in
                 phase.base = hot.y
                 if clock, !observer { phase.ticking = false }
+                mover?.lifted()
             }
         return frame(moved)
             .overlay(alignment: .topLeading) {
@@ -966,10 +976,44 @@ struct FloorMaskedChain: ViewModifier {
 /// Where B1u's gesture writes. No SwiftUI view reads it: a frame of the pull is the gesture and one layer transform.
 @MainActor final class FloorMover {
     weak var target: UIView?
+    /// BN: the scroll reader's move (the anchor's fraction of the scrollable range) and that range.
+    var scroll: ((CGFloat) -> Void)?
+    var range: CGFloat = 0
+    /// BN: every UIKit scroll view of the app's windows (the page's own, and any a screen below it left in the
+    /// hierarchy), read at each lift only: where the content really is.
+    private var scrolled: [() -> UIScrollView?] = []
+    private var lifts = 0
 
     func move(to y: CGFloat) {
         CostNotes.bump("floor.move")
-        target?.transform = CGAffineTransform(translationX: 0, y: y)
+        if let scroll {
+            if range > 0 { scroll(min(max(-y / range, 0), 1)) }
+        } else {
+            target?.transform = CGAffineTransform(translationX: 0, y: y)
+        }
+    }
+
+    /// BN: where the pull left the content (NOTE floor.scroll.y<lift>), so that a page whose content never moved
+    /// cannot pass for a cheap one.
+    func lifted() {
+        guard scroll != nil else { return }
+        lifts += 1
+        let offsets = scrolled.map { $0().map { String(Int($0.contentOffset.y.rounded())) } ?? "gone" }
+        CostNotes.set("floor.scroll.y\(lifts)", offsets.isEmpty ? "none" : offsets.joined(separator: "/"))
+    }
+
+    /// BN: the scroll views, looked up once after the page appeared (never during a gesture).
+    func find() {
+        var found: [() -> UIScrollView?] = []
+        func walk(_ view: UIView) {
+            if let s = view as? UIScrollView { found.append { [weak s] in s } }
+            for sub in view.subviews { walk(sub) }
+        }
+        for scene in UIApplication.shared.connectedScenes {
+            for window in (scene as? UIWindowScene)?.windows ?? [] { walk(window) }
+        }
+        scrolled = found
+        CostNotes.set("floor.scroll.found", String(found.count))
     }
 }
 
@@ -1009,6 +1053,49 @@ final class FloorHostController: UIViewController {
         host.view.bounds = CGRect(origin: .zero, size: fitted)
         host.view.center = CGPoint(x: fitted.width / 2, y: fitted.height / 2)
         CostNotes.set("floor.hosted.size", "\(Int(fitted.width))x\(Int(fitted.height))")
+    }
+}
+
+// MARK: BN (the fifth set): the rows in a native ScrollView that never scrolls by itself, moved through a scroll reader
+
+/// The rows in SwiftUI's own `ScrollView` with scrolling off, moved from the page's DragGesture by
+/// `ScrollViewProxy.scrollTo` with a unit-point anchor on the whole content: an anchor at fraction f puts the content at
+/// offset f * (content height - viewport height). Pure SwiftUI, and UIKit's scroll view does the move: no SwiftUI view
+/// reads the pull. A measured bound for an offset inside the scrollable range at zoom 1, not a proposal: a scroll reader
+/// cannot place content past an edge (the bounce) and nothing here zooms.
+struct FloorScrolled: View {
+    let rows: Int
+    let mover: FloorMover
+    static let contentID = "floor.scrolled.content"
+
+    var body: some View {
+        let rows = rows, mover = mover
+        ScrollViewReader { proxy in
+            ScrollView(.vertical, showsIndicators: false) {
+                FloorRows(count: rows).id(FloorScrolled.contentID)
+            }
+            .modifier(FloorScrollOff())
+            .background(GeometryReader { geometry in
+                // Outside the scrolled content: read once, never per frame. The rows are 50 pt each (`HeaderRow`).
+                Color.clear.onAppear {
+                    mover.range = CGFloat(rows) * 50 - geometry.size.height
+                    CostNotes.set("floor.scroll.range", String(Int(mover.range)))
+                }
+            })
+            .onAppear {
+                mover.scroll = { fraction in proxy.scrollTo(FloorScrolled.contentID, anchor: UnitPoint(x: 0.5, y: fraction)) }
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 400_000_000)
+                    mover.find()
+                }
+            }
+        }
+    }
+}
+
+struct FloorScrollOff: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.0, *) { content.scrollDisabled(true) } else { content }
     }
 }
 
