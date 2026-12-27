@@ -48,6 +48,8 @@ a drag at 30 or more).
 | `hostidle.py` | Stage 0: the host's idle CPU share every 2 s beside a batch (`<lane>-b0.host.log`), on the clock of the meter's rows; it cannot wrap as the load average does |
 | `dryrun-lane.sh` | `lane.sh`'s gating against a scripted host, about five minutes: no simulator, no Xcode, no real UI lane lock (`simctl`, the load, the idle share and the UI test are stubs). Run it after any change to `lane.sh` or to `lib.sh`'s gates; it can run on a loaded Mac |
 | `phtab.py` | Stage 0: the pair lines of a `phases-<lane>.txt` as a compact table in one unit (`Mmain`, `Mev`, `Mins`, `busy`), one row per pair and gesture |
+| `cellcmp.py` | Stage 0: the cell medians of two `phases-<lane>.txt` side by side in one unit, per cell, gesture and phase (a run by hand against the same cells under XCUI) |
+| `handrun/hold.sh`, `handrun/noax.sh`, `handrun/points.py` | Stage 0: a run driven by hand without an accessibility client (below, "A run without an accessibility client"): the UI lane lock held for it, the device, launches with a cell's arguments, collection in a lane's layout, and the touch paths of `n3` for the desktop app's simulator tool |
 | `dsc-extract.sh` | the images of a simulator runtime's dyld shared cache as files (iOS 27.0 keeps SwiftUI, UIKitCore, QuartzCore and CoreFoundation only in the cache), so that `atos` can name them; run once per runtime by `attribute.py --dsc` |
 | `configs/cells-s0.txt` | Stage 0's suites (`phases`, `floor`, `size`, `attr`, `smoke`; since 2026-12-27 `floor2` = the second set of floor pages, sampled, and `fling2` = two flings in one launch; `size` also has the bare pages B1 and B23 at 30 and 300 rows and the bare clock pages B4, B5, B6 at 60 rows; `floor3` = the third set of floor pages at 30 and 300 rows, `floor3s` = the same cells sampled; `floor2` also has the library, the native page and the gates' flip at 300 rows; `floor4` = the fourth set, sampled: the library's static wrappers piece by piece and by mask (`-ZTronCostChainMask`, floor page B23M: a further bisect is a new cell, no build), D11's flip half by half at 300 rows, the leaf-level transaction under a clock, the library and the native page at 3000 rows with three drags; `floor5` = the library itself in the floor pages' frame, its optional parts by mask (`-ZTronCostZMask`: 1 indicators, 2 default scroll anchor, 4 refresher, 16 rows whose background does not read the safe area; floor page Z, `CostLibraryScreens.swift`), against the bare structure, the demo's page and native at 30 and 300 rows, sampled; and floor page BN, the rows in a native `ScrollView` with scrolling off moved through a scroll reader, against B1 and native; `edge` = 12 of `floor4`'s cells as a short lane of their own: the native and the library page and the gates' flip whole and by halves at 300 rows, on plain rows and on rows with controls, sampled, three drags, which names the start and the lift that grow with the content; `edge2` = the sixth set, sampled, three drags: the flip page and the library page with the rows hidden from accessibility (BFa, BF3a, Za), the flip under two and three gesture modifiers (BF2, BF3) and three gestures without a flip (BW3g) at 300 rows, the same at 3000 rows, and the native and the library page on rows with controls): cells `suite\|label\|program\|args` and their pairs (a suite may have several `pairs` lines) |
 | `mdtable.py` | the markdown tables of an `analyze.py` output |
@@ -287,6 +289,52 @@ Read the row `accessibility attachments` first: it is two thirds of the library 
 flip page's and nothing on the other pages, and it exists only because XCUI is an accessibility client. `attrw.py`
 sums a phase's frames per occurrence; `phases.py` gives the phase's dearest frame, so a start reads larger in the
 first than in the second (about four ordinary finger frames more).
+
+### A run without an accessibility client (2026-12-27, driven by hand; design 2.17)
+
+XCUI is an accessibility client, and with one attached SwiftUI does work that it otherwise does not (the row above).
+No lane can therefore say what a drag's start and lift cost a user without an assistive technology. `handrun/` holds
+what a run without XCUI needs; the touches come from the desktop app's simulator tool, so it is driven by a session,
+not by a script:
+
+1. `COST_HAND_STATE=<dir> bash handrun/hold.sh 2400` in the background, or as a step of whatever runs the lanes one
+   after another. It takes the UI lane lock and keeps it until `noax.sh end` or its time is up, then deletes the
+   run's device and gives the lock back.
+2. `noax.sh prep` once the lock is held: a private simulator made as a lane's (light appearance, accessibility off),
+   `R.app` installed. 17.5: `COST_HAND_RUNTIME=iOS-17-5 COST_HAND_DEVTYPE=iPhone-15-Pro`.
+3. The tool's `attach` with the device's udid, then one `screenshot` (it states the tap space, and the app's own
+   checks want one before any input). `handrun/points.py <tap w> <tap h> [<pt w> <pt h> <frame x y w h>]` prints the
+   two point lists of `n3` (pull, back) for `touch_path`. The scroller's frame comes from a lane's log (`COSTCAL
+   <args> frame ...`); never ask the app, `inspect` and `read_screen` read the accessibility tree.
+4. Per run: `noax.sh run <suite> <cell> <rep>` (or `launch <label> <args> -ZTronCostSample 4000` for a sampled one),
+   then pull, back, pull as three `touch_path` calls. The first run of a device is a warm-up (rep 0, dropped by
+   `pool.py`). The meter's window is 75 s; three calls take about 45 s.
+5. `noax.sh log` after each run: nine touch marks, and `AX start=1 end=1`. Any other AX line means that something
+   attached to the accessibility runtime, and the run does not count.
+6. `noax.sh collect <dir> nx`, `noax.sh end`, then `noax.sh table <dir> nx "<pairs>"` and `attribute.py` / `attrw.py`
+   on `<dir>` as on a lane's output.
+
+What to know when reading it. The tool's hold before the lift is a pause without events, after which UIKit's scroll
+view decelerates and the library rests: native's `lift` and `after` rows are fling frames (4.75 M each for 1.4 s at
+300 rows), so the library's lift is set against native's lift under XCUI. Each drag is a tool call, so 14 to 16 s
+pass between drags. With two runs a cell the instructions repeat within 1 %; the milliseconds are not a verdict.
+`cellcmp.py <unit> <phases A> <phases B> <cells>` prints two tables' cell medians side by side (by hand against
+under XCUI).
+
+The run of 2026-12-27 on 27.0 (15 runs: native, BW0, BF and the library page at 300 rows, native and the library
+page at 3000 rows, the library page sampled at both sizes): `reference/s0-noax-27-2026-12-27-rows.tsv.gz` recomputes
+the table, identical to the run's own, and `s0-noax-27-2026-12-27.tar.gz` (1.1 MB: the raw log, the two sample
+files, the resolved names) recomputes the attribution:
+
+    python3 $K/phases.py --from $K/reference/s0-noax-27-2026-12-27-rows.tsv.gz --cells --cadence x nx "rel-NTs-nh300:rel-D-nh300 rel-BW0r300:rel-BF300 rel-BF300:rel-D-nh300 rel-NTs-nh300:rel-BW0r300 rel-NTs-nh3000:rel-D-nh3000" 1 > /tmp/nx.txt
+    python3 $K/cellcmp.py Mmain /tmp/nx.txt /tmp/ed27p.txt rel-NTs-nh300,rel-BW0r300,rel-BF300,rel-D-nh300
+    mkdir /tmp/nx && tar -xzf $K/reference/s0-noax-27-2026-12-27.tar.gz -C /tmp/nx
+    for ph in start lift late; do python3 $K/attrw.py $K /tmp/nx/s0-noax-27-2026-12-27 nx $ph 2,3 rel-D-nh300s,rel-D-nh3000s; done
+    python3 $K/attrw.py $K /tmp/nx/s0-noax-27-2026-12-27 nx late 2,3 rel-D-nh300s,rel-D-nh3000s mi insert_sublayer
+
+It reads: the library's start 22.6–24.5 M and lift 33.1 M in their dearest frame at 300 rows (220 and 232 M under
+XCUI), no row `accessibility attachments`, the finger frame unchanged (16.9 M); at 3000 rows a finger frame of
+258.5 M with `CA::Layer::insert_sublayer` at 75 M of it (the last command).
 
 Every lane of this kit is driven by XCUI, so no lane measures a page without an accessibility client. The meter's
 `AX start=<n> end=<n>` line says whether one attached: on 27.0 it reads 3 at the window's start and 70 at its end

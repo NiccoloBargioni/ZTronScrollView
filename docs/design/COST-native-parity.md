@@ -1,8 +1,9 @@
 # Render cost against native: what item 108's data shows, and a staged strategy to close the gap without changing behaviour (proposed D127)
 
 Status 2026-12-27: **design, with Stage 0 under way** (on 27.0 preferred its verdict run is in, §2.7, the floor, §2.8, and the
-attribution with the core each frame ran on, §2.9; on 17.5 its verdict run is in, §2.10, and its floor, attribution and
-size runs follow; then the size sweep on 27.0 and the forced path). No library file has changed. §2.1 to §2.5 and §3 stand as first
+attribution with the core each frame ran on, §2.9; on 17.5 its verdict run, §2.10, its floor, attribution and size
+runs, §2.11 to §2.14; on 27.0 the size sweep, §2.15, the start and the lift attributed, §2.16, and a run driven by hand
+without an accessibility client, §2.17; the forced path and the remaining floor suites follow). No library file has changed. §2.1 to §2.5 and §3 stand as first
 written, before anything was measured: their numbers come from saved runs (`scripts/cost/reference/nt-runs.tsv.gz`, the 1020
 kept runs of 2026-12-23, and older raw logs where named) and their mechanisms from reading this branch's sources
 (`claude/d100-item106`, 813fa83). Each statement says how it is known: **measured**, **read** (in code, not profiled) or
@@ -216,17 +217,31 @@ cell).**
 - Every drag pays the start and the lift on 27.0 as on 17.5.
 - The cause is an environment write above the content at the edges of a drag: D11's `.disabled`. Any environment
   key costs the same there, and the hit-testing gate costs nothing.
-- Two thirds of that cost at 300 rows, and nearly all of it at 3000, is SwiftUI re-deriving every row's
+- Most of that cost at 300 rows (two thirds by the samples; 86–89 % by the run without a client, §2.17), and
+  nearly all of it at 3000, is SwiftUI re-deriving every row's
   accessibility attachment once per gesture modifier above the content (the library has three). SwiftUI does that
   only with an accessibility client attached, and XCUI, which drives every run of the kit, is one. So the frames of
   a second at 3000 rows are what a drag's edge costs a VoiceOver, Switch Control, Voice Control or Full Keyboard
   Access user, and a UI test. They are not what a user without an assistive technology pays.
-- What every user pays at 300 rows is estimated at 33–43 M instructions for the start's dearest frame and 64–81 M
-  for the lift's, against native's 6 and 2.5 M and the bare page's 15 M: still Stage 4's first item, and linear in
-  the rows. The sixth set bounds it under XCUI with the rows hidden from accessibility; a run without any client
-  needs a touch source other than XCUI.
+- What every user pays was estimated here from the samples and has been measured since: the next paragraph.
 - With controls in the rows the dearest frame on 27.0 is the platform's: SwiftUI's hit test walks every control at
   each drag's start, on any page.
+
+**After a run driven by hand, without an accessibility client (§2.17; 27.0, two runs a cell, read in instructions).**
+
+- What every user pays at an edge at 300 rows: 23–25 M instructions for the start's dearest frame and 33 M for the
+  lift's, where a session with a client pays 220 and 232 M. Native: 6 and 2.5 M; the bare page: 15 and 13.5 M. The
+  estimate written before the run (33–43 and 64–81 M) was too high.
+- The finger frame is the same with and without a client: 16.9 M against native's 5.7 M at 300 rows.
+- At 3000 rows there is no frozen second without a client. The first touch is one frame of 123 ms, a later start
+  51–64 ms, a lift 76–82 ms; native's own first touch is 52 ms and its other frames 5–7 ms.
+- On long content the finger frame is the larger cost: 258.5 M instructions and 17.7 ms a frame at 3000 rows
+  against native's 43.5 M and 5.2 ms, more than one refresh of a 60 Hz display. It grows faster than the rows: in
+  every frame SwiftUI puts every row's layer back at its index when the rows are moved by an effect above them, and
+  one such call costs in proportion to the number of rows. The bare page makes the same call, so this belongs to
+  the floor (decision 12), not to the library.
+- Stage 4's first item keeps its place. Its weight differs by user: the environment write is worth 23 M an edge at
+  300 rows to a user without an assistive technology and 96–200 M to one with.
 
 **Decisions needed from the user: §9.** The first is whether the per-phase pass rule of §4 replaces item 108's pooled windows.
 
@@ -1818,6 +1833,8 @@ That last figure is an estimate. XCUI cannot drive the app without being an acce
 this kit measures an edge without one. The sixth set measures the nearest thing under XCUI, the same pages with the
 rows hidden from accessibility (suite `edge2`: BFa, BF3a, the library page Za, at 300 and 3000 rows); a run without
 any client needs another touch source.
+(Run since by hand, §2.17: the dearest frame of a start and of a lift is 23–25 and 33 M at 300 rows and 597–666 and
+566 M at 3000. The fit's 40 M was high at 300 rows and its 400 M low at 3000.)
 
 **R75. What a start and a lift cost beside the attachments.** At 300 rows the start's dearest frame keeps 33–43 M
 of its 221 M (the fit gives 43 M; the phase's 292 M less the attachments and four ordinary finger frames gives
@@ -1825,6 +1842,9 @@ of its 221 M (the fit gives 43 M; the phase's 292 M less the attachments and fou
 phase, less the attachments), against 15 M and 2.5 M. Of the lift: the environment fan-out 36 M (0.12 M a row; the
 flip page has 23 M, the start of both 18–19 M), graph updates 18 M, observation 7 M: R30's items, read at 30 rows
 there, at ten times the rows here. These are paid by every user, and the lift is the larger of the two.
+(Corrected by §2.17, R78: measured without a client the start's dearest frame is 22.6–24.5 M and the lift's 33.1 M.
+The figures of this paragraph were too high, because a part of what a client costs lies outside the attachment
+chain: the flip page's edge is 23 M without a client where the samples left 33–41 M beside the attachments.)
 
 **R76. With controls in the rows the dearest frame is the platform's hit test, at every drag (attributes R69).**
 On the bare page with 300 rows of a `Button` and a `Toggle` and no flip (BW0 with controls) the start of the second
@@ -1856,6 +1876,115 @@ which attachments 503 M, the fan-out 249 M, graph updates 297 M, bodies and layo
   accessibility client (a colour-scheme change, the app's own `.disabled`): a note for Stage 4, not a proposal.
 - §2.15's R66 stands as measured and needs its condition stated: the kit's start and lift rows are those of a
   session with an accessibility client. The verdict needs both readings; native pays nothing at an edge in either.
+- §2.17 is the second reading, taken by hand, and replaces the estimates of R74 and R75.
+
+### 2.17 The start and the lift without an accessibility client (27.0, 2026-12-27, driven by hand)
+
+**What ran.** XCUI is an accessibility client, so no lane of the kit runs without one (R74). For this run the chain
+was held (a hold step took the UI lane lock), a private iOS 27.0 simulator was made as the lanes make theirs, the
+Release app of §2.16's run was started by `simctl launch` with the UI test's own arguments, and the three drags of
+`n3` were sent as touch paths through the simulator's HID by the desktop app's simulator tool: 310 pt in 1.04 s, a
+hold of 0.6 s, the lift, 64 points a drag. No test runner, no XCUI, nothing that reads the accessibility tree. Each
+run's own log proves the condition: `AX start=1 end=1` (accessibility images loaded in the process; under XCUI 3 at
+the start and 70 at the end). 15 runs: a warm-up, two each of the native page, BW0, BF and the library page at 300
+rows and of the native and the library page at 3000 rows, and one sampled run of the library page at each size. The
+host's idle share was 83–99 %. Rows: `scripts/cost/reference/s0-noax-27-2026-12-27-rows.tsv.gz`; the raw log, the
+two sample files and the resolved names: `s0-noax-27-2026-12-27.tar.gz` beside it. The procedure and its scripts:
+`scripts/cost/README.md`, "A run without an accessibility client".
+
+Its limits, stated once.
+
+- Two runs a cell. The instruction counts repeat within 1 % from run to run and are read as such. There is no sign
+  test, and the milliseconds are noted, not judged (the frames ran on both kinds of core).
+- Each drag is a tool call of its own, so 14–16 s pass between two drags (2.4 s under XCUI).
+- The tool's hold is a pause without events, and UIKit's scroll view then decelerates as it does after any such
+  pause (D49); the library rests. Native's frames cost 4.75 M each for 1.4 s after each lift (42.5 M at 3000 rows),
+  the cost and the duration of a fling at 300 pt/s; its offset was not recorded. So native's lift row here is a
+  fling frame, and the library's lift is set against native's lift at rest under XCUI, 2.5 M.
+
+300 plain rows, M instructions of the largest frame; in brackets §2.16's figure under XCUI for the second and the
+third drag:
+
+| Page | Start, drag 1 / 2 / 3 | Lift, drag 1 / 2 / 3 | Finger frame |
+|---|---|---|---|
+| Native | 14.2 / 5.8 / 6.0 [5.9] | fling frames, 4.75 [at rest 2.5] | 5.7 [5.9] |
+| BW0, no flip | 18.8 / 15.1 / 15.2 [15.3] | 13.6 / 13.5 / 13.6 [14.6] | 13.3 [13.3] |
+| BF, both gates | 49.1 / 38.4 / 38.8 [111] | 36.8 / 36.7 / 36.8 [111] | 13.3 [13.3] |
+| D, the library | 52.5 / 24.5 / 22.6 [220] | 48.0 / 33.1 / 33.1 [232] | 16.9 [17.1] |
+
+Frame by frame, second and third drag. The library's start is two frames of 22–25 M, then finger frames of
+16.9–18.9 M. Its lift is two frames, 15.2 M and 32.9–33.3 M (7.2–7.5 ms and 7.0–9.2 ms, on efficiency cores after
+the hold), then rest. The flip page's start and lift are one frame each, and so are the bare page's.
+
+**R77. Without an accessibility client the attachments are not there, and the library's start and lift cost a tenth
+and a seventh of what they cost under XCUI.** The sampled run has no sample in R73's attachment chain at any start
+and one of 170 at the lifts (in the check itself, `AccessibilityViewGraph.needsUpdate`). The start's dearest frame
+is 22.6–24.5 M instructions against 220 M, the lift's 33.1 M against 232 M: the client's share of those frames is
+89 % and 86 %. That is more than the two thirds which the samples put under the attachment chain (R73), so a part
+of what a client costs lies outside that chain. The finger frame does not change (16.9 against 17.1 M; BW0, BF and
+native alike), and neither do the edges of the bare page without the flip: a client costs at the edges of a drag,
+where the environment changes.
+
+**R78. What every user pays at an edge (replaces R75's estimate, which was too high).** The flip costs the bare
+page 23.3 M at each start and each lift (BF less BW0: 0.078 M a row), against 96 M under XCUI. The library's start
+is 47 M in two frames, 13 M more than two finger frames. Its lift is 48 M in two frames, against the bare page's
+15 M (1.8 and 13.5 M) and native's 2.5 M at rest. Sampled, a lift's 50 M is the environment fan-out 16.6 M, graph
+updates 11.6 M, the observation's notifications 7.3 M, the display list and the commit 5.3 M, gesture machinery
+4.2 M; a start has the same fan-out, 16.0 M. Against native the dearest frame of a start is 3.8 to 4.2 times
+(22.6–24.5 against 5.8–6.0 M) and that of a lift 13 times (33.1 against 2.5 M). So both rows fail by §4's rule
+without a client as well. The excess over native is 17–19 M at a start and 31 M at a lift, where under XCUI it was
+214 and 230 M.
+
+**R79. At 3000 rows there is no frozen second without a client.** Two runs a page:
+
+| 3000 plain rows | Native | D, the library | D under XCUI (R66) |
+|---|---|---|---|
+| First touch and start | 452 M (52 ms), then 248 M (34 ms) | 1 084 M, one frame of 123 ms | 17 964 M, 1 036 ms |
+| A later start, dearest frame | 43.6–45.5 M (5.9–6.9 ms) | 597–666 M (51–64 ms) | not measured (one drag a launch) |
+| Finger frame | 43.5 M (5.2–5.3 ms) | 258.5 M (17.7–18.1 ms) | not measurable (the start held the pull) |
+| Lift | fling frames, 42.5 M | 566 M, one frame of 76–82 ms | 17 847 M, 1 037 ms |
+
+The first two or three frames of a later drag cost 480–790 M each. Sampled, a lift's 568 M is the fan-out 193 M,
+the observation's notifications 120 M, graph updates 102 M, the display list and the commit 98 M, gesture machinery
+42 M: 11.4 times the lift at 300 rows for ten times the rows. So without a client the edge is close to linear in
+the rows (0.19 M a row at the lift), as R74 took it to be, and about 17 000 of the 17 964 M under XCUI are the
+client's.
+
+**R80. The library's finger frame grows faster than the rows on 27.0, and the call that grows is SwiftUI's own.**
+This is the first reading of the library's finger frame at 3000 rows: under XCUI the start's frame of a second
+swallowed the pull. 258.5 M against native's 43.5 M is 5.9 times, and 4.4 times in cycles at equal cores (71
+against 16 M, both pages on performance cores). A frame takes 17.7 ms, more than one refresh of a 60 Hz display,
+and the two runs dropped 65 frames against native's 6. Per row: 0.047 M up to 300 rows (R67) and 0.090 M between
+300 and 3000. Three callees grow faster than the rows (sampled, M per frame at 300 and at 3000 rows):
+
+| Callee | 300 rows | 3000 rows | Growth for ten times the rows |
+|---|---|---|---|
+| `CA::Layer::insert_sublayer` | 0.96 | 75.3 | 78x |
+| `AG::Graph::propagate_dirty` | 0.87 | 37.0 | 43x |
+| `CA::Transaction::commit` | 0.45 | 23.4 | 52x |
+| The rest of the frame | 15.2 | 149.5 | 9.8x |
+
+The three are 136 M of the sampled frame's 285 M, and the rest is 0.050 M a row at both sizes. The first is called
+by `DisplayList.ViewUpdater.updateItemView(container:from:localState:)`: in every frame SwiftUI's display-list
+updater puts every row's layer back at its index with `-[CALayer insertSublayer:atIndex:]`, and one such call costs
+in proportion to the number of sublayers (the samples are in the call's own body). It is not the library's. Under
+XCUI at 300 rows the bare page has the same call for 0.67 M a frame, the flip page for 0.65 M, the library for
+0.66 M, native not at all (§2.16's samples). So the floor of a page that moves its rows by an effect above them is
+expected to grow with the square of the rows on 27.0. The sixth set has the bare page at 3000 rows, sampled
+(`edge2`: `rel-BW0r3000`), which measures it; what makes the dirty propagation and the commit grow is not read yet.
+
+**What this does to the plan.**
+
+- R74's and R75's estimates are replaced by R77 to R79. §1, §5.4, §8, §9 and §10 carry the measured figures.
+- Stage 4's first item (no environment write above the content at a drag's edges) is worth about 23 M
+  instructions an edge at 300 rows to a user without an assistive technology: half of a lift, 1.4 finger frames.
+  At 3000 rows it is about a third of a lift. To a session with an accessibility client it is nine tenths of both
+  edges, and all of the frames of a second. It stays Stage 4's first item.
+- On long content the finger frame is the larger cost for the common user: at 3000 rows a drag of 62 frames spends
+  16 000 M in finger frames and 1 600–2 100 M at its two edges. That is the floor's question (decision 12), which
+  R80 sharpens for 27.0.
+- §4's start and lift rows need both readings, with a client and without. A run driven by hand is the one
+  instrument for the second; it has been run on 27.0 only.
 
 ## 3. Where the cost comes from
 
@@ -2359,6 +2488,13 @@ without that route, keep the write and accept its cost there; (3) a press-cancel
 SwiftUI, which has to be found and measured first. The lift's other items (the graph updates SwiftUI runs inside
 the observable writes of one event, R30) stand as they were: at 300 rows the graph updates are 18 M and the
 observation 7 M of the lift's 64–81 M without attachments.
+**Read without a client (§2.17, R77 to R79).** The estimate of the last sentence was too high. Measured, a lift at
+300 rows is 48 M in two frames (33 M the dearer) and a start 47 M in two frames (13 M more than two finger frames);
+the write itself is worth 23 M an edge (the bare page with and without it), and of a lift's samples the fan-out is
+16.6 M, graph updates 11.6 M and the observation 7.3 M. At 3000 rows a lift is 566 M (76–82 ms) and a later start
+597–666 M (51–64 ms), close to linear in the rows. So for a user without an assistive technology the write is half
+of a lift and the graph updates inside the observable writes are most of the other half; for a session with a
+client the write is nine tenths of both edges. The item keeps its place in this stage for both.
 Fewer SwiftUI gesture modifiers above the content would divide what any environment change costs there with an
 accessibility client, the app's own included (its `.disabled`, a colour-scheme change). On 18 and later the
 library attaches three in its default configuration: the catch observer and the pan (`PanGestureAdapter`) and the
@@ -2525,7 +2661,8 @@ SwiftUI, appendix B).
 | Whether pure SwiftUI can reach native on 27.0 | The size sweep (§2.15) | On short content yes: the one-gesture page is at native at 30 rows (1.04x instructions, 0.74x milliseconds). On long content no (R67): 2.1x native's instructions and 1.74x its cycles at equal cores per finger frame at 300 rows, 0.039 M per row against 0.014 M; a stepped clock frame 1.71x at 60 rows (R68). The bounds for rows moved by UIKit (B1u, BN) are queued on this lane |
 | Whether every drag pays the start and the lift that grow with the content (R57) | The library page at 300 rows with three drags | 17.5: yes (R60), 1.30 and 1.17 M instructions per row, 31–37 ms each at 300 rows. 27.0: yes (§2.16, R71): 219–221 M and 232 M at each of three drags at 300 rows (R66: 0.78 and 0.82 M per row, 17.6 and 32 ms at 300 rows, a second each at 3000, with an accessibility client) |
 | Whether D11's flip alone reproduces it, and which half | Floor pages BF, BFd, BFh, BFe at 300 rows, plain rows and rows with controls | 27.0 (§2.16, R72, R73): the flip adds 96 M per edge to the bare page, all of it the `.disabled` half, the same for a custom environment key, nothing for the hit-testing half; the library's edges are 2.0–2.1 times the flip page's because its accessibility attachments are three times as many (three gesture modifiers above the content: checked by BF2 / BF3, queued). 17.5: queued (`floor2`, `floor4`) |
-| What a drag's start and lift cost without an accessibility client | The attribution of `edge`; the sixth set (rows hidden from accessibility); a run without XCUI | Estimated (§2.16, R74, R75): at 300 rows 33–43 M for the start's dearest frame and 64–81 M for the lift's, of the 221 and 232 M measured; linear in the rows where the measured cost is quadratic. Bounded under XCUI by the sixth set (queued). Not measured without a client: XCUI is one, and another touch source is needed |
+| What a drag's start and lift cost without an accessibility client | The attribution of `edge`; the sixth set (rows hidden from accessibility); a run without XCUI | 27.0, measured by hand (§2.17, R77 to R79): at 300 rows 23–25 M for the start's dearest frame and 33 M for the lift's, of the 220 and 232 M under XCUI; at 3000 rows 597–666 M (51–64 ms) and 566 M (76–82 ms) where XCUI reads a second each; close to linear in the rows. The estimate (33–43 and 64–81 M) was too high. The sixth set bounds the same under XCUI (running). 17.5: not run by hand |
+| Whether the floor's finger frame grows faster than the rows on 27.0 (R80: every row's layer is re-inserted in every frame) | The bare page at 3000 rows, sampled (`edge2`: `rel-BW0r3000`) | The library's does (0.047 M a row up to 300 rows, 0.090 M from 300 to 3000; 258.5 M a frame at 3000 against native's 43.5 M), and the bare page makes the same call at 300 rows. The bare page at 3000 rows: running |
 | What the first-touch frame of 0.95 s with 600 controls is (R69) | The attribution of `edge` | 27.0 (§2.16, R76): SwiftUI's responder-based hit test, asked by a system gesture recognizer of UIKit's at the start of every drag, 97 % of 9 000–10 100 M on the bare page; whether native pays it at every drag is in the sixth set. 17.5 does not have it |
 | What makes the library's finger frame 1.9 M dearer than its bare structure on 17.5 (R50, R64) | Floor pages B23L and B23M (the library's static wrappers, by mask); the library page with parts switched off | Not the transacted write (R64). Open: queued (`floor4`) |
 | What a phone's scheduler does with these frames (R11) | A device | Open (decision 6) |
@@ -2553,7 +2690,10 @@ SwiftUI, appendix B).
    library, at every drag; two thirds of the library's is accessibility attachments (only with an accessibility
    client, quadratic in the rows), the rest is paid by every user; the hit-testing half is free. The candidates
    are listed at §5.4; the one that costs nothing per row cancels the content's touches in UIKit at the drag's
-   recognition (item 135's proposed D123, iOS 18 and later).
+   recognition (item 135's proposed D123, iOS 18 and later). Measured without a client (§2.17): the write costs
+   23 M per edge on the bare page and the library's edges are 23–25 M (start) and 33 M (lift) in their dearest
+   frame, so nine tenths of what §2.16 measured is the client's; at 3000 rows the edges are frames of 51–82 ms
+   without a client and of a second with one.
 6. **A device**, if one can be attached, for one lane of Stage 0. Since §2.7 (R11) it matters more: the simulator's
    milliseconds follow the Mac's power management (an instruction costs 4–5 times the cycles a few frames into a
    motion), so a device lane is the only reading of what a phone does with these frames.
@@ -2623,6 +2763,10 @@ SwiftUI, appendix B).
     `scrollDisabled`, are all open. (iOS 15–16's own floor cannot be measured on this Mac: the forced lane runs the
     fallback code on 27.0's SwiftUI. The second Mac's 15.0 and 16.0 simulators could.) Recommended: (c) now, since
     nothing of Stages 2 and 4 depends on the answer. Not decided, and nothing is built for it.
+    A fact added by §2.17 (R80): on 27.0 the library's finger frame at 3000 rows is 5.9x native's instructions
+    (258.5 against 43.5 M, 17.7 against 5.2 ms), and the excess grows faster than the rows, because SwiftUI
+    re-inserts every row's layer in every frame of a page that moves its rows by an effect above them. The bare
+    page at that size is being measured (`edge2`).
 
 ## 10. Order of work
 
@@ -2669,6 +2813,14 @@ content) and its remedy is decision 5. It is worth, per edge at 300 rows, 64–8
 to every user, and three times that to a session with an accessibility client; with 3000 rows the second figure is
 a frozen second. Nothing else in the plan removes as much with one change, so it stays first, and it needs the
 user's ruling before it can start.
+
+**After the run without a client (§2.17).** The figures of the last paragraph for "every user" were estimates and
+were too high: measured, the write is worth 23 M an edge at 300 rows to a user without an assistive technology
+(half of a lift) and about 200 M to a session with an accessibility client. The order stands. Stage 4's first item
+is still the one change that removes the most for accessibility users and UI tests, and the frames of a second are
+theirs. For the common user on long content the finger frame is now the larger item by far (258.5 M and 17.7 ms a
+frame at 3000 rows against native's 43.5 M and 5.2 ms), and it is the floor's: decision 12 gains weight, and its
+bounds on 27.0 (`floor5`, `floor3s`, the bare page at 3000 rows in `edge2`) are the next readings.
 
 None of this blocks the fold of `claude/cool-stonebraker-0015c9`, which stays the user's call. The stages build on the fold
 candidate.
