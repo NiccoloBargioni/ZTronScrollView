@@ -176,8 +176,20 @@ Open:
 - Proposed decision 12 (17.5's floor: a stated residual, or a spike of UIKit-moved content, or wait for 27.0's
   sweep): the user's; nothing is built for it. iOS 15–16's own floor cannot be measured on this Mac (the forced
   lane is the fallback code on 27.0's SwiftUI); the second Mac's 15.0 / 16.0 simulators could.
-- The queue was reordered at 10:00: the forced-path verdict (`ms27f`, an exit criterion) now runs right after the
-  two 17.5 lanes (`floor2175`, `floor4175`), before 27.0's second, third and fourth set.
+- The queue as rewritten at 10:12 (the one before: `S/s0/chain.queue.before-1012`): `pebuild4` = `bash
+  S/tools/pe-build4.sh` (the build with floor page Z; on a failure the old apps stay, the chain goes on and the two
+  `floor5` lanes are switched off by `out-<name>/SKIPPED`; previous apps to `S/s0/apps-old4`), `floor2175`,
+  `floor5175` = `-S floor5 -l 175 -r 7 --minpairs 6 --tag v5` (14 cells, 98 runs, about 40 min), `floor4175`,
+  `ms27f` (the forced-path verdict, an exit criterion, moved up), `floor3s27p`, `floor2`, `floor527p`, `floor427p`,
+  `fling2175`, `fling2`, `sp27p`.
+- Floor page Z (7b497aa; `CostLibraryScreens.swift`, the one overlay file that imports the library): the library in
+  the floor pages' frame, its optional parts by `-ZTronCostZMask` (1 indicators, 2 default scroll anchor, 4
+  refresher, 16 rows whose background does not read the safe area). Typechecked against the library's module of the
+  last build (`-I S/s0/dd-D/Build/Products/Debug-iphonesimulator`, stubs `S/tc/stubs2.swift`: rc 0). What to read
+  first: `rel-Z-7` against `rel-D-nh` (the same parts in two host pages: expected equal, or the page is not what it
+  claims), then `rel-Z-0` against `rel-B23t` (the library's smallest configuration over its bare structure), then
+  each part's pair. Its NOTE line carries `floor.library.mask=<n>` and `floor.rows=1` (the content's body runs
+  once: SPEC S4).
 - Read in the library's source on 2026-12-27, not measured yet: two `.transaction { }` hooks sit around the content
   (`ContentSizeMeasure`, directly around it; `CompletionObserver`, above the transform), and every drag offset is
   written inside `withTransaction(disablesAnimations)` (`unanimated`). A write whose transaction differs from the
