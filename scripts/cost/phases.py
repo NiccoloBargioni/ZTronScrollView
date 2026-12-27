@@ -7,7 +7,7 @@ Reads <dir>/<lane>-b*.busy.log (RUN blocks of D100BusyMeter) and <dir>/<lane>-b*
 with --from FILE the rows file an earlier --rows wrote (<lane dir> is then ignored). A run's label is
 <cfg>-<program>-<rep>-t<try>; the last try of a (cfg, program, rep) counts. A program is the gesture script of one launch
 (ShortCostUITests): n / f = one pull (item 108's run), n3 = pull, pull back, pull (the first and the second drag of a launch),
-n2 = pull, pull, fl = a fling (no hold before the lift), t = a tap (the floor pages' clock motions start at its lift).
+n2 = pull, pull, fl = a fling (no hold before the lift), fl2 = two flings in one launch, t = a tap (the floor pages' clock motions start at its lift).
 
 Phases of a gesture with a slop (the first move of 10 pt), each one value per run, busy ms per frame and, where the meter logged
 them, millions of instructions per frame: Mins = the whole process, Mmain = the main thread alone (the work the busy time is
@@ -54,8 +54,9 @@ and :l0i:l0c:l0t:l1t where the meter wrote the split).
 attribute.py imports this file for the readers and for phase_rows(), so that a time profile is cut by the same rows."""
 import sys, os, re, glob, math, gzip, bisect, statistics as st
 
-PROGRAMS = {'n': ['pull'], 'f': ['pull'], 'n3': ['pull', 'back', 'pull'], 'n2': ['pull', 'pull'], 'fl': ['fling'], 't': ['tap']}
-NOMINAL = {'n': 1.0, 'f': 0.3, 'n3': 1.0, 'n2': 1.0, 'fl': 0.3}   # the move's length when the log has no event counts
+PROGRAMS = {'n': ['pull'], 'f': ['pull'], 'n3': ['pull', 'back', 'pull'], 'n2': ['pull', 'pull'], 'fl': ['fling'], 'fl2': ['fling', 'fling'],
+            't': ['tap']}
+NOMINAL = {'n': 1.0, 'f': 0.3, 'n3': 1.0, 'n2': 1.0, 'fl': 0.3, 'fl2': 0.3}   # the move's length when the log has no event counts
 LABEL = re.compile(r'(.+)-([a-z][a-z0-9]*)-(\d+)-t(\d+)$')
 ORDER = ['down', 'start', 'early', 'late', 'late95', 'hold', 'lift', 'after', 'decel', 'decel95', 'clock', 'clock95', 'idle']
 # How a phase's rows become one value per run: the dearest row, the 95th percentile, or (the rest) the median.

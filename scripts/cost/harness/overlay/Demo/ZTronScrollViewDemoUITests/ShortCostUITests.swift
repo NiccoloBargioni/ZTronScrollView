@@ -47,6 +47,8 @@ final class ShortCostUITests: XCTestCase {
         case "n3": return ([.pull(300, 0.6), .back, .pull(300, 0.6)], 1.4)
         case "n2": return ([.pull(300, 0.6), .pull(300, 0.6)], 1.4)
         case "fl": return ([.pull(1000, 0)], 2.8)
+        // Two flings in one launch, the second after the first has come to rest: what of a fling is first use.
+        case "fl2": return ([.pull(1000, 0), .pull(1000, 0)], 2.8)
         case "t": return ([.tap], 1.8)
         default: return ([.pull(300, 0.3)], 1.4)
         }
@@ -119,7 +121,12 @@ final class ShortCostUITests: XCTestCase {
                 let start = origin.withOffset(CGVector(dx: f.midX, dy: f.minY + 0.85 * f.height))
                 let end = start.withOffset(CGVector(dx: 0, dy: -310))
                 for (i, step) in script.steps.enumerated() {
-                    if i > 0 { Thread.sleep(forTimeInterval: 2.0) }
+                    if i > 0 {
+                        // A step lifted without a hold flings: wait out its deceleration (about 2.3 s from 1000 pt/s).
+                        var pause: TimeInterval = 2.0
+                        if case let .pull(_, hold) = script.steps[i - 1], hold == 0 { pause = 3.5 }
+                        Thread.sleep(forTimeInterval: pause)
+                    }
                     switch step {
                     case let .pull(v, hold):
                         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: XCUIGestureVelocity(rawValue: v),

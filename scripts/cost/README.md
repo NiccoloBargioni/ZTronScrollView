@@ -48,7 +48,7 @@ a drag at 30 or more).
 | `dryrun-lane.sh` | `lane.sh`'s gating against a scripted host, about five minutes: no simulator, no Xcode, no real UI lane lock (`simctl`, the load, the idle share and the UI test are stubs). Run it after any change to `lane.sh` or to `lib.sh`'s gates; it can run on a loaded Mac |
 | `phtab.py` | Stage 0: the pair lines of a `phases-<lane>.txt` as a compact table in one unit (`Mmain`, `Mev`, `Mins`, `busy`), one row per pair and gesture |
 | `dsc-extract.sh` | the images of a simulator runtime's dyld shared cache as files (iOS 27.0 keeps SwiftUI, UIKitCore, QuartzCore and CoreFoundation only in the cache), so that `atos` can name them; run once per runtime by `attribute.py --dsc` |
-| `configs/cells-s0.txt` | Stage 0's suites (`phases`, `floor`, `size`, `attr`, `smoke`): cells `suite\|label\|program\|args` and their pairs |
+| `configs/cells-s0.txt` | Stage 0's suites (`phases`, `floor`, `size`, `attr`, `smoke`; since 2026-12-27 `floor2` = the second set of floor pages, sampled, and `fling2` = two flings in one launch; `size` also has the bare pages B1 and B23 at 30 and 300 rows): cells `suite\|label\|program\|args` and their pairs (a suite may have several `pairs` lines) |
 | `mdtable.py` | the markdown tables of an `analyze.py` output |
 | `configs/cfg-i7.txt` | the six configs: `D-long`, `T-long` (30 rows, `.bounce` header), `D-short`, `T-short` (2 rows), `D-nh`, `T-nh` (30 rows, no header) |
 | `harness/D.patch`, `harness/T.patch` | demo edits per side: `DemoApp.swift` installs `D100BusyMeter` under `-ZTronD100Busy`; `ShortContentScreen.swift` drops `HeaderProbe` under `-ZTronCostNoProbe 1`; T also gets D's `-ZTronShortNoHeader` switch |
@@ -98,7 +98,7 @@ instrument is repaired before anything in the library changes. Nothing here touc
   The calibration lines (`COSTCAL <args> frame`) record every cell's frame.
 - **Programs** (`ShortCostUITests.swift`): the gesture script of one launch. `n` / `f` = item 108's single pull; `n3` = pull, the
   same drag back, pull again (the first and the second drag of a launch; each held 0.6 s, so a held finger is a phase); `n2` =
-  two pulls (pages whose pull is the rubber band); `fl` = 310 pt at 1000 pt/s lifted without a hold (both pages decelerate);
+  two pulls (pages whose pull is the rubber band); `fl` = 310 pt at 1000 pt/s lifted without a hold (both pages decelerate); `fl2` = that fling twice in one launch, the second 3.5 s after the first one's lift (needs UI tests built on 2026-12-27 or later);
   `t` = a tap (the floor pages B4 to B6 start their spring at its lift). Steps are 2 s apart.
 - **Builds**: one worktree, two apps: `D` = Debug (`dev.ztron.cost.D`) and `R` = Release (`dev.ztron.cost.R`), which carries
   the verdict. The Debug build also builds the UI tests (`COST_BUILD_TESTS`), so a broken test file fails before a lane starts.

@@ -134,3 +134,21 @@ floor2|rel-D-nhc|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFi
 floor2|rel-BW0c|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBW0 -ZTronCostRowControls 1 -ZTronShortRows 30 -ZTronCostSample 4000
 floor2|rel-BFc|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBF -ZTronCostRowControls 1 -ZTronShortRows 30 -ZTronCostSample 4000
 pairs|floor2|rel-NTs-nh:rel-B0g rel-NTs-nh:rel-B0b rel-B1:rel-BW0 rel-BW0:rel-BW1 rel-BW0:rel-BW3 rel-BW1:rel-BW3 rel-BW0:rel-BWc rel-BW0:rel-BF rel-B3:rel-B2d rel-B23:rel-B23p rel-B23:rel-B23q rel-B23p:rel-B23q rel-B23:rel-D-nh rel-NT-nhc:rel-D-nhc rel-BW0c:rel-BFc rel-NT-nhc:rel-BFc rel-BFc:rel-D-nhc
+#
+# A second fling in the same launch (program fl2: two flings, the second 3.5 s after the first has been lifted, so at rest):
+# what of a fling's start, lift and first deceleration frames is first use (design R13, R35). Needs UI tests built with fl2
+# (2026-12-27 or later; an older test bundle runs its default program and every run is void by its gesture count).
+fling2|rel-NT-nh60|fl2|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 60
+fling2|rel-D-nh60|fl2|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronShortRows 60
+fling2|rel-NT-long60|fl2|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortRows 60
+fling2|rel-D-long60|fl2|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortRows 60
+pairs|fling2|rel-NT-nh60:rel-D-nh60 rel-NT-long60:rel-D-long60
+#
+# The size sweep's floor (added 2026-12-27 after the 17.5 verdict, design 2.10 R34): the bare one-gesture page and the
+# library's bare structure at 30 and at 300 rows, so that the per-row cost of a frame can be split between the platform
+# (any moved SwiftUI content) and the library. Same script as the sweep's other cells (n).
+size|rel-B1|n|@bid=dev.ztron.cost.R -ZTronShortHost floorB1 -ZTronShortRows 30
+size|rel-B23|n|@bid=dev.ztron.cost.R -ZTronShortHost floorB23 -ZTronShortRows 30
+size|rel-B1r300|n|@bid=dev.ztron.cost.R -ZTronShortHost floorB1 -ZTronShortRows 300
+size|rel-B23r300|n|@bid=dev.ztron.cost.R -ZTronShortHost floorB23 -ZTronShortRows 300
+pairs|size|rel-NT-nh:rel-B1 rel-NT-nh:rel-B23 rel-B23:rel-D-nh rel-NT-nh300:rel-B1r300 rel-NT-nh300:rel-B23r300 rel-B23r300:rel-D-nh300 rel-B1:rel-B1r300 rel-NT-nh:rel-NT-nh300 rel-D-nh:rel-D-nh300
