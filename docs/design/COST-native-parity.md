@@ -1184,6 +1184,163 @@ needs, is correct on both, so Stage 1 can use the one form everywhere. Cadence: 
 of the first frames of a pull, none in 3–8 % and two in 3–8 %; the doubled probe strings show each of the two events
 followed by its own update, so those pairs are the meter's tick falling early or late, not two moves in a frame.
 
+### 2.12 The attribution on 17.5 (2026-12-27), read by run-loop root: SwiftUI's names are stripped there
+
+**What ran.** Suite `attr` on a private iOS 17.5 simulator, one batch, 9 cells and 5 reps with the stack sampler at
+4000 Hz: 45 runs, none left over, none void, 4 kept runs a cell, the samples covering 0.89–0.98 of the meter's busy
+time. The host's idle share had a median of 69 %. Raw files: `scripts/cost/reference/s0-attr-175-2026-12-27.tar.gz`
+(README, "The attribution run on 17.5"). A sampled run's meter reads 1–4 % above an unsampled one (a finger
+frame: native 2.35 M against 2.27–2.28 M, D 6.09 M against 5.99–6.03 M).
+
+**The limit.** The iOS 17.5 simulator runtime ships SwiftUI with its local symbols redacted (`<redacted function N>`,
+220 474 local symbols): 881 of the 7051 SwiftUI addresses this run sampled have a name, and this Mac holds no other copy of
+that build. §2.9's categories match SwiftUI's own names, so they cannot be formed on this lane. Every other framework
+is named (UIKit, CoreAnimation, AttributeGraph, the Swift runtime, CoreFoundation), and so is the app, the library in
+it. `scripts/cost/roots.py` (new) reads what that leaves: each sample, weighted by its frame's instructions as in
+`attrw.py`, goes to the run-loop callout it ran under (UIKit's event dispatch, CoreAnimation's commit observer, a
+display link, another run-loop observer), counts as "under a graph update" when an AttributeGraph update is on its
+stack, and goes to the image of its leaf frame. The 27.0 run split the same way is quoted where it decides a reading.
+
+A late finger frame, second and third drag, 30 rows, M instructions per frame (264 frames a page). The native page
+with a header reads as the one without (2.35 M).
+
+| | NT | B1 | B23 | D | D, no refresher | D, header |
+|---|---|---|---|---|---|---|
+| The frame (sampled) | 2.35 | 3.97 | 4.21 | 6.09 | 6.02 | 7.43 |
+| UIKit's event dispatch | 1.35 | 1.68 | 1.46 | 2.21 | 2.25 | 2.08 |
+| CoreAnimation's commit (on 17.5 SwiftUI renders in its layout pass) | 0.76 | 1.85 | 0 | 0 | 0 | 0.01 |
+| A display link | 0.04 | 0.02 | 2.42 | 1.84 | 1.83 | 2.42 |
+| Another run-loop observer | 0.07 | 0.36 | 0.25 | 1.97 | 1.83 | 2.86 |
+| The rest | 0.13 | 0.06 | 0.07 | 0.08 | 0.10 | 0.06 |
+| Under a graph update, all | 0.56 | 1.94 | 2.24 | 3.68 | 3.69 | 4.46 |
+| ... in the event | 0.09 | 0.51 | 0.45 | 0.89 | 0.91 | 0.85 |
+| ... in the commit | 0.45 | 1.28 | 0 | 0 | 0 | 0 |
+| ... under the display link | 0.01 | 0 | 1.68 | 1.13 | 1.21 | 1.10 |
+| ... in the other observer | 0 | 0.15 | 0.11 | 1.67 | 1.57 | 2.50 |
+| Leaf in the Swift runtime | 0.21 | 0.92 | 0.83 | 1.53 | 1.60 | 1.87 |
+| Leaf in SwiftUI | 0.21 | 0.75 | 0.99 | 1.51 | 1.45 | 1.65 |
+| Leaf in AttributeGraph | 0.31 | 0.57 | 0.69 | 1.05 | 1.00 | 1.32 |
+| Leaf in the app's own code | 0.01 | 0.05 | 0.03 | 0.12 | 0.07 | 0.16 |
+
+27.0's run, the same split: native 2.21 M (event 0.82, commit 0.75, the rest of UIKit's update cycle 0.36), B1 2.46 M
+(event 0.96, commit 0.90, cycle 0.38), B23 3.02 M (display link 1.26, event 1.42), D 3.78 M (display link 1.82,
+event 1.62, commit 0.14, cycle 0.10); under a graph update 0.27, 0.78, 1.09 and 1.72 M (D: 1.15 M under the display
+link, 0.56 M in the event).
+
+**R49. The floor's excess on 17.5 is SwiftUI's update of the moved rows (answers R42's question in part).** B1 over
+native: +1.62 M a frame. +1.09 M of it sits in CoreAnimation's commit, where both pages render (1.85 M against
+0.76 M; the graph update inside it 1.28 M against 0.45 M), +0.33 M in the event (the SwiftUI gesture runs 0.51 M of
+graph update there; UIKit's scroll view, which the bare page does not have, 0.63 M) and +0.29 M in a run-loop
+observer (the transaction's flush). By leaf: the Swift runtime +0.71 M, SwiftUI +0.54 M, AttributeGraph +0.26 M. The
+same page on 27.0 is 0.25 M over native (R32), with 0.78 M under a graph update where 17.5 has 1.94 M: the two OSes
+differ by what one update of a moved subtree costs. Accessibility has no named frame in the bare page's finger frame
+(the native page: 0.10 M, the scroll view annotating its indicators); what SwiftUI itself does for accessibility is
+inside its unnamed code, and the third set's `floorB1a` (rows hidden from accessibility) measures it.
+
+**R50. On 17.5 the library page updates the graph in two places in a finger frame; its bare structure, and 27.0, in
+one.** D's frame is the event (2.21 M), an update in a run-loop observer (1.97 M, 1.67 M of it under a graph update;
+`TransformHost.body`, the chrome leaves' bodies and the content effect run there, so it is the gesture's write being
+drawn) and another under the display link (1.84 M, 1.13 M under a graph update; `FrameClockDriver`'s closure,
+`step(to:)` and `deliverPending` run there, so it is the clock's tick). B23, the bare structure with a clock that
+ticks through the drag, has one: 2.42 M under the display link and 0.25 M in the observer. The library page spends
+3.81 M in updates where its bare structure spends 2.67 M and the one-gesture page 2.21 M. On 27.0 D's two parts are
+one (1.82 M under the display link, nothing in an observer). What splits them on 17.5 cannot be read from stripped
+stacks; the candidate is the transaction (the library writes a drag's offset inside `withTransaction`,
+`ZTronScrollState.unanimated`; the bare pages write it plainly), and the third set's `floorB23t` is B23 with that one
+difference. For Stage 1 this changes R44's figure: R44 priced the clock from the bare pages, where a tick shares the
+frame's one update (B3 over B1: 0.13 M and 0.3–0.6 ms). In the library page the tick has an update to itself, so on 17.5 the clock
+that goes while a finger drives is worth up to 1.84 M of a 6.09 M frame, and B23t's pair says how much of it comes
+back in the update that remains.
+
+**R51. The per-row term is in the update that draws the write, and its leaf is the Swift runtime (answers R42's
+second question for the library page; the bare page's own slope is the size sweep's).** The first drag's finger
+frames at 30 and at 60 rows. The 60-row cells are the fling cells: 36–39 frames, and another pull, so the event part
+is not compared.
+
+| | NT, 30 rows | NT, 60 | D, 30 | D, 60 |
+|---|---|---|---|---|
+| The frame | 2.39 | 3.05 | 5.98 | 8.84 |
+| Event | 1.31 | 1.37 | 2.29 | 2.56 |
+| Commit | 0.75 | 1.39 | 0 | 0 |
+| Display link | 0.07 | 0 | 1.73 | 2.26 |
+| Other observer | 0.06 | 0.09 | 1.90 | 3.94 |
+| Under a graph update, all | 0.52 | 1.18 | 3.44 | 5.68 |
+| ... in the other observer | 0 | 0 | 1.54 | 3.42 |
+| Leaf in the Swift runtime | 0.19 | 0.48 | 1.56 | 3.46 |
+| Leaf in AttributeGraph | 0.27 | 0.76 | 1.09 | 1.74 |
+| Leaf in SwiftUI | 0.20 | 0.04 | 1.20 | 1.21 |
+
+D gains 2.86 M for 30 more rows, 0.095 M a row (the unsampled verdict cells: 0.11–0.12 M, R34): 2.04 M of it in the
+observer's update, 0.53 M under the display link. Native gains 0.66 M, 0.022 M a row, in the commit. By leaf, D's
+gain is the Swift runtime's (+1.90 M) and AttributeGraph's (+0.65 M); SwiftUI's own code does not grow (+0.01 M).
+The named frames that grow under the observer are `AnyHashable ==` (0.15 → 0.44 M a frame), dynamic casts (0.03 →
+0.28 M), generic metadata lookups (0.17 → 0.31 M) and conformance checks (0.01 → 0.17 M): in every frame, for every
+row, SwiftUI's rules compare identities and cast existentials, and this OS pays the runtime for each.
+
+27.0 names the rules. Its two cells go from 4.11 to 4.71 M (native 2.25 → 2.59 M), M a frame at 30 → 60 rows:
+
+- the layer updater walks the rows: `DisplayList.ViewUpdater.updateItemView` 0.29 → 0.47 (native: none, UIKit moves
+  one layer);
+- every row's background resolves the safe area again through the moved transform:
+  `_BackgroundStyleModifier.BackgroundInfo` 0.19 → 0.31, `SafeAreaInsets.resolve` 0.16 → 0.26, `ViewTransform.convert`
+  0.08 → 0.22. Native runs the same rule per row and frame (0.07 → 0.10) and resolves without converting (0.02 →
+  0.04, no `ViewTransform.convert`): a native scroll view ends its rows' safe-area chain at itself. The demo's rows
+  use `background(_ style:)`, whose default ignores every safe-area edge; most app rows do;
+- accessibility: `AccessibilityViewGraph.needsUpdate` 0.02 → 0.13;
+- the rows' hit-test responders: `ShapeStyledResponderFilter.updateValue` 0.02 → 0.11. B1 and native have none in a
+  finger frame, B23 has 0.05 M at 30 rows: something B23 adds (the observer gesture or the clock; the second set's
+  B3 and B2d separate them) has SwiftUI bring every row's responder up to date with the moved transform in every
+  frame.
+
+A view list's diff is not among them on 27.0: `DynamicContainerInfo.updateValue` reads 0.05–0.10 M a frame at 30 rows
+and was not sampled at 60 (R32's last bullet: a container of the library's own, not the rows'). On 17.5 the growth
+of `AnyHashable ==` says some rule compares every row's identity in every frame; which one has no name there. So
+the per-row term is one kind of work on both OSes: rules of every row that read the content's transform (its layer,
+its background's safe area, its responder, its accessibility) run again in every frame that moves the content, and
+native runs fewer of them, each for less. This is Stage 5's work list. The third set's variants at 30 and 300 rows
+(a compositing group or a clip under the effect, an offset in the effect's place, rows hidden from accessibility,
+rows moved by a layer outside SwiftUI) measure which of it a structure can remove.
+
+**R52. A deceleration frame at 60 rows is graph update: 5.4 M against 1.0 M.** Native 2.22 M: 1.89 M under the display
+link, of which 1.00 M under a graph update and 0.80 M in UIKit's scroll view. D 7.24 M: 7.14 M under the display
+link, 5.43 M under a graph update; leaf in the Swift runtime 2.35 M (native 0.31 M), SwiftUI 1.91 M (0.30 M),
+AttributeGraph 1.48 M (0.62 M), allocation and release 0.79 M (0.28 M). One update per frame here, as the clock is
+the only writer; it is R51's per-row update at 60 rows plus the step.
+
+**R53. The edges from the second drag on.** M instructions over all the frames of each edge (8 occurrences a page,
+some tens of samples each: read to about 0.5 M). The start: D 31.1 M, B23 12.1 M, native 9.8 M. D's is the event
+14.3 M (5.3 M of it inside `ObservationStorage.targetOffset.setter`, under `unanimated`: the first transacted write
+of a drag runs a graph update inside the setter, as on 27.0, R30 and R31), the observer 6.9 M, the commit 6.2 M and the
+display link 3.4 M; under a graph update 19.5 M (B23 5.2 M, native 1.9 M). The lift: D 17.1 M, B23 4.7 M, native
+3.8 M. D's is the display link 8.9 M (5.6 M under a graph update), the event 4.7 M and the observer 2.9 M; no
+function of the library is on those stacks above 0.1 M but the pan's own handling in the event (0.9 M), so the lift's
+9.7 M of graph update is what the lift's writes invalidate, not code of ours. The touch-down: D 6.6 M, B23 6.4 M,
+native 5.7 M, nearly all of it the event.
+
+**R54. First use on 17.5 is conformance lookups (R27's mechanism), and at the lift they come from one traversal of
+the graph.** The first touch-down, M instructions under a Swift conformance lookup or cast: native 3.9 of 14.3, B1
+9.9 of 21.2, B23 7.8 of 23.4, D 9.8 of 25.2 (the structure's, R46). The first lift, over all its frames: D 36.4 M against
+17.1 M for a later one, with 14.2 M under a lookup or cast against 0.8 M later; 12.4 M of those are
+`swift_conformsToProtocol` under `AG::Subgraph::apply`, called from the gesture recognizer's end
+(`-[UIGestureRecognizer _componentsEnded:withEvent:]`): SwiftUI walks the graph once when the first gesture ends and
+casts each attribute, and a type met for the first time costs a lookup. B1 has 3.0 M under a lookup or cast there and
+B23 3.4 M; the library's graph holds more kinds of attribute. So 13 M of the first lift's 19 M over a later lift
+(R46's first use at the lift) are these lookups.
+
+**R55. The held frame is the tick.** Native 0.61 M (event 0.23, commit 0.19, main queue 0.10); B1 0.39 M; B23 0.59 M
+and D 0.62 M, each with 0.33–0.36 M under the display link, 0.28–0.29 M of it a graph update. R44 stands.
+
+**What this does to the plan** (details at each stage, §5):
+
+- Stage 1 on 17.5 is worth more than R44 said if the tick's own update goes with the clock: up to 1.84 M of a
+  6.09 M finger frame. B23t measures it.
+- Stage 5 is no longer conditional and has its list (R51): the rows' layers, safe-area resolution, responders and
+  accessibility, each re-run per row and frame because it reads the transform that moves.
+- The library's own code is 0.12 M of a 6.09 M finger frame. As on 27.0, the cost is what its structure makes
+  SwiftUI do.
+- Attribution on 17.5 stays at this grain. A finer one needs SwiftUI's names for that build, which this Mac does not
+  have; the floor pages answer by experiment what the names would have answered by reading.
+
 ## 3. Where the cost comes from
 
 ### 3.1 One frame, native and D

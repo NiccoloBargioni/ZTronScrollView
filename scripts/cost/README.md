@@ -44,6 +44,7 @@ a drag at 30 or more).
 | `pool.py` | pools batches (T16's `prep.py`); since Stage 0 any program name, and the runner's `COSTRUN` lines are renumbered with the meter's (before, a second batch lost its runner load readings) |
 | `phases.py` | Stage 0: the runs read per phase of each gesture; verdicts per (pair, program, gesture, phase), `--cells`, `--profile`, `--cadence`, `--rows` / `--from` |
 | `attribute.py` | Stage 0: where a phase's main-thread time goes. Reads the stack samples of `CostSampler.swift` (cells run with `-ZTronCostSample <hz>`), cuts them by the same frame rows as `phases.py`, names them with `atos`; per cell and phase: by run-loop root, by owner of the leaf (system image, or library / physics / demo inside the app), by outermost library function, inclusive tables; `--pairs` = the difference between two cells; `--folded` = collapsed stacks |
+| `roots.py` | Stage 0: a phase's main-thread instructions by run-loop root (event, CoreAnimation's commit, display link, another observer), by what is on the stack (a graph update, UIKit's recognizers, the scroll view, conformance lookups) and by the leaf's image: the reading for a runtime whose SwiftUI names are stripped (iOS 17.5; design 2.12). Needs only a sampled run's raw files and its names file |
 | `hostidle.py` | Stage 0: the host's idle CPU share every 2 s beside a batch (`<lane>-b0.host.log`), on the clock of the meter's rows; it cannot wrap as the load average does |
 | `dryrun-lane.sh` | `lane.sh`'s gating against a scripted host, about five minutes: no simulator, no Xcode, no real UI lane lock (`simctl`, the load, the idle share and the UI test are stubs). Run it after any change to `lane.sh` or to `lib.sh`'s gates; it can run on a loaded Mac |
 | `phtab.py` | Stage 0: the pair lines of a `phases-<lane>.txt` as a compact table in one unit (`Mmain`, `Mev`, `Mins`, `busy`), one row per pair and gesture |
@@ -291,6 +292,29 @@ On 17.5 both pages run their late, held and lift frames on efficiency cores, so 
   "accessibility attachments" row is the second; the first sits in "UIKit update, events" of the phase it lands in.
 - **The first touch of a launch** is 71-75 % conformance lookups of the Swift runtime on every page with a SwiftUI
   gesture (`attrw.py ... down 1`), none on the native page, whose rows have no gesture.
+
+### The attribution run on 17.5 (2026-12-27): by run-loop root
+
+`run.sh -S attr -l 175 -r 5`. Raw files: `reference/s0-attr-175-2026-12-27.tar.gz`, 3.5 MB, a commit of its own.
+The iOS 17.5 simulator runtime ships SwiftUI with its local symbols redacted (`<redacted function N>`): `attribute.py`
+prints those frames as `SwiftUI+0x<page>`, and `attrw.py`'s categories, which match SwiftUI's names, put them under
+its generic rows. **`roots.py`** reads what is still named there (design 2.12):
+
+    mkdir -p /tmp/at && tar -xzf $K/reference/s0-attr-175-2026-12-27.tar.gz -C /tmp/at; A=/tmp/at/s0-attr-175-2026-12-27
+    python3 $K/roots.py $K $A at175 late 2,3 rel-NT-nh,rel-B1,rel-B23,rel-D-nh,rel-Dx-nh,rel-NT-long,rel-D-long
+    python3 $K/roots.py $K $A at175 late 1 rel-NT-nh,rel-D-nh,rel-NT-nh60,rel-D-nh60 22 observer 1,3   # 30 against 60 rows, what grows
+    python3 $K/roots.py $K $A at175 decel 1 rel-NT-nh60,rel-D-nh60
+    python3 $K/roots.py $K $A at175 lift 2,3 rel-NT-nh,rel-B1,rel-B23,rel-D-nh,rel-Dx-nh    # also: start, down, hold; "lift 1" = the first lift
+
+- Units: M instructions per frame (per occurrence for a touch-down, a start, a lift: ALL the frames `phases.py`
+  selects for the edge, where its own tables give the largest frame, so the two do not read alike).
+- `has ax` leaves out `-[UIApplicationAccessibility sendEvent:]`: once XCUI is attached every event is dispatched
+  through it, so it marks no accessibility work.
+- The frames above `main` (the process's start) carry the last symbol of the app's image
+  (`swift_Concurrency_fatalError`): the sampler lists no image for them. They are every stack's root, not a call.
+- The edge phases have 4 or 8 occurrences of some tens of samples each: read them to about 0.5 M.
+- It reads 27.0's run as well (`cycle` = the rest of UIKit's update cycle, where 26 and later run SwiftUI's update
+  outside a display link); there `attrw.py` says more.
 
 ## Recomputing the reference tables without the raw frames
 
