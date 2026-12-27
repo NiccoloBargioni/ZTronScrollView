@@ -258,8 +258,13 @@ One B23 run is void by the host's idle share (18 %), so B23's pairs are 9 and th
   that ran wholly on one type. On this M3 type 0 is the performance cores. An instruction costs 5-6x the cycles on an
   efficiency core, the host moves the thread there about 0.3 s after a touch, and a heavier page is kept on the fast
   cores longer: busy ms compare pages at different kinds of core. `Mcyc` on type 0 is the time unit that compares.
-  `phases.py` does not read the split yet (its rows keep nine fields); logs of an older meter have none and `cores.py`
-  says so.
+  Logs of an older meter have none and `cores.py` says so. `phases.py` reads the split since 2026-12-27 (04:54, in
+  place for the lanes that ended after it): its rows files keep it (thirteen fields a row; nine for a row without it,
+  so an older file is rewritten byte for byte) and every pair and cell line gains `Pcyc` and `Ecyc`, the main thread's
+  M cycles over the phase's frames that ran wholly on a performance core and wholly on an efficiency core, with the
+  same sign test and letter as the other units (`phtab.py <file> Pcyc` tabulates them). Checked: the floor's saved
+  rows give the same 660 lines and the same rows file as before; the attribution run, called as `run.sh` calls it,
+  gives its own table once the two columns are cut, and recomputes identically from its new rows file.
 - **`attrw.py`** is `attribute.py`'s question asked in instructions: a sample is weighted by the instructions of the
   frame it was taken in and goes to one category of work. An eighth argument `A<B` adds the weight of the samples in
   which a frame named A was called from a frame named B: `... lift 2,3 rel-D-nh mi 'flushTransactions<.setter'` is

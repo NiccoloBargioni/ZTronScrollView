@@ -1095,9 +1095,11 @@ cycles on core type 0 and the thread's CPU time per type (`cores.py` reads them;
 verdict lines still carry busy ms and instructions only). Time shares of a sampled phase compare pages only at equal
 cores, so `attrw.py` weights each sample by its frame's instructions. The sampler itself changes where the host runs
 the thread: a sampled run's milliseconds are not an unsampled run's. XCUI switches accessibility on, and that is in
-the numbers twice (R28, R29): no run can leave it out, the attribution says how much it is. Still to add: the split
-and a performance-core cycles column in `phases.py`'s rows and pair lines; a native page with a tap gesture in its
-rows (B0g) and a page that makes two observable writes in one gesture callback (R30), in appendix B.
+the numbers twice (R28, R29): no run can leave it out, the attribution says how much it is. Since 04:54 on 2026-12-27
+`phases.py` keeps the split in its rows and prints two more units per row, `Pcyc` and `Ecyc` (the main thread's cycles
+over the frames wholly on a performance core, wholly on an efficiency core), with the same test and letter: decision
+10's unit is in every table from the 17.5 run on. Still to add: the pages of appendix B's second table (written in
+the overlay on 2026-12-27, not yet built or run) and their suite.
 
 ### 5.1 Stage 1: one wake per finger frame
 
@@ -1534,8 +1536,8 @@ size sweep, which are running. Starting Stage 2 or Stage 4 in the library needs 
 **After the attribution run (§2.9):** Stage 4 first, because its two mechanisms are named and bounded (one update per
 turn needs no ruling; the flip is decision 5), then Stage 2 (0.76 M of a finger frame without a header, 1.55 M of a
 header's, 2.3 M of a clock frame), then Stage 3 and Stage 1 on what is left, which the measurements say is little.
-Before any library change, in the kit: the split in `phases.py`, floor pages B0g and the two-write page, and the
-verdict cells with the split (`sp27p`, running). Stage 0's exit then lacks only 17.5, the forced path and the size
+Before any library change, in the kit: the second set of floor pages (appendix B; `phases.py` reads the split since
+04:54), and the verdict cells with the split (`sp27p`, queued). Stage 0's exit then lacks only 17.5, the forced path and the size
 sweep.
 
 None of this blocks the fold of `claude/cool-stonebraker-0015c9`, which stays the user's call. The stages build on the fold

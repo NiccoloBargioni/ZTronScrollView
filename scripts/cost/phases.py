@@ -24,6 +24,13 @@ work of one event spreads over two frames, so the per-frame median moves and the
   decel  a fling only: the rows in [lift + 50 ms, lift + 1 s]: median; decel95 = their 95th percentile
   clock  a tap only: the rows in [lift + 30 ms, lift + 1 s]: median; clock95
   idle   the last 350 ms before the next touch-down or before the meter's end: median
+Pcyc and Ecyc (runs of a meter that writes the split per core type, 2026-12-27 on; design 2.9, R26): the main thread's M cycles
+of the frames that ran wholly on core type 0 (on this M3 the performance cores) and wholly on type 1 (the efficiency cores),
+by the share of a frame's instructions retired on type 0 (above 95 % / below 5 %). An instruction costs 5 to 6 times the
+cycles on an efficiency core, the host moves the thread there about 0.3 s after a touch and keeps a heavier page on the fast
+cores longer, so busy ms compare two pages at different kinds of core; these columns compare them on one kind. A median or a
+percentile needs three such frames in the phase; a dearest-frame phase gives the cycles of its frame with the most cycles,
+if that frame ran wholly on the type. A pair counts where both runs have a value, so read the pair count of the column.
 LAG = 26 ms. The meter stamps a row with the display link's timestamp and a touch mark with the clock at `sendEvent`. On the
 simulators that timestamp is one frame older than the tick that closes the row (measured on 27.0 at 60 Hz, 320 runs of
 2026-12-27: the row that counts an event marked at M has t = M - 17 to 18 ms; the next row, t = M - 1 ms, is the frame that
@@ -41,7 +48,8 @@ the 95th percentile of the per-run values are at or below the reference's. Fewer
 --profile prints the median of every frame index of the first gesture (busy, instructions, cycles, touch events) per config;
 --cadence prints how many touch events each pull frame received and the pages' NOTE values; --cells prints every cell by itself
 (the median and the 95th percentile of the per-run values: the cells without a pair, and readings across programs, such as a floor
-page's clock against a fling's decel); --rows FILE (.gz allowed) appends every kept run's rows (t:dt:busy:cpu:ev:ins:cyc:mi:mc).
+page's clock against a fling's decel); --rows FILE (.gz allowed) appends every kept run's rows (t:dt:busy:cpu:ev:ins:cyc:mi:mc,
+and :l0i:l0c:l0t:l1t where the meter wrote the split).
 
 attribute.py imports this file for the readers and for phase_rows(), so that a time profile is cut by the same rows."""
 import sys, os, re, glob, math, gzip, bisect, statistics as st
@@ -55,6 +63,9 @@ TOP = {'down': None, 'start': None, 'lift': None, 'late95': .95, 'decel95': .95,
 LOADMAX = float(os.environ.get('COST_LOADMAX') or 30)
 IDLEMIN = float(os.environ.get('COST_IDLEMIN') or 0)
 LAG = 0.026   # how far before a mark the frame that handles the mark's event can lie (the docstring says why)
+NF = 13       # a row's fields: t, dt, busy, cpu, ev, ins, cyc, mi, mc, and the meter's split per core type since 2026-12-27:
+              # l0i, l0c (the main thread's M instructions and M cycles on core type 0), l0t, l1t (its CPU ms on types 0 and 1)
+WHOLLY = (0.95, 0.05)   # a frame ran wholly on core type 0 / on type 1: the share of its instructions retired on type 0
 
 
 def q(v, k):
@@ -83,15 +94,15 @@ def read_rows_file(path, lane):
         r['notes'] = dict(x.split('=', 1) for x in p[9].split(' ') if '=' in x)
         r['touch'] = [tuple((k, float(v)) for k, v in (x.split(':') for x in g.split(';') if x)) for g in p[10].split('|') if g]
         r['touch'] = [dict(g) for g in r['touch']]
-        r['rows'] = [tuple(([num(x) for x in row.split(':')] + [None] * 9)[:9]) for row in p[11].split(',') if row]
+        r['rows'] = [tuple(([num(x) for x in row.split(':')] + [None] * NF)[:NF]) for row in p[11].split(',') if row]
         runs[(p[2], p[3], int(p[4]))] = r
     return runs
 
 
 def read_busy(files, loads=None):
     """The RUN blocks of the meter's logs: {(cfg, program, rep): run}, the last try of each. A run: label, rows (t, dt, busy, cpu,
-    ev, ins, cyc, mi, mc; absolute times), touch (one dict per gesture: down, slop, up), ax, load, notes, try, runner (load
-    readings)."""
+    ev, ins, cyc, mi, mc, l0i, l0c, l0t, l1t; absolute times; None where the meter did not write a field), touch (one dict per
+    gesture: down, slop, up), ax, load, notes, try, runner (load readings)."""
     runs = {}
     loads = loads or {}
     for f in files:
@@ -106,7 +117,8 @@ def read_busy(files, loads=None):
                 kv = dict(x.split('=') for x in w[1:])
                 cur['rows'].append((float(kv['t']), float(kv['dt']), float(kv['busy']), float(kv['cpu']),
                                     num(kv.get('ev', '')), num(kv.get('ins', '')), num(kv.get('cyc', '')),
-                                    num(kv.get('mi', '')), num(kv.get('mc', ''))))
+                                    num(kv.get('mi', '')), num(kv.get('mc', '')), num(kv.get('l0i', '')),
+                                    num(kv.get('l0c', '')), num(kv.get('l0t', '')), num(kv.get('l1t', ''))))
             elif w[0] == 'TOUCH':
                 t = float(w[2].split('=')[1])
                 if w[1] == 'down': cur['touch'].append(dict(down=t))
@@ -209,6 +221,31 @@ def per_event(v):
     return sum(y[7] for y in v) / e if e > 0 else None
 
 
+def on_type(v, lvl):
+    """The rows of v that ran wholly on core type `lvl` (0: on this M3 the performance cores; 1: the efficiency cores)."""
+    out = []
+    for y in v:
+        if y[9] is None or not y[7] or y[8] is None: continue
+        s = y[9] / y[7]
+        if (s > WHOLLY[0]) if lvl == 0 else (s < WHOLLY[1]): out.append(y)
+    return out
+
+
+def type_cycles(v, name, lvl):
+    """The main thread's M cycles of a phase's rows on one core type, the unit in which two pages compare when the host runs
+    them on different kinds of core (design 2.9, R26): the median (or the phase's percentile) over the rows that ran wholly on
+    that type, at least three; for a dearest-frame phase (down, start, lift) the cycles of the frame with the most cycles, if
+    that frame ran wholly on the type. None without the split or without such rows."""
+    if name in TOP and TOP[name] is None:
+        w = [y for y in v if y[8] is not None]
+        if not w: return None
+        d = max(w, key=lambda y: y[8])
+        return d[8] if on_type([d], lvl) else None
+    x = [y[8] for y in on_type(v, lvl)]
+    if len(x) < 3: return None
+    return q(x, TOP[name]) if name in TOP else st.median(x)
+
+
 def marks_ok(r, prog):
     kinds = PROGRAMS.get(prog, ['pull'])
     g = r['touch']
@@ -217,8 +254,8 @@ def marks_ok(r, prog):
 
 def analyse(r, prog):
     """-> dict(void=reason or None, load=, drops=, ph={(gesture index, phase): (busy, the process's instructions or None,
-    the main thread's instructions or None, the main thread's instructions per touch event or None: early and late)},
-    geo=)."""
+    the main thread's instructions or None, the main thread's instructions per touch event or None: early and late, the main
+    thread's cycles on core type 0 or None, on core type 1 or None: type_cycles)}, geo=)."""
     if 'an' in r: return r['an']
     kinds = PROGRAMS.get(prog, ['pull'])
     rows = sorted(set(r['rows']))
@@ -244,7 +281,8 @@ def analyse(r, prog):
     sel, out['geo'] = phase_rows(rows, g, prog)
     for key, v in sel.items():
         f = (lambda v, i: top(v, i, TOP[key[1]])) if key[1] in TOP else med
-        out['ph'][key] = (f(v, 2), f(v, 5), f(v, 7), per_event(v) if key[1] in ('early', 'late') else None)
+        out['ph'][key] = (f(v, 2), f(v, 5), f(v, 7), per_event(v) if key[1] in ('early', 'late') else None,
+                          type_cycles(v, key[1], 0), type_cycles(v, key[1], 1))
     return out
 
 
@@ -304,8 +342,11 @@ def main():
                     i = cell(C, R, keys, (gi, name), 1)
                     m = cell(C, R, keys, (gi, name), 2)
                     e = cell(C, R, keys, (gi, name), 3)
-                    print('   g%d %-5s %-7s busy %s%s%s%s' % (gi + 1, kind, name, b, ' | Mins ' + i if i else '',
-                                                              ' | Mmain ' + m if m else '', ' | Mev ' + e if e else ''))
+                    c0 = cell(C, R, keys, (gi, name), 4)
+                    c1 = cell(C, R, keys, (gi, name), 5)
+                    print('   g%d %-5s %-7s busy %s%s%s%s%s%s' % (gi + 1, kind, name, b, ' | Mins ' + i if i else '',
+                                                                  ' | Mmain ' + m if m else '', ' | Mev ' + e if e else '',
+                                                                  ' | Pcyc ' + c0 if c0 else '', ' | Ecyc ' + c1 if c1 else ''))
 
     if '--cells' in OPT:
         print('cells: the median and the 95th percentile of the per-run values over the valid runs')
@@ -326,12 +367,15 @@ def main():
                     b = [x[0] for x in v if x[0] is not None]; i = [x[1] for x in v if x[1] is not None]
                     m = [x[2] for x in v if x[2] is not None]
                     e = [x[3] for x in v if x[3] is not None]
+                    c0 = [x[4] for x in v if x[4] is not None]; c1 = [x[5] for x in v if x[5] is not None]
                     if not b: continue
-                    print('   g%d %-5s %-7s busy %6.2f p95 %6.2f%s%s%s  n=%d' % (
+                    print('   g%d %-5s %-7s busy %6.2f p95 %6.2f%s%s%s%s%s  n=%d' % (
                         gi + 1, kind, name, st.median(b), q(b, .95),
                         ' | Mins %7.2f p95 %7.2f' % (st.median(i), q(i, .95)) if i else '',
                         ' | Mmain %7.2f p95 %7.2f' % (st.median(m), q(m, .95)) if m else '',
-                        ' | Mev %7.2f p95 %7.2f' % (st.median(e), q(e, .95)) if e else '', len(b)))
+                        ' | Mev %7.2f p95 %7.2f' % (st.median(e), q(e, .95)) if e else '',
+                        ' | Pcyc %6.2f p95 %6.2f n=%d' % (st.median(c0), q(c0, .95), len(c0)) if c0 else '',
+                        ' | Ecyc %6.2f p95 %6.2f n=%d' % (st.median(c1), q(c1, .95), len(c1)) if c1 else '', len(b)))
 
     if '--profile' in OPT:
         for cfg in OPT['--profile'].split(','):
@@ -379,7 +423,9 @@ def main():
                     ','.join('%.2f' % x for x in r['runner']), '|'.join(r['ax']) if r['ax'] else '-',
                     ' '.join('%s=%s' % kv for kv in sorted(r['notes'].items())) or '-',
                     '|'.join(';'.join('%s:%.4f' % (k, v - t0) for k, v in sorted(g.items(), key=lambda kv: kv[1])) for g in r['touch']),
-                    ','.join(':'.join([fmt(y[0] - t0)] + [fmt(v) for v in y[1:]]) for y in sorted(set(r['rows'])))]) + '\n')
+                    # nine fields, or all thirteen for a row with the split: a file of older runs is written as it always was
+                    ','.join(':'.join([fmt(y[0] - t0)] + [fmt(v) for v in (y[1:] if y[9] is not None else y[1:9])])
+                             for y in sorted(set(r['rows'])))]) + '\n')
 
 
 if __name__ == '__main__':

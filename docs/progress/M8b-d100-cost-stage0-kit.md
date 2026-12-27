@@ -182,11 +182,13 @@ Next:
    `HOSTIDLE` / `RC` in `out-<name>/raw/*.status`, the reading into the design (the floor against §2.6's and §5.6's;
    the attribution of the lift, the start, the first touch and of early against late frames, R11 to R14; 17.5 against
    F4 / F5), the rows into `scripts/cost/reference/` in a commit of their own.
-3. After the chain (no kit script is edited while it runs): `phases.py` reads the split and prints a
-   performance-core cycles column in its rows and pair lines (old rows files must read as before); floor pages B0g
-   (the native page with a tap gesture on its rows), BW (two observable writes in one gesture callback, in one
-   transaction and in two) and B2m (the observer attached only while the page moves) in the overlay and a suite line
-   for them (design appendix B); a second fling in a launch. Then a measured bound for what is still an estimate in
+3. `phases.py` reads the split since 04:54 on 2026-12-27 (put in place atomically between two calls; `Pcyc` / `Ecyc`
+   columns, rows files with thirteen fields, older files unchanged byte for byte: README). The second set of floor
+   pages is WRITTEN in the overlay (`CostFloorScreens.swift`: floorB0g, B0b, BW0, BW1, BW3, BWc, BF, B2d, B23p,
+   B23q; design appendix B) and NOT YET COMPILED: typecheck it with `swiftc -typecheck` and the stubs between two
+   chain steps, never beside a measured batch, then add the suite `floor2` to `configs/cells-s0.txt` (sampled, `n3`,
+   with `rel-NT-nhc` / `rel-D-nhc` and the references in one batch), build as a chain step and run it last. Also
+   still to add: a second fling in a launch. Then a measured bound for what is still an estimate in
    the design and Stage 0's exit.
 4. Then Stage 4 (its work list is design §5.4, "Attributed") and Stage 2, after the user's word on it. Decisions 3 to
    6 and 8 to 11 are open (10: the cycles of frames run wholly on a performance core as the time unit; 11: the first
