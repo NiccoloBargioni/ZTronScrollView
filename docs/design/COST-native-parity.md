@@ -1046,7 +1046,7 @@ against 3.9–4.1, in every frame of the hold, not at its beginning. The equal i
 sums (the page without the refresher reads 0.555 M, a Debug build 0.64 against 0.58 M). What they are is read on
 27.0 only (R33: D's held frame is its clock's tick and its leaves, native's a layer transaction of UIKit's own);
 17.5's held frames are not sampled yet. So Stage 1's gate (the held row at or below native) is not met on 17.5
-today, by 0.1 ms a frame.
+today, by 0.1 ms a frame. The floor run answers it (R44): the excess is the clock, 0.39 ms of the frame.
 
 **R37. The first touch is 27.0's.** A touch-down from the second drag on: 5.8–6.3 M against 5.0–5.4 M (1.15–1.18x;
 27.0: 1.56–1.62x). The first of a launch: 24.3 M against 13.5–13.7 M, 2.9 ms against 2.2 ms. 27.0's 104 M and
@@ -1085,6 +1085,104 @@ held frame; Debug native is within 3 % of Release native. Dropped frames in 16 r
 floor pages, running; the attribution and the size sweep, queued). Until they are read: Stage 5 is no longer
 conditional (R34); the first lift stays a Stage 4 item whatever it is (R35, §5.4); Stage 1 has a row to win on 17.5
 (R36); and whether a pure-SwiftUI page can reach native on 17.5 at all (§5.6) is the floor run's question.
+
+### 2.11 The floor on 17.5 (2026-12-27, a calm Mac)
+
+**What ran.** Suite `floor` on a private iOS 17.5 simulator, one batch, 13 cells and 11 reps: 143 runs, none left over,
+none void, 10 pairs per comparison. The host's idle share had a median of 69 %, no kept run saw a load above 4.0.
+Release builds; the pages are §2.8's. Rows: `scripts/cost/reference/s0-floor-175-2026-12-27-rows.tsv.gz`.
+
+Per frame, the range over the drags named, as busy ms / M instructions:
+
+| Page | Finger frame, late | Held finger | Lift, 2nd and 3rd | Touch-down, 2nd and 3rd | Start, 2nd and 3rd |
+|---|---|---|---|---|---|
+| NT, native full screen | 1.94–1.95 / 2.27–2.28 | 0.74–0.76 / 0.56–0.57 | 2.61–2.63 / 2.52–2.53 | 0.96–1.04 / 5.02–5.33 | 0.98–1.05 / 3.32–3.36 |
+| NTs, native in the pages' own viewport | 1.94–1.95 / 2.27–2.28 | 0.74–0.75 / 0.56–0.57 | 2.54–2.55 / 2.51–2.52 | 0.91–1.13 / 5.01–5.47 | 1.01–1.07 / 3.30–3.35 |
+| B1, one gesture, one effect | 2.61–2.84 / 3.86 | 0.39–0.40 / 0.37 | 2.24–2.27 / 2.42–2.43 | 0.93–0.99 / 4.41–4.52 | 1.08–1.12 / 4.03–4.05 |
+| B2, B1 and a second gesture | 2.66–2.97 / 3.98–3.99 | 0.39–0.40 / 0.37 | 2.19–2.38 / 2.60–2.62 | 0.99–1.06 / 4.86–4.96 | 1.05–1.10 / 4.05–4.06 |
+| B3, B1 and the clock | 2.94–3.24 / 3.99–4.00 | 0.77–0.79 / 0.54–0.55 | 3.02–3.03 / 2.77–2.79 | 0.93–0.99 / 4.42–4.55 | 1.56–1.58 / 4.64–4.67 |
+| B23, the library's structure, bare | 3.13–3.20 / 4.12–4.13 | 0.77–0.80 / 0.54–0.55 | 3.01–3.21 / 2.97 | 1.34–1.39 / 5.60–5.69 | 1.00–1.03 / 4.12–4.16 |
+| D, the library | 4.02–4.24 / 5.99–6.03 | 0.84–0.88 / 0.56–0.57 | 5.77–5.85 / 8.21–8.28 | 1.10–1.19 / 5.85–6.09 | 3.91–3.99 / 17.47–17.66 |
+
+The first touch, the first start and the first lift of a launch:
+
+| Page | First touch-down | First start | First lift | The three frames |
+|---|---|---|---|---|
+| NT | 2.18 / 13.6 | 1.59 / 5.1 | 3.02 / 2.8 | 6.8 / 21 |
+| B1 | 2.57 / 20.4 | 1.23 / 4.5 | 5.13 / 6.3 | 8.9 / 31 |
+| B2 | 2.63 / 20.9 | 1.16 / 4.3 | 5.41 / 6.5 | 9.2 / 32 |
+| B3 | 2.62 / 20.7 | 2.00 / 5.5 | 5.52 / 6.6 | 10.1 / 33 |
+| B23 | 3.20 / 22.6 | 1.06 / 4.3 | 5.77 / 6.8 | 10.0 / 34 |
+| D | 2.90 / 24.3 | 5.24 / 28.5 | 13.57 / 34.5 | 21.7 / 87 |
+
+Clock frames, ms / M instructions per frame (the 95th percentile in brackets):
+
+| Frame | Cost | Against B4 |
+|---|---|---|
+| Native deceleration, 60 rows (`rel-NT-nh60`) | 1.79 / 2.13 (1.96 / 2.15) | |
+| The library's deceleration, 60 rows (`rel-D-nh60`) | 3.45 / 7.12 (3.80 / 7.17) | |
+| B4, a spring stepped by the clock's action, 30 rows | 1.81 / 2.57 (1.99 / 2.64) | |
+| B5, the same spring sampled in the clock's closure (variant C) | 1.77 / 2.55 (1.92 / 2.62) | 0.98x / 0.99x |
+| B6, sampled by a SwiftUI-animated effect (variant A) | 1.51 / 2.42 (1.67 / 2.50) | 0.83x / 0.94x |
+
+**R42. On 17.5 the floor of a finger frame is 1.35–1.45x native in milliseconds and 1.7x in instructions.** The bare
+page with one gesture costs 2.61–2.84 ms against 1.94–1.95 (1.35x, 1.36x and 1.45x on the three drags; 8, 9 and 10
+runs of 10) and 3.86 M against 2.27–2.28 M (1.69–1.70x, 10 of 10). In efficiency-core cycles, the equal-core unit of
+this lane (R40), 7.35–7.90 M against 5.48–5.56 M (1.33–1.42x). The viewport is not it: on this OS the native page in
+the pages' own viewport costs what the full-screen one does. On 27.0 the same page was at native in milliseconds and
+4–12 % above it in instructions (R20). So on 17.5 a part of the gap is below any library change: 1.6 M of D's 3.7 M
+over native, and 0.7–0.9 ms of its 2.1–2.3 ms. What those 1.6 M are is the attribution run's question (§2.12), and
+whether they grow with the content the size sweep's.
+
+**R43. The library's structure, bare, adds 0.26 M and 0.4–0.6 ms to that floor, the library 1.9 M and 0.8–1.0 ms
+more.** B23 against B1: 1.07x in instructions (4.12–4.13 against 3.86 M) and 1.13–1.21x in milliseconds. The second
+gesture is 0.12 M of it (B2: 1.03x) and the clock 0.13 M and 0.3–0.6 ms (B3: 1.03x and 1.12–1.22x). D against B23:
+1.45–1.46x in instructions (5.99–6.03 against 4.12–4.13 M), 1.26–1.32x in milliseconds, 1.28–1.33x in efficiency-core
+cycles. D's 3.7 M over native on a finger frame is therefore the floor's 1.58 M, the structure's 0.26 M and the
+library's own 1.88 M (27.0: 0.1–0.3 M, 0.4–0.5 M and 1.1–1.2 M).
+
+**R44. The held frame is the clock (answers R36).** The one-gesture page holds at 0.39–0.40 ms and 0.37 M, native at
+0.74–0.76 ms and 0.56–0.57 M: a SwiftUI page with a gesture and no clock costs half of native while a finger rests.
+The clock makes it 0.77–0.80 ms and 0.54–0.55 M (B3 and B23: 1.94–2.02x and 1.48x of B1, 10 runs of 10) and the
+library adds 0.06–0.08 ms and 0.02 M. So D's and native's equal instruction counts in a held frame were two different sums:
+UIKit's own held-frame work on one side, 0.37 M and the tick on the other. Stage 1, which stops the clock while a
+finger tracks, takes the 17.5 held row from 1.12–1.15x native to about 0.6x (B1's 0.40 ms and the library's 0.07) and
+0.3–0.6 ms off every finger frame.
+
+**R45. From the second drag on, the lift, the start and the touch-down have a floor at native; the excess is the
+library's.** The lift: B1 2.24–2.27 ms and 2.42–2.43 M against 2.61–2.63 and 2.52–2.53 (0.85–0.87x, 0.96x; PASS in
+both units); the clock adds 0.75–0.79 ms (B3: 3.02–3.03); the bare structure is at 1.15–1.23x and 1.17–1.18x; D
+costs 5.77–5.85 ms and 8.21–8.28 M, 2.6–2.8 ms and 5.2–5.3 M over its structure (1.82–1.92x, 2.77–2.79x). The start: B1 4.03–4.05 M
+against 3.32–3.36 (1.20–1.21x) at the same milliseconds within the noise (1.07–1.09x, p 0.17–0.38); B23 4.12–4.16 M
+and 1.00–1.03 ms; D 17.5–17.7 M and 3.9–4.0 ms, 13.4–13.5 M and 2.9–3.0 ms over its structure (4.24x, 3.9x). The touch-down:
+B1 below native (0.85–0.88x in instructions, 0.96–0.97x in milliseconds); B23 at 1.07–1.11x and 1.34–1.39x; D retires
+4–7 % more instructions than B23 in fewer milliseconds (0.82–0.86x, 0 runs of 10 above).
+
+**R46. First use: the first touch is the structure's, the first start and the first lift are the library's (answers
+R35).** First touch-down: the floor pages 20.4–22.6 M against 13.6 M (1.50–1.66x) and 2.6–3.2 ms against 2.2
+(1.18–1.47x); the library adds 1.7 M to its structure and no milliseconds. First start: the floor pages are at or
+below native (4.3–4.5 M against 5.1 M) but for the clock's start (B3: 5.5 M); D costs 28.5 M and 5.2 ms, 24 M over
+its structure, of which 13.4–13.5 M are every start's (R45). First lift: B1 6.3 M and 5.1 ms against 2.8 M and 3.0 ms (the bare page's own first use: 3.9 M); B23
+6.8 M and 5.8 ms; D 34.5 M and 13.6 ms, 27.7 M and 7.8 ms over its structure, of which 5.2–5.3 M and 2.6–2.8 ms are
+every lift's. So F5 is the library's own first use at the lift, about 22 M and 5 ms that neither native nor the bare
+structure pays, and 11 M of first use at the start. Over the three frames native spends 6.8 ms and 21 M, the bare
+structure 10.0 ms and 34 M, the library 21.7 ms and 87 M.
+
+**R47. Clock frames: the floor is above native here too, and the animated effect stays on the main thread.** The bare
+stepped spring over 30 rows costs 1.81 ms and 2.57 M a frame; native's deceleration frame over 60 rows, twice the
+content, 1.79 ms and 2.13 M (27.0: 1.66 ms and 1.61 M against 1.93 ms and 1.56 M, R24). The like-for-like figure
+needs the clock pages at 60 rows: they are in the size sweep. One pass (B5) saves 1–2 %. The SwiftUI-animated effect
+(B6) saves 6 % of the instructions and 17 % of the milliseconds, not half: all 148 of its evaluations ran on the main
+thread (27.0: 142 of 147 off it). Why this OS keeps them there is not read; on this lane variant A buys little.
+
+**R48. The flush probe on 17.5: the performed block runs before the update (answers §8's row).** The marks of one
+display frame read `GPBAEZEZ` for every one of a pull's 60 touch events, in 11 runs of 11 (in two runs 10 and 16 of
+the meter's frames hold the string twice): the gesture writes, the block performed on the run loop runs, and then
+SwiftUI updates (the leaf's body, both effects). It is the reverse
+of 27.0 (R8, R25): here a flush performed from the gesture is drawn with the move. The synchronous flush, which 27.0
+needs, is correct on both, so Stage 1 can use the one form everywhere. Cadence: one touch event per frame in 84–95 %
+of the first frames of a pull, none in 3–8 % and two in 3–8 %; the doubled probe strings show each of the two events
+followed by its own update, so those pairs are the meter's tick falling early or late, not two moves in a frame.
 
 ## 3. Where the cost comes from
 
@@ -1623,13 +1721,13 @@ has needed the whole UI suite, and D86's rule for 26+; it is listed here, not pr
 | How much of the start and of the 17.5 lift is first use (F4, F5) | The second-drag rows; a profile of the lift | 27.0: the lift none; the start: native's own first use is dearer; the first touch-down 17–20 ms (R12 to R14). 17.5 running |
 | Release against Debug on these rows | The Release lane | Debug +11 % per finger frame, and 46–49 ms once at the first lift (R19) |
 | The pure-SwiftUI floor against native | Appendix B, B1 against B0 | 0.98–1.10x NT, about 1.2–1.3x NTs (R2, R3) |
-| Whether a clock frame really takes two passes, and what one pass saves | B5 against B4 | 6 % of the bare frame (R7) |
-| Where a SwiftUI-animated effect runs off the main thread | B6, with a main-thread counter per lane | 27.0 preferred: 142 of 147 evaluations (R7). Other lanes open |
+| Whether a clock frame really takes two passes, and what one pass saves | B5 against B4 | 6 % of the bare frame (R7) 17.5: 1–2 % (R47) |
+| Where a SwiftUI-animated effect runs off the main thread | B6, with a main-thread counter per lane | 27.0 preferred: 142 of 147 evaluations (R7, R24). 17.5: none of 148 (R47); why is not read. The forced path open |
 | Native's `didScroll` cadence under the same drag | The cadence counter on NT | One touch event per frame or none (R9) |
-| Whether pure SwiftUI can reach native at all | The floor pages on a calm Mac | 27.0: finger frames at native in ms, 0.93–1.17x in performance-core cycles (§2.9) and 1.04–1.12x in instructions (1.30x like for like); the first touch 2.6x in instructions and 5x in ms, the excess all the Swift runtime's lookups for SwiftUI's gesture types, which a native page with controls in its rows pays more of (R27); every other row at or below native (§2.8). 17.5: queued after its verdict run |
+| Whether pure SwiftUI can reach native at all | The floor pages on a calm Mac | 27.0: finger frames at native in ms, 0.93–1.17x in performance-core cycles (§2.9) and 1.04–1.12x in instructions (1.30x like for like); the first touch 2.6x in instructions and 5x in ms, the excess all the Swift runtime's lookups for SwiftUI's gesture types, which a native page with controls in its rows pays more of (R27); every other row at or below native (§2.8). 17.5: queued after its verdict run 17.5 (§2.11): no on finger frames, by more than noise: the one-gesture page is at 1.35–1.45x native in milliseconds, 1.33–1.42x in efficiency-core cycles and 1.7x in instructions (R42); a bare clock frame over 30 rows costs more than native's deceleration frame over 60 (R47). Held, and at the later lifts, starts and touch-downs, the floor is at or below native (R44, R45) |
 | Whether cost grows with content | The size sweep | Yes on both lanes by the verdict runs' three sizes (§2.10, R34): a row costs D 0.11–0.12 M per finger frame on 17.5 and 0.05 M on 27.0, native 0.025–0.028 and 0.02 M. The sweep itself (30, 300, 3000 rows) is queued on both lanes |
 | What the per-row work of a 17.5 frame is (R34), and what the first lift there uses for the first time (R35) | An attribution run on 17.5 (`attr175`) | Open: queued |
-| Why a held frame costs D 10–12 % more cycles than native on 17.5 at equal instructions (R36) | The floor pages on 17.5 (B1 against B3: the clock's tick) | Open: running |
+| Why a held frame costs D 10–12 % more cycles than native on 17.5 at equal instructions (R36) | The floor pages on 17.5 (B1 against B3: the clock's tick) | Read (R44): it is the clock. Without it a SwiftUI page holds at 0.40 ms against native's 0.75, with it at 0.78; the library adds 0.07 |
 | What the process does off the main thread at the first touch and the first start on 17.5 (R37) | A sampler that follows every thread, or Instruments | Open: not planned; it is not main-thread time |
 | What the lift, the start and the touch-down frames do (R12 to R14) | The attribution suite at 4000 Hz | Read (R29 to R31): graph updates inside the observable writes, the flip's environment and accessibility work, gesture machinery; the library's own code 3–4 %. The touch-down's 3.2 M of gesture machinery is named (R31): event binding, gesture values rebuilt (0.9 M of it the pinch on a page that cannot zoom), deeper hit testing |
 | What the pinch costs a page that cannot zoom, per touch-down and per finger frame, and whether a gesture disabled by name is free (R31) | Floor pages B23p, B23q | Open: pages written, not yet run |
@@ -1640,7 +1738,7 @@ has needed the whole UI suite, and D86's rule for 26+; it is listed here, not pr
 | On which kind of core the unsampled verdict runs' frames ran (R26) | The verdict cells again with the split (`sp27p`) | Running |
 | What the dearest frame of a first drag is (F8) | The attribution | Settled (R28): the accessibility runtime's image scan, on every page, because XCUI switches accessibility on |
 | What a phone's scheduler does with these frames (R11) | A device | Open (decision 6) |
-| Whether a flush performed from the gesture is drawn with the move | BP per lane | 27.0: no, one frame late (R8). 17.5 and the forced path open |
+| Whether a flush performed from the gesture is drawn with the move | BP per lane | 27.0: no, one frame late (R8, R25). 17.5: yes, the block runs before the update (R48). The synchronous flush is right on both; the forced path is not probed and does not need to be if Stage 1 uses that form |
 
 ## 9. Decisions for the user (proposed D127)
 
