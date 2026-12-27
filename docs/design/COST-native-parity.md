@@ -142,7 +142,7 @@ pages) answers it before any library change, and Stage 6 puts the options to the
   count, in every held frame.
 - 27.0's dear first touch (104 M on the main thread) is not on 17.5 (24 M against 13.5 M).
 - On 17.5 the two pages run each phase on the same kind of core, so its milliseconds agree with its cycles; the
-  equal-core column there is the efficiency core's (decision 10's wording has to allow it).
+  equal-core column there is the efficiency core's (decision 10 as amended in §9 allows it).
 
 **After the floor and the attribution on 17.5 (§2.11, §2.12; iOS 17.5, Release; 10 pairs, then four sampled runs a
 cell).**
@@ -2076,6 +2076,11 @@ has needed the whole UI suite, and D86's rule for 26+; it is listed here, not pr
     the number of such frames on each side (a row with too few is SHORT); busy ms stay in every table as read, and
     instructions stay the second unit. It is the stricter unit for D (finger frames 1.49–1.80x against 1.28–1.38x in
     ms). Recommended: yes. Until decided the tables carry all three and no letter changes.
+    **Amended after the 17.5 runs (§2.10, R36, R39; §2.13): one kind of core, not always the performance core.** On
+    17.5 at 30 rows both pages run the late, held, lift and clock frames on efficiency cores, and at 300 rows every
+    page's finger frames run on performance cores. So the proposed unit is the cycles of frames that ran wholly on
+    one kind of core, the same kind on both sides: the performance core where both pages have enough such frames,
+    otherwise the efficiency core (the kit's `Pcyc` and `Ecyc` columns). The proposal is otherwise unchanged.
 11. **The first touch of a launch as a row (proposed 2026-12-27; §2.9, R27).** It is 71–75 % conformance lookups that
     the Swift runtime does once per process for SwiftUI's gesture types. The kit's native page has no SwiftUI gesture
     in its content and so never asks; with a `Button` and a `Toggle` in each row it spends 190 M at its first
