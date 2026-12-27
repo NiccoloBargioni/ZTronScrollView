@@ -1592,6 +1592,107 @@ medians). The library needs the group (the rotation seam, `ContentLayerGroup`), 
 - Stage 1's worth on 17.5 is the tick's own update, about 0.3 M of a 6.0 M finger frame, beside the held frame
   (R44); not the 1.84 M that R50 allowed for.
 
+### 2.15 The size sweep on 27.0 (2026-12-27, a calm Mac)
+
+**What ran.** Suite `size` on a private iOS 27.0 simulator, one batch, 17 cells and 11 reps: 187 runs, none left
+over, 10 kept runs a cell and 10 pairs a comparison. The host's idle share had a median of 87 %. Release builds.
+One drag a launch (program `n`), so every touch-down, start and lift below is a launch's first. The native page is
+the full-screen one (`rel-NT-…`), as in §2.13. Rows: `scripts/cost/reference/s0-size-27p-2026-12-27-rows.tsv.gz`.
+
+A late finger frame, M instructions on the main thread:
+
+| Rows | Native | B1, one gesture | B23, the bare structure | D, the library | D against native | D against B23 |
+|---|---|---|---|---|---|---|
+| 30 | 2.51 | 2.60 | 3.07 | 4.24 | 1.69x | 1.38x |
+| 300 | 6.30 | 13.21 | 14.56 | 17.06 | 2.71x | 1.17x |
+| 3000 | 44.58 | | | no finger frame (R66) | | |
+| Per row, 30 to 300 | 0.014 | 0.039 | 0.043 | 0.047 | | |
+| 30, a `Button` and a `Toggle` a row | 2.80 | | | 5.84 | 2.09x | |
+| 300, the same rows | 9.63 | | | 46.24 | 4.80x | |
+| Per row with controls | 0.025 | | | 0.150 | | |
+
+At 300 rows the early finger frames of every page run on performance cores, so they compare at equal cores:
+native 2.19 M cycles and 1.28 ms, B1 3.80 M and 2.01 ms, B23 4.27 M and 2.02 ms, D 5.77 M and 2.13 ms. Later in the
+pull native's frames have moved to efficiency cores and the heavier pages' have not, and the busy milliseconds of a
+late frame read the same on all four (3.8–4.0 ms): the case decision 10's unit exists for.
+
+The first start and the first lift of a launch, M instructions / busy ms of the largest frame:
+
+| Page | Start, 30 rows | Start, 300 | Start, 3000 | Lift, 30 | Lift, 300 | Lift, 3000 |
+|---|---|---|---|---|---|---|
+| Native | 17.9 / 5.2 | 17.7 / 5.2 | 46.5 / 6.2 | 2.8 / 2.9 | 2.8 / 2.9 | 7.9 / 9.3 |
+| B1, one gesture | 10.8 / 2.6 | 17.0 / 2.9 | | 2.4 / 2.5 | 2.4 / 2.5 | |
+| B23, the bare structure | 6.9 / 1.9 | 17.5 / 3.1 | | 3.1 / 3.0 | 3.1 / 2.7 | |
+| D, the library | 9.7 / 1.8 | 219 / 17.6 | 17 964 / 1036 | 9.9 / 5.2 | 232 / 32.3 | 17 847 / 1037 |
+| Native, rows with controls | 10.1 / 1.7 | in the first touch (R69) | | 2.8 / 2.8 | 2.8 / 7.1 | |
+| D, rows with controls | 61.9 / 10.2 | in the first touch (R69) | | 98.4 / 26.7 | 2309 / 182 | |
+
+**R66. On 27.0 too the library's start and lift grow with the content, and faster than it (R57 holds on the
+current OS).** The first start costs 9.7 M instructions at 30 rows, 219 M at 300 and 17 964 M at 3000; the first
+lift 9.9, 232 and 17 847 M. In time: 1.8 ms, 17.6 ms and 1.04 s for the start, 5.2 ms, 32 ms and 1.04 s for the
+lift. Native: 17.9, 17.7 and 46.5 M at the start (5–6 ms at every size) and 2.8, 2.8 and 7.9 M at the lift; the bare
+structure 6.9 and 17.5 M, 3.1 and 3.1 M. From 30 to 300 rows that is 0.78 M instructions per row at the start and
+0.82 M at the lift (17.5: 1.30 and 1.17 M); from 300 to 3000 rows 6.6 M per row, 82 times the cost for ten times
+the rows (17.5: 150 times). At 3000 rows nothing follows the finger: the frame after the slop lasts a second, the
+pull is over when it ends, and the lift freezes the page for another second. Native draws a frame every 5–6 ms there (44.5 M instructions each) and drops 13 frames in
+ten runs, the library 23 of the few it draws; at 300 rows the library drops 35 and native none.
+So the edges are the library's largest cost on long content on both OS lines, not a 17.5 matter. Whether every drag
+pays them on 27.0 is the three-drag cell of `floor3s` (17.5: yes, R60); what they are is the suite `edge` (the
+library page, the gates' flip whole and by halves, at 300 rows, sampled), which runs next on 27.0 because SwiftUI's
+symbols are named there.
+
+**R67. The cost per row of a finger frame on 27.0: native 0.014 M instructions, the bare page 0.039 M, the library
+0.047 M. The floor fails on long content on the current OS too (corrects §5.6's reading for 27.0, which was made at
+30 rows).** At 30 rows the one-gesture page is at native (1.04x). At 300 rows a late frame of it costs 2.10x
+native's instructions, the bare structure's 2.31x and the library's 2.71x (10 pairs of 10 each). In the early
+frames, which every page runs on performance cores, the one-gesture page costs 1.74x native's cycles and 1.57x its
+milliseconds, the bare structure 1.95x and 1.58x, the library 2.63x and 1.66x. A row that SwiftUI moves under an
+effect costs 2.8 times a row that UIKit's scroll view moves, as on 17.5 (3.0 times), and nine tenths of the
+library's cost per row is its bare structure's (17.5: three quarters). The library's own share is 0.005 M a row
+(17.5: 0.024 M). With a `Button` and a `Toggle` in each row the library's cost per row is six times native's (0.150
+against 0.025 M): a finger frame of 46 M instructions and 5.3 ms at 300 rows against 9.6 M and 1.9 ms.
+The milliseconds understate these ratios twice over: by the mix of cores late in the pull, and on the performance
+cores too, where the early frames above spend 1.7, 1.9, 2.1 and 2.7 M cycles per busy millisecond on native, B1,
+B23 and D (the core's clock follows the load, R11, or a lighter frame waits for more of its busy time). Cycles and
+instructions are the units that compare.
+
+**R68. Clock frames at equal content (corrects R24, which set a 30-row floor page against native's 60-row page).**
+At 60 rows the bare stepped spring (B4) costs 2.67 M instructions and 1.95 ms a frame; native's deceleration frame
+over 60 rows 1.56 M and 1.93 ms (§2.7); the library's 3.87 M and 2.90 ms. So a stepped clock frame's floor is 1.71x
+native in instructions and equal to it in milliseconds, not at native in both: a moved row costs a clock frame what
+it costs a finger frame (0.035 M a row from 30 to 60 rows). Sampling in the clock's closure (B5, variant C) saves
+4 % (2.57 M, 1.85 ms). The SwiftUI-animated effect (B6, variant A) halves the frame: 1.34 M and 0.84 ms, 0.86x
+native's instructions and 0.44x its milliseconds, the only clock frame below native at equal content.
+
+**R69. With controls in the rows, the first touch of a 300-row page is one frame of 0.95 s on both pages.** The
+frame of the first touch-down and slop costs 13 350 M instructions and 943–952 ms on the native page and 13 402 M
+and 957 ms on the library's (at 30 rows 192 M / 16 ms and 241 M / 26 ms: 70 times for ten times the rows). It is
+the platform's, the same on both pages, and not attributed yet: the second set's sampled cells on 27.0 hold both
+pages with these rows. XCUI has accessibility switched on, which may be part of it (R28). What is the library's own
+there: its finger frames (4.8x native) and its first lift, 2309 M instructions and 182 ms against native's 2.8 M
+and 7 ms. Its first start cannot be read apart: it lies inside the first touch's frame.
+
+**R70. The first touch-down grows with the rows on every page; the library's excess over native does not.**
+Native 24.9, 62.5 and 469 M instructions at 30, 300 and 3000 rows (0.14–0.15 M a row; 2.6, 5.1 and 34 ms), the
+one-gesture page 65 and 85 M, the library 94.5, 143 and 530 M (14, 19 and 52 ms): 3.8x, 2.3x and 1.13x native. The
+library's 60–80 M over native are R27's first use at every size.
+
+**Smaller readings.** A held finger costs 0.57 M on the library page and 0.59–0.63 M on native at every size.
+A late frame's 95th percentile follows its median on every page (D 19.1 M at 300 rows against 17.1 M).
+
+**What this does to the plan** (details at each stage, §5):
+
+- Stage 4 comes first on both OS lines. At 300 rows a drag on the current OS begins with a frame of 17.6 ms and ends
+  with one of 32 ms; at 3000 rows with a second each.
+- §5.6's gate is reached for finger frames on long content on 27.0 as on 17.5: per row the bare structure costs
+  2.8 to 3 times native on both. Decision 12 is therefore not about one OS line. The two measured bounds for rows
+  moved by UIKit (B1u, and BN through SwiftUI's own scroll view) run on 27.0 with the suites `floor3s` and
+  `floor5`.
+- Stage 5's reach by library changes is 0.005 M of 0.047 M a row on 27.0 with plain rows, and most of 0.150 M a row
+  when the rows hold controls (native 0.025 M): what the library adds per control and frame is the stage's first
+  question on this OS.
+- Stage 3: at equal content variant A is the only clock variant below native; variant C buys 4 %.
+
 ## 3. Where the cost comes from
 
 ### 3.1 One frame, native and D
