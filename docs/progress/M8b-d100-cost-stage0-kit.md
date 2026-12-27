@@ -1,5 +1,13 @@
 # M8b-d100-cost-stage0-kit handoff · 2026-12-23 · Fable 5.2
-Status: partial. LATEST (2026-12-27 13:55; bullets marked 13:55 under Changed, Open and Next): a run driven by hand
+Status: partial. LATEST (2026-12-27 14:25; bullets marked 14:25 under Changed, Open and Next): the sixth set on
+  27.0 is IN (design §2.19; XCUI sessions, so with an accessibility client): the flip costs one accessibility pass
+  per gesture modifier above the content (111 / 172 / 233 M instructions at each edge at 300 rows for one / two /
+  three modifiers; the library has three and equals the three-modifier page), rows hidden from accessibility remove
+  the term (the library's edges 220–230 M to 37–50 M; a control, not a remedy), and the finger frame that grows
+  faster than the rows on 27.0 is the FLOOR's (the bare page 216 M an update at 3000 rows against native's 44 M,
+  70 M of it SwiftUI re-inserting every row's layer; the library adds 14–17 %). The seventh set's build passed
+  (14:14) and its 17.5 lane runs since 14:16.
+  BEFORE THAT (13:55; bullets marked 13:55): a run driven by hand
   WITHOUT an accessibility client is IN on 27.0 (design §2.17): the library's start costs 23–25 M instructions and its
   lift 33 M at 300 rows where XCUI's sessions read 220 and 232 M, so 86–89 % of those edge frames is the client's;
   no frozen second at 3000 rows; the finger frame is unchanged and is the larger cost on long content (258 M and
@@ -137,6 +145,16 @@ Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only
 - (13:55) 95a16fc, 7225551: the fifth set on 17.5. Design §2.18 (R81 to R85), §1, §8, decision 12's facts, §10,
   appendix B; README; reference `s0-floor5-175-2026-12-27-rows.tsv.gz` (2.1 MB) and `.tar.gz` (4.5 MB: samples and
   frame log of the six 300-row cells of the table by run-loop root; `roots.py` on the unpacked pack reproduces it).
+- (14:25) a1bd896: the sixth set on 27.0. Design §2.19 (R86 to R89), §1, §8, decisions 5 and 12, §10, appendix B
+  (BF2, BF3, BW3g, BFa, BF3a, Za, BNs); `phases.py` reads runs that end before their last gesture
+  (`COST_PARTIAL=1`, off by default: under XCUI the native page at 3000 rows fits two of three drags in the meter's
+  24 s window; without the switch the tool reproduces the lane's table line for line); README (recompute lines,
+  the switch, `rowsbg18`); reference `s0-edge2-27p-2026-12-27-rows.tsv.gz` (1.2 MB) and `.tar.gz` (5.3 MB: samples
+  and frame log of the eight 300-row edge cells and of the bare page at 3000 rows; `attrw.py` on the unpacked pack
+  reproduces the attachments' table).
+- (14:25) 7e31a21: floor page BNs (BN driven by a `ScrollPosition` binding, iOS 18 and later) and suite `rowsbg18`
+  (27.0 lanes only). The build step `pebuild6` passed at 14:14 (typecheck, both apps, every marker present); the
+  apps in `S/s0/apps` carry the seventh set.
 - (13:55) 6fa8cbc: the seventh set of floor pages, kit scratch only (`CostFloorScreens.swift`,
   `CostLibraryScreens.swift`; typechecked, NOT built yet): B1y (rows and effect inside a ScrollView with scrolling
   off), B1w (such a scroll view as tall as its rows, moved whole by the effect), B1z (B1w inside a second inert
@@ -197,6 +215,16 @@ Decisions:
   growth exists on the current OS is the number most missed), then the second set on 17.5 with the 300-row edge
   cells, then the fourth set.
 Open:
+- (14:25) Decision 5 has a second lever since §2.19, not built and the user's: fewer gesture modifiers above the
+  content (three today on iOS 18 and later: the catch observer, the pan, the pinch). One in place of three is worth
+  two thirds of the client's term (233 to 111 M an edge at 300 rows, 18.0 to about 6.4 G at 3000) and nothing to a
+  user without a client. Whether three gestures can share one modifier under D31 / D60 / D86 is unknown.
+- (14:25) On 27.0 the floor on long content is SwiftUI's re-insertion of every row's layer in every frame under a
+  moving effect (R88: 70 of 216 M an update at 3000 rows, the call grows with the square of the rows). The
+  seventh set's 3000-row cells (B1w / B1z: a scroll view moved whole; B1y) and `floor3s27p` (a compositing group
+  between the effect and the rows) are read for a pure-SwiftUI structure that avoids it. Decision 12 waits.
+- (14:25) Rows with controls under XCUI: every drag's start is a 13.3 G, one-second frame on the NATIVE page too
+  (R89: the platform's hit test under a client). Without a client: not measured.
 - (13:55) The floor on long content (§2.11 to §2.15, proposed decision 12) was measured with the demo's rows, whose
   backgrounds resolve the safe area through the moving transform. On 17.5 that resolution is 43 % of the library's
   finger frame at 300 rows (R83). A suspect, not measured: the library's viewport consumes the scroll axis' edges
@@ -387,7 +415,14 @@ Open:
   lets the traps finish (2026-12-24: device deleted, `EXIT` written 45 s later).
 - One run's meter block was missing once (`rel-D-nhc`, a loaded launch): such a run is void, not explained.
 Next:
-0. (13:55) The chain's queue now (S = `/private/tmp/claude-501/s/518981355033/scratchpad`; `S/s0/chain.queue`, one
+0. (14:25) Running: `rowsbg175` (started 14:16, 30 cells, 150 runs, about 15:30). Then `rowsbg27p` (with
+   `rowsbg18`), `floor3s27p`, `floor527p`, `edge2175`, `floor2175`, `ms27f`, `floor4175`, `floor27f`, `floor2`,
+   `floor427p`, `fling2175`, `fling2`, `sp27p`. The suites with 3000-row cells run with `env COST_PARTIAL=1`.
+   Read `rowsbg175` by its notes first (`grep '^note' <phases file>`: `floor.drawn.y<lift>` says where each new
+   page's rows were drawn after each lift; a page whose rows did not move is not a cheap page), then the pairs:
+   Z-96 against Z-64 (the library with every safe-area edge consumed), B1j / B1i / B1e, B1y / B1w / B1z, B1b, the
+   bounds at 3000 rows. Write design §2.20, then put decision 12 to the user with what it shows.
+0a. (13:55, superseded where it differs) The chain's queue then (S = `/private/tmp/claude-501/s/518981355033/scratchpad`; `S/s0/chain.queue`, one
    step a line, rewritten atomically at any time): running `edge227p` (`-S edge2 -l 27p -r 5 --minpairs 4 --tag e2`,
    105 runs, about 14:15); then `pebuild6` (`S/tools/pe-build6.sh`: typecheck, both apps into `S/s0b`, markers, swap
    into `S/s0/apps`, old apps to `S/s0/apps-old6`; on any failure it leaves SKIPPED notes in `out-rowsbg175` and
@@ -396,7 +431,7 @@ Next:
    `floor27f`, `floor3s27p`, `floor2`, `floor427p`, `fling2175`, `fling2`, `sp27p`. Read each as it ends
    (`phtab.py`, `roots.py` on 17.5, `attrw.py` on 27.0), write its design section, commit its rows under
    `scripts/cost/reference/`. `edge227p`: the bare page at 3000 rows (`rel-BW0r3000`, R80's open point), the flip
-   under two and three gestures, rows hidden from accessibility. Then design §2.19 = the seventh set, and decision
+   under two and three gestures, rows hidden from accessibility. Then design §2.20 = the seventh set (§2.19 became the sixth set on 27.0), and decision
    12 put to the user with what it shows. Nothing in the library changes before the user's word.
 1. The chain is running (2026-12-27 02:51; S = `/private/tmp/claude-501/s/518981355033/scratchpad`): `bash
    S/tools/chain.sh`, its pid in `S/s0/chain.pid`, the running `run.sh`'s in `S/s0/run.pid`, the steps still to start
