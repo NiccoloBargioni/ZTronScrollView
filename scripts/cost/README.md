@@ -240,6 +240,39 @@ of its own:
 
 One B23 run is void by the host's idle share (18 %), so B23's pairs are 9 and their letters read SHORT.
 
+### The attribution run (2026-12-27): the core each frame ran on, and attribution in instructions
+
+`run.sh -S attr -l 27p -r 5` with the meter that writes each frame's work per kind of core (design 2.9). Its raw files
+(the meter's log, the stack samples, the names `attribute.py` resolved) are `reference/s0-attr-27p-2026-12-27.tar.gz`,
+4.7 MB, a commit of its own:
+
+    mkdir -p /tmp/at && tar -xzf $K/reference/s0-attr-27p-2026-12-27.tar.gz -C /tmp/at; A=/tmp/at/s0-attr-27p-2026-12-27
+    python3 $K/cores.py $K $A/raw at27p rel-NT-nh,rel-B1,rel-B23,rel-D-nh,rel-D-long,rel-NT-long
+    python3 $K/attrw.py $K $A at27p late 2,3 rel-NT-nh,rel-B1,rel-B23,rel-D-nh,rel-Dx-nh,rel-D-long,rel-NT-long
+    python3 $K/attrw.py $K $A at27p lift 2,3 rel-NT-nh,rel-B1,rel-B23,rel-D-nh,rel-D-long    # also: start, down, hold; "down 1" = the first touch
+    python3 $K/attrw.py $K $A at27p decel 1 rel-NT-nh60,rel-D-nh60
+
+- **`cores.py`** reads the split from the raw logs (`BUSY ... l0i= l0c= l0t= l1t=`: the main thread's instructions and
+  cycles on core type 0, its CPU ms on types 0 and 1; `NOTE perf.levels`). Per cell, gesture and phase: the share of
+  the instructions on type 0, the clock and the cycles per instruction on each type, and `Mcyc`, the cycles of a frame
+  that ran wholly on one type. On this M3 type 0 is the performance cores. An instruction costs 5-6x the cycles on an
+  efficiency core, the host moves the thread there about 0.3 s after a touch, and a heavier page is kept on the fast
+  cores longer: busy ms compare pages at different kinds of core. `Mcyc` on type 0 is the time unit that compares.
+  `phases.py` does not read the split yet (its rows keep nine fields); logs of an older meter have none and `cores.py`
+  says so.
+- **`attrw.py`** is `attribute.py`'s question asked in instructions: a sample is weighted by the instructions of the
+  frame it was taken in and goes to one category of work. Use it to compare pages; `attribute.py`'s time shares compare
+  them only when they ran on the same kind of core. It needs no apps and no extracted frameworks, only the names file
+  of the run.
+- **The sampler moves the host's choice of core**, so a sampled run's ms are not an unsampled run's. Instructions do
+  not move.
+- **XCUI switches accessibility on, and two things in every run are its doing:** a block of about 70 M instructions
+  on the main queue 0.3 s after the first slop of a launch (`AXBinaryMonitor`, on every page), and the accessibility
+  attachments SwiftUI updates when a page changes them (on the ZTron page 17 % of a lift). `attrw.py`'s
+  "accessibility attachments" row is the second; the first sits in "UIKit update, events" of the phase it lands in.
+- **The first touch of a launch** is 71-75 % conformance lookups of the Swift runtime on every page with a SwiftUI
+  gesture (`attrw.py ... down 1`), none on the native page, whose rows have no gesture.
+
 ## Recomputing the reference tables without the raw frames
 
     for l in 27p 27f 175; do

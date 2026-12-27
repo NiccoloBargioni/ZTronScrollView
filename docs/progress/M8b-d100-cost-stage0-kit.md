@@ -1,5 +1,13 @@
 # M8b-d100-cost-stage0-kit handoff · 2026-12-23 · Fable 5.2
-Status: partial. The floor on 27.0 is IN too (03:40, 10 pairs; design §2.8): the smallest pure-SwiftUI scroller is at
+Status: partial. The attribution on 27.0 is IN (04:12, four runs a cell at 4000 Hz, with the meter's new split per kind
+  of core; design §2.9): F3's rise is the efficiency core (the host moves the main thread there about 0.3 s after a
+  touch, 5–6x the cycles per instruction, and keeps a heavier page on the fast cores longer, so busy ms compare the
+  pages at different cores; at equal cores a finger frame costs D 1.49–1.80x native, its bare structure 1.09–1.27x,
+  one gesture 0.93–1.17x); the first touch is 71–75 % conformance lookups of the Swift runtime for SwiftUI's gesture
+  types; the 73–76 M frame of every first drag is the accessibility runtime XCUI switches on; the lift's and the
+  start's 11–12 M over the bare structure are graph updates run inside the observable writes, the flip's environment
+  and accessibility work and gesture machinery (the library's own code 3–4 %). Proposed decisions 10 (the time unit)
+  and 11 (the first-touch row). The floor on 27.0 is IN too (03:40, 10 pairs; design §2.8): the smallest pure-SwiftUI scroller is at
   native in milliseconds on finger frames and 4–12 % above it in instructions (30 % like for like), so §5.6's gate is
   reached on the finger rows; the first touch of a launch is the bare structure's (65 M and 14 ms for one SwiftUI
   gesture against UIKit's 25 M and 2.8 ms); the lift, the later touch-downs and starts and every clock frame have a
@@ -7,8 +15,9 @@ Status: partial. The floor on 27.0 is IN too (03:40, 10 pairs; design §2.8): th
   kept runs, 16 pairs; design §2.7): the ZTron page fails every row in which something moves or a touch begins or ends, in
   milliseconds and in instructions, and equals native held, at rest and idle. The kit's start and lift rows were cut one
   frame late and are corrected, and a touch-down row is new (4f9172e). Stage 0's remaining suites are RUNNING as a
-  chain since 02:51 (floor and attribution on 27.0, phases and floor on 17.5, the forced path, the size sweep; about
-  8 h if the Mac stays calm). Stage 0 has not exited. No library, demo or test file changed. (Resumed on the user's word
+  chain since 02:51 (done: floor and attribution on 27.0; running or queued: phases on 17.5, floor on 17.5, the
+  verdict cells on 27.0 again with the split, the size sweep, the forced path; until about 11:30 if the Mac stays
+  calm). Stage 0 has not exited. No library, demo or test file changed. (Resumed on the user's word
   on 2026-12-27: "resume", then "reference COST-native-parity.md"; the stop of 2026-12-24 is lifted.)
 Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only):
 - The user accepted decisions 1, 2 and 7 of `docs/design/COST-native-parity.md` §9 ("Accept. We will run when the machine
@@ -82,12 +91,18 @@ Decisions:
   hold, the boot and its settle).
 - No kit script is edited while the chain runs: `run.sh` calls `phases.py` and `attribute.py` at each lane's end.
 Open:
-- Design R11: why an instruction costs the main thread 4–5 times the cycles outside 0.1–0.3 s after a burst is not
-  read (an efficiency core, or cold caches at each wake-up). The scratch meter can log the core of each frame
-  (`pthread_cpu_number_np`, a public call) and the pair lines a cycles column: kit work for after the chain, with a
-  second fling in a launch (R13: F8's frame falls on a 0.31 s fling's lift).
-- Design R12: whether the first touch's 17–20 ms is paid once per process or once per page. A run is one launch and
-  one page.
+- Design R11 is answered (R26: the efficiency core). What is left of it: `phases.py` does not read the split, so the
+  verdict lines have no performance-core cycles yet (kit work for after the chain, with a second fling in a launch;
+  F8's frame, which falls on a 0.31 s fling's lift, is the accessibility runtime's: R28).
+- Design R27: the first touch is conformance lookups, once per process by the runtime's cache (inferred: a run is one
+  launch and one page). Whether a native page with a SwiftUI gesture in its rows pays them too is not measured: floor
+  page B0g, to add. Whether a phone pays them at this size: unknown.
+- Design R30: why SwiftUI runs a graph update inside an observable write, and what makes several writes one update, is
+  inferred (a transaction that cannot merge): floor page BW, to add, before Stage 4's first item is designed.
+- Design R31: the touch-down's 3.2 M of gesture and hit-test machinery over the bare structure is not named (the
+  samples of `s0-attr-27p-2026-12-27.tar.gz` can say).
+- Design R32: an environment value that changes every frame on a header page (0.49 M of environment checks a frame)
+  is not located in the sources.
 - Another session's simulator (iPhone 18 Pro 897F9D8D-…, booted at 01:13 on 2026-12-27) was still booted at 03:00. Not
   mine, left alone; its boot voided one run and delayed one.
 - Not taken up, and not needed on 2026-12-27 (the Mac was calm at the resume): Stage 0's instruction half on a loaded
@@ -149,14 +164,26 @@ Next:
    `S/s0/apps-old`); `attr27p` is the first step that runs with them, and the step `pegate` after it
    (`S/tools/pe-gate.sh`) puts the old ones back unless `attr27p` ran clean with the split in every row. `phases.py` ignores the new fields;
    `S/tools/cores.py <kit> <out-…/raw> <lane>` reads them from the raw logs (which kind of core each frame ran on:
-   design R11). After the chain: the fields into `phases.py`'s rows, `cores.py` into the kit.
+   design R11). After the chain: the fields into `phases.py`'s rows.
+   Done at 04:14: `attr27p` (rc 0, 45 of 45 runs, the split in all 34 238 rows; read: design §2.9) and `pegate` (the
+   new apps stay). `cores.py` and a new `attrw.py` (attribution weighted by each frame's instructions) are in the kit;
+   the run's raw files are `scripts/cost/reference/s0-attr-27p-2026-12-27.tar.gz`. Queue changed at 04:35: after
+   `floor175` comes `sp27p` = `BATCHMAX=9000 … -S phases -l 27p -r 11 --tag sp` (the verdict cells unsampled, with
+   the split, 10 pairs: which kind of core §2.7's frames ran on, and the verdict in performance-core cycles), then
+   `size27p`, then `ms27f`.
 2. As each step ends: `out-<name>/phases-<lane>.txt` (and `attr-<lane>.txt`; its coverage column first), `SETTLED` /
    `HOSTIDLE` / `RC` in `out-<name>/raw/*.status`, the reading into the design (the floor against §2.6's and §5.6's;
    the attribution of the lift, the start, the first touch and of early against late frames, R11 to R14; 17.5 against
    F4 / F5), the rows into `scripts/cost/reference/` in a commit of their own.
-3. After the chain: the kit work of Open (a cycles column, the core of each frame, a second fling), then a measured
-   bound for each estimate of the design and Stage 0's exit.
-4. Then Stage 4's attribution and Stage 2 (design §10), after the user's word on it. Decisions 3 to 6 and 8 are open.
+3. After the chain (no kit script is edited while it runs): `phases.py` reads the split and prints a
+   performance-core cycles column in its rows and pair lines (old rows files must read as before); floor pages B0g
+   (the native page with a tap gesture on its rows), BW (two observable writes in one gesture callback, in one
+   transaction and in two) and B2m (the observer attached only while the page moves) in the overlay and a suite line
+   for them (design appendix B); a second fling in a launch. Then a measured bound for what is still an estimate in
+   the design and Stage 0's exit.
+4. Then Stage 4 (its work list is design §5.4, "Attributed") and Stage 2, after the user's word on it. Decisions 3 to
+   6 and 8 to 11 are open (10: the cycles of frames run wholly on a performance core as the time unit; 11: the first
+   touch judged against a native page with a tap gesture).
 The scratchpad was left in place on 2026-12-24 (`…/scratchpad/s0`, 3.9 GB: the built apps, DerivedData, 3.4 GB of
   extracted 27.0 frameworks, the logs of the runs). If the scratchpad is gone: `run.sh -S smoke,phases,floor,size,attr --build-only -o <dir>`, then
   `scripts/cost/dsc-extract.sh` for the 27.0 frameworks (3.4 GB, about 25 s).
