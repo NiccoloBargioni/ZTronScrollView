@@ -360,6 +360,11 @@ floor5|rel-BN23r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBN23 -ZTronSho
 floor5|rel-B4r60|t|@bid=dev.ztron.cost.R -ZTronShortHost floorB4 -ZTronShortRows 60 -ZTronCostSample 4000
 floor5|rel-BN4r60|t|@bid=dev.ztron.cost.R -ZTronShortHost floorBN4 -ZTronShortRows 60 -ZTronCostSample 4000
 pairs|floor5|rel-B23t:rel-BN23 rel-B23t300:rel-BN23r300 rel-NTs-nh:rel-BN23 rel-NTs-nh300:rel-BN23r300 rel-BN:rel-BN23 rel-B4r60:rel-BN4r60
+# The rows hosted in a UIKit view and moved by its layer (B1u, the third set's bound, kit scratch) beside BN, so that
+# one lane holds both bounds for rows that UIKit moves, against the same references (design 9, decision 12).
+floor5|rel-B1u|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1u -ZTronShortRows 30 -ZTronCostSample 4000
+floor5|rel-B1u300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1u -ZTronShortRows 300 -ZTronCostSample 4000
+pairs|floor5|rel-NTs-nh:rel-B1u rel-NTs-nh300:rel-B1u300 rel-B1:rel-B1u rel-B1r300:rel-B1u300 rel-BN:rel-B1u rel-BNr300:rel-B1u300
 
 # The start and the lift that grow with the content (design 2.13 R57, 2.14 R60, 2.15), alone and sampled: the library
 # and the native page at 300 rows, and the gates' flip whole and half by half (BF, BFd, BFh, BFe against BW0) on plain
