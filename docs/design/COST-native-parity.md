@@ -180,6 +180,21 @@ cell).**
 - A clock frame's floor on 17.5 is 2.2x native's deceleration frame at equal content; the library is 1.5x that
   floor, and none of Stage 3's variants moves the floor.
 
+**After the third set of floor pages on 17.5 (§2.14; 26 pages, three drags a launch, 10 pairs).**
+
+- Every drag of the library page pays the start and the lift that grow with the content, not only the first: at 300
+  rows 370–388 M instructions and 31–36 ms at each start, 324 M and 37 ms at each lift, against native's 10.7 M /
+  2.0 ms and 2.8 M / 2.3 ms. That is two dropped frames at 60 Hz at every touch of a 300-row page, so Stage 4 comes
+  first on 17.5.
+- No pure-SwiftUI way of moving the rows is cheaper per row. With or without a geometry group, a compositing group
+  or a clip, by an effect or by an offset, a moved row costs 0.078–0.085 M a frame against native's 0.027 M.
+  Accessibility is 0.006 M of it, and native pays the same.
+- Rows hosted in a UIKit view and moved by its layer cost what native's cost (1.01x at 30 rows, 1.14x at 300 in
+  instructions; 1.03x in cycles at equal cores). It is a measured bound in the kit's scratch, outside the
+  non-negotiables, and whether it is ever an option is the user's call (§9, decision 12).
+- The transacted offset write costs nothing on 17.5: the candidate for the library's 1.9 M over its bare structure
+  is refuted, and the fourth set bisects the library's wrappers instead.
+
 **Decisions needed from the user: §9.** The first is whether the per-phase pass rule of §4 replaces item 108's pooled windows.
 
 ## 2. What the saved measurements say
@@ -1286,7 +1301,9 @@ stacks; the candidate is the transaction (the library writes a drag's offset ins
 difference. For Stage 1 this changes R44's figure: R44 priced the clock from the bare pages, where a tick shares the
 frame's one update (B3 over B1: 0.13 M and 0.3–0.6 ms). In the library page the tick has an update to itself, so on 17.5 the clock
 that goes while a finger drives is worth up to 1.84 M of a 6.09 M frame, and B23t's pair says how much of it comes
-back in the update that remains.
+back in the update that remains. **Measured since (§2.14, R64): B23t reads as B23, so the transaction is not the
+cause, and the 1.84 M under the display link is mostly the frame's render, which stays; the tick's own update is
+0.3 M.**
 
 **R51. The per-row term is in the update that draws the write, and its leaf is the Swift runtime (answers R42's
 second question for the library page; the bare page's own slope is the size sweep's).** The first drag's finger
@@ -1369,7 +1386,7 @@ and D 0.62 M, each with 0.33–0.36 M under the display link, 0.28–0.29 M of i
 **What this does to the plan** (details at each stage, §5):
 
 - Stage 1 on 17.5 is worth more than R44 said if the tick's own update goes with the clock: up to 1.84 M of a
-  6.09 M finger frame. B23t measures it.
+  6.09 M finger frame. B23t measures it. (Measured, §2.14 R64: about 0.3 M.)
 - Stage 5 is no longer conditional and has its list (R51): the rows' layers, safe-area resolution, responders and
   accessibility, each re-run per row and frame because it reads the transform that moves.
 - The library's own code is 0.12 M of a 6.09 M finger frame. As on 27.0, the cost is what its structure makes
@@ -1465,6 +1482,114 @@ runs at 300 rows, 0–3 on native.
 - Stage 4: the start and the lift are per row and superlinear, so their size on long content decides the order of
   work if the three-drag cell confirms that every drag pays them.
 - Stage 3 on 17.5 can bring a clock frame from 3.3x native to its floor at 2.2x, no further.
+
+### 2.14 The third set of floor pages on 17.5 (2026-12-27, a calm Mac)
+
+**What ran.** Suite `floor3` on a private iOS 17.5 simulator, one batch, 26 cells and 11 reps: 286 runs, none left
+over, 10 kept runs a cell and 10 pairs a comparison. The host's idle share had a median of 88 %. Release builds,
+three drags a launch (program `n3`), no sampler. Rows: `scripts/cost/reference/s0-floor3-175-2026-12-27-rows.tsv.gz`.
+The pages are appendix B's third set: ways of moving the same rows, at 30 and at 300 rows. Two controls hold: the
+wrapper the variants go through costs nothing (B1v reads as B1 within 1 % in every phase, 3.86 M against 3.86 M a
+late frame), and a native `ScrollView` built in the floor pages' file reads as the kit's native page (B0p 2.27 M
+against 2.27 M).
+
+A late finger frame of the second drag, M instructions on the main thread:
+
+| Page | 30 rows | 300 rows | Per row | Against B1, 30 / 300 |
+|---|---|---|---|---|
+| Native, in the floor pages' viewport | 2.27 | 9.61 | 0.027 | |
+| B0a: native, rows hidden from accessibility | 2.10 | 7.89 | 0.021 | |
+| B1: one gesture, geometry group, `GeometryEffect` | 3.86 | 25.90 | 0.082 | |
+| B1n: no geometry group | 4.35 | 25.28 | 0.078 | 1.13x / 0.98x |
+| B1c: a compositing group in its place | 3.86 | 25.97 | 0.082 | 1.00x / 1.00x |
+| B1k: a clip between the group and the effect | 3.87 | 25.96 | 0.082 | 1.00x / 1.00x |
+| B1g: a compositing group between them | 3.87 | 25.95 | 0.082 | 1.00x / 1.00x |
+| B1o: `.offset(y:)` in the effect's place | 3.94 | 26.81 | 0.085 | 1.02x / 1.04x |
+| B1a: rows hidden from accessibility | 3.68 | 24.18 | 0.076 | 0.95x / 0.93x |
+| B1u: the rows hosted in a UIKit view, moved by its layer | 2.29 | 10.93 | 0.032 | 0.59x / 0.42x |
+| B23: observer gesture and clock | 4.12 | | | |
+| B23t: B23, the offset written in the library's transaction | 4.04 | | | 0.98x of B23 |
+| D: the library | 6.02 | 34.85 | 0.107 | |
+
+At 300 rows every page runs these frames on performance cores: native 3.01 M cycles, B1 6.62, the variants
+6.48–6.86, B1a 6.19, B1u 3.14, D 9.08. In milliseconds 3.53, 4.44, 4.31–4.42, 4.31, 3.31 and 5.63.
+
+The start and the lift of each of the three drags, M instructions / busy ms of the largest frame:
+
+| Page | Start: drag 1, 2, 3 | Lift: drag 1, 2, 3 |
+|---|---|---|
+| Native, 30 rows | 5.4 / 1.6, 3.4 / 1.0, 3.3 / 1.0 | 3.0 / 2.8, 2.7 / 2.2, 2.8 / 2.2 |
+| Native, 300 rows | 12.7 / 2.7, 10.7 / 2.0, 10.6 / 2.2 | 3.1 / 2.6, 2.8 / 2.3, 2.7 / 2.2 |
+| B1, 300 rows | 26.6 / 4.0, 26.2 / 4.1, 26.3 / 4.1 | 8.8 / 5.8, 4.9 / 2.6, 4.9 / 3.0 |
+| B1u, 300 rows | 11.5 / 2.0, 11.1 / 2.0, 11.4 / 2.0 | 6.0 / 4.9, 2.2 / 1.8, 2.2 / 1.9 |
+| D, 30 rows | 28.4 / 4.9, 17.5 / 3.6, 17.3 / 3.5 | 34.4 / 13.1, 8.1 / 4.9, 8.1 / 4.9 |
+| D, 300 rows | 388 / 34.8, 370 / 31.3, 388 / 35.9 | 382 / 54.7, 324 / 37.1, 324 / 37.4 |
+
+**R60. Every drag pays the start and the lift that grow with the content (answers R57's first question).** At 300
+rows the library's second and third drag start with a frame of 370–388 M instructions and 31–36 ms and end with
+one of 324 M and 37 ms; native's are 10.7 M / 2.0 ms and 2.8 M / 2.3 ms (35x and 118x in instructions, 15x and 16x
+in milliseconds, 10 pairs of 10 in every unit). So it is not first use: first use adds 11 M to a start and 26 M
+to a lift at 30 rows, and at 300 rows nothing measurable to a start (388 M at the first drag and at the third)
+and 57 M to a lift. From the second drag on the cost per row is 1.30 M at a start and 1.17 M at a lift
+((370 − 17.5) / 270 and (324 − 8.1) / 270); the bare one-gesture page starts a drag with one finger frame's cost
+(26 M at 300 rows) and lifts for 4.9 M. Each start and each lift of a 300-row page lasts two display frames at
+60 Hz and four at 120 Hz, at every touch: the meter counted 73 dropped frames in the library's ten runs against
+12 on native and 2 on B1. What the cost is remains R57's candidate (the `.disabled` flip over the content) until the
+flip is measured alone (suites `floor2`, `floor4`).
+
+**R61. No pure-SwiftUI way of moving the rows costs less per row (the third set's main question; R56 stands).**
+With or without a geometry group, with a compositing group or a clip between the group and the transform, by a
+`GeometryEffect` or by `.offset`, a moved row costs 0.078–0.085 M instructions a frame against native's 0.027 M
+(2.2x native's cycles at equal cores at 300 rows). The largest difference is the geometry group itself: without
+it a frame costs 13 % more at 30 rows and 2 % less at 300, and a touch-down costs less (R65). An offset is 2–4 %
+dearer than the effect. So on 17.5 the per-row cost of content moved by SwiftUI is SwiftUI's, whatever is put
+around the rows.
+
+**R62. Accessibility is 0.006 M per row and frame, on native as on the floor page.** Hiding the rows from
+accessibility saves 0.18 M at 30 rows and 1.72 M at 300 on the floor page, and 0.17 M and 1.72 M on the native
+page. The kit's runs have accessibility on because XCUI drives them, so both pages carry it in every number of
+this document; without it the gap per row is 0.076 M against 0.021 M (3.5x where the tables say 3.0x). It is no
+lever: native pays the same.
+
+**R63. Rows moved by a UIKit layer cost what native's cost: the measured bound.** B1u hosts the same rows in a
+`UIHostingController` inside a UIKit view and moves that view's layer from the same SwiftUI gesture; SwiftUI
+updates nothing per frame. Its finger frame is 2.29 M at 30 rows (1.01x native, 0.93x in milliseconds) and
+10.93 M at 300 rows (1.14x native in instructions, 1.03x in cycles at equal cores, 0.94x in milliseconds). Its
+later lifts and touch-downs are below native's (0.79x and 0.86–0.91x) and its later starts 0.75x at 30 rows and
+1.04x at 300; its first touch-down and first lift of a launch are the SwiftUI gesture's first use, as on every
+floor page. Per row 0.032 M against 0.027 M. So what a moved SwiftUI row costs on 17.5 is SwiftUI's update and render of the moved subtree,
+not Core Animation's work and not the rows' drawing. This is a measurement in the kit's scratch, not a proposal:
+a UIKit-hosted content layer is outside the non-negotiables as they stand (§5.6, §5.7).
+
+**R64. The transacted write is free on 17.5 (refutes R50's candidate).** B23t reads 4.04 M a frame against B23's
+4.12 M (0.98x), and its starts and lifts are B23's (4.05 against 4.17 M, 2.99 against 2.99 M). So writing the
+offset inside the library's `withTransaction` under a clock adds no update, and the library's 1.9 M over its bare
+structure has another cause. The attribution run of §2.12, split once more by root and by AttributeGraph's own
+entry points, says where the 1.9 M lies without saying why: the library's view update runs in the run-loop
+observer's flush (1.66 M under `AG::Subgraph::update`) with a second, small one under the display link (0.31 M),
+where the bare structure has one under the display link (1.07 M) and 0.11 M in the flush: +0.8 M; the render
+that follows pulls 0.82 M against 0.61 M; and the touch event costs 2.21 M against 1.46 M, in which reading graph
+values costs 0.62 M against 0.02 M (`AG::Graph::value_ref`, with `AG::AttributeID::resolve_slow` at 0.37 M
+against none) beside 0.12 M of the library's own code. R50's "two graph updates per finger frame" is therefore
+one update moved into the observer's flush and made 0.6 M heavier, plus the tick's 0.3 M. The fourth set
+(appendix B) takes the library's wrappers one group at a time to find which of them does it.
+
+**R65. The geometry group makes a touch-down cost more per row.** A later touch-down costs 4.5 M at 30 rows and
+22.9 M at 300 on B1, 4.4 M and 14.2 M without the geometry group (0.62x at 300 rows), 5.5 M and 27.1 M on native,
+6.1 M and 29.6 M on the library (1.09x native at 300 rows, 10 pairs of 10; 1.12x at 30 rows by the cells'
+medians). The library needs the group (the rotation seam, `ContentLayerGroup`), and its touch-down is within
+12 % of native's from the second drag on, so nothing follows from this but the number.
+
+**What this does to the plan** (details at each stage, §5):
+
+- Stage 4 comes first on 17.5. A start and a lift of 31–55 ms at every drag of a 300-row page are hitches a
+  finger sees, and they grow with the content; the per-frame rows are tenths of a millisecond.
+- Stage 5 has no structural remedy on 17.5: the library's reach is its own 0.024 M of 0.107 M per row and frame
+  (the fourth set says which wrapper), and the 0.055 M per row between the bare structure and native stays
+  unless the rows are moved by UIKit (R63). §5.6's gate is reached for 17.5's finger frames; the options there
+  are the user's.
+- Stage 1's worth on 17.5 is the tick's own update, about 0.3 M of a 6.0 M finger frame, beside the held frame
+  (R44); not the 1.84 M that R50 allowed for.
 
 ## 3. Where the cost comes from
 
@@ -1956,12 +2081,31 @@ measured on a floor page before anything else: the observer attached only while 
 rest has nothing to catch), so that a drag from rest runs one gesture. It touches `GestureAttach`, whose every change
 has needed the whole UI suite, and D86's rule for 26+; it is listed here, not proposed.
 
+**Read at the floor on 17.5 (§2.11, §2.13, §2.14; R42, R56, R59, R61, R63).** The gate is reached there on two kinds
+of row, and by far more than on 27.0:
+
+- **Finger frames.** The bare one-gesture page is 1.7x native in instructions and 1.35–1.45x in milliseconds at 30
+  rows, and 2.7x in instructions, 2.2x in cycles at equal cores and 1.26x in milliseconds at 300 rows: 0.082 M per
+  row and frame against native's 0.027 M. No arrangement of pure-SwiftUI modifiers around the rows moves it (R61:
+  0.078–0.085 M with or without a geometry group, a compositing group, a clip, an offset). The library adds 0.024 M
+  per row and 1.9 M per frame to that floor, which Stages 2, 4 and 5 can address; the floor itself they cannot.
+- **Clock frames.** A bare stepped spring is 2.2x native's deceleration frame at equal content (R59), and a
+  SwiftUI-animated effect stays on the main thread there (R47).
+- **Everything else** has a floor at or below native from the second drag on: the later starts, lifts and
+  touch-downs, and the held frame.
+
+One page reaches native on 17.5: the rows hosted in a UIKit view and moved by its layer (B1u, R63: 1.01x at 30 rows,
+1.14x at 300 in instructions, 1.03x in cycles at equal cores, later lifts and touch-downs below native's). It is a
+measured bound, not an option of this design as it stands (§5.7); whether it becomes one is decision 12 of §9.
+
 ### 5.7 Considered and not proposed
 
 - **One SwiftUI gesture instead of two.** The pan's place in SwiftUI's arbitration (Buttons, sheets, native ancestors, D86)
   rests on `DragGesture`. Replacing it reopens every gesture-priority result.
 - **Hosting the content in a UIKit view and setting its layer transform.** It breaks S4's render-time transform, the
-  environment and preference flow, and the library's premise.
+  environment and preference flow, and the library's premise. Measured since as a bound on a floor page (B1u, §2.14,
+  R63): it is the one structure at native's cost per row on 17.5. That does not make it proposed; it makes it a
+  question for the user (§9, decision 12).
 - **`drawingGroup`, a lower update rate, quantized offsets.** Each changes what is drawn.
 - **A display link.** Forbidden by the non-negotiables.
 
@@ -2088,6 +2232,19 @@ has needed the whole UI suite, and D86's rule for 26+; it is listed here, not pr
     pair, three drags), where both pages build a gesture graph, and keep the plain pair's first touch as a reported
     row without a letter. Recommended: yes, once the calm size sweep and a sampled run of that pair are in. Until
     then the row stays as §4 has it.
+12. **17.5's floor (raised by the measurements, 2026-12-27; §2.13, §2.14, §5.6).** On 17.5 the smallest pure-SwiftUI
+    scroller costs 1.7x native's instructions per finger frame at 30 rows and 2.7x at 300 (1.35–1.45x and 1.26x in
+    milliseconds), no arrangement of SwiftUI modifiers changes it, and a clock frame's floor is 2.2x native's. So on
+    that OS line the bar (at or below native, 20 % over being unacceptable) cannot be met by a pure-SwiftUI content
+    transform, however lean the library becomes. The choices: (a) a stated residual on 17.x for the rows whose floor
+    fails, with long content steered to the lazy stack, where the rows in the tree are the ones on screen; (b) a
+    spike of the content hosted in a UIKit view and moved by its layer on the OS lines where the floor fails: the
+    one structure measured at native's cost there (R63), and a change to the non-negotiables that only the user can
+    make (the environment, preferences, focus, named coordinate spaces and anchors would have to cross a hosting
+    boundary; S4 would need its wording; D87 and D60 are the precedents for scoped UIKit); (c) decide after 27.0's
+    size sweep and the forced path are read, which say whether 26 and later, and the 15–16 fallbacks, have the same
+    floor. Recommended: (c) now, since nothing of Stages 2 and 4 depends on the answer; then (b) as a spike only if
+    the user wants native's cost on 17.x. Not decided, and nothing is built for it.
 
 ## 10. Order of work
 
