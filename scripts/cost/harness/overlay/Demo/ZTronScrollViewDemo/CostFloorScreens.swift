@@ -68,6 +68,18 @@ import Observation
 //             as in B1, and a scroll view ends its content's safe-area chain at itself (R51)
 //   floorB1w  the rows in a native ScrollView with scrolling off that is as tall as they are, and B1's leaf moves the
 //             scroll view: whether SwiftUI then moves one platform layer where B1 moves every row's
+//   floorB1z  B1w inside a second scroll view that cannot scroll and stays in the viewport: the outer one ends the
+//             safe-area chain, so the moved one has no inset to follow its own move (B1w alone may: SwiftUI resolves a
+//             safe area through an effect, and a scroll view turns its safe area into content insets)
+//   floorB1j  B1 with EVERY safe-area edge consumed above the effect (`.ignoresSafeArea(.all, edges: .all)`), the rows
+//             kept where B1 has them by a plain padding of the insets, read once outside the effect: whether the rows
+//             then find nothing to resolve (the library's viewport consumes the scroll axis' edges only, as B1i)
+//   floorB1b  B1 with the effect ignored by layout (`ignoredByLayout()`): nothing below sees the move in its transform,
+//             so no safe area, responder or coordinate space follows it. A bound for a render-only move, not a page:
+//             a touch lands where the rows were laid out
+// Every page of this set, and B1e, B1i, B1s, B1x (never run before it), says where its rows are DRAWN after each lift
+// (NOTE floor.drawn.y<lift> = <least window y of a layer of a row's size> of <such layers>, `FloorDrawn`): a page whose
+// rows never moved cannot pass for a cheap one, and neither can one that draws fewer rows.
 //   floorB23L B23t with everything the library puts around its content that does not change during a drag, in its order
 //             (`FloorLibraryChain`): what is left between it and the library page is the library's own hot leaves and code
 //   floorB23M B23L's chain with each wrapper behind a bit of `-ZTronCostChainMask` (`FloorMaskedChain`; every wrapper
@@ -409,7 +421,7 @@ struct CostFloorScreen: View {
                  mover: mover)
         case "floorBN23":
             pull(observer: true, clock: true, probe: false, moved: FloorScrolled(rows: rows, mover: mover), mover: mover)
-        case "floorB1s", "floorB1i", "floorB1x", "floorB1w", "floorB1y":
+        case "floorB1s", "floorB1i", "floorB1x", "floorB1w", "floorB1y", "floorB1z", "floorB1j", "floorB1b":
             pull(observer: false, clock: false, probe: false, moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot)))
         case "floorB1e":
             pull(observer: false, clock: false, probe: false,
@@ -472,6 +484,7 @@ struct CostFloorScreen: View {
     private func pull<Moved: View>(observer: Bool, clock: Bool, probe: Bool, transacted: Bool = false, moved: Moved,
                                    mover: FloorMover? = nil) -> some View {
         let hot = hot, marker = marker, phase = phase
+        let drawn = FloorDrawn.kinds.contains(kind)
         let drag = DragGesture(minimumDistance: 10)
             .onChanged { value in
                 if clock, !observer, !phase.ticking { phase.ticking = true }
@@ -484,6 +497,7 @@ struct CostFloorScreen: View {
                 phase.base = hot.y
                 if clock, !observer { phase.ticking = false }
                 mover?.lifted()
+                if drawn { FloorDrawn.lifted() }
             }
         return frame(moved)
             .overlay(alignment: .topLeading) {
@@ -783,6 +797,16 @@ struct FloorVariant: ViewModifier {
                 .modifier(FloorGroup()).modifier(FloorLeaf(hot: hot)).modifier(FloorNamedSpace(name: "floor.space.viewport"))
         case "floorB1i": content.modifier(FloorGroup()).modifier(FloorLeaf(hot: hot)).ignoresSafeArea(.all, edges: .vertical)
         case "floorB1x": content.modifier(FloorGroup()).modifier(FloorVisualLeaf(hot: hot))
+        case "floorB1j":
+            let _ = CostNotes.set("floor.safearea.consumed", "all edges")
+            GeometryReader { geometry in
+                content.modifier(FloorGroup()).modifier(FloorLeaf(hot: hot))
+                    .padding(geometry.safeAreaInsets)
+                    .ignoresSafeArea(.all, edges: .all)
+            }
+        case "floorB1b":
+            let _ = CostNotes.set("floor.layout.blind", "ignoredByLayout")
+            content.modifier(FloorGroup()).modifier(FloorBlindLeaf(hot: hot))
         case "floorB1y":
             let _ = CostNotes.set("floor.inert.scroll", "inside")
             ScrollView(.vertical, showsIndicators: false) { content.modifier(FloorGroup()).modifier(FloorLeaf(hot: hot)) }
@@ -795,8 +819,49 @@ struct FloorVariant: ViewModifier {
                 .modifier(FloorScrollOff())
                 .frame(height: CGFloat(count) * 50)
                 .modifier(FloorGroup()).modifier(FloorLeaf(hot: hot))
+        case "floorB1z":
+            let count = Int(HeaderDemo.argument("-ZTronShortRows", "30")) ?? 30
+            let _ = CostNotes.set("floor.inert.scroll", "nested \(count)")
+            ScrollView(.vertical, showsIndicators: false) {
+                ScrollView(.vertical, showsIndicators: false) { content }
+                    .modifier(FloorScrollOff())
+                    .frame(height: CGFloat(count) * 50)
+                    .modifier(FloorGroup()).modifier(FloorLeaf(hot: hot))
+            }
+            .modifier(FloorScrollOff())
         case "floorB23L": content.modifier(FloorLibraryChain(hot: hot))
         default: content.modifier(FloorGroup()).modifier(FloorLeaf(hot: hot))
+        }
+    }
+}
+
+/// Where a page's rows are drawn after a lift, read from the layer tree 0.3 s later, outside the lift's own frames: the
+/// least window y of a layer of a row's size (50 pt high, wider than 300 pt) and how many such layers there are. The
+/// effect of B1b and of B1x is invisible to SwiftUI's own geometry, so a geometry reader could not say it.
+@MainActor enum FloorDrawn {
+    static let kinds: Set<String> = ["floorB1e", "floorB1i", "floorB1s", "floorB1x", "floorB1y", "floorB1w", "floorB1z",
+                                     "floorB1j", "floorB1b"]
+    private static var lifts = 0
+
+    static func lifted() {
+        lifts += 1
+        let lift = lifts
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            var top = CGFloat.greatestFiniteMagnitude
+            var count = 0
+            func walk(_ layer: CALayer, in root: CALayer) {
+                let bounds = layer.bounds
+                if abs(bounds.height - 50) < 0.5, bounds.width > 300 {
+                    top = min(top, layer.convert(bounds, to: root).minY)
+                    count += 1
+                }
+                for sub in layer.sublayers ?? [] { walk(sub, in: root) }
+            }
+            for scene in UIApplication.shared.connectedScenes {
+                for window in (scene as? UIWindowScene)?.windows ?? [] { walk(window.layer, in: window.layer) }
+            }
+            CostNotes.set("floor.drawn.y\(lift)", count == 0 ? "none" : "\(Int(top.rounded())) of \(count)")
         }
     }
 }
@@ -829,6 +894,29 @@ struct FloorVisualLeafO: ViewModifier {
     func body(content: Content) -> some View {
         let y = hot.y
         content.visualEffect { effect, _ in effect.offset(y: y) }
+    }
+}
+
+@available(iOS 17.0, *)
+struct FloorBlindLeafO: ViewModifier {
+    let hot: FloorHotO
+    func body(content: Content) -> some View { content.modifier(FloorEffect(y: hot.y).ignoredByLayout()) }
+}
+
+struct FloorBlindLeafC: ViewModifier {
+    @ObservedObject var hot: FloorHotC
+    func body(content: Content) -> some View { content.modifier(FloorEffect(y: hot.y).ignoredByLayout()) }
+}
+
+/// B1b's hot leaf: `FloorLeaf` with its effect ignored by layout.
+struct FloorBlindLeaf: ViewModifier {
+    let hot: FloorHot
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *), let o = hot.o as? FloorHotO {
+            content.modifier(FloorBlindLeafO(hot: o))
+        } else {
+            content.modifier(FloorBlindLeafC(hot: hot.c))
+        }
     }
 }
 

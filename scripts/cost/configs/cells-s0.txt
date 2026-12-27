@@ -421,21 +421,26 @@ edge2|rel-Za-0c300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZa -ZTronCostRo
 pairs|edge2|rel-NT-nhc300:rel-D-nhc300 rel-NT-nhc300:rel-Z-0c300 rel-Z-0c300:rel-Za-0c300 rel-NT-nhc300:rel-Za-0c300
 
 # The rows' background and the safe area, a scroll view that cannot scroll, and both floor bounds beside them (design
-# 2.18; suite `rowsbg`, 24 cells, three drags, sampled). The fifth set on 17.5 read the library with rows whose
+# 2.18; suite `rowsbg`, 30 cells, three drags, sampled). The fifth set on 17.5 read the library with rows whose
 # background does not read the safe area (Z mask 16) at 0.57x its finger frame with the demo's rows at 300 rows, below
 # the bare page B1. So: the bare page with such rows (B1e); the bare page's rows and leaf inside a native ScrollView
 # with scrolling off, which ends the rows' safe-area chain as native's does (B1y); the rows in such a scroll view as
-# tall as they are, moved whole by B1's leaf, which may be one layer to SwiftUI (B1w); at 300 rows also the viewport's
-# `.ignoresSafeArea` above the effect (B1i) and the visual-effect offset (B1x), the library with both kinds of row,
-# the native page with the plain rows (B0e) and the two bounds for rows that UIKit moves (BN, B1u). At 3000 rows the
-# bare page, its three variants and the two bounds against native: whether a finger frame grows faster than the rows
+# tall as they are, moved whole by B1's leaf, which may be one layer to SwiftUI (B1w), and that inside a second inert
+# scroll view, so that the moved one has no safe area to follow its own move (B1z); at 300 rows also the viewport's
+# `.ignoresSafeArea` above the effect (B1i) and the visual-effect offset (B1x), the library with both kinds of row
+# and the two bounds for rows that UIKit moves (BN, B1u). At 3000 rows the bare page, its variants and the two bounds
+# against native: whether a finger frame grows faster than the rows
 # (27.0 re-inserts every row's layer in every frame of B1, design 2.17 R80). NOTE floor.inert.scroll says which of B1y
-# (inside) and B1w (moved <rows>) ran. Needs the apps of the build step pe-build6.
+# (inside) and B1w (moved <rows>) ran. Added before the first run: every safe-area edge consumed above the effect, the
+# rows kept in place by a plain padding (B1j; the library's viewport consumes the scroll axis' edges only, as B1i);
+# the effect ignored by layout (B1b: a bound for a render-only move, touches would miss); and the library itself with
+# its viewport consuming every edge (Z mask 96 = its own state object with `.always`, against mask 64 = that state
+# object alone; in portrait the layout is the same). The new pages and B1e, B1i, B1x say where their rows are drawn
+# after each lift (NOTE floor.drawn.y<lift>). Needs the apps of the build step pe-build6.
 rowsbg|rel-NTs-nh|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 30 -ZTronCostNativeSafe 1 -ZTronCostSample 4000
 rowsbg|rel-B1|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1 -ZTronShortRows 30 -ZTronCostSample 4000
 rowsbg|rel-B1e|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1e -ZTronShortRows 30 -ZTronCostSample 4000
-rowsbg|rel-B1y|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1y -ZTronShortRows 30 -ZTronCostSample 4000
-rowsbg|rel-B1w|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1w -ZTronShortRows 30 -ZTronCostSample 4000
+rowsbg|rel-B1j|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1j -ZTronShortRows 30 -ZTronCostSample 4000
 rowsbg|rel-NTs-nh300|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 300 -ZTronCostNativeSafe 1 -ZTronCostSample 4000
 rowsbg|rel-B1r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1 -ZTronShortRows 300 -ZTronCostSample 4000
 rowsbg|rel-B1e300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1e -ZTronShortRows 300 -ZTronCostSample 4000
@@ -443,9 +448,13 @@ rowsbg|rel-B1i300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1i -ZTronShortR
 rowsbg|rel-B1x300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1x -ZTronShortRows 300 -ZTronCostSample 4000
 rowsbg|rel-B1y300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1y -ZTronShortRows 300 -ZTronCostSample 4000
 rowsbg|rel-B1w300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1w -ZTronShortRows 300 -ZTronCostSample 4000
+rowsbg|rel-B1z300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1z -ZTronShortRows 300 -ZTronCostSample 4000
+rowsbg|rel-B1j300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1j -ZTronShortRows 300 -ZTronCostSample 4000
+rowsbg|rel-B1b300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1b -ZTronShortRows 300 -ZTronCostSample 4000
 rowsbg|rel-Z-0r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZ -ZTronShortRows 300 -ZTronCostZMask 0 -ZTronCostSample 4000
 rowsbg|rel-Z-16r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZ -ZTronShortRows 300 -ZTronCostZMask 16 -ZTronCostSample 4000
-rowsbg|rel-B0e300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB0e -ZTronShortRows 300 -ZTronCostSample 4000
+rowsbg|rel-Z-64r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZ -ZTronShortRows 300 -ZTronCostZMask 64 -ZTronCostSample 4000
+rowsbg|rel-Z-96r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZ -ZTronShortRows 300 -ZTronCostZMask 96 -ZTronCostSample 4000
 rowsbg|rel-BNr300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBN -ZTronShortRows 300 -ZTronCostSample 4000
 rowsbg|rel-B1u300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1u -ZTronShortRows 300 -ZTronCostSample 4000
 rowsbg|rel-NTs-nh3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 3000 -ZTronCostNativeSafe 1 -ZTronCostSample 4000
@@ -453,9 +462,13 @@ rowsbg|rel-B1r3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1 -ZTronShortR
 rowsbg|rel-B1e3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1e -ZTronShortRows 3000 -ZTronCostSample 4000
 rowsbg|rel-B1y3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1y -ZTronShortRows 3000 -ZTronCostSample 4000
 rowsbg|rel-B1w3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1w -ZTronShortRows 3000 -ZTronCostSample 4000
+rowsbg|rel-B1z3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1z -ZTronShortRows 3000 -ZTronCostSample 4000
+rowsbg|rel-B1j3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1j -ZTronShortRows 3000 -ZTronCostSample 4000
+rowsbg|rel-B1b3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1b -ZTronShortRows 3000 -ZTronCostSample 4000
 rowsbg|rel-BNr3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBN -ZTronShortRows 3000 -ZTronCostSample 4000
 rowsbg|rel-B1u3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1u -ZTronShortRows 3000 -ZTronCostSample 4000
-pairs|rowsbg|rel-NTs-nh:rel-B1 rel-B1:rel-B1e rel-NTs-nh:rel-B1e rel-B1:rel-B1y rel-NTs-nh:rel-B1y rel-B1:rel-B1w rel-NTs-nh:rel-B1w
-pairs|rowsbg|rel-NTs-nh300:rel-B1r300 rel-B1r300:rel-B1e300 rel-NTs-nh300:rel-B1e300 rel-B1r300:rel-B1i300 rel-B1r300:rel-B1x300 rel-NTs-nh300:rel-B1x300 rel-B1r300:rel-B1y300 rel-NTs-nh300:rel-B1y300 rel-B1e300:rel-B1y300 rel-B1r300:rel-B1w300 rel-NTs-nh300:rel-B1w300 rel-B1u300:rel-B1w300
-pairs|rowsbg|rel-Z-0r300:rel-Z-16r300 rel-NTs-nh300:rel-Z-16r300 rel-B1e300:rel-Z-16r300 rel-NTs-nh300:rel-B0e300 rel-NTs-nh300:rel-BNr300 rel-NTs-nh300:rel-B1u300 rel-BNr300:rel-B1e300 rel-B1u300:rel-B1e300
-pairs|rowsbg|rel-NTs-nh3000:rel-B1r3000 rel-B1r3000:rel-B1e3000 rel-NTs-nh3000:rel-B1e3000 rel-B1r3000:rel-B1y3000 rel-NTs-nh3000:rel-B1y3000 rel-B1r3000:rel-B1w3000 rel-NTs-nh3000:rel-B1w3000 rel-NTs-nh3000:rel-BNr3000 rel-NTs-nh3000:rel-B1u3000 rel-B1u3000:rel-B1w3000
+pairs|rowsbg|rel-NTs-nh:rel-B1 rel-B1:rel-B1e rel-NTs-nh:rel-B1e rel-B1:rel-B1j rel-NTs-nh:rel-B1j rel-B1e:rel-B1j
+pairs|rowsbg|rel-NTs-nh300:rel-B1r300 rel-B1r300:rel-B1e300 rel-NTs-nh300:rel-B1e300 rel-B1r300:rel-B1i300 rel-B1r300:rel-B1x300 rel-NTs-nh300:rel-B1x300 rel-B1r300:rel-B1y300 rel-NTs-nh300:rel-B1y300 rel-B1e300:rel-B1y300 rel-B1r300:rel-B1w300 rel-NTs-nh300:rel-B1w300 rel-B1u300:rel-B1w300 rel-B1r300:rel-B1z300 rel-NTs-nh300:rel-B1z300 rel-B1u300:rel-B1z300 rel-B1w300:rel-B1z300
+pairs|rowsbg|rel-B1r300:rel-B1j300 rel-B1e300:rel-B1j300 rel-B1i300:rel-B1j300 rel-NTs-nh300:rel-B1j300 rel-B1r300:rel-B1b300 rel-B1e300:rel-B1b300 rel-B1u300:rel-B1b300 rel-NTs-nh300:rel-B1b300
+pairs|rowsbg|rel-Z-0r300:rel-Z-16r300 rel-NTs-nh300:rel-Z-16r300 rel-B1e300:rel-Z-16r300 rel-Z-0r300:rel-Z-64r300 rel-Z-64r300:rel-Z-96r300 rel-Z-16r300:rel-Z-96r300 rel-NTs-nh300:rel-Z-96r300 rel-NTs-nh300:rel-BNr300 rel-NTs-nh300:rel-B1u300 rel-BNr300:rel-B1e300 rel-B1u300:rel-B1e300
+pairs|rowsbg|rel-NTs-nh3000:rel-B1r3000 rel-B1r3000:rel-B1e3000 rel-NTs-nh3000:rel-B1e3000 rel-B1r3000:rel-B1y3000 rel-NTs-nh3000:rel-B1y3000 rel-B1r3000:rel-B1w3000 rel-NTs-nh3000:rel-B1w3000 rel-NTs-nh3000:rel-BNr3000 rel-NTs-nh3000:rel-B1u3000 rel-B1u3000:rel-B1w3000 rel-B1r3000:rel-B1z3000 rel-NTs-nh3000:rel-B1z3000 rel-B1u3000:rel-B1z3000 rel-B1r3000:rel-B1j3000 rel-NTs-nh3000:rel-B1j3000 rel-B1r3000:rel-B1b3000 rel-NTs-nh3000:rel-B1b3000

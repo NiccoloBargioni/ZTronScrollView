@@ -2090,14 +2090,31 @@ accessibility client (§2.17); 17.5 has not been run by hand.
   native in milliseconds), rows in SwiftUI's own scroll view moved through a reader 1.47x.
 - It may have a third candidate, which needs no UIKit code and no scroll reader: end the content's safe-area chain
   where a scroll view ends it. R83 says what that is worth to the library as it stands, 43 % of a finger frame at
-  300 rows on 17.5. What can end the chain in pure SwiftUI is not known: the library's viewport already carries
-  `.ignoresSafeArea` above the effect and pays the resolution all the same.
-- The seventh set asks by experiment (suite `rowsbg`, 24 cells, queued first on both OS lines; appendix B). The bare
-  page with plain rows (B1e). The bare page's rows and effect inside a `ScrollView` that cannot scroll (B1y): a
-  public view that ends the chain, scrolling off by `scrollDisabled` (iOS 16; what does it on iOS 15 is open). The
-  rows in such a scroll view as tall as they are, moved whole by the effect (B1w): whether SwiftUI then moves one
-  layer where it moves every row's. `.ignoresSafeArea` above the effect (B1i) and a visual effect's offset (B1x) at
-  300 rows. Both bounds beside them, and all of it at 3000 rows for R80's question.
+  300 rows on 17.5. A first suspect is in the library's own viewport: its `.ignoresSafeArea` above the effect
+  consumes the edges of the scroll axis only (`contentInsetAdjustmentBehavior.automatic`: top and bottom for a
+  vertical view, `ZTronScrollView.swift:182`), and a row's default background ignores all four, so the two edges
+  left may be what every row resolves through the moving transform, in portrait for an inset of zero. A suspect,
+  not a finding: nothing has measured it.
+- The seventh set asks by experiment (suite `rowsbg`, 30 cells, queued first on both OS lines; appendix B):
+  - the bare page with plain rows (B1e), which is the cost with nothing to resolve;
+  - the bare page with every safe-area edge consumed above the effect and the rows kept in place by a plain padding
+    (B1j), against the scroll axis' edges only (B1i);
+  - the library itself with its viewport consuming every edge (Z mask 96: its own state object with
+    `contentInsetAdjustmentBehavior = .always`, against mask 64, the state object alone); in portrait the layout
+    is the same;
+  - the bare page's rows and effect inside a `ScrollView` that cannot scroll (B1y): a public view that ends the
+    chain, scrolling off by `scrollDisabled` (iOS 16; what does it on iOS 15 is open);
+  - the rows in such a scroll view as tall as they are, moved whole by the effect (B1w), and that inside a second
+    inert scroll view (B1z): whether SwiftUI then moves one layer where it moves every row's. B1w alone may not
+    move its rows at all: SwiftUI resolves a safe area through an effect, and a scroll view turns its safe area
+    into content insets;
+  - two render-only moves as bounds: the effect ignored by layout (B1b: no safe area, responder or coordinate space
+    follows the move, so a touch would land where the rows were laid out) and a visual effect's offset (B1x);
+  - both bounds for rows that UIKit moves beside them, and the main cells at 3000 rows for R80's question.
+
+  Each new page says where its rows are drawn after every lift (`NOTE floor.drawn.y<lift>`, read from the layer
+  tree outside the lift's frames), so that a page whose rows did not move, or that draws fewer rows, cannot pass
+  for a cheap one.
 - Stage 5's list (R51) has its first weight. Nothing is proposed from it before the seventh set is read.
 
 ## 3. Where the cost comes from
@@ -3056,6 +3073,10 @@ the sampler), at 30 and at 300 rows: what the library has between its rows and t
 | Z | The library itself in the floor pages' frame (`ZTronScrollView` over the same rows, through its public API only), its optional parts by launch-argument mask (`-ZTronCostZMask`): 1 the scroll indicators, 2 the default scroll anchor, 4 the refresher, 16 rows whose background does not read the safe area. Mask 0 is the library's smallest configuration, mask 7 the demo's page without a header. Suite `floor5` | From above what the floor pages take from below: what the library's smallest configuration costs over its bare structure (B23t), what each optional part adds per frame, and whether the rows' safe-area resolution is the library's cost per row |
 | B1y | B1's rows and effect inside a native `ScrollView` with scrolling off (`scrollDisabled`): the scroll view stays, the SwiftUI effect moves the rows inside it | Whether a scroll view that cannot scroll ends the rows' safe-area chain for an effect inside it (R83): the bare page with the demo's own rows when their backgrounds have nothing to resolve. Suite `rowsbg` |
 | B1w | The rows in a native `ScrollView` with scrolling off that is as tall as its content, and B1's effect moves the scroll view | Whether SwiftUI then moves one platform layer where B1 moves every row's (R51's layer walk, R80's re-insertion on 27.0): the pure-SwiftUI counterpart of B1u. Suite `rowsbg` |
+| B1z | B1w inside a second `ScrollView` with scrolling off that stays in the viewport | The same question with the moved scroll view's safe area ended by the outer one, so that no content inset follows the move |
+| B1j | B1 with every safe-area edge consumed above the effect (`.ignoresSafeArea(.all, edges: .all)`), the rows kept in place by a plain padding of the insets read once outside the effect | Whether the rows' backgrounds then find nothing to resolve (the library's viewport consumes the scroll axis' edges only): against B1i (those edges only), B1e (plain rows) and B1 |
+| B1b | B1 with its effect ignored by layout (`ignoredByLayout()`) | A bound for a render-only move: what a frame costs when nothing below reads the move in its transform. Not a page: a touch lands where the rows were laid out |
+| Z, masks 64 and 96 | The library page with a state object of its own (64) and, on it, `contentInsetAdjustmentBehavior = .always` (96): the viewport consumes every safe-area edge | In the library itself, whether consuming all four edges removes the rows' safe-area resolution (R83). In portrait the layout is that of mask 0 |
 | BN | The rows in SwiftUI's own `ScrollView` with scrolling off (`scrollDisabled`), moved from the page's one `DragGesture` through a scroll reader: `ScrollViewProxy.scrollTo` with a unit-point anchor on the whole content, which places it at any offset inside the scrollable range. No SwiftUI view reads the pull; UIKit's scroll view does the move. NOTE `floor.scroll.y1/y2/y3` = where the content was at each lift. BNp = the same page with a probe of the display frame a move lands in (a move, UIKit's offset change and the end of the gesture's run-loop turn, in order). BN23 = BN under the observer gesture and the clock; BN4 = B4's stepped spring moving BN's scroll view (a clock frame with this mover); BNe and B0e = BN and the native page with rows whose background does not read the safe area. Suite `floor5` | Whether a pure-SwiftUI page can have its rows moved at native's cost per row (R61 found no effect that does, R63 only a UIKit layer). A measured bound for offsets inside the range at zoom 1: a scroll reader cannot place content past an edge, and nothing here zooms |
 
 B1 against B0 says whether D's excess is the library's own structure or the platform's floor. That one comparison decides how
