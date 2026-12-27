@@ -1,6 +1,10 @@
 # M8b-d100-cost-stage0-kit handoff · 2026-12-23 · Fable 5.2
-Status: partial. The millisecond verdict on 27.0 preferred is IN (2026-12-27, a calm Mac, two batches, 320 kept runs,
-  16 pairs; design §2.7): the ZTron page fails every row in which something moves or a touch begins or ends, in
+Status: partial. The floor on 27.0 is IN too (03:40, 10 pairs; design §2.8): the smallest pure-SwiftUI scroller is at
+  native in milliseconds on finger frames and 4–12 % above it in instructions (30 % like for like), so §5.6's gate is
+  reached on the finger rows; the first touch of a launch is the bare structure's (65 M and 14 ms for one SwiftUI
+  gesture against UIKit's 25 M and 2.8 ms); the lift, the later touch-downs and starts and every clock frame have a
+  floor at or below native. The millisecond verdict on 27.0 preferred is IN (2026-12-27, a calm Mac, two batches, 320
+  kept runs, 16 pairs; design §2.7): the ZTron page fails every row in which something moves or a touch begins or ends, in
   milliseconds and in instructions, and equals native held, at rest and idle. The kit's start and lift rows were cut one
   frame late and are corrected, and a touch-down row is new (4f9172e). Stage 0's remaining suites are RUNNING as a
   chain since 02:51 (floor and attribution on 27.0, phases and floor on 17.5, the forced path, the size sweep; about
@@ -138,12 +142,12 @@ Next:
    `ms175` = `BATCHMAX=9000 … -S phases -l 175:2 -r 9 --tag ms`; `floor175` = `-S floor -l 175 -r 11 --tag fl`; `ms27f`
    = `BATCHMAX=9000 … -S phases -l 27f:2 -r 9 --tag ms`; `size27p` = `-S size -l 27p -r 11 --tag sz`. If it is found
    dead: the same script again (a step whose `out-<name>` exists is skipped; put the missing steps back in the queue).
-   In flight since 03:19: two steps added to the queue, `pebuild` before `attr27p` and `pegate` after it
-   (`S/tools/pe-build.sh`, `pe-gate.sh`). The kernel keeps a thread's counters per core type and the meter summed them;
-   the meter now writes the split too (`l0i`, `l0c`, `l0t`, `l1t` on each `BUSY` line, `NOTE perf.levels`:
-   `harness/overlay/.../D100CostMeter.swift`, UNCOMMITTED until `pebuild` has built it). `pebuild` builds both apps
-   into `S/s0b` and puts them in `S/s0/apps` only if the builds succeed (the old ones in `S/s0/apps-old`); `pegate`
-   puts the old ones back unless `attr27p` ran clean with the split in every row. `phases.py` ignores the new fields;
+   Done at 03:44: `floor27p` (read: design §2.8) and `pebuild` (`S/tools/pe-build.sh`, a step added to the queue). The
+   kernel keeps a thread's counters per core type and the meter summed them; the meter now writes the split too (`l0i`,
+   `l0c`, `l0t`, `l1t` on each `BUSY` line, `NOTE perf.levels`: `harness/overlay/.../D100CostMeter.swift`). `pebuild`
+   built both apps into `S/s0b` (rc 0, 20 s and 26 s) and put them in `S/s0/apps` (the old ones are in
+   `S/s0/apps-old`); `attr27p` is the first step that runs with them, and the step `pegate` after it
+   (`S/tools/pe-gate.sh`) puts the old ones back unless `attr27p` ran clean with the split in every row. `phases.py` ignores the new fields;
    `S/tools/cores.py <kit> <out-…/raw> <lane>` reads them from the raw logs (which kind of core each frame ran on:
    design R11). After the chain: the fields into `phases.py`'s rows, `cores.py` into the kit.
 2. As each step ends: `out-<name>/phases-<lane>.txt` (and `attr-<lane>.txt`; its coverage column first), `SETTLED` /

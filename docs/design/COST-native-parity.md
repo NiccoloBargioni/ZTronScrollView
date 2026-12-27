@@ -1,7 +1,7 @@
 # Render cost against native: what item 108's data shows, and a staged strategy to close the gap without changing behaviour (proposed D127)
 
-Status 2026-12-27: **design, with Stage 0 under way** (its verdict run on 27.0 preferred is in, §2.7; the 17.5, forced,
-floor, attribution and size runs are running). No library file has changed. §2.1 to §2.5 and §3 stand as first
+Status 2026-12-27: **design, with Stage 0 under way** (its verdict run on 27.0 preferred is in, §2.7, and the floor on 27.0, §2.8; the
+attribution, 17.5, forced and size runs are running). No library file has changed. §2.1 to §2.5 and §3 stand as first
 written, before anything was measured: their numbers come from saved runs (`scripts/cost/reference/nt-runs.tsv.gz`, the 1020
 kept runs of 2026-12-23, and older raw logs where named) and their mechanisms from reading this branch's sources
 (`claude/d100-item106`, 813fa83). Each statement says how it is known: **measured**, **read** (in code, not profiled) or
@@ -94,8 +94,13 @@ pages) answers it before any library change, and Stage 6 puts the options to the
   against 2.4–3.2 ms), not 9–10x, and on a header page one lift in four loses a frame. The start is 1.3–2.1x from the
   second drag on; on the first drag native's own start is the dearer one.
 - A row the table lacked holds the largest gap: the first touch of a launch costs 17–20 ms against 2.5–3.0 ms and loses
-  one or two frames. The bare SwiftUI pages pay most of it too (65–99 M instructions of D's 105 M; native 25 M, on the
-  loaded run), so only part of it is the library's.
+  one or two frames. It is the bare structure's, not the library's (§2.8, R23): a page with one SwiftUI gesture pays
+  65 M instructions and 14 ms there (native 25 M and 2.8 ms), the second gesture 11 M more, the clock's first start
+  22 M more, the library 5.5 M more.
+- The floor (§2.8): the smallest pure-SwiftUI scroller is at native in milliseconds on finger frames and 4–12 % above
+  it in instructions (30 % like for like), so the finger rows cannot pass §4's two-unit rule in pure SwiftUI: §5.6's
+  gate is reached, with its numbers. The lift, the later touch-downs and starts, and every clock frame have a floor at
+  or below native, so those gaps are the library's own and closable.
 - Milliseconds on this Mac follow the host's power management: except for 0.1–0.3 s after a burst, an instruction
   costs the main thread four to five times the cycles, on both pages and at constant work. That is F3's rise. Whether
   it is the core the thread runs on or cold caches is not read yet. Instructions are the unit that neither the load
@@ -547,6 +552,103 @@ of a launch costs 46–49 ms and 132 M (a hitch of three frames in every run), a
 
 **What the calm run does to the plan** is in §1 ("After the calm run") and at Stage 4 (§5.4).
 
+### 2.8 The floor on a calm Mac (2026-12-27): what the smallest pure-SwiftUI scroller costs
+
+**What ran.** Suite `floor` on a private iOS 27.0 simulator (preferred path), one batch, 13 cells and 11 reps, so 10 pairs
+per comparison (9 where B23 is a side: one of its runs is void by the host's idle share, 18 %, and the kit marks those
+rows SHORT). The host's idle share had a median of 62 %, no kept run saw a load above 6.1. Release builds. The pages are
+appendix B's: all in the kit's overlay, the same 30 rows as `nh`, no library code. Rows:
+`scripts/cost/reference/s0-floor-27p-2026-12-27-rows.tsv.gz`.
+
+Per frame, the range over the three drags of a launch, as busy ms / M instructions:
+
+| Page | Finger frame, late | Held finger | Lift | Touch-down, 2nd and 3rd | Start, 2nd and 3rd |
+|---|---|---|---|---|---|
+| NT, native full screen (B0) | 2.40–3.09 / 2.32–2.50 | 0.95–1.05 / 0.59–0.61 | 2.38–2.99 / 2.35–2.78 | 1.03–1.08 / 7.1–7.4 | 1.25–1.26 / 4.2–4.4 |
+| NTs, native in the pages' own viewport | 2.59–2.61 / 1.98 | 0.79–0.94 / 0.59–0.60 | 2.44–2.99 / 2.35–2.77 | 1.02–1.08 / 7.0–7.3 | 1.67–1.91 / 4.2–4.4 |
+| B1, one gesture, one effect | 2.66–2.74 / 2.58–2.60 | 0.45–0.50 / 0.42 | 1.96–2.45 / 2.13–2.34 | 1.07–1.13 / 6.0–6.2 | 1.37–2.05 / 2.6 |
+| B2, B1 and a second gesture | 1.89–3.07 / 2.87–3.08 | 0.48–0.49 / 0.43 | 2.34–2.70 / 2.65–2.75 | 1.27–1.35 / 7.6–7.8 | 1.70–2.31 / 2.9–3.2 |
+| B3, B1 and the clock | 2.88–2.96 / 2.69–2.71 | 0.47–0.82 / 0.53 | 1.58–2.92 / 2.26–2.46 | 1.07–1.13 / 6.0–6.2 | 1.40–2.14 / 3.3–3.4 |
+| B23, the library's structure, bare | 3.10–3.31 / 3.00–3.07 | 0.80–0.84 / 0.54 | 2.25–3.32 / 2.68–2.98 | 1.26–1.34 / 7.6–7.8 | 2.09–2.46 / 3.25–3.27 |
+| D, the library | 3.25–3.96 / 4.17–4.22 | 0.88–0.92 / 0.57 | 5.05–5.68 / 9.73–9.82 | 1.66–1.69 / 11.4–11.5 | 2.00–2.01 / 9.4–9.6 |
+
+The first touch and the first start of a launch, and the frame intervals above 25 ms at the first touch in 10 runs:
+
+| Page | First touch-down | First start | Both frames | Lost frames at the first touch |
+|---|---|---|---|---|
+| NT | 2.81 / 24.6 | 7.41 / 17.7 | 10.2 / 42 | 0 |
+| B1 | 13.98 / 65.0 | 3.24 / 10.8 | 17.2 / 76 | 1 |
+| B2 | 15.55 / 76.2 | 2.34 / 7.0 | 17.9 / 83 | 8 |
+| B3 | 14.34 / 65.1 | 5.66 / 24.4 | 20.0 / 90 | 3 |
+| B23 | 19.81 / 98.4 | 2.27 / 7.1 | 22.1 / 105 | 12 |
+| D | 20.57 / 103.8 | 1.92 / 9.8 | 22.5 / 114 | 17 |
+
+Clock frames, ms / M instructions per frame (the 95th percentile in brackets):
+
+| Frame | Cost | Against B4 |
+|---|---|---|
+| Native deceleration (`rel-NT-nh60`) | 1.93 / 1.56 (2.48 / 1.94) | |
+| The library's deceleration (`rel-D-nh60`) | 2.90 / 3.87 (3.26 / 3.93) | 1.75x / 2.40x |
+| B4, a spring stepped by the clock's action | 1.66 / 1.61 (1.89 / 1.67) | |
+| B5, the same spring sampled in the clock's closure (variant C) | 1.44 / 1.51 (1.62 / 1.57) | 0.87x / 0.94x |
+| B6, sampled by a SwiftUI-animated effect (variant A) | 0.62 / 0.83 (0.72 / 0.85) | 0.38x / 0.51x |
+
+**R20. The floor of a finger frame is at native in milliseconds and above it in instructions.** The bare page with one
+gesture costs 2.66–2.74 ms against the native page's 2.40–3.09 (1.11x, 0.99x and 0.89x on the three drags) and 2.59–2.61
+in its own viewport (1.02–1.05x); no sign test fails (p 0.17–0.99). In instructions it is 2.58–2.60 M against 2.32–2.50 M
+(1.04–1.12x) and 1.98 M (1.30–1.31x), 10 runs of 10 each time. So by §4's rule, which asks for both units, no pure-SwiftUI
+scroller passes the finger rows: the smallest one fails them in instructions by 4–12 %, and by 30 % like for like. In
+milliseconds the floor is native's. This is §5.6's gate, measured: finger frames can come to native's milliseconds
+within the noise of this instrument, and to about 1.05–1.3x its instructions, and no further without UIKit.
+
+**R21. The library's structure, bare, costs a finger frame 0.4–0.5 M and 0.4–0.6 ms over that floor (R3 confirmed).**
+B23 against B1: 1.16–1.18x in instructions, 1.13–1.21x in milliseconds. The second gesture is 0.3–0.5 M of it (B2
+against B1: 1.10–1.18x; in milliseconds 0.69–1.12x, inside the noise) and the clock 0.1 M (B3 against B1: 1.04x; in
+milliseconds 1.06–1.11x). The clock shows where the instructions do not: a held frame costs 0.80–0.84 ms on the bare
+structure and 0.45–0.50 on the one-gesture page (0.54 M against 0.42 M). The second gesture is not it (B2: 0.48–0.49),
+and on B3 two drags of three read 0.80–0.82 and one 0.47. That is Stage 1's bound: 0.15–0.35 ms a frame at most.
+Against native the bare structure is at 1.20–1.32x in instructions and 1.00–1.18x in milliseconds (1.52–1.55x and
+1.17–1.29x like for like).
+
+**R22. What the library adds to its bare structure** (D against B23, 9 pairs):
+
+| Row | Instructions | Milliseconds |
+|---|---|---|
+| Finger frame, late | +1.1–1.2 M (1.36–1.39x) | 0.99–1.21x; 95th percentile 1.23–1.26x |
+| Held finger | +0.03 M (1.06–1.07x) | +0.08–0.10 ms (1.10–1.13x) |
+| Touch-down, 2nd and 3rd | +3.6–3.7 M (1.47–1.49x) | +0.35–0.42 ms (1.25–1.33x) |
+| Start, 2nd and 3rd | +6.0–6.3 M (2.84–2.92x) | 0.81–0.96x |
+| Lift | +6.8–7.1 M (3.3–3.6x) | +2.0–3.0 ms (1.7–2.3x) |
+| First touch-down | +5.5 M (1.06x) | +0.6 ms (1.03x; 5 runs of 9) |
+
+The lift is the library's own from end to end: the bare structure's lift is at native (0.88–1.21x in milliseconds,
+1.07–1.18x in instructions) and the one-gesture page's is below it (0.79–0.82x). The start is the library's own in
+instructions; its milliseconds say nothing here (a start is one frame near a change of the host's state, R11: the bare
+structure's start reads 1.6–1.95x native in milliseconds with 0.75–0.78x native's instructions).
+
+**R23. The first touch is the bare structure's, not the library's (answers R12).** A page with one SwiftUI gesture pays
+65 M and 14.0 ms in the frame of its first touch, against UIKit's 24.6 M and 2.8 ms; a second gesture adds 11 M and
+1.6 ms; the tracking clock's first start, which the structure makes at the touch, adds 22 M and 4.3 ms (B23 against B2;
+on B3, whose clock starts with the drag, the same cost sits in the first start: +13.6 M, +2.4 ms). The library adds
+5.5 M to that. Over the first touch and the first start together native costs 10.2 ms and 42 M, the one-gesture page
+17.2 ms and 76 M, the bare structure 22.1 ms and 105 M, the library 22.5 ms and 114 M. A frame is lost at the first
+touch in 1 run of 10 with one gesture (its 14–15 ms sit at the edge of a 60 Hz frame; at 120 Hz it would not fit), in 8
+with two, in every run with the clock, and the library loses two in most runs. So two parts of it can go without
+leaving SwiftUI: the clock's first start (Stage 1 stops starting it at a touch, and it can be warmed at appear) and the
+library's own 5.5 M. The gesture's first use, 65–76 M, is the platform's; the attribution run says what it is and
+whether anything public warms it.
+
+**R24. Clock frames: the floor is not the obstacle.** A bare stepped spring costs 1.66 ms and 1.61 M a frame, native's
+deceleration frame 1.93 ms and 1.56 M: the floor is at native in instructions (1.03x) and below it in milliseconds
+(0.86x). The library's deceleration frame costs 2.90 ms and 3.87 M, 1.75x and 2.4x its own bare clock, so its excess on
+clock frames is its own work (Stage 2's and Stage 3's subject). One pass (variant C, B5) saves 13 % of the bare frame's
+milliseconds and 6 % of its instructions. The SwiftUI-animated effect (variant A, B6) costs 0.62 ms and 0.83 M, a third
+of native's deceleration frame in milliseconds, with 142 of its 147 evaluations off the main thread.
+
+**R25. The flush probe, again on a calm Mac.** In the 652 marked frames of 10 runs no block performed on the run loop
+from the gesture ran before the update that draws the move (`GPBEZ`: 0; `BEEZPAG`, the update and then the block, 414;
+the rest are the same order split over two frames). Stage 1's flush on this lane is the synchronous one.
+
 ## 3. Where the cost comes from
 
 ### 3.1 One frame, native and D
@@ -770,6 +872,12 @@ synchronous one, at the exit of the handler that wrote. The stage stays behind S
 says what the second wake costs in time; if that is as small as its instructions, the stage is dropped and nothing of
 `didScroll`'s delivery changes.
 
+**Read on the calm floor (§2.8, R21, R23, R25).** In time the clock is not as small as its instructions: a held frame
+costs 0.80–0.84 ms with it and 0.45–0.50 without, a finger frame 0.15–0.30 ms more (1.06–1.11x), and its first start
+adds 22 M and 4.3 ms to the first touch of a launch. So the stage stays, behind Stage 4 and Stage 2, with a measured
+bound of 0.15–0.35 ms a frame and 4 ms at the first touch, and with the synchronous flush (the probe's answer is the
+same on the calm run).
+
 ### 5.2 Stage 2: per-frame work equals what changes on screen
 
 **Mechanisms.**
@@ -866,6 +974,11 @@ left. Variant A's bare frame is 0.84 M, half the stepped clock's and the only on
 page with other content; the like-for-like row has not run): it is the candidate for the band's rows if they still fail
 then, on the user's go (§9, decision 4). 17.5 and the forced path have not run.
 
+**Read on the calm floor (§2.8, R24).** The bare stepped clock costs 1.66 ms and 1.61 M a frame against native's
+deceleration frame of 1.93 ms and 1.56 M, so the floor is no obstacle here and the library's 2.90 ms and 3.87 M are its
+own work. One pass is worth 13 % of the bare frame's milliseconds (0.22 ms) and 6 % of its instructions: variant C
+stays near its drop line and is decided after Stage 2. Variant A's frame is 0.62 ms and 0.83 M.
+
 ### 5.4 Stage 4: start, lift and touch-down
 
 Attribution first (Stage 0, items 3 and 7). Then, by finding:
@@ -881,6 +994,9 @@ Attribution first (Stage 0, items 3 and 7). Then, by finding:
   §2.7 (R12): 17–20 ms and one or two lost frames, most of which a bare SwiftUI page with a gesture pays too. The
   attribution run names its parts. What is the library's own is fixed here, by warming at appear where a public way
   exists. What a bare SwiftUI gesture pays over UIKit's pan goes to Stage 6's gate with its number.
+  Measured (§2.8, R23): of the first touch's 104 M and 20.6 ms, 65 M and 14.0 ms are one SwiftUI gesture's first use,
+  11 M and 1.6 ms the second gesture's, 22 M and 4.3 ms the clock's first start, 5.5 M the library's own. The later
+  touch-downs carry 3.6–3.7 M of the library's own (1.47–1.49x its bare structure).
 - Item 107's residual (D against the tip, +0.1–0.4 ms in the start and slop rows) is the same rows and is closed or explained
   by the same attribution.
 
@@ -914,11 +1030,24 @@ platform's and no further diet closes it. The options then go to the user with t
 
 It is never recorded as a known limit without that decision.
 
-**Read at the floor on 27.0 (§2.6, R2, R3).** The bare structure with two gestures is at 1.17–1.30x the native page per
-touch event, and the bare page with one gesture at 0.98–1.10x (about 1.2–1.3x the native page of its own viewport, on
-one run). If the calm run confirms it, this gate is reached on finger frames however lean the library becomes, and option
-2 needs its number first: a D cell with D60's opt-in pan as the drag source, on the tree that has it (this branch's demo
-page has no switch for it).
+**Read at the floor on 27.0, calm (§2.8, R20 to R24; replaces the loaded reading of §2.6).** The gate is reached on
+one kind of row and only there:
+
+- **Finger frames.** The bare page with one gesture is at native in milliseconds (0.89–1.11x; 1.02–1.05x like for like,
+  no sign test failing) and above it in instructions (1.04–1.12x; 1.30x like for like, 10 runs of 10). The library's
+  bare structure is at 1.00–1.18x and 1.20–1.32x (1.17–1.29x and 1.52–1.55x like for like). So however lean the library
+  becomes, a finger frame fails §4's rule in instructions, and passes or fails it in milliseconds inside the
+  instrument's noise. What is reachable in pure SwiftUI: native's milliseconds, and 1.05–1.3x its instructions.
+- **The first touch of a launch.** 14 ms and 65 M for one SwiftUI gesture against UIKit's 2.8 ms and 25 M. The
+  attribution run says whether any of it can be warmed.
+- **Everything else** has a floor at or below native: the lift (0.79–0.82x for one gesture, 0.88–1.21x for the bare
+  structure), the later touch-downs and starts in instructions, the held finger (half of native's milliseconds), and
+  the clock frames (0.86x native's deceleration frame). Those gaps are the library's own and Stages 2 to 4 close them.
+
+So the options for the finger rows go to the user with these numbers once Stages 2 and 4 have shown what is left
+(option 2 still needs its own number: a D cell with D60's opt-in pan as the drag source, on the tree that has it; this
+branch's demo page has no switch for it). Which unit decides a row on which the floor itself fails one unit and passes
+the other is a decision too (§9, decision 9).
 
 ### 5.7 Considered and not proposed
 
@@ -970,6 +1099,7 @@ page has no switch for it).
 | Whether a clock frame really takes two passes, and what one pass saves | B5 against B4 | 6 % of the bare frame (R7) |
 | Where a SwiftUI-animated effect runs off the main thread | B6, with a main-thread counter per lane | 27.0 preferred: 142 of 147 evaluations (R7). Other lanes open |
 | Native's `didScroll` cadence under the same drag | The cadence counter on NT | One touch event per frame or none (R9) |
+| Whether pure SwiftUI can reach native at all | The floor pages on a calm Mac | 27.0: finger frames at native in ms and 1.04–1.12x in instructions (1.30x like for like); the first touch 5x; every other row at or below native (§2.8). 17.5: running |
 | Whether cost grows with content | The size sweep | Open: queued |
 | What the lift, the start and the touch-down frames do (R12 to R14) | The attribution suite at 4000 Hz | Open: running |
 | What the first touch of a launch pays for, and whether once per process or once per page (R12) | The floor and attribution runs; a second page in one launch | Open |
@@ -1012,6 +1142,14 @@ page has no switch for it).
    Proposed: such a row is reported EQUAL and counts as a pass when the sign test fails in neither unit and the
    instruction medians are within 2 % of each other; everything else stays as strict as it is. Recommended: yes. Until
    decided, the tables keep the strict letters and the text says which rows are equal.
+9. **The finger rows' target, now that the floor is measured (proposed 2026-12-27; §2.8, §5.6).** The smallest
+   pure-SwiftUI scroller is at native in milliseconds on finger frames and 4–12 % above it in instructions (30 % like
+   for like), so decision 1's two-unit rule cannot be met on those rows without UIKit. The choices: (a) keep the rule
+   and take the finger rows to §5.6's options after Stages 2 and 4 (D60's opt-in UIKit pan as the drag source, measured
+   first); (b) on rows where the bare page fails one unit and passes the other, let milliseconds decide and record the
+   instruction ratio beside it; (c) a stated residual. Recommended: (a), because the instruction unit is the one that
+   the host does not move (§2.7, R11) and the user's bar is native without appeal; the decision is not needed before
+   Stages 2 and 4 have run.
 
 ## 10. Order of work
 
@@ -1079,7 +1217,7 @@ file. F11 and F12 come from logs that are not in the repository (named in each f
 
 All in the kit's scratch overlay, the same 30 rows as `nh`, no library code.
 
-| Page | What it is | Answers | Read on 27.0 (§2.6; M instructions) |
+| Page | What it is | Answers | Read on 27.0 (§2.6, a loaded Mac; M instructions per touch event. The calm run, per frame in ms and M: §2.8) |
 |---|---|---|---|
 | B0 | Native `ScrollView` (today's NT; NTs = the same inside the safe area, the floor pages' viewport) | The reference | 2.44–2.68 per touch event; NTs 2.00–2.20 |
 | B1 | Rows under one `GeometryEffect`, a `geometryGroup`, a clip; one `DragGesture(minimumDistance: 10)` writing one observable value read by one leaf | The smallest pure-SwiftUI finger frame | 2.63–2.68 |

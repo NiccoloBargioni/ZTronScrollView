@@ -11,7 +11,7 @@ import os
 // A swizzled UIApplication.sendEvent stamps the touches (down, slop = first move >= 10 pt from the down point,
 // up) of every gesture of the launch. Lines appended to <tmp>/busy.log: `RUN <label> <args>`,
 // `BUSY t=<CACurrentMediaTime> dt=<ms> busy=<ms> cpu=<ms> ev=<touch events delivered in the frame>
-// [ins=<millions of instructions> cyc=<millions of cycles>] [mi= mc=]`, `TOUCH down|slop|up t=`, `NOTE <key>=<value> ...` (what the
+// [ins=<millions of instructions> cyc=<millions of cycles>] [mi= mc= l0i= l0c= l0t= l1t=]`, `TOUCH down|slop|up t=`, `NOTE <key>=<value> ...` (what the
 // floor pages counted, `CostNotes`), `AX start=<n> end=<n>` (loaded accessibility images: AXRuntime / *.axbundle),
 // `LOAD start=<1-min> end=<1-min>`.
 //
@@ -19,12 +19,16 @@ import os
 // WHOLE PROCESS's retired instructions and cycles in the frame (`proc_pid_rusage(RUSAGE_INFO_V4)`, looked up by name: the iOS
 // SDK ships its result type and not its declaration; decision 7, kit only), absent where the call fails; `mi` / `mc` are the
 // MAIN THREAD's own (`proc_pidinfo`, PROC_PIDTHREADCOUNTS): the work the busy time is spent on, in a unit that does not
-// move with the host's load, and without the other threads' work that `ins` carries; the touches also
+// move with the host's load, and without the other threads' work that `ins` carries; `l0i` / `l0c` are the part of `mi` / `mc`
+// retired on the host's core type 0 and `l0t` / `l1t` the thread's CPU ms on core types 0 and 1 (the kernel keeps a thread's
+// counters per core type; `hw.perflevel0.name` names type 0: on an M3, the performance cores), so a frame's row says which
+// kind of core it ran on (design 2.7, R11); `NOTE perf.levels=<n>` is the number of core types; the touches also
 // post Points of Interest signposts, so a time profile recorded over a run can be cut by phase. `-ZTronCostSample <hz>` runs
 // the kit's own stack sampler of the main thread over the meter's window (`CostSampler`; attribution runs only).
 @MainActor final class D100BusyMeter: NSObject {
     static let shared = D100BusyMeter()
-    private struct Row { var t, dt, busy, cpu: Double; var ev: Int; var ins, cyc, mi, mc: UInt64 }
+    private struct Row { var t, dt, busy, cpu: Double; var ev: Int; var ins, cyc, mi, mc, l0i, l0c, l0t, l1t: UInt64 }
+    private typealias ThreadCounts = (ins: UInt64, cyc: UInt64, l0i: UInt64, l0c: UInt64, l0t: UInt64, l1t: UInt64)
     private var link: CADisplayLink?
     private var hardEnd: CFTimeInterval = 0
     private var softEnd: CFTimeInterval = .infinity
@@ -38,8 +42,15 @@ import os
     private var last: CFTimeInterval = 0
     private var events = 0
     private var counters: (ins: UInt64, cyc: UInt64)?
-    private var mainCounters: (ins: UInt64, cyc: UInt64)?
+    private var mainCounters: ThreadCounts?
     private var mainThread: UInt64 = 0
+    private var perfLevels = 0
+    /// One mach tick in ms: the kernel's per-core-type CPU times are in ticks.
+    private static let tickMs: Double = {
+        var tb = mach_timebase_info_data_t()
+        mach_timebase_info(&tb)
+        return Double(tb.numer) / Double(max(1, tb.denom)) / 1e6
+    }()
     private let scratch = UnsafeMutablePointer<UInt64>.allocate(capacity: 21)   // proc_threadcounts: 8 bytes, then 5 counters per core type
     private var rows = ContiguousArray<Row>()
     private var marks: [String] = []
@@ -77,7 +88,7 @@ import os
     /// PROC_PIDTHREADCOUNTS, flavor 34: a length, then instructions, cycles, user, system and energy per core type); nil
     /// where the call is missing or fails. Two runs of the same loop on a loaded host: 181.0 M and 180.9 M instructions,
     /// split differently between the core types.
-    private func threadCounters() -> (ins: UInt64, cyc: UInt64)? {
+    private func threadCounters() -> ThreadCounts? {
         guard let f = Self.pidInfo, mainThread != 0 else { return nil }
         scratch.update(repeating: 0, count: 21)
         let n = f(getpid(), 34, mainThread, UnsafeMutableRawPointer(scratch), 21 * 8)
@@ -85,7 +96,10 @@ import os
         let levels = min(4, Int(scratch[0] & 0xffff))
         var ins: UInt64 = 0, cyc: UInt64 = 0
         for i in 0..<levels { ins &+= scratch[1 + 5 * i]; cyc &+= scratch[2 + 5 * i] }
-        return ins > 0 ? (ins, cyc) : nil
+        perfLevels = levels
+        // core type 0 by itself, and the CPU time (user + system, mach ticks) on types 0 and 1
+        let l1t = levels > 1 ? scratch[8] &+ scratch[9] : 0
+        return ins > 0 ? (ins, cyc, scratch[1], scratch[2], scratch[3] &+ scratch[4], l1t) : nil
     }
 
     static func installIfAsked() {
@@ -188,14 +202,16 @@ import os
             ins = after.ins &- before.ins; cyc = after.cyc &- before.cyc
             counters = after
         }
-        var mi: UInt64 = 0, mc: UInt64 = 0
+        var mi: UInt64 = 0, mc: UInt64 = 0, l0i: UInt64 = 0, l0c: UInt64 = 0, l0t: UInt64 = 0, l1t: UInt64 = 0
         if let before = mainCounters, let after = threadCounters() {
             mi = after.ins &- before.ins; mc = after.cyc &- before.cyc
+            l0i = after.l0i &- before.l0i; l0c = after.l0c &- before.l0c
+            l0t = after.l0t &- before.l0t; l1t = after.l1t &- before.l1t
             mainCounters = after
         }
         if last > 0 {
             rows.append(Row(t: l.timestamp, dt: (l.timestamp - last) * 1000, busy: busy * 1000, cpu: Double(cpu) / 1e6, ev: events,
-                            ins: ins, cyc: cyc, mi: mi, mc: mc))
+                            ins: ins, cyc: cyc, mi: mi, mc: mc, l0i: l0i, l0c: l0c, l0t: l0t, l1t: l1t))
         }
         last = l.timestamp
         busy = 0; cpu = 0; events = 0
@@ -213,10 +229,14 @@ import os
         for r in rows {
             text += String(format: "BUSY t=%.4f dt=%.2f busy=%.3f cpu=%.3f ev=%d", r.t, r.dt, r.busy, r.cpu, r.ev)
             if counted { text += String(format: " ins=%.3f cyc=%.3f", Double(r.ins) / 1e6, Double(r.cyc) / 1e6) }
-            if mainCounted { text += String(format: " mi=%.3f mc=%.3f", Double(r.mi) / 1e6, Double(r.mc) / 1e6) }
+            if mainCounted {
+                text += String(format: " mi=%.3f mc=%.3f l0i=%.3f l0c=%.3f l0t=%.3f l1t=%.3f", Double(r.mi) / 1e6, Double(r.mc) / 1e6,
+                               Double(r.l0i) / 1e6, Double(r.l0c) / 1e6, Double(r.l0t) * Self.tickMs, Double(r.l1t) * Self.tickMs)
+            }
             text += "\n"
         }
         text += marks.joined()
+        if mainCounted { text += "NOTE perf.levels=\(perfLevels)\n" }
         text += CostNotes.lines()
         text += String(format: "AX start=%d end=%d vo=%d\nLOAD start=%.2f end=%.2f\nEND\n", axStart, Self.axImages(),
                        UIAccessibility.isVoiceOverRunning ? 1 : 0, loadStart, Self.load1())

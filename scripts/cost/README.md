@@ -232,6 +232,14 @@ every other run's lowest 2 s sample is 29 to 66 %). The profile lines (`busy`, `
 pull) are where the cost rise a few frames into a motion shows as cycles and not as instructions (design 2.7, R11).
 The file is 3.4 MB: one lane's every frame. It sits in a commit of its own, so that a fold can leave it out.
 
+The floor pages of the same night (`run.sh -S floor -l 27p -r 11`, one batch, 10 pairs; design 2.8), 1.2 MB, also a commit
+of its own:
+
+    COST_IDLEMIN=20 python3 $K/phases.py --from $K/reference/s0-floor-27p-2026-12-27-rows.tsv.gz --cells --cadence --profile "$(grep '^floor|' $K/configs/cells-s0.txt | cut -d'|' -f2 | paste -sd, -)" x fl27p "$(pairs floor)" 10 > /tmp/fl27p.txt
+    python3 $K/phtab.py /tmp/fl27p.txt busy; python3 $K/phtab.py /tmp/fl27p.txt Mmain; grep '^note rel-BP flush' /tmp/fl27p.txt
+
+One B23 run is void by the host's idle share (18 %), so B23's pairs are 9 and their letters read SHORT.
+
 ## Recomputing the reference tables without the raw frames
 
     for l in 27p 27f 175; do
