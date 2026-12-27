@@ -114,12 +114,16 @@ pages) answers it before any library change, and Stage 6 puts the options to the
   cycles), its bare structure 1.09–1.27x and the one-gesture page 0.93–1.17x. Decision 10 proposes that unit.
 - The first touch of a launch is the Swift runtime answering SwiftUI's first conformance questions (71–75 % of it, on
   every page with a SwiftUI gesture; none of it the library's code). Without them the SwiftUI pages' first touch is at
-  native's. A native page with a `Button` in a row should pay them too: one more floor page says it (decision 11).
+  native's. A native page with a `Button` and a `Toggle` in each row pays 190 M at its first touch-down, the ZTron
+  page on the same rows 241 M (three older runs, instructions): on such a page the row is 1.26x, not 3–4x
+  (decision 11). The same runs show an unexplained 127 M at the ZTron page's first start on those rows.
 - Two heavy frames belonged to the test driver: the 73–76 M frame of every first drag is the accessibility runtime,
   which XCUI switches on, and accessibility updates are 17 % of D's lift and 11 % of its start.
 - The lift and the start are named. D's 11–12 M over its bare structure at each is: a graph update run inside each
-  differing observable write, the flip on the whole content (every Text and shape re-checks its environment, and its
-  accessibility attachments are rebuilt), and SwiftUI's gesture machinery; the library's own code is 3–4 % of it.
+  write whose transaction differs from the pending one's (the library writes offsets unanimated and flags plain:
+  2.7 M per start, 1.5 M per lift), the flip on the whole content (every Text and shape re-checks its environment,
+  and its accessibility attachments are rebuilt), and SwiftUI's gesture machinery; the library's own code is 3–4 %
+  of it.
 - A finger frame: the library adds 0.76 M to its bare structure's 3.02 M (native 2.21 M), and a header 1.55 M more.
   Removing all of the first leaves D at 1.37x native in instructions and 1.09–1.27x in performance-core cycles.
 
@@ -759,11 +763,20 @@ What follows:
   remove it.
 - The library cannot answer SwiftUI's questions for it. The types are SwiftUI's, most of the protocols are internal,
   and no public call sends a first event before the user does.
-- **The comparison is not like for like yet.** The kit's native page has no SwiftUI gesture in its content. A native
-  page whose rows hold a `Button` or an `onTapGesture` builds a gesture graph at its first touch as well, and should
-  pay the same lookups (inferred). One floor page says it (B0g: the native page with a tap gesture on its rows;
-  appendix B). If it pays them, the first touch is no gap between a ZTron page and the native page of a real app
-  (decision 11).
+- **The comparison is not like for like.** The kit's native page has no SwiftUI gesture in its content. A native
+  page whose rows hold a control builds a gesture graph at its first touch as well, **and it pays more than the ZTron
+  page does on plain rows: 190–192 M instructions at its first touch-down** (the size sweep's native page, a `Button`
+  and a `Toggle` in each of 30 rows, in the three kit-check runs of 2026-12-23 and 24; a loaded Mac, which
+  instructions do not feel, and the same runs give the plain pages 26 M and 104 M as here). The ZTron page on the
+  same rows spends 240–241 M. What the 190 M are is not sampled: that they are the same lookups is inferred from
+  their size and place. The calm size sweep (queued) repeats the figures on ten pairs; a sampled run of that page
+  and of a native page with a tap gesture alone (B0g, appendix B) names them. So on a page with controls the first
+  touch-down is 1.26x native's, not 3–4x (decision 11).
+- **A second figure in the same three runs is not explained:** the first drag's start costs the ZTron page 127–128 M
+  on the rows with controls against 23–25 M on the native page with them and 19–27 M on its own plain rows. The
+  flip reaches 30 buttons and 30 switches there for the first time (inferred: nothing was sampled, and the program
+  has one drag, so whether a second start pays it again is not known). The size sweep carries the number; a sampled
+  three-drag run of the pair is added to the pages to run (appendix B). It bears on decision 5.
 - Whether a phone pays them at this size is not known. On a device the runtime can answer many lookups from tables
   prepared ahead of launch; whether a simulator process has them was not checked (decision 6).
 
@@ -808,13 +821,23 @@ out):
 
 Two mechanisms are read in the lift's stacks, and neither is the library's own code (0.56 M, 3 % of the lift):
 
-1. **A graph update inside each differing write.** At the lift `isDragging` (in `endTracking`'s batch) and
-   `targetOffset` (in `track(offset:zoom:)`) each notify through Observation, and on 27.0 SwiftUI's handler queues a
-   transaction and flushes what is pending on the spot (`ObservationCenter.invalidate` →
+1. **A graph update inside a write, whenever one event's writes carry different transactions.** At the lift
+   `isDragging` (in `endTracking`'s batch) and `targetOffset` (in `track(offset:zoom:)`) each notify through
+   Observation, and SwiftUI's handler flushes what is pending on the spot (`ObservationCenter.invalidate` →
    `GraphHost.asyncTransaction` → `flushTransactions` → the graph's update): 40 of the 45 samples under `willSet`. So
-   the lift runs whole update passes inside the gesture's callback, before the frame's own. Why it flushes there is
-   inferred (a queued transaction that cannot merge with the pending one, as when one write is unanimated and the next
-   is not); a floor page with two writes says it.
+   the lift runs whole update passes inside the gesture's callback, before the frame's own. **When it does is read
+   in the stacks and the source.** The library writes its offsets inside `unanimated { }`
+   (`withTransaction(\.disablesAnimations, true)`: `writeDragOffset`, `track(offset:zoom:)`) and its flags and phase
+   outside it (`beginTracking`, `beginDragging`, `endTracking`: `ZTronScrollState.swift:2304`–`2338`). A write whose
+   transaction differs from the pending one's makes SwiftUI flush the pending one first. In a finger frame every write
+   is unanimated and none flushes: 1 of 54 samples under an observed setter on D, 0 of 36 on the one-gesture page,
+   whose writes are all plain. At a start the plain `isDragging` and phase are followed by the first unanimated
+   offset: one update inside `targetOffset`'s setter, 2.7 M instructions (2.9 M with a header). At a lift an
+   unanimated offset is followed by the plain flags and those by an unanimated offset again: two updates,
+   `isDragging`'s 0.9 M and `targetOffset`'s 0.6 M (1.3 M and 0.6 M with a header). A fling: 3.7 M at its start,
+   2.5 M inside `isClockRunning`'s setter at its lift. No other phase has one (deceleration, hold and idle frames
+   update once, from the display link). The rule itself (a differing transaction flushes; equal ones merge) is
+   inferred from these four cases; floor page BW runs it in isolation.
 2. **The flip on the whole content (§3.2, cause D).** Every Text and shape style below it re-checks the environment it
    read (`ResolvedTextFilter`, `ShapeStyleResolver`, `TrackerData.hasDifferentUsedValues`), 1.5 M, and with an
    accessibility client its attachments are rebuilt, 2.5 M. Together 36 % of the lift's excess, and both grow with
@@ -1290,13 +1313,22 @@ after Stage 3.
 
 **Attributed (§2.9, R27 to R31): the stage's work list.**
 
-1. **One update per turn, not one per write.** At a lift and at a start the library writes several observed
-   properties (`isDragging` in `endTracking`'s batch, `targetOffset` in `track(offset:zoom:)`, the phase), and on 27.0
-   each differing write runs a whole graph update inside its setter (40 of 45 samples under `willSet` are in
-   `flushTransactions`). Target: the writes of one event reach SwiftUI as one pending update. How (inferred, to be
-   proved on a floor page with two writes first): the same transaction for every write of a turn, or one observed
-   change per turn carrying the others. Values, their order and the delegate's calls do not change. Bound: observation
-   1.25 M and part of the 2.0 M of graph updates per lift; 1.7 M and part of 3.3 M per start.
+1. **One update per event, not one per change of transaction.** The library writes its offsets unanimated and its
+   flags and phase plain, and SwiftUI runs a graph update inside the first write whose transaction differs from the
+   pending one's (R30): one at a start (2.7 M, 2.9 M with a header), two at a lift (1.5 M, 1.9 M with a header), one
+   at each edge of a fling (3.7 M and 2.5 M). Target: the writes of one event reach SwiftUI as one pending update.
+   The flags cannot simply move inside the unanimated transaction: `isDragging` and the phase are public and a user's
+   `.animation(_:value:)` on them must keep animating. Candidates, to be measured on floor page BW before any is
+   chosen:
+   (a) order the writes of an event so that the transaction changes once at most (plain first, then the offsets): a
+   lift's two updates become one, a start keeps its one;
+   (b) make "an offset is never animated by the surroundings" a property of the leaf that draws it (a `transaction`
+   modifier there, on while a finger or the clock writes) and write the offsets plain, so that an event's writes are
+   one transaction: no update inside a setter at all. It must leave an app-animated scroll animated (D79) and still
+   cancel a SwiftUI animation in flight without a jump, which is what `unanimated` is for today;
+   (c) one observed change per event that carries the others.
+   Values, their order and the delegate's calls do not change in any of them. Bound: at most the figures above, and
+   less if the frame's own update then does part of the same work; BW says how much.
 2. **The flip on the content (§3.2, cause D; decision 5).** Measured at 1.5 M of environment checks and 2.5 M of
    accessibility attachments per lift (0.5 M and 2.7 M per start), 36 % of the lift's excess, and both grow with the
    content. Its remedies touch D11's ruling and stay the user's.
@@ -1412,8 +1444,9 @@ has needed the whole UI suite, and D86's rule for 26+; it is listed here, not pr
 | Whether cost grows with content | The size sweep | Open: queued |
 | What the lift, the start and the touch-down frames do (R12 to R14) | The attribution suite at 4000 Hz | Read (R29 to R31): graph updates inside the observable writes, the flip's environment and accessibility work, gesture machinery; the library's own code 3–4 %. The touch-down's 3.2 M of gesture machinery: not yet named |
 | What the first touch of a launch pays for, and whether once per process or once per page (R12) | The floor and attribution runs; a second page in one launch | Read (R27): 71–75 % conformance lookups of the Swift runtime for SwiftUI's gesture types. Once per process: inferred, not run |
-| Whether a native page with a SwiftUI gesture in its rows pays the first-touch lookups too (R27) | Floor page B0g | Open: page to be added after the runs in progress |
-| Why an observable write runs a graph update inside its setter, and what makes several writes one update (R30) | A floor page with two writes in one gesture callback | Open: page to be added |
+| Whether a native page with a SwiftUI gesture in its rows pays the first-touch lookups too (R27) | The size sweep's native page with controls; floor page B0g; a sampled run of both | It pays 190–192 M at its first touch-down (three kit-check runs; the ZTron page on the same rows 240–241 M). That they are the same lookups: not sampled yet |
+| What the ZTron page's first start spends 127 M on when the rows hold controls (R27) | The size sweep; a sampled three-drag run of the pair | Open: the flip reaching the controls for the first time is the candidate |
+| Why an observable write runs a graph update inside its setter, and what makes several writes one update (R30) | A floor page with two writes in one gesture callback | Read in the stacks and the source (R30): one event's writes carry two transactions (offsets unanimated, flags plain) and each change of transaction flushes the pending one; 2.7 M per start, 1.5 M per lift. The rule in isolation and each remedy's gain: floor page BW, to be added |
 | On which kind of core the unsampled verdict runs' frames ran (R26) | The verdict cells again with the split (`sp27p`) | Running |
 | What the dearest frame of a first drag is (F8) | The attribution | Settled (R28): the accessibility runtime's image scan, on every page, because XCUI switches accessibility on |
 | What a phone's scheduler does with these frames (R11) | A device | Open (decision 6) |
@@ -1475,9 +1508,11 @@ has needed the whole UI suite, and D86's rule for 26+; it is listed here, not pr
     ms). Recommended: yes. Until decided the tables carry all three and no letter changes.
 11. **The first touch of a launch as a row (proposed 2026-12-27; §2.9, R27).** It is 71–75 % conformance lookups that
     the Swift runtime does once per process for SwiftUI's gesture types. The kit's native page has no SwiftUI gesture
-    in its content and so never asks. Proposed: judge the row against a native page with a tap gesture in its rows
-    (B0g) once that page has run; if it pays the same, the row passes or fails on what is left (the SwiftUI pages'
-    17–30 M against native's 26 M). Recommended: yes, after B0g. Until then the row stays as §4 has it.
+    in its content and so never asks; with a `Button` and a `Toggle` in each row it spends 190 M at its first
+    touch-down (R27). Proposed: judge the first touch on the pair with controls in the rows (the size sweep's `nhc`
+    pair, three drags), where both pages build a gesture graph, and keep the plain pair's first touch as a reported
+    row without a letter. Recommended: yes, once the calm size sweep and a sampled run of that pair are in. Until
+    then the row stays as §4 has it.
 
 ## 10. Order of work
 
@@ -1568,8 +1603,9 @@ Pages to add (after the runs of 2026-12-27; §2.9):
 
 | Page | What it is | Answers |
 |---|---|---|
-| B0g | B0 with a tap gesture on its rows | Does a native page with one SwiftUI gesture pay the first touch's conformance lookups (R27, decision 11)? |
-| BW | B1 whose gesture callback writes two observed values, in one transaction and in two | When does SwiftUI run a graph update inside an observable write (R30), and what makes two writes one update? |
+| B0g | B0 with a tap gesture on its rows, and B0 with each row a `Button` (B0b) | What a native page with one SwiftUI gesture or control pays at its first touch, sampled (R27, decision 11). The size sweep's page with a `Button` and a `Toggle` per row already shows 190 M |
+| NT-nhc, D-nhc with three drags, sampled | The size sweep's pair with controls, programs `n3`, the sampler on | What both pages' first touch is made of, and whether the ZTron page's 127 M at its first start comes back at a second start (R27, decision 5) |
+| BW | B1 with a flag written at the drag's edges and read by one leaf, in five variants: every write plain (BW0); the offset unanimated and no flag (BWu); the library's order, flag plain and offsets unanimated, `[flag][offset]` at the start and `[offset][flag][offset]` at the lift (BW1); the same with `[flag][offset]` at the lift (BW3); every write plain and the leaf's own `transaction` modifier disabling animations (BWc) | Does a change of transaction inside one event run a graph update inside the write (R30), what does each cost, and what do Stage 4's candidates (a) and (b) save? |
 | B2m | B2 with the observer attached only while the page moves | What a drag from rest costs with one gesture and a catch still possible in motion (§5.6) |
 
 B1 against B0 says whether D's excess is the library's own structure or the platform's floor. That one comparison decides how

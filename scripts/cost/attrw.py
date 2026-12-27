@@ -21,6 +21,10 @@ so the apps and the extracted frameworks are not needed)."""
 import sys, os, glob, collections, bisect
 kit, out, lane, ph, gs, cells = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], [int(x) - 1 for x in sys.argv[5].split(',')], sys.argv[6].split(',')
 unit = sys.argv[7] if len(sys.argv) > 7 else 'mi'
+# Optional 8th argument `A<B`: also the weight of the samples in which a frame named A was called, directly or not, from a
+# frame named B (`A` alone: any sample with a frame named A). `flushTransactions<.setter` = a graph update that SwiftUI ran
+# inside an observable write.
+under = (sys.argv[8].split('<') + [None])[:2] if len(sys.argv) > 8 else None
 UI = {'mi': 7, 'mc': 8, 'ms': 2}[unit]
 sys.path.insert(0, kit)
 import phases, attribute
@@ -52,6 +56,7 @@ ORDER = ['library, own code', 'kit page, own code'] + [n for n, _ in SPEC] + [n 
 busy = sorted(glob.glob(os.path.join(out, 'raw', '*%s*-b0.busy.log' % lane)))
 namer = attribute.Namer(os.path.join(S0, 'apps'), os.path.join(S0, 'dsc'), os.path.join(out, 'names-%s.json' % lane), False)
 res = {c: collections.Counter() for c in cells}; occ = collections.Counter(); meter = collections.Counter(); pend = []
+und = collections.Counter(); undby = {c: collections.Counter() for c in cells}
 for b in busy:
     logs = {r['label']: r for r in phases.read_busy([b]).values()}
     for f in sorted(glob.glob(b.replace('.busy.log', '.samples') + '/*.zsmp*')):
@@ -89,6 +94,11 @@ namer.resolve()
 for cfg, st, w in pend:
     cat = None
     named = [namer.name(fr) for fr in st]            # leaf first
+    if under:
+        ia = next((i for i, n in enumerate(named) if under[0] in n[0]), None)
+        ib = None if ia is None or under[1] is None else next((i for i in range(ia + 1, len(named)) if under[1] in named[i][0]), None)
+        if ia is not None and (under[1] is None or ib is not None):
+            und[cfg] += w; undby[cfg][named[ib if ib is not None else ia][0][:70]] += w
     for sym, image, own in named:
         if own in attribute.LIBRARY: cat = 'library, own code'; break
         if own == 'demo page + kit': cat = 'kit page, own code'; break
@@ -107,3 +117,7 @@ for name in ORDER:
     print('  %-28s' % name + ''.join('%9.2f %3.0f%% ' % (res[c][name] / max(1, occ[c]), 100.0 * res[c][name] / max(1e-9, meter[c])) for c in cells))
 print('  %-28s' % 'all (the meter)' + ''.join('%9.2f      ' % (meter[c] / max(1, occ[c])) for c in cells))
 print('  %-28s' % 'occurrences' + ''.join('%9d      ' % occ[c] for c in cells))
+if under:
+    print('  %-28s' % ('%s%s' % (under[0], ' under ' + under[1] if under[1] else ''))[:28] + ''.join('%9.2f %3.0f%% ' % (und[c] / max(1, occ[c]), 100.0 * und[c] / max(1e-9, meter[c])) for c in cells))
+    for c in cells:
+        for nm, w in undby[c].most_common(4): print('      %-14s %7.2f  %s' % (c.replace('rel-', ''), w / max(1, occ[c]), nm))

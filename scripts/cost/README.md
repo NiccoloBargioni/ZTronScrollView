@@ -261,7 +261,10 @@ One B23 run is void by the host's idle share (18 %), so B23's pairs are 9 and th
   `phases.py` does not read the split yet (its rows keep nine fields); logs of an older meter have none and `cores.py`
   says so.
 - **`attrw.py`** is `attribute.py`'s question asked in instructions: a sample is weighted by the instructions of the
-  frame it was taken in and goes to one category of work. Use it to compare pages; `attribute.py`'s time shares compare
+  frame it was taken in and goes to one category of work. An eighth argument `A<B` adds the weight of the samples in
+  which a frame named A was called from a frame named B: `... lift 2,3 rel-D-nh mi 'flushTransactions<.setter'` is
+  the graph update SwiftUI runs inside an observable write when one event's writes carry different transactions
+  (design 2.9, R30). Use it to compare pages; `attribute.py`'s time shares compare
   them only when they ran on the same kind of core. It needs no apps and no extracted frameworks, only the names file
   of the run.
 - **The sampler moves the host's choice of core**, so a sampled run's ms are not an unsampled run's. Instructions do

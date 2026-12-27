@@ -95,10 +95,17 @@ Open:
   verdict lines have no performance-core cycles yet (kit work for after the chain, with a second fling in a launch;
   F8's frame, which falls on a 0.31 s fling's lift, is the accessibility runtime's: R28).
 - Design R27: the first touch is conformance lookups, once per process by the runtime's cache (inferred: a run is one
-  launch and one page). Whether a native page with a SwiftUI gesture in its rows pays them too is not measured: floor
-  page B0g, to add. Whether a phone pays them at this size: unknown.
-- Design R30: why SwiftUI runs a graph update inside an observable write, and what makes several writes one update, is
-  inferred (a transaction that cannot merge): floor page BW, to add, before Stage 4's first item is designed.
+  launch and one page). The native page with a `Button` and a `Toggle` in each row spends 190–192 M at its first
+  touch-down (the three kit-check runs of 2026-12-23/24, read on 2026-12-27; plain native 26 M, the ZTron page on
+  plain rows 104 M, on the rows with controls 240–241 M), so on a page with controls the row is 1.26x, not 3–4x; what
+  the 190 M are is not sampled (B0g, B0b and a sampled `nhc` pair, to add). Not explained: the ZTron page's first
+  start on rows with controls costs 127–128 M (native 23–25 M); the calm size sweep carries the number. Whether a
+  phone pays the lookups at this size: unknown.
+- Design R30: the graph update inside an observable write is read in the stacks and the source: the library writes
+  offsets inside `unanimated { }` and flags plain (`ZTronScrollState.swift:2304`–`2338`), and each change of
+  transaction inside one event flushes the pending one (one update per start, 2.7 M; two per lift, 1.5 M; none in a
+  finger frame). The rule in isolation and what each remedy of design §5.4 item 1 saves: floor page BW, five
+  variants, to add before Stage 4's first item is designed.
 - Design R31: the touch-down's 3.2 M of gesture and hit-test machinery over the bare structure is not named (the
   samples of `s0-attr-27p-2026-12-27.tar.gz` can say).
 - Design R32: an environment value that changes every frame on a header page (0.49 M of environment checks a frame)
