@@ -1557,9 +1557,10 @@ updates nothing per frame. Its finger frame is 2.29 M at 30 rows (1.01x native, 
 10.93 M at 300 rows (1.14x native in instructions, 1.03x in cycles at equal cores, 0.94x in milliseconds). Its
 later lifts and touch-downs are below native's (0.79x and 0.86–0.91x) and its later starts 0.75x at 30 rows and
 1.04x at 300; its first touch-down and first lift of a launch are the SwiftUI gesture's first use, as on every
-floor page. Per row 0.032 M against 0.027 M. So what a moved SwiftUI row costs on 17.5 is SwiftUI's update and render of the moved subtree,
-not Core Animation's work and not the rows' drawing. This is a measurement in the kit's scratch, not a proposal:
-a UIKit-hosted content layer is outside the non-negotiables as they stand (§5.6, §5.7).
+floor page. Per row 0.032 M against 0.027 M. So what a moved SwiftUI row costs on 17.5 is SwiftUI's update and
+render of the moved subtree, not Core Animation's work and not the rows' drawing. This is a measurement in the
+kit's scratch, not a proposal: a UIKit-hosted content layer is outside the non-negotiables as they stand (§5.6,
+§5.7).
 
 **R64. The transacted write is free on 17.5 (refutes R50's candidate).** B23t reads 4.04 M a frame against B23's
 4.12 M (0.98x), and its starts and lifts are B23's (4.05 against 4.17 M, 2.99 against 2.99 M). So writing the
@@ -1583,7 +1584,7 @@ medians). The library needs the group (the rotation seam, `ContentLayerGroup`), 
 **What this does to the plan** (details at each stage, §5):
 
 - Stage 4 comes first on 17.5. A start and a lift of 31–55 ms at every drag of a 300-row page are hitches a
-  finger sees, and they grow with the content; the per-frame rows are tenths of a millisecond.
+  finger sees, and they grow with the content; the per-frame rows differ by one or two milliseconds.
 - Stage 5 has no structural remedy on 17.5: the library's reach is its own 0.024 M of 0.107 M per row and frame
   (the fourth set says which wrapper), and the 0.055 M per row between the bare structure and native stays
   unless the rows are moved by UIKit (R63). §5.6's gate is reached for 17.5's finger frames; the options there
