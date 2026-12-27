@@ -31,10 +31,28 @@ import Observation
 //   floorB2d  B3 with the observer gesture attached by name and disabled (18+; before: masked to the subviews)
 //   floorB23p B23 with a simultaneous magnify gesture that does nothing (the library's pinch on a page that cannot zoom)
 //   floorB23q B23p with the magnify gesture attached by name and disabled
+// The third set (design 2.11: what a finger frame's work per row is on 17.5; suite `floor3`). B1 with ONE thing changed
+// between the rows and the effect, or the effect itself; the choice is made once, in a view that is never re-evaluated:
+//   floorB1v  B1 through the third set's wrapper, nothing changed (the wrapper's own cost: it must read as B1)
+//   floorB1n  B1 without the geometry group
+//   floorB1c  B1 with a compositing group in the geometry group's place
+//   floorB1k  B1 with the rows clipped to their own bounds between the geometry group and the effect
+//   floorB1g  B1 with a compositing group between the geometry group and the effect
+//   floorB1o  B1 moved by `.offset(y:)` in place of the GeometryEffect
+//   floorB1a  B1 with the rows hidden from accessibility (XCUI switches accessibility on: what part of a frame is its)
+//   floorB0p  the NATIVE page in the floor pages' viewport with the plain rows (B0g's page without the gestures)
+//   floorB0a  B0p with the rows hidden from accessibility
+//   floorB23t B23 with the offset written inside the library's transaction (`CostFloor.unanimated`, as
+//             `ZTronScrollState.writeDragOffset` writes it): whether a transacted write under a ticking clock is drawn
+//             in an update of its own, beside the tick's (17.5: the library page's two updates a frame, design 2.12)
+//   floorB1u  the rows in a hosting controller of their own inside a UIKit view, moved from the gesture by that view's
+//             transform: no SwiftUI view reads the offset, so a frame is the gesture and one layer change (the bound of
+//             design 5.7's option, a content layer moved outside SwiftUI; the kit's scratch only)
 // `-ZTronCostRowControls 1` gives every floor page the size sweep's rows (a Button and a Toggle each), as the native page.
 // Counted for the meter's NOTE line: floor.rows (bodies of the rows' container: 1 = never re-evaluated), floor.tick,
 // floor.effect.main / floor.effect.off (effect evaluations on and off the main thread), floor.tap, floor.gate (bodies of
-// the flag's leaves).
+// the flag's leaves), floor.variant.body (the third set's wrapper: 1), floor.move (B1u's moves; floor.hosted.size =
+// the hosted rows' size).
 
 enum CostFloor {
     static let forced = ProcessInfo.processInfo.arguments.contains("-ZTronForceAllFallbacks")
@@ -313,6 +331,7 @@ struct CostFloorScreen: View {
     @State private var hot = FloorHot()
     @State private var marker = FloorHot()
     @State private var phase = FloorPhase()
+    @State private var mover = FloorMover()
     private let rows = Int(HeaderDemo.argument("-ZTronShortRows", "30")) ?? 30
 
     var body: some View {
@@ -329,8 +348,13 @@ struct CostFloorScreen: View {
         case "floorB2": pull(observer: true, clock: false, probe: false)
         case "floorB3": pull(observer: false, clock: true, probe: false)
         case "floorB23": pull(observer: true, clock: true, probe: false)
+        case "floorB23t": pull(observer: true, clock: true, probe: false, transacted: true)
         case "floorBP": pull(observer: false, clock: false, probe: true)
-        case "floorB0g", "floorB0b": FloorNativePage(kind: kind, rows: rows)
+        case "floorB0g", "floorB0b", "floorB0p", "floorB0a": FloorNativePage(kind: kind, rows: rows)
+        case "floorB1v", "floorB1n", "floorB1c", "floorB1k", "floorB1g", "floorB1o", "floorB1a":
+            pull(observer: false, clock: false, probe: false, moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot)))
+        case "floorB1u":
+            pull(observer: false, clock: false, probe: false, moved: FloorHosted(rows: rows, mover: mover), mover: mover)
         case "floorBW0", "floorBW1", "floorBW3", "floorBWc", "floorBF": FloorEdgePage(kind: kind, rows: rows)
         case "floorB2d": pull(observer: false, clock: true, probe: false).modifier(FloorExtraGesture(kind: kind))
         case "floorB23p", "floorB23q": pull(observer: true, clock: true, probe: false).modifier(FloorExtraGesture(kind: kind))
@@ -343,19 +367,29 @@ struct CostFloorScreen: View {
         Color.clear.overlay(alignment: .top) { content }.clipped().contentShape(Rectangle())
     }
 
-    private func pull(observer: Bool, clock: Bool, probe: Bool) -> some View {
+    private func pull(observer: Bool, clock: Bool, probe: Bool, transacted: Bool = false) -> some View {
+        pull(observer: observer, clock: clock, probe: probe, transacted: transacted,
+             moved: FloorRows(count: rows).modifier(FloorGroup()).modifier(FloorLeaf(hot: hot, tag: probe ? 1 : 0)))
+    }
+
+    /// `moved`: the rows with their group and the leaf that moves them (the third set changes only this). `mover`: B1u's
+    /// UIKit move, made from the gesture beside the write that nothing reads there. `transacted`: B23t's write.
+    private func pull<Moved: View>(observer: Bool, clock: Bool, probe: Bool, transacted: Bool = false, moved: Moved,
+                                   mover: FloorMover? = nil) -> some View {
         let hot = hot, marker = marker, phase = phase
         let drag = DragGesture(minimumDistance: 10)
             .onChanged { value in
                 if clock, !observer, !phase.ticking { phase.ticking = true }
-                hot.y = phase.base + value.translation.height
+                let y = phase.base + value.translation.height
+                if transacted { CostFloor.unanimated { hot.y = y } } else { hot.y = y }
+                mover?.move(to: y)
                 if probe { FloorProbe.gestureWrote(marker, hot.y) }
             }
             .onEnded { _ in
                 phase.base = hot.y
                 if clock, !observer { phase.ticking = false }
             }
-        return frame(FloorRows(count: rows).modifier(FloorGroup()).modifier(FloorLeaf(hot: hot, tag: probe ? 1 : 0)))
+        return frame(moved)
             .overlay(alignment: .topLeading) {
                 if probe { Color.red.frame(width: 4, height: 4).modifier(FloorLeaf(hot: marker, tag: 2)) }
             }
@@ -417,12 +451,15 @@ struct FloorNativePage: View {
                     ForEach(0..<rows, id: \.self) { i in
                         Button { CostNotes.bump("floor.tap") } label: { HeaderRow(index: i) }.buttonStyle(.plain)
                     }
-                } else {
+                } else if kind == "floorB0g" {
                     ForEach(0..<rows, id: \.self) { i in
                         HeaderRow(index: i).onTapGesture { CostNotes.bump("floor.tap") }
                     }
+                } else {
+                    ForEach(0..<rows, id: \.self) { HeaderRow(index: $0) }
                 }
             }
+            .modifier(FloorAXHidden(on: kind == "floorB0a"))
         }
         .padding(.vertical, 1)
     }
@@ -583,4 +620,116 @@ struct FloorExtraGesture: ViewModifier {
             }
         }
     }
+}
+
+// MARK: The third set (design 2.11)
+
+/// Hides its content from accessibility or leaves it as it is, decided once.
+struct FloorAXHidden: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+        if on { content.accessibilityHidden(true) } else { content }
+    }
+}
+
+@available(iOS 17.0, *)
+struct FloorOffsetLeafO: ViewModifier {
+    let hot: FloorHotO
+    func body(content: Content) -> some View { content.offset(y: hot.y) }
+}
+
+struct FloorOffsetLeafC: ViewModifier {
+    @ObservedObject var hot: FloorHotC
+    func body(content: Content) -> some View { content.offset(y: hot.y) }
+}
+
+/// B1o's hot leaf: `FloorLeaf` with SwiftUI's own offset in the GeometryEffect's place.
+struct FloorOffsetLeaf: ViewModifier {
+    let hot: FloorHot
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *), let o = hot.o as? FloorHotO {
+            content.modifier(FloorOffsetLeafO(hot: o))
+        } else {
+            content.modifier(FloorOffsetLeafC(hot: hot.c))
+        }
+    }
+}
+
+/// What stands between the rows and the screen on a page of the third set. `content` is the rows' placeholder and
+/// neither `kind` nor `hot` changes, so this body runs once: the hot leaf below it is B1's own (`FloorLeaf`), or B1o's.
+struct FloorVariant: ViewModifier {
+    let kind: String
+    let hot: FloorHot
+
+    func body(content: Content) -> some View {
+        let _ = CostNotes.bump("floor.variant.body")
+        switch kind {
+        case "floorB1n": content.modifier(FloorLeaf(hot: hot))
+        case "floorB1c": content.compositingGroup().modifier(FloorLeaf(hot: hot))
+        case "floorB1k": content.modifier(FloorGroup()).clipped().modifier(FloorLeaf(hot: hot))
+        case "floorB1g": content.modifier(FloorGroup()).compositingGroup().modifier(FloorLeaf(hot: hot))
+        case "floorB1o": content.modifier(FloorGroup()).modifier(FloorOffsetLeaf(hot: hot))
+        case "floorB1a": content.accessibilityHidden(true).modifier(FloorGroup()).modifier(FloorLeaf(hot: hot))
+        default: content.modifier(FloorGroup()).modifier(FloorLeaf(hot: hot))
+        }
+    }
+}
+
+// MARK: B1u (the third set): the rows hosted in a UIKit view, moved by its layer and never by SwiftUI
+
+/// Where B1u's gesture writes. No SwiftUI view reads it: a frame of the pull is the gesture and one layer transform.
+@MainActor final class FloorMover {
+    weak var target: UIView?
+
+    func move(to y: CGFloat) {
+        CostNotes.bump("floor.move")
+        target?.transform = CGAffineTransform(translationX: 0, y: y)
+    }
+}
+
+/// The rows in a hosting controller of their own (without a safe area: a moved hosting view must not lay its root out
+/// again as it crosses the window's insets), at their fitting height, inside a view that clips them to the scroller's frame.
+final class FloorHostController: UIViewController {
+    private let host: UIHostingController<FloorRows>
+    private let mover: FloorMover
+    private var fitted = CGSize.zero
+
+    init(rows: Int, mover: FloorMover) {
+        host = UIHostingController(rootView: FloorRows(count: rows))
+        self.mover = mover
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError("not from a nib") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .clear
+        view.clipsToBounds = true
+        if #available(iOS 16.4, *) { host.safeAreaRegions = [] }
+        host.view.backgroundColor = .clear
+        addChild(host)
+        view.addSubview(host.view)
+        host.didMove(toParent: self)
+        mover.target = host.view
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let width = view.bounds.width
+        guard width > 0, width != fitted.width else { return }
+        fitted = CGSize(width: width, height: host.sizeThatFits(in: CGSize(width: width, height: 1_000_000)).height)
+        // Bounds and centre, not the frame: the view carries the pull's transform.
+        host.view.bounds = CGRect(origin: .zero, size: fitted)
+        host.view.center = CGPoint(x: fitted.width / 2, y: fitted.height / 2)
+        CostNotes.set("floor.hosted.size", "\(Int(fitted.width))x\(Int(fitted.height))")
+    }
+}
+
+struct FloorHosted: UIViewControllerRepresentable {
+    let rows: Int
+    let mover: FloorMover
+
+    func makeUIViewController(context: Context) -> FloorHostController { FloorHostController(rows: rows, mover: mover) }
+    func updateUIViewController(_ controller: FloorHostController, context: Context) {}
 }
