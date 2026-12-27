@@ -239,3 +239,31 @@ floor2|rel-BF300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBF -ZTronShortRow
 floor2|rel-BW0c300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBW0 -ZTronCostRowControls 1 -ZTronShortRows 300 -ZTronCostSample 4000
 floor2|rel-BFc300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBF -ZTronCostRowControls 1 -ZTronShortRows 300 -ZTronCostSample 4000
 pairs|floor2|rel-NT-nh300:rel-D-nh300 rel-NT-nhc300:rel-D-nhc300 rel-BW0r300:rel-BF300 rel-BW0c300:rel-BFc300 rel-BF300:rel-D-nh300 rel-BFc300:rel-D-nhc300
+
+# The fourth set of floor pages (design 2.12, 2.13; harness/overlay CostFloorScreens.swift), three drags each, with the
+# stack sampler (roots.py reads the split by run-loop root on 17.5, attrw.py the categories on 27.0): B1 with the
+# library's named coordinate spaces (B1s), with its safe-area modifier (B1i), with rows whose background does not
+# read the safe area (B1e), moved by a visual effect (B1x); and the chain from the bare structure to the library page:
+# B23, B23t (the offset written inside the library's transaction), B23L (B23t with everything static the library
+# puts around its content), D. At 30 and 300 rows.
+floor4|rel-NTs-nh|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 30 -ZTronCostNativeSafe 1 -ZTronCostSample 4000
+floor4|rel-B1|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1 -ZTronShortRows 30 -ZTronCostSample 4000
+floor4|rel-B1s|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1s -ZTronShortRows 30 -ZTronCostSample 4000
+floor4|rel-B1i|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1i -ZTronShortRows 30 -ZTronCostSample 4000
+floor4|rel-B1e|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1e -ZTronShortRows 30 -ZTronCostSample 4000
+floor4|rel-B1x|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1x -ZTronShortRows 30 -ZTronCostSample 4000
+floor4|rel-B23|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23 -ZTronShortRows 30 -ZTronCostSample 4000
+floor4|rel-B23t|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23t -ZTronShortRows 30 -ZTronCostSample 4000
+floor4|rel-B23L|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23L -ZTronShortRows 30 -ZTronCostSample 4000
+floor4|rel-D-nh|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronShortRows 30 -ZTronCostSample 4000
+floor4|rel-NTs-nh300|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 300 -ZTronCostNativeSafe 1 -ZTronCostSample 4000
+floor4|rel-B1r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1 -ZTronShortRows 300 -ZTronCostSample 4000
+floor4|rel-B1s300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1s -ZTronShortRows 300 -ZTronCostSample 4000
+floor4|rel-B1i300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1i -ZTronShortRows 300 -ZTronCostSample 4000
+floor4|rel-B1e300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1e -ZTronShortRows 300 -ZTronCostSample 4000
+floor4|rel-B1x300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1x -ZTronShortRows 300 -ZTronCostSample 4000
+floor4|rel-B23t300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23t -ZTronShortRows 300 -ZTronCostSample 4000
+floor4|rel-B23L300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23L -ZTronShortRows 300 -ZTronCostSample 4000
+floor4|rel-D-nh300|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronShortRows 300 -ZTronCostSample 4000
+pairs|floor4|rel-B1:rel-B1s rel-B1:rel-B1i rel-B1:rel-B1e rel-B1:rel-B1x rel-NTs-nh:rel-B1e rel-NTs-nh:rel-B1x rel-B23:rel-B23t rel-B23t:rel-B23L rel-B23L:rel-D-nh rel-NTs-nh:rel-B23L
+pairs|floor4|rel-B1r300:rel-B1s300 rel-B1r300:rel-B1i300 rel-B1r300:rel-B1e300 rel-B1r300:rel-B1x300 rel-NTs-nh300:rel-B1e300 rel-NTs-nh300:rel-B1x300 rel-B1r300:rel-B23t300 rel-B23t300:rel-B23L300 rel-B23L300:rel-D-nh300 rel-NTs-nh300:rel-B23L300

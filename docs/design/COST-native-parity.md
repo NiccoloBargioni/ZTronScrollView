@@ -2197,5 +2197,16 @@ that is never re-evaluated.
 | B23t | B23 with the offset written inside the library's transaction, as `ZTronScrollState.writeDragOffset` writes it | Whether a transacted write under a ticking clock is drawn in an update of its own beside the tick's (R50): Stage 1's bound on 17.5 |
 | B1u | The rows in a hosting controller of their own inside a UIKit view, moved from the gesture by that view's transform; no SwiftUI view reads the offset | What a frame costs when it is the gesture and one layer change: the bound of the option §5.7 lists as not proposed. A measurement in the kit's scratch, not a proposal |
 
+The fourth set (after the attribution and the size sweep on 17.5, §2.12 and §2.13; suite `floor4`, every cell with
+the sampler), at 30 and at 300 rows: what the library has between its rows and the screen, piece by piece.
+
+| Page | What it is | Answers |
+|---|---|---|
+| B1s | B1 with the library's three named coordinate spaces, two under the geometry group and one above the effect | Whether named spaces in a moved row's transform chain cost per row (on 17.5 a finger frame compares coordinate-space names per row, twice as often on the library page as on the bare structure; §2.12) |
+| B1i | B1 with `.ignoresSafeArea(.all, edges: .vertical)` above the effect, as the library's viewport has | Whether the safe-area modifier changes what each row's background resolves per frame (R51) |
+| B1e | B1 with rows whose background does not read the safe area (`ignoresSafeAreaEdges: []`) | What part of a moved row's cost is its background resolving the safe area through the moving transform (R51). The rows are the app's, so this sizes the rule; it is not a library change |
+| B1x | B1 moved by a visual effect's offset (17 and later) in the `GeometryEffect`'s place | Whether a visual effect moves rows for less per row. If it does, whether hit-testing follows the drawn rows has to be checked before it is an option |
+| B23L | B23t with everything the library puts around its content that does not change during a drag, in the library's order: the backdrop's and the overlays' slots, two environment values, the size measure with its transaction hook, two named spaces, the header's reserve, the layout host, the layer group, `.disabled`, the shape shift, the completion observer's transaction hook, hit-testing, the viewport's named space, the safe area. No library code | The chain B23, B23t, B23L, D splits the library's excess over its bare structure into the transacted write, its static wrappers, and its own per-frame bodies and code (Stage 2's and Stage 5's reach) |
+
 B1 against B0 says whether D's excess is the library's own structure or the platform's floor. That one comparison decides how
 far Stages 1 and 2 can go and whether Stage 6 is ever reached.

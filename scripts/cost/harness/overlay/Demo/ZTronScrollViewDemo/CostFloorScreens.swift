@@ -48,11 +48,20 @@ import Observation
 //   floorB1u  the rows in a hosting controller of their own inside a UIKit view, moved from the gesture by that view's
 //             transform: no SwiftUI view reads the offset, so a frame is the gesture and one layer change (the bound of
 //             design 5.7's option, a content layer moved outside SwiftUI; the kit's scratch only)
+// The fourth set (design 2.12, 2.13; suite `floor4`): what the library has between its rows and the screen, piece by piece.
+//   floorB1s  B1 with the library's three named coordinate spaces (two under the group, one above the effect)
+//   floorB1i  B1 with `.ignoresSafeArea(.all, edges: .vertical)` above the effect, as the library's viewport has
+//   floorB1e  B1 with rows whose background does not read the safe area (`ignoresSafeAreaEdges: []`): what part of a
+//             moved row's cost is its background resolving the safe area through the moving transform (R51)
+//   floorB1x  B1 moved by a visual effect's offset (17+) in place of the GeometryEffect
+//   floorB23L B23t with everything the library puts around its content that does not change during a drag, in its order
+//             (`FloorLibraryChain`): what is left between it and the library page is the library's own hot leaves and code
 // `-ZTronCostRowControls 1` gives every floor page the size sweep's rows (a Button and a Toggle each), as the native page.
 // Counted for the meter's NOTE line: floor.rows (bodies of the rows' container: 1 = never re-evaluated), floor.tick,
 // floor.effect.main / floor.effect.off (effect evaluations on and off the main thread), floor.tap, floor.gate (bodies of
 // the flag's leaves), floor.variant.body (the third set's wrapper: 1), floor.move (B1u's moves; floor.hosted.size =
-// the hosted rows' size).
+// the hosted rows' size), floor.chain.body (B23L's chain: 1), floor.chain.tx (calls of its two transaction hooks),
+// floor.chain.size (its size measure's reports).
 
 enum CostFloor {
     static let forced = ProcessInfo.processInfo.arguments.contains("-ZTronForceAllFallbacks")
@@ -204,11 +213,15 @@ struct FloorGroup: ViewModifier {
 
 struct FloorRows: View {
     let count: Int
+    /// B1e: rows whose background does not read the safe area.
+    var plain = false
     var body: some View {
         let _ = CostNotes.bump("floor.rows")
         VStack(spacing: 0) {
             // As the native page (harness/D.patch): -ZTronCostRowControls 1 = the size sweep's rows.
-            if CostRows.controls {
+            if plain {
+                ForEach(0..<count, id: \.self) { FloorPlainRow(index: $0) }
+            } else if CostRows.controls {
                 ForEach(0..<count, id: \.self) { CostControlRow(index: $0) }
             } else {
                 ForEach(0..<count, id: \.self) { HeaderRow(index: $0) }
@@ -355,6 +368,14 @@ struct CostFloorScreen: View {
             pull(observer: false, clock: false, probe: false, moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot)))
         case "floorB1u":
             pull(observer: false, clock: false, probe: false, moved: FloorHosted(rows: rows, mover: mover), mover: mover)
+        case "floorB1s", "floorB1i", "floorB1x":
+            pull(observer: false, clock: false, probe: false, moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot)))
+        case "floorB1e":
+            pull(observer: false, clock: false, probe: false,
+                 moved: FloorRows(count: rows, plain: true).modifier(FloorGroup()).modifier(FloorLeaf(hot: hot)))
+        case "floorB23L":
+            pull(observer: true, clock: true, probe: false, transacted: true,
+                 moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot)))
         case "floorBW0", "floorBW1", "floorBW3", "floorBWc", "floorBF": FloorEdgePage(kind: kind, rows: rows)
         case "floorB2d": pull(observer: false, clock: true, probe: false).modifier(FloorExtraGesture(kind: kind))
         case "floorB23p", "floorB23q": pull(observer: true, clock: true, probe: false).modifier(FloorExtraGesture(kind: kind))
@@ -670,8 +691,155 @@ struct FloorVariant: ViewModifier {
         case "floorB1g": content.modifier(FloorGroup()).compositingGroup().modifier(FloorLeaf(hot: hot))
         case "floorB1o": content.modifier(FloorGroup()).modifier(FloorOffsetLeaf(hot: hot))
         case "floorB1a": content.accessibilityHidden(true).modifier(FloorGroup()).modifier(FloorLeaf(hot: hot))
+        case "floorB1s":
+            content.modifier(FloorNamedSpace(name: "floor.space.content")).modifier(FloorNamedSpace(name: "floor.space.nested"))
+                .modifier(FloorGroup()).modifier(FloorLeaf(hot: hot)).modifier(FloorNamedSpace(name: "floor.space.viewport"))
+        case "floorB1i": content.modifier(FloorGroup()).modifier(FloorLeaf(hot: hot)).ignoresSafeArea(.all, edges: .vertical)
+        case "floorB1x": content.modifier(FloorGroup()).modifier(FloorVisualLeaf(hot: hot))
+        case "floorB23L": content.modifier(FloorLibraryChain(hot: hot))
         default: content.modifier(FloorGroup()).modifier(FloorLeaf(hot: hot))
         }
+    }
+}
+
+// MARK: The fourth set (design 2.12, 2.13)
+
+/// B1e's row: `HeaderRow` with a background that does not read the safe area. The style overload the demo's rows use
+/// ignores every safe-area edge by default, so each row resolves the safe area through the moving transform.
+struct FloorPlainRow: View {
+    let index: Int
+    var body: some View {
+        Text("Row \(index)")
+            .frame(maxWidth: .infinity, minHeight: 50, maxHeight: 50)
+            .background(index % 2 == 0 ? Color.blue.opacity(0.12) : Color.green.opacity(0.12), ignoresSafeAreaEdges: [])
+            .accessibilityIdentifier("header.row.\(index)")
+    }
+}
+
+/// A named coordinate space, attached as the library attaches its own (`NamedSpaceModifier`).
+struct FloorNamedSpace: ViewModifier {
+    let name: String
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *), !CostFloor.forced { content.coordinateSpace(.named(name)) } else { content.coordinateSpace(name: name) }
+    }
+}
+
+@available(iOS 17.0, *)
+struct FloorVisualLeafO: ViewModifier {
+    let hot: FloorHotO
+    func body(content: Content) -> some View {
+        let y = hot.y
+        content.visualEffect { effect, _ in effect.offset(y: y) }
+    }
+}
+
+/// B1x's hot leaf: the offset as a visual effect (17+; before, and with every fallback forced, B1o's offset).
+struct FloorVisualLeaf: ViewModifier {
+    let hot: FloorHot
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *), let o = hot.o as? FloorHotO {
+            content.modifier(FloorVisualLeafO(hot: o))
+        } else {
+            content.modifier(FloorOffsetLeafC(hot: hot.c))
+        }
+    }
+}
+
+/// The library's `ScrollContentLayout` for a vertical view: takes the proposal, places the content at the top-leading
+/// corner at its own height.
+@available(iOS 16.0, *)
+struct FloorContentLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: proposal.width ?? 0, height: proposal.height ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let p = ProposedViewSize(width: bounds.width, height: nil)
+        for sub in subviews { sub.place(at: bounds.origin, anchor: .topLeading, proposal: p) }
+    }
+}
+
+struct FloorLayoutHost: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.0, *), !CostFloor.forced {
+            FloorContentLayout { content }
+        } else {
+            Color.clear.overlay(alignment: .topLeading) { content.fixedSize(horizontal: false, vertical: true) }
+        }
+    }
+}
+
+/// The library's `ContentSizeKey`.
+struct FloorSizeKey: PreferenceKey {
+    static let defaultValue: CGSize = .zero
+    static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
+        let n = nextValue()
+        if n != .zero { value = n }
+    }
+}
+
+private struct FloorEnvA: EnvironmentKey { static let defaultValue = 0 }
+private struct FloorEnvB: EnvironmentKey { static let defaultValue = 0 }
+extension EnvironmentValues {
+    var floorA: Int {
+        get { self[FloorEnvA.self] }
+        set { self[FloorEnvA.self] = newValue }
+    }
+    var floorB: Int {
+        get { self[FloorEnvB.self] }
+        set { self[FloorEnvB.self] = newValue }
+    }
+}
+
+/// The library's shape shift at rest: a second geometry effect above the content's, the identity.
+nonisolated struct FloorShiftEffect: GeometryEffect {
+    func effectValue(size: CGSize) -> ProjectionTransform { ProjectionTransform(.identity) }
+}
+
+/// The library's size measure (`ContentSizeMeasure`): a transaction hook directly around the content, then the size
+/// reported by `onGeometryChange` (16+) or a background reader and a preference.
+struct FloorSizeMeasure: ViewModifier {
+    func body(content: Content) -> some View {
+        let hooked = content.transaction { _ in CostNotes.bump("floor.chain.tx") }
+        if #available(iOS 16.0, *), !CostFloor.forced {
+            hooked.onGeometryChange(for: CGSize.self, of: { $0.size }, action: { _ in CostNotes.bump("floor.chain.size") })
+        } else {
+            hooked
+                .background(GeometryReader { Color.clear.preference(key: FloorSizeKey.self, value: $0.size) })
+                .onPreferenceChange(FloorSizeKey.self) { _ in CostNotes.bump("floor.chain.size") }
+        }
+    }
+}
+
+/// B23L: what stands between the library's rows and the screen and does not change during a drag, in the library's
+/// order (`ZTronScrollView.body`: the backdrop's and the overlays' slots, two environment values, the size measure
+/// with its transaction hook, two named spaces, the header's reserve, the layout host; `TransformHost.body`: the layer
+/// group, `.disabled`, the content effect, the shape shift, the completion observer's transaction hook, hit-testing;
+/// then the viewport's named space and the safe area). No library code, and nothing here is evaluated per frame but
+/// the effect's leaf: the library's own per-frame bodies and its state are what this page does not have.
+struct FloorLibraryChain: ViewModifier {
+    let hot: FloorHot
+
+    func body(content: Content) -> some View {
+        let _ = CostNotes.bump("floor.chain.body")
+        content
+            .background { Color.clear }
+            .overlay(alignment: .topLeading) { EmptyView() }
+            .environment(\.floorA, 1)
+            .environment(\.floorB, 2)
+            .modifier(FloorSizeMeasure())
+            .modifier(FloorNamedSpace(name: "floor.space.content"))
+            .modifier(FloorNamedSpace(name: "floor.space.nested"))
+            .padding(.bottom, 0)
+            .modifier(FloorLayoutHost())
+            .modifier(FloorGroup())
+            .disabled(false)
+            .modifier(FloorLeaf(hot: hot))
+            .modifier(FloorShiftEffect())
+            .transaction { _ in CostNotes.bump("floor.chain.tx") }
+            .allowsHitTesting(true)
+            .modifier(FloorNamedSpace(name: "floor.space.viewport"))
+            .ignoresSafeArea(.all, edges: .vertical)
     }
 }
 
