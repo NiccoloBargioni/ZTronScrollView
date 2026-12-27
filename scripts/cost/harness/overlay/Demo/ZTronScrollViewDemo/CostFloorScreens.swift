@@ -99,6 +99,11 @@ import Observation
 //             safe-area resolution (B1u's hosting view is told of every move, and its rows resolve again)
 //   floorB1ul B1u moved through the hosting view's LAYER: UIKit tells nobody, so SwiftUI does nothing while the rows
 //             move. The lowest bound there is for a frame of the pull: the gesture and one layer change
+//   floorB1ne B1n (no geometry group) with rows whose background does not read the safe area: on 27.0 the group is
+//             what makes the bare page re-insert every row's layer (B1n 90 M an event at 3000 rows where B1 has 216,
+//             an early look), and the rows' safe-area resolution is the other large part; this page has neither.
+//             A bound: without a group the move is pushed down to the rows' layers, which is what the library's group
+//             is there to prevent (a system rotation tears the content, `ContentLayerGroup`)
 // Every page of this set, and B1e, B1i, B1s, B1x (never run before it), says where its rows are DRAWN after each lift
 // (NOTE floor.drawn.y<lift> = <least window y of a layer of a row's size> of <such layers>, `FloorDrawn`): a page whose
 // rows never moved cannot pass for a cheap one, and neither can one that draws fewer rows.
@@ -468,6 +473,9 @@ struct CostFloorScreen: View {
         case "floorB1e":
             pull(observer: false, clock: false, probe: false,
                  moved: FloorRows(count: rows, plain: true).modifier(FloorGroup()).modifier(FloorLeaf(hot: hot)))
+        case "floorB1ne":
+            let _ = CostNotes.set("floor.group.absent", "plain rows")
+            pull(observer: false, clock: false, probe: false, moved: FloorRows(count: rows, plain: true).modifier(FloorLeaf(hot: hot)))
         case "floorB23M":
             pull(observer: true, clock: true, probe: false, transacted: true,
                  moved: FloorRows(count: rows).modifier(FloorMaskedChain(hot: hot)))
@@ -910,7 +918,7 @@ struct FloorVariant: ViewModifier {
 /// effect of B1b and of B1x is invisible to SwiftUI's own geometry, so a geometry reader could not say it.
 @MainActor enum FloorDrawn {
     static let kinds: Set<String> = ["floorB1e", "floorB1i", "floorB1s", "floorB1x", "floorB1y", "floorB1w", "floorB1z",
-                                     "floorB1j", "floorB1b", "floorB1bc", "floorB1zb", "floorB1zc"]
+                                     "floorB1j", "floorB1b", "floorB1bc", "floorB1zb", "floorB1zc", "floorB1ne"]
     private static var lifts = 0
 
     /// For a page with no gesture of its own (the library's): ask at every touch's end, through the meter.

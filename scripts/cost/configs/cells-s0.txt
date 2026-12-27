@@ -512,6 +512,13 @@ rowsbg3|rel-Zsa-0r3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZsa -ZTronS
 pairs|rowsbg3|rel-NTs-nh300:rel-B1wm300 rel-NTs-nh300:rel-B1bc300 rel-NTs-nh300:rel-Zs-0r300 rel-NTs-nh300:rel-Zn-0r300 rel-NTs-nh300:rel-Zna-0r300 rel-NTs-nh3000:rel-B1wm3000 rel-NTs-nh3000:rel-B1bc3000 rel-NTs-nh3000:rel-Zna-0r3000 rel-NTs-nh3000:rel-Zsa-0r3000
 pairs|rowsbg3|rel-B1r300:rel-B1wm300 rel-B1r300:rel-B1bc300 rel-B1r3000:rel-B1wm3000 rel-B1r3000:rel-B1bc3000 rel-B1z300:rel-B1wm300 rel-B1z3000:rel-B1wm3000 rel-B1b300:rel-B1bc300 rel-B1b3000:rel-B1bc3000
 pairs|rowsbg3|rel-Z-0r300:rel-Zs-0r300 rel-Z-0r300:rel-Zn-0r300 rel-Zs-0r300:rel-Zn-0r300 rel-Za-0r300:rel-Zna-0r300 rel-Za-0r3000:rel-Zna-0r3000 rel-Za-0r3000:rel-Zsa-0r3000 rel-B1u300:rel-Zn-0r300 rel-B1z300:rel-Zn-0r300
+# Added 15:58 after an early look at the seventh set's 27.0 lane: there the geometry group is what the bare page pays
+# most for at 3000 rows (B1n, no group: 90 M an event; B1: 216 M). B1ne = no group and rows that do not read the safe
+# area (a bound: the library's group is there for the rotation seam); B1n at 300 rows was never run with a sampler.
+rowsbg3|rel-B1ne300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1ne -ZTronShortRows 300 -ZTronCostSample 4000
+rowsbg3|rel-B1ne3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1ne -ZTronShortRows 3000 -ZTronCostSample 4000
+rowsbg3|rel-B1n300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1n -ZTronShortRows 300 -ZTronCostSample 4000
+pairs|rowsbg3|rel-NTs-nh300:rel-B1ne300 rel-NTs-nh3000:rel-B1ne3000 rel-B1n300:rel-B1ne300 rel-B1n3000:rel-B1ne3000 rel-NTs-nh300:rel-B1n300 rel-B1r300:rel-B1n300 rel-NTs-nh3000:rel-B1n3000 rel-B1r3000:rel-B1n3000
 # Added 2026-12-27 15:40 after the seventh set's 17.5 lane (design 2.20): the two cheap structures together (B1zb: B1z's
 # scroll view moved by an effect that layout ignores; B1zc: that move made a layout offset at the lift), and two fairer
 # bounds for rows that UIKit moves (B1ue: rows that do not read the safe area; B1ul: moved through the layer, so SwiftUI
@@ -541,6 +548,7 @@ rowsbg3r|rel-B1b300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1b -ZTronShor
 rowsbg3r|rel-B1b3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1b -ZTronShortRows 3000 -ZTronCostSample 4000
 rowsbg3r|rel-B1u300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1u -ZTronShortRows 300 -ZTronCostSample 4000
 rowsbg3r|rel-B1u3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1u -ZTronShortRows 3000 -ZTronCostSample 4000
+rowsbg3r|rel-B1n3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1n -ZTronShortRows 3000 -ZTronCostSample 4000
 rowsbg3r|rel-Z-0r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZ -ZTronShortRows 300 -ZTronCostZMask 0 -ZTronCostSample 4000
 rowsbg3r|rel-Za-0r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZa -ZTronShortRows 300 -ZTronCostZMask 0 -ZTronCostSample 4000
 rowsbg3r|rel-Za-0r3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorZa -ZTronShortRows 3000 -ZTronCostZMask 0 -ZTronCostSample 4000
