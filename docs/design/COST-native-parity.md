@@ -1,7 +1,8 @@
 # Render cost against native: what item 108's data shows, and a staged strategy to close the gap without changing behaviour (proposed D127)
 
 Status 2026-12-27: **design, with Stage 0 under way** (on 27.0 preferred its verdict run is in, §2.7, the floor, §2.8, and the
-attribution with the core each frame ran on, §2.9; the 17.5, forced and size runs are running). No library file has changed. §2.1 to §2.5 and §3 stand as first
+attribution with the core each frame ran on, §2.9; on 17.5 its verdict run is in, §2.10, and its floor, attribution and
+size runs follow; then the size sweep on 27.0 and the forced path). No library file has changed. §2.1 to §2.5 and §3 stand as first
 written, before anything was measured: their numbers come from saved runs (`scripts/cost/reference/nt-runs.tsv.gz`, the 1020
 kept runs of 2026-12-23, and older raw logs where named) and their mechanisms from reading this branch's sources
 (`claude/d100-item106`, 813fa83). Each statement says how it is known: **measured**, **read** (in code, not profiled) or
@@ -194,8 +195,9 @@ dearest of a first drag. R14 replaces it on 27.0.**
 **F5. On 17.5 the lift frame costs 18–20 ms (measured).** Native: 2.1–2.5 ms. Every config, both speeds, every kept run, and
 again it is the first lift of the process. On 27.0 the lift costs 1.1–2.2 ms against 0.7–1.7 ms. This one frame is longer than a
 60 Hz frame interval. Item 108's tables do not show it: it is one frame in about 120 per run, above the p95, and the start row
-looks only at the slop. **Cut one frame late as well (§2.7): both values miss the frame that handles the lift. The calm
-17.5 run re-reads it.**
+looks only at the slop. **Cut one frame late as well (§2.7): both values miss the frame that handles the lift. Re-read on
+the calm 17.5 run (§2.10, R35): the first lift of a launch, 13.3–14.7 ms against 2.8–3.0 ms in Release and 24 ms in
+Debug; later lifts 5.8–6.2 ms against 2.3–2.6 ms.**
 
 **F6. Clock-driven frames cost 2.7–4.1x native (measured).** The band's spring-back on `short`: 2.65 / 0.98 (27p), 2.86 / 1.06
 (27f), 3.39 / 0.83 (175). This is the only clock-driven motion the kit records. A real flick spends most of its frames in a
@@ -927,6 +929,147 @@ subject, as R24 said. A held frame costs D 0.58 M, of which its own code 0.04 M,
   those rows is new and open.
 - Two of the instrument's largest frames were the test driver's (R28, R29).
 
+### 2.10 The millisecond verdict on 17.5 (2026-12-27, a calm Mac)
+
+**What ran.** Suite `phases` on a private iOS 17.5 simulator (iPhone 15 Pro), the cells and the script of §2.7: two
+batches, each on a fresh device, 20 cells and 9 reps, so 320 kept runs and 16 pairs per comparison, none void. The Mac
+was calm: the host's idle share had a median of 68 % and 69 % in the two batches, its lowest 2 s sample was 22 % and
+20 %, and no run saw a load above 5.7. Accessibility was on in every run on both pages (47 to 47, as in the old
+runs). Release build unless said. Rows, with the split per core type:
+`scripts/cost/reference/s0-phases-175-2026-12-27-rows.tsv.gz` (`phases.py --from` recomputes every number below,
+`phtab.py` prints one unit across the phases).
+
+D against NT, 30 rows, no header (`nh`), 16 pairs; the columns of §2.7:
+
+| Phase | g1, ms | g2, ms | g3, ms | Instructions, M: g1; g2; g3 | Pass (ms/ins) |
+|---|---|---|---|---|---|
+| down (the touch arrives) | 2.91 / 2.16 (1.35x) | 1.21 / 1.01 (1.19x) | 1.10 / 0.95 (1.15x) | 24.34 / 13.48 (1.81x); 6.15 / 5.31 (1.16x); 5.84 / 5.01 (1.17x) | F/F F/F F/F |
+| start (the 10 pt slop) | 5.28 / 1.60 (3.30x) | 3.85 / 1.06 (3.65x) | 3.76 / 1.01 (3.71x) | 28.26 / 5.07 (5.57x); 17.61 / 3.36 (5.25x); 17.35 / 3.31 (5.24x) | F/F F/F F/F |
+| early (frames 2–5) | 1.14 / 0.73 (1.55x) | 1.45 / 0.73 (1.98x) | 1.43 / 0.73 (1.95x) | 5.97 / 2.33 (2.57x); 6.02 / 2.32 (2.59x); 5.96 / 2.32 (2.57x) | F/F F/F F/F |
+| late (second half of the drag) | 4.10 / 1.94 (2.11x) | 4.22 / 2.13 (1.98x) | 4.33 / 2.28 (1.90x) | 5.99 / 2.27 (2.63x); 6.03 / 2.27 (2.65x); 5.99 / 2.27 (2.64x) | F/F F/F F/F |
+| late, 95th percentile | 4.73 / 2.46 (1.92x) | 4.83 / 2.46 (1.96x) | 6.33 / 2.51 (2.53x) | 6.06 / 2.33 (2.60x); 6.08 / 2.32 (2.62x); 8.22 / 2.30 (3.57x) | F/F F/F F/F |
+| hold (finger down, still) | 0.86 / 0.76 (1.12x) | 0.86 / 0.75 (1.14x) | 0.85 / 0.76 (1.12x) | 0.57 / 0.57 (1.00x); 0.56 / 0.56 (1.00x); 0.57 / 0.56 (1.00x) | F/P F/F F/F |
+| lift | 13.28 / 2.97 (4.47x) | 5.78 / 2.55 (2.27x) | 6.07 / 2.34 (2.60x) | 34.42 / 2.82 (12.19x); 8.18 / 2.51 (3.26x); 8.17 / 2.52 (3.24x) | F/F F/F F/F |
+| after the lift | 0.09 / 0.09 (1.01x) | 0.08 / 0.08 (1.03x) | 0.08 / 0.08 (1.02x) | 0.06 / 0.06 (1.02x); 0.06 / 0.06 (1.02x); 0.06 / 0.06 (1.00x) | F/F F/F F/F |
+| idle (before the next touch) | 0.08 / 0.08 (1.02x) | 0.08 / 0.08 (1.04x) | 0.08 / 0.09 (0.91x) | 0.06 / 0.06 (1.00x); 0.06 / 0.06 (1.02x); 0.06 / 0.06 (1.02x) | F/F F/F P/F |
+
+The same with the collapsing header (`long`), 16 pairs:
+
+| Phase | g1, ms | g2, ms | g3, ms | Instructions, M: g1; g2; g3 | Pass (ms/ins) |
+|---|---|---|---|---|---|
+| down (the touch arrives) | 2.89 / 2.18 (1.32x) | 1.17 / 1.04 (1.12x) | 1.14 / 0.97 (1.17x) | 24.30 / 13.67 (1.78x); 6.27 / 5.43 (1.15x); 6.11 / 5.17 (1.18x) | F/F F/F F/F |
+| start (the 10 pt slop) | 5.95 / 1.60 (3.72x) | 4.41 / 1.08 (4.08x) | 4.63 / 1.03 (4.50x) | 31.69 / 5.09 (6.23x); 19.25 / 3.38 (5.69x); 20.25 / 3.34 (6.06x) | F/F F/F F/F |
+| early (frames 2–5) | 1.47 / 0.73 (2.03x) | 1.60 / 0.73 (2.21x) | 1.89 / 0.71 (2.65x) | 7.75 / 2.35 (3.29x); 6.78 / 2.35 (2.89x); 7.75 / 2.35 (3.30x) | F/F F/F F/F |
+| late (second half of the drag) | 4.59 / 1.97 (2.32x) | 4.65 / 1.96 (2.37x) | 4.56 / 2.01 (2.27x) | 6.80 / 2.30 (2.96x); 7.64 / 2.30 (3.33x); 6.79 / 2.30 (2.96x) | F/F F/F F/F |
+| late, 95th percentile | 5.52 / 2.69 (2.05x) | 6.16 / 2.52 (2.44x) | 5.78 / 2.74 (2.11x) | 7.63 / 3.48 (2.19x); 8.01 / 2.50 (3.21x); 7.63 / 2.42 (3.15x) | F/F F/F F/F |
+| hold (finger down, still) | 0.87 / 0.76 (1.14x) | 0.87 / 0.76 (1.15x) | 0.86 / 0.76 (1.13x) | 0.57 / 0.57 (1.00x); 0.56 / 0.56 (1.00x); 0.57 / 0.56 (1.00x) | F/P F/F F/F |
+| lift | 14.70 / 2.84 (5.17x) | 6.18 / 2.56 (2.41x) | 6.10 / 2.55 (2.39x) | 35.95 / 2.82 (12.73x); 8.70 / 2.52 (3.45x); 8.68 / 2.52 (3.45x) | F/F F/F F/F |
+| after the lift | 0.09 / 0.08 (1.01x) | 0.09 / 0.08 (1.08x) | 0.08 / 0.08 (1.01x) | 0.06 / 0.06 (1.03x); 0.06 / 0.06 (1.02x); 0.06 / 0.06 (1.02x) | F/F F/F F/F |
+| idle (before the next touch) | 0.09 / 0.08 (1.01x) | 0.09 / 0.08 (1.03x) | 0.09 / 0.09 (0.98x) | 0.06 / 0.06 (1.00x); 0.06 / 0.06 (1.02x); 0.06 / 0.06 (1.00x) | F/P F/F F/F |
+
+The band (2 rows; two pulls, g1 / g2) and the fling (60 rows, 310 pt at 1000 pt/s, lifted without a hold), 16 pairs
+each, ms D / NT (ratio), then instructions:
+
+| Row | No header | With the header |
+|---|---|---|
+| Band pull, late | 3.24 / 1.80 (1.80x), 3.08 / 1.78 (1.73x); ins 2.57 / 1.56 M (1.65x) | 4.51 / 1.85 (2.43x), 4.60 / 1.85 (2.49x); ins 4.25 / 1.58 M (2.70x) |
+| Band, lift | 10.47 / 2.86 (3.66x), 5.26 / 2.37 (2.22x); ins 15.72 / 2.60 M, 6.28 / 2.29 M (2.74x) | 11.47 / 2.53 (4.53x), 6.83 / 2.34 (2.92x); ins 18.07 / 2.59 M, 8.45 / 2.28 M (3.70x) |
+| Band, spring-back (`after`) | 1.57 / 1.09 (1.44x), 1.56 / 1.07 (1.45x); ins 1.22 / 0.59 M (2.07x) | 3.30 / 1.13 (2.93x), 3.32 / 1.12 (2.97x); ins 2.90 / 0.61 M (4.78x) |
+| Fling, start | 7.97 / 1.31 (6.09x); ins 73.65 / 5.86 M (12.6x) | 8.74 / 1.33 (6.57x); ins 77.14 / 5.87 M (13.2x) |
+| Fling, early | 1.30 / 0.65 (1.99x); ins 9.20 / 3.13 M (2.94x) | 1.65 / 0.67 (2.44x); ins 10.94 / 3.15 M (3.47x) |
+| Fling, deceleration, median frame | 3.46 / 1.76 (1.97x); ins 7.12 / 2.13 M (3.34x) | 4.19 / 1.83 (2.30x); ins 7.92 / 2.15 M (3.69x) |
+| Fling, deceleration, 95th percentile | 3.81 / 1.99 (1.91x); ins 3.33x | 4.52 / 2.12 (2.14x); ins 3.68x |
+| Fling, lift | 18.20 / 4.56 (3.99x); ins 89.70 / 5.13 M (17.5x) | 16.99 / 4.85 (3.51x); ins 93.75 / 5.15 M (18.2x) |
+
+**The verdict.** By §4's rule the ZTron page fails every row in which something moves or a touch begins or ends, in
+both units, on every drag. The first start is no exception here (17.5's native page has no dear first use at its
+start: 5.1 M), and the factors are larger than 27.0's in every moving row. The held finger fails in milliseconds
+with equal instructions (R36). At rest and idle the pages are equal (0.06 M against 0.06 M; their letters are the
+hundredths of a millisecond for which the coded rule has no tolerance, decision 8).
+
+**R34. The excess over 27.0 is the rows: on 17.5 a row costs D 0.11–0.12 M instructions in every finger frame,
+native 0.025–0.028 M.** Main-thread instructions per frame, M, D / NT, drags after the first:
+
+| Row | 27.0 (§2.7) | 17.5 |
+|---|---|---|
+| Finger frame, 2 rows (the band) | 2.73–2.74 / 1.77–1.79 (1.53–1.54x) | 2.56–2.57 / 1.55–1.56 (1.65x) |
+| Finger frame, 30 rows | 4.20–4.29 / 2.33–2.50 (1.68–1.81x) | 5.99–6.03 / 2.27 (2.63–2.65x) |
+| Finger frame, 60 rows (the fling's, 1000 pt/s) | 5.58 / 2.96 (1.89x) | 9.23 / 3.10 (2.98x) |
+| Deceleration frame, 60 rows | 3.87 / 1.56 (2.47x) | 7.12 / 2.13 (3.34x) |
+| Start, 2 rows | 3.23 / 4.36 (0.74x) | 5.02 / 2.61 (1.92x) |
+| Start, 30 rows | 9.30–9.33 / 4.24–4.38 (2.13–2.20x) | 17.35–17.61 / 3.31–3.36 (5.24–5.25x) |
+| Lift, 2 rows | 3.78 / 2.23 (1.69x) | 6.28 / 2.29 (2.74x) |
+| Lift, 30 rows | 9.73–9.74 / 2.37 (4.12x) | 8.17–8.18 / 2.51–2.52 (3.24–3.26x) |
+| Touch-down, 30 rows | 11.34–11.49 / 7.09–7.38 (1.56–1.60x) | 5.84–6.15 / 5.01–5.31 (1.16–1.17x) |
+| Held finger | 0.57 / 0.59–0.61 (0.93–0.96x) | 0.56–0.57 / 0.56–0.57 (1.00x) |
+
+With two rows the 17.5 page is no dearer than the 27.0 page (2.57 against 2.74 M a finger frame). From 2 to 30 rows
+it gains 3.4 M and from 30 to 60 another 3.2 M: 0.11–0.12 M per row per frame, where the 27.0 page gains 0.05 M
+per row and the native page 0.025–0.028 M (27.0: 0.02 M). So at 30 rows more than half of a 17.5 finger frame
+(3.4 of 6.0 M) is work per row of content, and a deceleration frame carries the same term (7.1 M at 60 rows). The
+start grows with the rows as well, 0.44 M per row on 17.5 and 0.22 M on 27.0; the lift does on 27.0 (0.21 M per row)
+and hardly on 17.5 (0.07 M). The three sizes are three different pages (a band, the plain page at 300 pt/s, the
+fling's finger frames at 1000 pt/s), so the slopes are a first reading: the size sweep (30, 300 and 3000 rows, one
+script) measures them, and it is queued on both lanes. **What the per-row work is on 17.5 is not read: 27.0's stacks
+do not show it at this size. An attribution run on 17.5 is queued (`attr175`).** Stage 5 (§5.5) has its subject on
+both lanes, and on 17.5 it is the largest term of the finger frame.
+
+**R35. The start costs 5.2–6.1x native on every drag, and the first lift of a launch 12x: F5, re-read.** A start:
+17.4–20.3 M against 3.3–3.4 M, 3.8–4.6 ms against 1.0–1.1 ms (27.0: 2.1–2.9x in instructions). A lift from the second
+on: 8.2–8.7 M against 2.5 M, 5.8–6.2 ms against 2.3–2.6 ms. **The first lift of a launch: 34–36 M against 2.8 M,
+13.3–14.7 ms against 2.8–3.0 ms,** wholly on an efficiency core (32.6 M cycles against 5.2 M). So 26 M of the first
+lift is first use, where 27.0 has none at the lift, and in a Debug build the same frame is 90 M and 24 ms: F5's
+18–20 ms were this frame in Debug under the old cut. What is used for the first time there is for the attribution
+run. The fling's start (74–77 M against 5.9 M) and lift (90–94 M against 5.1 M) are the first of their launch too,
+at 60 rows; this run cannot separate their first use (a second fling in a launch is still to add to the kit).
+
+**R36. A held finger fails in milliseconds on 17.5 with the instructions equal.** 0.85–0.87 ms against 0.75–0.76 ms
+(1.12–1.15x, 13 to 16 pairs of 16), 0.56–0.57 M against 0.56–0.57 M. Both pages run every held frame on an
+efficiency core, and D's costs 2.52–2.54 M cycles against 2.27–2.31 M (1.10–1.12x): 4.4–4.6 cycles per instruction
+against 3.9–4.1, in every frame of the hold, not at its beginning. The equal instruction counts are two different
+sums (the page without the refresher reads 0.555 M, a Debug build 0.64 against 0.58 M). What they are is read on
+27.0 only (R33: D's held frame is its clock's tick and its leaves, native's a layer transaction of UIKit's own);
+17.5's held frames are not sampled yet. So Stage 1's gate (the held row at or below native) is not met on 17.5
+today, by 0.1 ms a frame.
+
+**R37. The first touch is 27.0's.** A touch-down from the second drag on: 5.8–6.3 M against 5.0–5.4 M (1.15–1.18x;
+27.0: 1.56–1.62x). The first of a launch: 24.3 M against 13.5–13.7 M, 2.9 ms against 2.2 ms. 27.0's 104 M and
+19–20 ms (R12, R27) are not there: the conformance lookups for SwiftUI's gesture types are that OS's. What 17.5 has
+instead is off the main thread: in the frame of the first touch-down the whole process retires 147–177 M
+instructions against the native page's 45–48 M, and in the frame of the first start 91–172 M against 8–9 M; from
+the second drag on, nothing (6.7 against 5.8 M). Not read: the kit's sampler follows the main thread only.
+
+**R38. The refresher is free, the chrome costs 3–9 %, the header 0.8–1.8 M a finger frame.** D without the
+refresher equals D within 3 % at every row's median. The demo's chrome adds 7–9 % to a finger frame (6.39–6.54
+against 5.96–6.03 M), 5 % to a start and 3–8 % to a lift. The collapsing header adds 0.8–1.8 M to a finger frame
+(6.78–7.75 against 5.96–6.03 M) and 1.6–3.4 M to a start. The native page inside the safe area equals the native
+page at every median.
+
+**R39. Clock frames.** A deceleration frame costs 7.1–7.9 M against 2.13–2.15 M (3.3–3.7x), 3.5–4.2 ms against
+1.76–1.83 ms; the band's spring-back 1.22 M against 0.59 M without a header and 2.90 M against 0.61 M with one
+(27.0: 1.06 and 2.74–3.00 M against 0.77 M). Both pages run them on efficiency cores (9.7–11.7 M cycles against
+5.0–5.2 M in a deceleration).
+
+**R40. On 17.5 the two pages are on the same kind of core in every phase, so its milliseconds can be read.**
+`cores.py`: the touch-down, the start and the early frames run on performance cores (D 75–100 % of the early frames
+wholly, native 65–75 %), and the late, held and lift frames on efficiency cores (79–100 % of them wholly, on both
+pages; the late frames 91–100 %).
+Late frames: 11.1–11.8 M cycles against 5.5–6.4 M (1.84–2.01x), against 1.90–2.11x in milliseconds. The profile says
+the same: the instructions of a frame are flat from the second frame on (6.0 against 2.3 M), and the step in
+milliseconds (native 0.7 to 2.0 ms over frames 5 and 6, D 1.1 to 4.0 ms over frames 6 to 9) is the move to the
+efficiency core, about three frames later for the heavier page (R26's rule). On an efficiency core an instruction costs D 1.9 cycles and native
+2.4–2.8. Decision 10's proposed unit, performance-core cycles, has no frame on either side in these rows on 17.5:
+the equal-core unit here is the efficiency-core column (`Ecyc`), which the tables of this run carry.
+
+**R41. Debug and dropped frames.** A Debug build adds 7–8 % to D's finger frame (6.44 against 5.99 M) and 13 % to its
+held frame; Debug native is within 3 % of Release native. Dropped frames in 16 runs: D 4–5, native 2 (Debug: D 7–17, native
+1–3); the band pages none.
+
+**What 17.5 changes in the plan.** Nothing is decided on these readings alone; three runs on 17.5 follow them (the
+floor pages, running; the attribution and the size sweep, queued). Until they are read: Stage 5 is no longer
+conditional (R34); the first lift stays a Stage 4 item whatever it is (R35, §5.4); Stage 1 has a row to win on 17.5
+(R36); and whether a pure-SwiftUI page can reach native on 17.5 at all (§5.6) is the floor run's question.
+
 ## 3. Where the cost comes from
 
 ### 3.1 One frame, native and D
@@ -1468,7 +1611,10 @@ has needed the whole UI suite, and D86's rule for 26+; it is listed here, not pr
 | Where a SwiftUI-animated effect runs off the main thread | B6, with a main-thread counter per lane | 27.0 preferred: 142 of 147 evaluations (R7). Other lanes open |
 | Native's `didScroll` cadence under the same drag | The cadence counter on NT | One touch event per frame or none (R9) |
 | Whether pure SwiftUI can reach native at all | The floor pages on a calm Mac | 27.0: finger frames at native in ms, 0.93–1.17x in performance-core cycles (§2.9) and 1.04–1.12x in instructions (1.30x like for like); the first touch 2.6x in instructions and 5x in ms, the excess all the Swift runtime's lookups for SwiftUI's gesture types, which a native page with controls in its rows pays more of (R27); every other row at or below native (§2.8). 17.5: queued after its verdict run |
-| Whether cost grows with content | The size sweep | Open: queued |
+| Whether cost grows with content | The size sweep | Yes on both lanes by the verdict runs' three sizes (§2.10, R34): a row costs D 0.11–0.12 M per finger frame on 17.5 and 0.05 M on 27.0, native 0.025–0.028 and 0.02 M. The sweep itself (30, 300, 3000 rows) is queued on both lanes |
+| What the per-row work of a 17.5 frame is (R34), and what the first lift there uses for the first time (R35) | An attribution run on 17.5 (`attr175`) | Open: queued |
+| Why a held frame costs D 10–12 % more cycles than native on 17.5 at equal instructions (R36) | The floor pages on 17.5 (B1 against B3: the clock's tick) | Open: running |
+| What the process does off the main thread at the first touch and the first start on 17.5 (R37) | A sampler that follows every thread, or Instruments | Open: not planned; it is not main-thread time |
 | What the lift, the start and the touch-down frames do (R12 to R14) | The attribution suite at 4000 Hz | Read (R29 to R31): graph updates inside the observable writes, the flip's environment and accessibility work, gesture machinery; the library's own code 3–4 %. The touch-down's 3.2 M of gesture machinery is named (R31): event binding, gesture values rebuilt (0.9 M of it the pinch on a page that cannot zoom), deeper hit testing |
 | What the pinch costs a page that cannot zoom, per touch-down and per finger frame, and whether a gesture disabled by name is free (R31) | Floor pages B23p, B23q | Open: pages written, not yet run |
 | What the first touch of a launch pays for, and whether once per process or once per page (R12) | The floor and attribution runs; a second page in one launch | Read (R27): 71–75 % conformance lookups of the Swift runtime for SwiftUI's gesture types. Once per process: inferred, not run |
