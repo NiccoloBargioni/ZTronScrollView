@@ -157,8 +157,8 @@ Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only
   `rowsbg3r` in the suite list; `-ZTronCostDrawn`), reference rows `s0-rowsbg-175-2026-12-27-rows.tsv.gz` (1.6 MB)
   and the pack `s0-rowsbg-175-2026-12-27.tar.gz` (2.7 MB: names, status, filtered frame log, 28 sample files of
   the seven 300-row cells of the by-root table). Checked before the commit: the README's recompute command gives
-  the lane's own table but for seven idle rows whose whole-process instructions tie at the file's precision (sign
-  counts move by one, no verdict of a finger, start or lift row changes); `roots.py` on the unpacked pack gives
+  the lane's own table but for seven rows of the `after` and `idle` phases whose values tie at the file's precision
+  (a ratio or a sign count moves by one step, no verdict changes); `roots.py` on the unpacked pack gives
   the by-root table to the digit.
   What it reads, per finger frame of the second and third drag, M main-thread instructions at 300 / 3000 rows
   (ms): native 9.8 / 84.3 (2.05 / 9.08); bare page 26.1 / 250 (2.95–3.02 / 24.3); B1j (every edge consumed) 26.1 /

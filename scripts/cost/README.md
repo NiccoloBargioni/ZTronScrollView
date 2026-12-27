@@ -403,7 +403,8 @@ they moved as meant). `rel-B1w300` and `rel-B1w3000` are void on this lane (`nom
 at one point, because XCUI reports the frame of a page that holds a scroll view taller than the screen as that
 scroll view's (`COSTCAL ... floorB1w ... frame (6.0, 0.0, 381.0, 15059.0)`); the eighth set's `rel-B1wm*` cells give
 the test the frame through an element of the page's size. The recomputed table equals the lane's own but for seven
-idle rows whose whole-process instructions tie at the rows file's precision (their sign counts move by one).
+rows of the `after` and `idle` phases (six in whole-process instructions, one in efficiency-core cycles) whose
+values tie at the rows file's precision: a ratio or a sign count moves by one step, no verdict changes.
 
 **Runs that end before their last gesture (`COST_PARTIAL=1`).** The meter's window is 24 s. Under XCUI the native
 page at 3000 rows gets its touch-downs about 10 s apart, so only two of a three-drag program's gestures fall inside

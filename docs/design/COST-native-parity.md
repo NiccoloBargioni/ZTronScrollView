@@ -2248,7 +2248,8 @@ not been measured. The lift costs native 2.5 M and 6–8 ms, and the library 2 3
 
 **What ran.** Suite `rowsbg` on a private iOS 17.5 simulator: 30 cells and 5 reps, 150 runs, none left over, 4 kept
 runs a cell; the host's idle share had a median of 91 % and was never below 35 %. Release builds, three drags a
-launch, sampled at 4000 Hz; XCUI sessions (`AX start=47 end=47`), so the edge rows are with a client. Rows:
+launch, sampled at 4000 Hz; XCUI sessions (the meter's `AX` line ends at 47 in every run), so the edge rows are
+with a client. Rows:
 `scripts/cost/reference/s0-rowsbg-175-2026-12-27-rows.tsv.gz`; the samples of the seven 300-row cells of the table
 by root: `s0-rowsbg-175-2026-12-27.tar.gz` beside it. The pages are in appendix B.
 The cells at 3000 rows that hold a scroll view (native, B1y, B1z, BN) fit two drags in the meter's window and are
@@ -2278,13 +2279,13 @@ rows. M = millions of main-thread instructions; ms = main-thread busy time; cycl
 |---|---|---|---|---|---|---|
 | Native | 9.8 | 2.05 | 2.84 | 84.3 | 9.08 | 35.1 |
 | B1: the bare page | 26.1 (2.66x) | 2.95–3.02 (1.45–1.47x) | 6.8 (2.40x) | 250.2 (2.97x) | 24.3 (2.67x) | 91.7 (2.62x) |
-| B1j: every safe-area edge consumed above the effect | 26.1 (2.67x) | 3.05–3.07 (1.49–1.51x) | 6.8 (2.38–2.40x) | 250.5 (2.97x) | 23.8 (2.62x) | 91.5 (2.61x) |
-| B1x: moved by a visual effect | 26.1 (2.67x) | 2.93–3.02 (1.43–1.49x) | 6.8 (2.40x) | | | |
-| B1e: rows whose background does not read the safe area | 14.9 (1.52x) | 2.28 (1.11–1.12x) | 4.1 (1.43x) | 138.8 (1.65x) | 12.0 (1.32x) | 46.4 (1.32x) |
+| B1j: every safe-area edge consumed above the effect | 26.1 (2.66–2.67x) | 3.05–3.07 (1.49–1.51x) | 6.8 (2.38–2.40x) | 250.5 (2.97x) | 23.8 (2.62x) | 91.5 (2.61x) |
+| B1x: moved by a visual effect | 26.1 (2.67x) | 2.93–3.02 (1.43–1.49x) | 6.8 (2.39–2.40x) | | | |
+| B1e: rows whose background does not read the safe area | 14.9 (1.52x) | 2.28 (1.11–1.12x) | 4.04–4.07 (1.43x) | 138.8 (1.65x) | 12.0 (1.32x) | 46.4 (1.32x) |
 | B1y: rows and effect inside a scroll view that cannot scroll | 15.4 (1.57x) | 2.36–2.37 (1.15–1.16x) | 4.2 (1.47–1.49x) | 142.0 (1.69x) | 12.7 (1.40x) | 49.2 (1.40x) |
 | B1z: the rows in a scroll view that cannot scroll, moved whole | 11.6 (1.18–1.19x) | 2.08–2.28 (1.02–1.12x) | 3.2–3.3 (1.12–1.18x) | 103.5 (1.23x) | 9.3 (1.02x) | 35.9 (1.02x) |
 | B1b: the effect ignored by layout (a bound) | 8.5 (0.86–0.87x) | 1.93–1.95 (0.95x) | 2.5 (0.87–0.88x) | 73.2 (0.87x) | 5.45 (0.60x) | 20.8 (0.59x) |
-| BN: a scroll view moved through a scroll reader | 14.3 (1.47x) | 2.30–2.61 (1.13–1.27x) | 4.0 (1.42x) | 130.4 (1.55x) | 13.9 (1.54x) | 53.9 (1.54x) |
+| BN: a scroll view moved through a scroll reader | 14.3 (1.46–1.47x) | 2.30–2.61 (1.13–1.27x) | 4.0 (1.42x) | 130.4 (1.55x) | 13.9 (1.54x) | 53.9 (1.54x) |
 | B1u: rows that a UIKit layer moves | 11.0 (1.13x) | 1.96–2.19 (0.96–1.08x) | 2.93 (1.03x) | 99.3 (1.18x) | 9.06 (1.00x) | 35.0 (1.00x) |
 
 At 30 rows: native 2.36 M, B1 3.96 M (1.68x), B1j 3.97 M, B1e 2.75 M (1.17x).
