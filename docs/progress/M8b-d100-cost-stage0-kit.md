@@ -48,10 +48,13 @@ Status: partial. The millisecond verdict on 17.5 is IN (06:12 on 2026-12-27, a c
   milliseconds and in instructions, and equals native held, at rest and idle. The kit's start and lift rows were cut one
   frame late and are corrected, and a touch-down row is new (4f9172e). Stage 0's remaining suites are RUNNING as a
   chain since 02:51 (done: floor and attribution on 27.0; phases, floor, attribution, size sweep and third set on
-  17.5; the builds of the second, third and fourth set; running since 09:55: the size sweep on 27.0; queued in this
-  order: the second set on 17.5, the fourth set on 17.5, the third set sampled on 27.0, the second set on 27.0, the
-  fourth set on 27.0, the forced path, the two-fling suite on 17.5 and on 27.0, the verdict cells on 27.0 again
-  with the split; until about 21:00 if the Mac stays calm). Stage 0 has not exited. No library, demo or test file changed. (Resumed on the user's word
+  17.5; the size sweep on 27.0 (IN at 10:45, design §2.15: the start and the lift that grow with the content are on
+  27.0 too, 17.6 ms and 32 ms at 300 rows and a second each at 3000; per row and finger frame native 0.014 M, the
+  bare page 0.039 M, the library 0.047 M, so the floor fails on long content on 27.0 as on 17.5); the builds of the
+  second to fifth set; running since 10:50: the short suite `edge` on 27.0; queued in this order: the second, fifth
+  and fourth set on 17.5, the forced path's verdict and floor, the third set sampled, the second, fifth and fourth
+  set on 27.0, the two-fling suite on 17.5 and on 27.0, the verdict cells on 27.0 again with the split; until after
+  midnight if the Mac stays calm). Stage 0 has not exited. No library, demo or test file changed. (Resumed on the user's word
   on 2026-12-27: "resume", then "reference COST-native-parity.md"; the stop of 2026-12-24 is lifted.)
 Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only):
 - The user accepted decisions 1, 2 and 7 of `docs/design/COST-native-parity.md` §9 ("Accept. We will run when the machine
@@ -173,9 +176,17 @@ Open:
   chain B23, B23t, B23L, B23M masks, D bisects it; if B23L reads as B23, the cause is in the library's own
   per-frame leaves and gestures (the next page to write then: a second hot leaf outside the content, as the
   indicator's, and the library's gesture set).
-- Proposed decision 12 (17.5's floor: a stated residual, or a spike of UIKit-moved content, or wait for 27.0's
-  sweep): the user's; nothing is built for it. iOS 15–16's own floor cannot be measured on this Mac (the forced
+- Proposed decision 12, reworded after 27.0's sweep (bf9a550): the floor on long eager content, on every OS line
+  (a stated residual with long content steered to the lazy stack, or a spike of UIKit-moved content, or decide
+  after the bounds B1u on 27.0 and BN on both lanes are read: recommended): the user's; nothing is built for it. iOS 15–16's own floor cannot be measured on this Mac (the forced
   lane is the fallback code on 27.0's SwiftUI); the second Mac's 15.0 / 16.0 simulators could.
+- Added at 10:47 at the queue's head: `edge27p` = `-S edge -l 27p -r 5 --minpairs 4 --tag ed` (suite `edge`,
+  62cec58: 12 of `floor4`'s cells, sampled, three drags each: the native and the library page at 300 rows, and the
+  gates' flip whole and by halves (BF, BFd, BFh, BFe against BW0) on plain rows and on rows with controls; 60 runs,
+  about 25 min). It names R66's start and lift on the lane where SwiftUI's symbols are readable, hours before the
+  long suites reach them. Read: the pairs against `rel-BW0r300` (does the flip alone make the start and lift, and
+  which half), `rel-BF300:rel-D-nh300` (what of the library's edges the flip explains), then `attrw.py` on the
+  start and lift frames of `rel-D-nh300`.
 - The queue as rewritten at 10:12 (the one before: `S/s0/chain.queue.before-1012`): `pebuild4` = `bash
   S/tools/pe-build4.sh` (the build with floor page Z; on a failure the old apps stay, the chain goes on and the two
   `floor5` lanes are switched off by `out-<name>/SKIPPED`; previous apps to `S/s0/apps-old4`), `floor2175`,
@@ -345,7 +356,11 @@ Next:
    `HOSTIDLE` median 88; read: design §2.14; rows: `scripts/cost/reference/s0-floor3-175-2026-12-27-rows.tsv.gz`).
    Done at 09:53: `pebuild3` = `bash S/tools/pe-build3.sh` (typecheck rc 0, both builds rc 0, markers
    `floor.chain.body`, `floor.space.content`, `floor.chain.mask` beside the earlier ones; the previous apps in
-   `S/s0/apps-old3`). `size27p` started 09:55 (187 runs, until about 10:45). The queue after it, as rewritten at
+   `S/s0/apps-old3`). Done at 10:45: `size27p` = `-S size -l 27p -r 11 --tag sz` (rc 0, 187 of 187 runs,
+   `HOSTIDLE` median 87; read: design §2.15; rows: `scripts/cost/reference/s0-size-27p-2026-12-27-rows.tsv.gz`).
+   Done at 10:48: `pebuild4` (typecheck rc 0, both builds rc 0, the fifth set's markers in both apps, no lane
+   switched off; the previous apps in `S/s0/apps-old4`). `edge27p` started 10:50. The queue before these, as
+   rewritten at
    08:26 (earlier ones: `S/s0/chain.queue.before-v3`, `.before-0822`): `floor2175` (27 cells, `-r 5`), `floor4175` =
    `-S floor4 -l 175 -r 7 --minpairs 6 --tag v4` (45 cells, 315 runs, about 100 min), `floor3s27p` = `-S floor3s -l
    27p -r 7 --minpairs 6 --tag v3s`, `floor2`, `floor427p` = the fourth set with `-l 27p`, `ms27f`, `fling2175`,
