@@ -1796,7 +1796,8 @@ chain: `AccessibilityViewGraph.needsUpdate(graph:)` → `PropertiesTransform.upd
 a gesture modifier an attachment for that gesture, and derives it again for every node when the environment above
 them changes. The bare flip page has 62.5 and 54.8 M of it (42 and 48 %), and without the flip there is none (BW0,
 BFh: at most 0.7 M). The library has 3.03 and 3.07 times the bare page's: the bare page has one gesture modifier
-above its rows and the library three (its pan, its pinch, its touch observer). That reading of the factor is
+above its rows and the library three (the catch observer and the pan of `PanGestureAdapter`, attached
+separately in its default mode, and the pinch of `PinchGestureAttach`). That reading of the factor is
 checked by the sixth set (BF2, BF3: the flip under two and three gestures).
 A user without an assistive technology has no accessibility client, and SwiftUI then keeps no attachments (R29):
 VoiceOver, Switch Control, Voice Control and Full Keyboard Access users have one, and so has every UI test.
@@ -2351,12 +2352,14 @@ recognized, and nothing in the content fires at the lift of a drag. What is free
 user's (decision 5): (1) cancel the content's touches at the drag's recognition in UIKit, the route item 135's
 proposed D123 takes on iOS 18 and later for the same press, which costs nothing per row; (2) on the OS lines
 without that route, keep the write and accept its cost there; (3) a press-cancelling gesture arrangement in pure
-SwiftUI, which has to be found and measured first. The lift's other items (the update inside the observable write,
-R30; two graph updates per lift, R35) stand as they were: at 300 rows they are 18 M and 7 M of the lift's 64–81 M
-without attachments.
+SwiftUI, which has to be found and measured first. The lift's other items (the graph updates SwiftUI runs inside
+the observable writes of one event, R30) stand as they were: at 300 rows the graph updates are 18 M and the
+observation 7 M of the lift's 64–81 M without attachments.
 Fewer SwiftUI gesture modifiers above the content would divide what any environment change costs there with an
-accessibility client, the app's own included (its `.disabled`, a colour-scheme change): the pinch is attached
-unconditionally (R31), the observer always. A note for this stage, measured by the sixth set's BF2 and BF3.
+accessibility client, the app's own included (its `.disabled`, a colour-scheme change). On 18 and later the
+library attaches three in its default configuration: the catch observer and the pan (`PanGestureAdapter`) and the
+pinch (`PinchGestureAttach`), a fourth with double-tap zoom. A note for this stage, measured by the sixth set's
+BF2 and BF3.
 
 ### 5.5 Stage 5: cost independent of content size
 
