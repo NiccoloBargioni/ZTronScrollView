@@ -120,9 +120,19 @@ instrument is repaired before anything in the library changes. Nothing here touc
   NOTE values. `out/rows-<lane>.tsv.gz` = one line per run with every frame row (lane, batch, cfg, program, rep, try, void,
   loads, AX, notes, touches, rows `t:dt:busy:cpu:ev:ins:cyc:mi:mc`, times from the first touch-down): `phases.py --from` re-reads it,
   so a later question needs no new run.
-- **Phases** (`phases.py`, its header): start, early, late, late95, hold, lift, after, decel, decel95, clock, clock95, idle.
+- **Phases** (`phases.py`, its header): down, start, early, late, late95, hold, lift, after, decel, decel95, clock, clock95, idle.
   PASS = the one-sided 5 % sign test does not fail and the median and the 95th percentile of the per-run values are at or below
   the reference's (the strict rule of item 108, per phase). Fewer than `--minpairs` (10) valid pairs: SHORT.
+  **A mark's own frame lies before the mark** (measured 2026-12-27, 27.0 at 60 Hz, 320 runs): the meter stamps a row with the
+  display link's timestamp, which on the simulators is one frame older than the tick that closes the row, and a touch mark with
+  the clock at `sendEvent`. The row that counts an event marked at M has t = M - 17 to 18 ms (the frame that HANDLES it) and the
+  next one, t = M - 1 ms, RENDERS it. `down`, `start` and `lift` therefore take the rows from `LAG` (26 ms) before their mark.
+  Until that day `start` and `lift` began at the last row before the mark and missed the handling frame on both pages: the
+  native page's dearest frame of a first drag (18 M instructions, 6 ms) and half of the ZTron page's lift. Tables written
+  before it (design 2.6 of 2026-12-23, `out-*` of that week) carry the old cut in those two rows; `phases.py --from <rows>`
+  re-reads any saved rows file with the new one, and every other phase is unchanged byte for byte. `analyze.py`'s `stL`
+  (item 108's table) keeps the old cut, so that the saved tables reproduce. `down` = the dearest row around the touch-down:
+  the first touch of a launch pays first-use costs there (ZTron 104 M instructions and a dropped frame, native 25 M).
 - **Floor pages** (`CostFloorScreens.swift`, `-ZTronShortHost floorB1` ...): B1 = one effect, one gesture, one observable value;
   B2 = + a second observer gesture; B3 = + a ticking clock; B23 = both; B4 = a spring stepped by the clock's action (today's clock
   frame); B5 = the same spring sampled in the clock's closure (variant C); B6 = sampled by the effect under one SwiftUI animation

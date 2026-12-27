@@ -14,15 +14,23 @@ them, millions of instructions per frame: Mins = the whole process, Mmain = the 
 spent on, in a unit that does not move with the host's load); Mev (early, late) = the main thread's instructions per touch
 event of the phase: on a calm Mac one event arrives per frame and Mev = Mmain, on a loaded one some frames get none and the
 work of one event spreads over two frames, so the per-frame median moves and the per-event number does not:
-  start  the last row within 20 ms before the slop and the 3 rows after it: the dearest (analyze.py's stL)
+  down   the rows in [touch-down - LAG, touch-down + 40 ms): the dearest (the frame that receives the touch; no finger move yet)
+  start  the rows within LAG before the slop and the 3 rows after it: the dearest
   early  the 2nd to 5th row after the slop: median
   late   the rows in [slop + 0.4 M, slop + 0.95 M], M = the last touch move - the slop: median; late95 = their 95th percentile
   hold   finger down and still: the rows in [last move + 80 ms, lift - 30 ms], at least 4: median
-  lift   the last row before the lift and the 3 rows after it: the dearest
+  lift   the rows within LAG before the lift and the 3 rows after it: the dearest
   after  the rows in [lift + 80 ms, lift + 500 ms]: median (a band's spring-back, a deceleration or a rest)
   decel  a fling only: the rows in [lift + 50 ms, lift + 1 s]: median; decel95 = their 95th percentile
   clock  a tap only: the rows in [lift + 30 ms, lift + 1 s]: median; clock95
   idle   the last 350 ms before the next touch-down or before the meter's end: median
+LAG = 26 ms. The meter stamps a row with the display link's timestamp and a touch mark with the clock at `sendEvent`. On the
+simulators that timestamp is one frame older than the tick that closes the row (measured on 27.0 at 60 Hz, 320 runs of
+2026-12-27: the row that counts an event marked at M has t = M - 17 to 18 ms; the next row, t = M - 1 ms, is the frame that
+renders it). So the frame in which a mark's event is HANDLED lies up to one frame before the mark, and the one that RENDERS it
+is the last row before the mark. Until 2026-12-27 start and lift began at the last row before the mark (analyze.py's stL still
+does): they missed the handling frame on both pages, which is the native page's dearest frame of a first drag and half of the
+ZTron page's lift. The other phases keep clear of the marks and did not move.
 A run is VOID as in analyze.py: load >= 30 (app or runner reading; --loadmax N or COST_LOADMAX replace the 30), the host's idle CPU
 share below COST_IDLEMIN percent in a sample beside the run (default 0 = never; hostidle.py's samples, each run's lowest filed as
 the note host.idle.min, which a load average that wrapped cannot hide), missing touch marks,
@@ -41,11 +49,12 @@ import sys, os, re, glob, math, gzip, bisect, statistics as st
 PROGRAMS = {'n': ['pull'], 'f': ['pull'], 'n3': ['pull', 'back', 'pull'], 'n2': ['pull', 'pull'], 'fl': ['fling'], 't': ['tap']}
 NOMINAL = {'n': 1.0, 'f': 0.3, 'n3': 1.0, 'n2': 1.0, 'fl': 0.3}   # the move's length when the log has no event counts
 LABEL = re.compile(r'(.+)-([a-z][a-z0-9]*)-(\d+)-t(\d+)$')
-ORDER = ['start', 'early', 'late', 'late95', 'hold', 'lift', 'after', 'decel', 'decel95', 'clock', 'clock95', 'idle']
+ORDER = ['down', 'start', 'early', 'late', 'late95', 'hold', 'lift', 'after', 'decel', 'decel95', 'clock', 'clock95', 'idle']
 # How a phase's rows become one value per run: the dearest row, the 95th percentile, or (the rest) the median.
-TOP = {'start': None, 'lift': None, 'late95': .95, 'decel95': .95, 'clock95': .95}
+TOP = {'down': None, 'start': None, 'lift': None, 'late95': .95, 'decel95': .95, 'clock95': .95}
 LOADMAX = float(os.environ.get('COST_LOADMAX') or 30)
 IDLEMIN = float(os.environ.get('COST_IDLEMIN') or 0)
+LAG = 0.026   # how far before a mark the frame that handles the mark's event can lie (the docstring says why)
 
 
 def q(v, k):
@@ -156,7 +165,8 @@ def phase_rows(rows, g, prog):
 
         def put(name, v):
             if v: ph[(gi, name)] = v
-        put('lift', [y for y in rows if y[0] < up][-1:] + [y for y in rows if y[0] >= up][:3])
+        put('lift', [y for y in rows if up - LAG <= y[0] < up] + [y for y in rows if y[0] >= up][:3])
+        put('down', [y for y in rows if x['down'] - LAG <= y[0] < x['down'] + 0.04])
         put('idle', [y for y in rows if nxt - 0.37 <= y[0] <= nxt - 0.02])
         if kind == 'tap':
             cl = [y for y in rows if up + 0.03 <= y[0] <= up + 1.0]
@@ -164,7 +174,7 @@ def phase_rows(rows, g, prog):
             continue
         ps = x['slop']
         after = [y for y in rows if y[0] >= ps]
-        put('start', [y for y in rows if ps - 0.02 <= y[0] < ps][-1:] + after[:3])
+        put('start', [y for y in rows if ps - LAG <= y[0] < ps] + after[:3])
         put('early', after[1:5])
         moves = [y[0] for y in rows if ps <= y[0] < up - 0.02 and y[4]]
         last = moves[-1] if moves else min(up, ps + NOMINAL.get(prog, 1.0))

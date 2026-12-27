@@ -7,7 +7,7 @@ the medians of the per-run values. The verdicts (sign test, p95) stay in the pha
 across phases at a glance, e.g. the instruction units of a batch taken on a loaded Mac."""
 import sys, re
 
-PHASES = ['start', 'early', 'late', 'late95', 'hold', 'lift', 'after', 'decel', 'decel95', 'clock', 'clock95', 'idle']
+PHASES = ['down', 'start', 'early', 'late', 'late95', 'hold', 'lift', 'after', 'decel', 'decel95', 'clock', 'clock95', 'idle']
 HEAD = re.compile(r'^(\S+) vs (\S+) \[(\S+)\]: (\d+) pairs')
 ROW = re.compile(r'^   g(\d) (\S+)\s+(\S+)\s+(.*)$')
 CELL = re.compile(r'^\S+\s+([0-9.]+) vs\s+([0-9.]+) \(([0-9.na]+)x\)')
