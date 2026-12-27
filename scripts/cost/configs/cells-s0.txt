@@ -360,3 +360,22 @@ floor5|rel-BN23r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBN23 -ZTronSho
 floor5|rel-B4r60|t|@bid=dev.ztron.cost.R -ZTronShortHost floorB4 -ZTronShortRows 60 -ZTronCostSample 4000
 floor5|rel-BN4r60|t|@bid=dev.ztron.cost.R -ZTronShortHost floorBN4 -ZTronShortRows 60 -ZTronCostSample 4000
 pairs|floor5|rel-B23t:rel-BN23 rel-B23t300:rel-BN23r300 rel-NTs-nh:rel-BN23 rel-NTs-nh300:rel-BN23r300 rel-BN:rel-BN23 rel-B4r60:rel-BN4r60
+
+# The start and the lift that grow with the content (design 2.13 R57, 2.14 R60, 2.15), alone and sampled: the library
+# and the native page at 300 rows, and the gates' flip whole and half by half (BF, BFd, BFh, BFe against BW0) on plain
+# rows and on rows with controls. A subset of floor4's cells, so that one short lane names the mechanism on 27.0
+# (named SwiftUI symbols) before the long suites run. Three drags each.
+edge|rel-NTs-nh300|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 300 -ZTronCostNativeSafe 1 -ZTronCostSample 4000
+edge|rel-D-nh300|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronShortRows 300 -ZTronCostSample 4000
+edge|rel-BW0r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBW0 -ZTronShortRows 300 -ZTronCostSample 4000
+edge|rel-BF300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBF -ZTronShortRows 300 -ZTronCostSample 4000
+edge|rel-BFd300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBFd -ZTronShortRows 300 -ZTronCostSample 4000
+edge|rel-BFh300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBFh -ZTronShortRows 300 -ZTronCostSample 4000
+edge|rel-BFe300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBFe -ZTronShortRows 300 -ZTronCostSample 4000
+edge|rel-BW0c300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBW0 -ZTronCostRowControls 1 -ZTronShortRows 300 -ZTronCostSample 4000
+edge|rel-BFc300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBF -ZTronCostRowControls 1 -ZTronShortRows 300 -ZTronCostSample 4000
+edge|rel-BFdc300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBFd -ZTronCostRowControls 1 -ZTronShortRows 300 -ZTronCostSample 4000
+edge|rel-BFhc300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBFh -ZTronCostRowControls 1 -ZTronShortRows 300 -ZTronCostSample 4000
+edge|rel-BFec300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBFe -ZTronCostRowControls 1 -ZTronShortRows 300 -ZTronCostSample 4000
+pairs|edge|rel-NTs-nh300:rel-D-nh300 rel-BW0r300:rel-BF300 rel-BW0r300:rel-BFd300 rel-BW0r300:rel-BFh300 rel-BW0r300:rel-BFe300 rel-BF300:rel-D-nh300 rel-BFd300:rel-BF300
+pairs|edge|rel-BW0c300:rel-BFc300 rel-BW0c300:rel-BFdc300 rel-BW0c300:rel-BFhc300 rel-BW0c300:rel-BFec300 rel-BFdc300:rel-BFc300
