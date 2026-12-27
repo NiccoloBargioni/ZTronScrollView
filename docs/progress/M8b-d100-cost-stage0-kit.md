@@ -1,5 +1,14 @@
 # M8b-d100-cost-stage0-kit handoff · 2026-12-23 · Fable 5.2
-Status: partial. The millisecond verdict on 17.5 is IN (06:12 on 2026-12-27, a calm Mac, two batches, 320 kept runs,
+Status: partial. LATEST (2026-12-27 13:55; bullets marked 13:55 under Changed, Open and Next): a run driven by hand
+  WITHOUT an accessibility client is IN on 27.0 (design §2.17): the library's start costs 23–25 M instructions and its
+  lift 33 M at 300 rows where XCUI's sessions read 220 and 232 M, so 86–89 % of those edge frames is the client's;
+  no frozen second at 3000 rows; the finger frame is unchanged and is the larger cost on long content (258 M and
+  18 ms at 3000 rows against native's 43.5 M and 5.2 ms). The fifth set of floor pages on 17.5 is IN (design §2.18):
+  per finger frame at 300 rows, rows moved by a UIKit layer cost 1.13x native's instructions (0.93x in ms), rows in
+  SwiftUI's own ScrollView moved through a scroll reader 1.47x (1.13x), and 43 % of the library's finger frame is
+  every row's background resolving the safe area again (native's scroll view pays nothing for it). A seventh set
+  (suite `rowsbg`, 30 cells) asks whether pure SwiftUI can end that chain; its build and both lanes are queued first.
+  EARLIER: The millisecond verdict on 17.5 is IN (06:12 on 2026-12-27, a calm Mac, two batches, 320 kept runs,
   16 pairs; design §2.10): the ZTron page fails every moving row and every touch edge in both units, by more than on
   27.0 (a finger frame 2.6x native's instructions and 1.9–2.4x its milliseconds, a start 5.2–6.1x, a lift 3.2–3.5x,
   the first lift of a launch 12x and 13–15 ms, deceleration frames 3.3–3.7x), and a held finger fails in milliseconds
@@ -116,6 +125,26 @@ Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only
   rounded), design §2.14 (R60 to R65), §1, §5.6 read at the 17.5 floor, §5.7's note, proposed decision 12; README.
 - b8b88b7: proposed decision 10 amended (the equal-core unit is one kind of core on both sides; 17.5 runs its late
   frames on efficiency cores).
+- (13:55) 683d27d: the run without an accessibility client. Design §2.17 (R77 to R80) with corrections to §2.16's
+  R74 / R75 (the estimate without a client was wrong), §1, §5.4, §8, decisions 5 and 12's facts, §10. Kit:
+  `scripts/cost/handrun/` (`hold.sh` takes the UI lane lock and a private device, `noax.sh` starts the app by
+  `simctl launch` with the UI test's arguments and collects the meter's log, `points.py` gives the drags' points),
+  `cellcmp.py`, README "A run without an accessibility client", reference `s0-noax-27-2026-12-27-rows.tsv.gz` and
+  `.tar.gz` (the two sampled library runs). The drags are `touch_path` calls of the desktop app's iOS Simulator
+  tool: one screenshot per device first (auto mode refuses simulator input before one), never `inspect` or
+  `read_screen` (they attach an accessibility client). The kit's `handrun/` scripts were checked for syntax and
+  arguments; the run itself used their scratch originals.
+- (13:55) 95a16fc, 7225551: the fifth set on 17.5. Design §2.18 (R81 to R85), §1, §8, decision 12's facts, §10,
+  appendix B; README; reference `s0-floor5-175-2026-12-27-rows.tsv.gz` (2.1 MB) and `.tar.gz` (4.5 MB: samples and
+  frame log of the six 300-row cells of the table by run-loop root; `roots.py` on the unpacked pack reproduces it).
+- (13:55) 6fa8cbc: the seventh set of floor pages, kit scratch only (`CostFloorScreens.swift`,
+  `CostLibraryScreens.swift`; typechecked, NOT built yet): B1y (rows and effect inside a ScrollView with scrolling
+  off), B1w (such a scroll view as tall as its rows, moved whole by the effect), B1z (B1w inside a second inert
+  scroll view), B1j (every safe-area edge consumed above the effect, a plain padding keeps the rows in place), B1b
+  (the effect ignored by layout: a bound, touches would miss), Z masks 64 / 96 (the library with a state object of
+  its own and `contentInsetAdjustmentBehavior = .always`), `FloorDrawn` (NOTE `floor.drawn.y<lift>`: where the rows
+  are drawn 0.3 s after each lift, read from the layer tree; on for the new pages and B1e, B1i, B1s, B1x). Suite
+  `rowsbg` (30 cells, 58 pairs) in `configs/cells-s0.txt`.
 Decisions:
 - Loaded runs are read in main-thread instructions only, per touch event on drag frames — the same cell agrees within a
   few percent between two batches at load 400–1000, while busy ms flips sign between pairs.
@@ -168,6 +197,21 @@ Decisions:
   growth exists on the current OS is the number most missed), then the second set on 17.5 with the 300-row edge
   cells, then the fourth set.
 Open:
+- (13:55) The floor on long content (§2.11 to §2.15, proposed decision 12) was measured with the demo's rows, whose
+  backgrounds resolve the safe area through the moving transform. On 17.5 that resolution is 43 % of the library's
+  finger frame at 300 rows (R83). A suspect, not measured: the library's viewport consumes the scroll axis' edges
+  only (`ZTronScrollView.swift:182`, `contentInsetAdjustmentBehavior.automatic`), a row's default background ignores
+  all four. Suite `rowsbg` decides (Z mask 96 against 64 in the library itself; B1j against B1i and B1e on the bare
+  page; B1y / B1w / B1z for a scroll view that cannot scroll). Read its `floor.drawn.y<lift>` notes FIRST: a page
+  whose rows did not move is not a cheap page (B1w may be one: a scroll view under a moving effect may turn the
+  safe area it meets into content insets). Expected where the rows move: y1 and y3 near BN's `floor.scroll.y1`
+  negated (−251 on 17.5), y2 near 59.
+- (13:55) 17.5 has not been run without an accessibility client (its edges at 300 rows, 370–390 M, are a session's
+  with XCUI attached). `scripts/cost/handrun/` takes `COST_HAND_RUNTIME=iOS-17-5 COST_HAND_DEVTYPE=iPhone-15-Pro`;
+  the scroller's frame comes from a 17.5 lane's `COSTCAL` line.
+- (13:55) Auto mode blocks removing the deleted simulators' log folders (`~/Library/Logs/CoreSimulator/<udid>`,
+  about 250 KB each, one per batch, and the hand-driven device's `A12A5389-6C00-44C9-A84D-6342B631A693`): the user
+  can remove them.
 - R57 / R60 (every drag's start and lift cost 1.2–1.3 M instructions per row on 17.5) name a candidate, not a
   cause: the `.disabled` flip on the whole content at a drag's start and lift (`ContentInteractionGate`, D11).
   `floor2`'s BF300 / BFc300 against BW0r300 / BW0c300 say whether the flip alone reproduces it, `floor4`'s BFd /
@@ -343,6 +387,17 @@ Open:
   lets the traps finish (2026-12-24: device deleted, `EXIT` written 45 s later).
 - One run's meter block was missing once (`rel-D-nhc`, a loaded launch): such a run is void, not explained.
 Next:
+0. (13:55) The chain's queue now (S = `/private/tmp/claude-501/s/518981355033/scratchpad`; `S/s0/chain.queue`, one
+   step a line, rewritten atomically at any time): running `edge227p` (`-S edge2 -l 27p -r 5 --minpairs 4 --tag e2`,
+   105 runs, about 14:15); then `pebuild6` (`S/tools/pe-build6.sh`: typecheck, both apps into `S/s0b`, markers, swap
+   into `S/s0/apps`, old apps to `S/s0/apps-old6`; on any failure it leaves SKIPPED notes in `out-rowsbg175` and
+   `out-rowsbg27p` and the chain goes on), `rowsbg175` and `rowsbg27p` (`-S rowsbg -l <lane> -r 5 --minpairs 4
+   --tag rb`, 150 runs each, about 65 min each), `floor527p`, `edge2175`, `floor2175`, `ms27f`, `floor4175`,
+   `floor27f`, `floor3s27p`, `floor2`, `floor427p`, `fling2175`, `fling2`, `sp27p`. Read each as it ends
+   (`phtab.py`, `roots.py` on 17.5, `attrw.py` on 27.0), write its design section, commit its rows under
+   `scripts/cost/reference/`. `edge227p`: the bare page at 3000 rows (`rel-BW0r3000`, R80's open point), the flip
+   under two and three gestures, rows hidden from accessibility. Then design §2.19 = the seventh set, and decision
+   12 put to the user with what it shows. Nothing in the library changes before the user's word.
 1. The chain is running (2026-12-27 02:51; S = `/private/tmp/claude-501/s/518981355033/scratchpad`): `bash
    S/tools/chain.sh`, its pid in `S/s0/chain.pid`, the running `run.sh`'s in `S/s0/run.pid`, the steps still to start
    in `S/s0/chain.queue`, its log `S/s0/chain-1227.log`, each step's log `S/s0/chain-<name>.log` and output
