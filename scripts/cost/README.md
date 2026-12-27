@@ -220,6 +220,18 @@ instrument is repaired before anything in the library changes. Nothing here touc
 Read `Mmain` and `Mev` only: the busy ms of these runs were taken at a load of 400 to 1000 and mean nothing (`COST_LOADMAX`
 is raised only so that the analysis keeps the runs). Design 2.6 has the reading.
 
+## The calm run on 27.0 preferred (2026-12-27): milliseconds and instructions
+
+    K=scripts/cost; pairs() { grep "^pairs|$1|" $K/configs/cells-s0.txt | cut -d'|' -f3-; }
+    COST_IDLEMIN=20 python3 $K/phases.py --from $K/reference/s0-phases-27p-2026-12-27-rows.tsv.gz --cells --cadence --profile "$(grep '^phases|' $K/configs/cells-s0.txt | cut -d'|' -f2 | paste -sd, -)" x ms27p "$(pairs phases)" 10 > /tmp/ms27p.txt
+    python3 $K/phtab.py /tmp/ms27p.txt busy; python3 $K/phtab.py /tmp/ms27p.txt Mmain; grep '^profile' -A 6 /tmp/ms27p.txt
+
+`run.sh -S phases -l 27p:2 -r 9`, two batches on fresh devices, 320 kept runs, 16 pairs a comparison; design 2.7 has the
+reading. `COST_IDLEMIN=20` voids the one run in flight when another session booted a simulator (0 % of the CPUs idle;
+every other run's lowest 2 s sample is 29 to 66 %). The profile lines (`busy`, `Mmain`, `Mmcyc` per frame of the first
+pull) are where the cost rise a few frames into a motion shows as cycles and not as instructions (design 2.7, R11).
+The file is 3.4 MB: one lane's every frame. It sits in a commit of its own, so that a fold can leave it out.
+
 ## Recomputing the reference tables without the raw frames
 
     for l in 27p 27f 175; do

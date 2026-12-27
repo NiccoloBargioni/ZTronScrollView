@@ -1,10 +1,11 @@
 # M8b-d100-cost-stage0-kit handoff · 2026-12-23 · Fable 5.2
-Status: partial, RESUMED on the user's word on 2026-12-27 ("resume", then "reference COST-native-parity.md": Stage 0 as
-  design §5.0 and §10 have it; the stop of 2026-12-24 is lifted). The millisecond verdict run is RUNNING: armed at
-  00:25 on a Mac that was calm (no simulator of another session booted), its first batch measuring since 00:37 at
-  about 17 s a run; two batches of 180 runs, expected end about 02:40. Stage 0's kit is built by Xcode, checked on a
-  simulator, and has its first readings, in main-thread instructions (design §2.6). No verdict in milliseconds yet and
-  Stage 0 has not exited. No library, demo or test file changed.
+Status: partial. The millisecond verdict on 27.0 preferred is IN (2026-12-27, a calm Mac, two batches, 320 kept runs,
+  16 pairs; design §2.7): the ZTron page fails every row in which something moves or a touch begins or ends, in
+  milliseconds and in instructions, and equals native held, at rest and idle. The kit's start and lift rows were cut one
+  frame late and are corrected, and a touch-down row is new (4f9172e). Stage 0's remaining suites are RUNNING as a
+  chain since 02:51 (floor and attribution on 27.0, phases and floor on 17.5, the forced path, the size sweep; about
+  8 h if the Mac stays calm). Stage 0 has not exited. No library, demo or test file changed. (Resumed on the user's word
+  on 2026-12-27: "resume", then "reference COST-native-parity.md"; the stop of 2026-12-24 is lifted.)
 Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only):
 - The user accepted decisions 1, 2 and 7 of `docs/design/COST-native-parity.md` §9 ("Accept. We will run when the machine
   load drops"): the per-phase pass rule, Release carries the verdict, the instruction counter in the kit only (55ae767).
@@ -31,6 +32,11 @@ Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only
 - 9644f46 (2026-12-27): the reading after the settle waits for the calm, `SETTLEMAX` seconds at most (300; `settled` in
   `lane.sh`, `SETTLED <time> after <s> s` in the status file), and `FALSESTART` names its reason; `dryrun-lane.sh` has
   the case (scenario D); README, "The boot loads the Mac by itself".
+- 4f9172e (2026-12-27): `phases.py` takes `start` and `lift` from 26 ms before their mark (the frame that handles the
+  event; the display link's timestamp is one frame older than its tick) and has a `down` phase; `phtab.py`; README.
+- 2026-12-27, docs: design §2.7 (the calm run: tables, R11 to R19, two corrections to §2.6), its §1, §2.3, §4, §5.0.1,
+  §5.4, §8, §9 (decision 8, proposed) and §10; README "The calm run"; the run's rows in
+  `scripts/cost/reference/s0-phases-27p-2026-12-27-rows.tsv.gz` (3.4 MB, a commit of its own).
 Decisions:
 - Loaded runs are read in main-thread instructions only, per touch event on drag frames — the same cell agrees within a
   few percent between two batches at load 400–1000, while busy ms flips sign between pairs.
@@ -60,7 +66,26 @@ Decisions:
   (the load average falls by a factor e a minute), and a Mac that other sessions load is still refused at its end.
 - `BATCHMAX=9000` for the verdict run (the default is 6300 s for its 180 runs) — no calm batch had been timed, and a
   batch cut at its deadline loses its last rep. Measured since: about 17 s a run, so the default would have done.
+- `COST_IDLEMIN=20` for the calm runs' tables. It voids the one run in flight when another session booted a simulator
+  (0 % of the CPUs idle). Not 40: the lane's own launches dip single 2 s samples to 29–39 %, which still leaves the
+  app's thread a free core, and voiding them would drop four more runs for nothing.
+- The pass rule's strict letters stay in the tables; the text says which rows are equal. What counts as equal is the
+  user's (design §9, decision 8, proposed).
+- A verdict lane's rows (3.4 MB) are committed alone, so that a fold can leave them out. Attribution's folded stacks
+  are not committed.
+- The remaining suites run as a chain from the scratchpad (`tools/chain.sh`: one `run.sh` at a time, 120 s apart, steps
+  read from a queue file). Between two lanes the UI lane lock is free for at least ten minutes (the pause, the calm
+  hold, the boot and its settle).
+- No kit script is edited while the chain runs: `run.sh` calls `phases.py` and `attribute.py` at each lane's end.
 Open:
+- Design R11: why an instruction costs the main thread 4–5 times the cycles outside 0.1–0.3 s after a burst is not
+  read (an efficiency core, or cold caches at each wake-up). The scratch meter can log the core of each frame
+  (`pthread_cpu_number_np`, a public call) and the pair lines a cycles column: kit work for after the chain, with a
+  second fling in a launch (R13: F8's frame falls on a 0.31 s fling's lift).
+- Design R12: whether the first touch's 17–20 ms is paid once per process or once per page. A run is one launch and
+  one page.
+- Another session's simulator (iPhone 18 Pro 897F9D8D-…, booted at 01:13 on 2026-12-27) was still booted at 03:00. Not
+  mine, left alone; its boot voided one run and delayed one.
 - Not taken up, and not needed on 2026-12-27 (the Mac was calm at the resume): Stage 0's instruction half on a loaded
   Mac (`COST_LOADMAX=100000`, one suite and one batch at a time; it shares the Mac and the UI lane with the other
   sessions). It stays the one way to move if the Mac is loaded again before the suites of Next 2 are through, and it
@@ -82,14 +107,16 @@ Open:
 - The Mac at rest on 2026-12-27 reads 57–75 % idle at load 2.5–6 with no simulator booted (`dasd` alone held a core at
   00:20). The floor of 40 % leaves that margin; a clean batch's `host.idle.min` will show what to set `COST_IDLEMIN` to.
 - Leftovers: a deleted device leaves its log folder, `~/Library/Logs/CoreSimulator/<udid>` (about 250 KB each), and auto
-  mode blocked its removal on 2026-12-24 (not tried again). So far `C8DF3D10-92D1-4B8F-ABCE-FF44D5AFA26F` (2026-12-24)
-  and `930A447E-FE1A-4F03-A135-E04081F760C7` (the boot check); every batch adds one (the udid is the `CREATED` line of
-  its status file). The user can remove them.
-- No millisecond verdict yet. Not run at all: lanes `175` and `27f`, suites `phases` (header pages, the band without a
-  header, `rel-Dx`, `rel-Dc`, Debug), `size`, `attr` at 4000 Hz. `rel-NTs-nh` has one run.
+  mode blocked its removal on 2026-12-24 (not tried again). So far `C8DF3D10-92D1-4B8F-ABCE-FF44D5AFA26F` (2026-12-24),
+  `930A447E-FE1A-4F03-A135-E04081F760C7` (the boot check), the verdict run's two and one per batch of the chain (the
+  udid is the `CREATED` line of each `raw/*.status`; ten batches in all if the chain completes). The user can remove
+  them.
+- The millisecond verdict exists for 27.0 preferred only (design §2.7). Running in the chain, not yet read: lanes `175`
+  and `27f`, the calm `floor`, `size`, `attr` at 4000 Hz.
 - The floor reading that decides the most: a bare one-gesture page is 0.98–1.10x the full-screen native page per touch
-  event and about 1.2–1.3x the native page of its own viewport (one run, two batches). If the calm run confirms it,
-  finger frames cannot reach native in pure SwiftUI and design §5.6's gate is reached.
+  event and about 1.2–1.3x the native page of its own viewport (one run, two batches, a loaded Mac). If the calm floor
+  run confirms it, finger frames cannot reach native in pure SwiftUI and design §5.6's gate is reached. The same run
+  says how much of the first touch's 105 M instructions a bare page pays (65–99 M on the loaded run).
 - Not yet seen in a real lane run: `TESTRC`, and a wait in `settled` that is longer than 0 s; `dryrun-lane.sh` covers
   them against a scripted host. Seen for real: `steady` and `FALSESTART` (2026-12-24, 17:01–17:07, and the 600 s hold
   after it), a start that passes both readings after the boot (2026-12-27, 00:36–00:37), the resume whatever the exit
@@ -102,17 +129,22 @@ Open:
   lets the traps finish (2026-12-24: device deleted, `EXIT` written 45 s later).
 - One run's meter block was missing once (`rel-D-nhc`, a loaded launch): such a run is void, not explained.
 Next:
-1. The verdict run is running (2026-12-27; `run.sh`'s pid in `…/s0/run.pid`, its output in `…/s0/arm-ms-1227.log`, a
-   host record every 10 s in `…/s0/hostwatch-1227.log`): `BATCHMAX=9000 scripts/cost/run.sh -S phases -l 27p:2 -r 9
-   --no-build --keep --tag ms -o /private/tmp/claude-501/s/518981355033/scratchpad/s0` (the stopped run's `out` is now
-   `…/s0/out-ms-stopped-1224`). It dies with its session; to stop it, a TERM to that pid. When it has ended:
-   `out/phases-ms27p.txt` (the verdict per phase; `phtab.py` for one unit), `SETTLED`, `HOSTIDLE` and `FALSESTART` in
-   `out/raw/ms27p*.status` (then choose `COST_IDLEMIN`), `out/rows-ms27p.tsv.gz` into `scripts/cost/reference/`.
-   If it is found dead with no `out/phases-ms27p.txt`: the same command again (move `out` aside first).
-2. Then one suite at a time: `-S floor -l 27p -r 9`, `-S attr -l 27p -r 5` (coverage at 4000 Hz first; then the lift and
-   start tables, design R5 / R6), `-S phases -l 175` and `-l 27f`, `-S size -l 27p -r 9`.
-3. Milliseconds beside the instructions in design §2.6, a bound for each estimate, Stage 0's exit. Then Stage 4's
-   attribution and Stage 2 (design §10, proposed order), after the user's word on it.
+1. The chain is running (2026-12-27 02:51; S = `/private/tmp/claude-501/s/518981355033/scratchpad`): `bash
+   S/tools/chain.sh`, its pid in `S/s0/chain.pid`, the running `run.sh`'s in `S/s0/run.pid`, the steps still to start
+   in `S/s0/chain.queue`, its log `S/s0/chain-1227.log`, each step's log `S/s0/chain-<name>.log` and output
+   `S/s0/out-<name>`, a host record every 10 s in `S/s0/hostwatch-chain-1227.log`. It dies with its session. To stop
+   it: `touch S/s0/chain.stop`, then a TERM to the pid in `run.pid`. The steps, each with `--no-build --keep -o S/s0`
+   and `COST_IDLEMIN=20`: `floor27p` = `-S floor -l 27p -r 11 --tag fl`; `attr27p` = `-S attr -l 27p -r 5 --tag at`;
+   `ms175` = `BATCHMAX=9000 … -S phases -l 175:2 -r 9 --tag ms`; `floor175` = `-S floor -l 175 -r 11 --tag fl`; `ms27f`
+   = `BATCHMAX=9000 … -S phases -l 27f:2 -r 9 --tag ms`; `size27p` = `-S size -l 27p -r 11 --tag sz`. If it is found
+   dead: the same script again (a step whose `out-<name>` exists is skipped; put the missing steps back in the queue).
+2. As each step ends: `out-<name>/phases-<lane>.txt` (and `attr-<lane>.txt`; its coverage column first), `SETTLED` /
+   `HOSTIDLE` / `RC` in `out-<name>/raw/*.status`, the reading into the design (the floor against §2.6's and §5.6's;
+   the attribution of the lift, the start, the first touch and of early against late frames, R11 to R14; 17.5 against
+   F4 / F5), the rows into `scripts/cost/reference/` in a commit of their own.
+3. After the chain: the kit work of Open (a cycles column, the core of each frame, a second fling), then a measured
+   bound for each estimate of the design and Stage 0's exit.
+4. Then Stage 4's attribution and Stage 2 (design §10), after the user's word on it. Decisions 3 to 6 and 8 are open.
 The scratchpad was left in place on 2026-12-24 (`…/scratchpad/s0`, 3.9 GB: the built apps, DerivedData, 3.4 GB of
   extracted 27.0 frameworks, the logs of the runs). If the scratchpad is gone: `run.sh -S smoke,phases,floor,size,attr --build-only -o <dir>`, then
   `scripts/cost/dsc-extract.sh` for the 27.0 frameworks (3.4 GB, about 25 s).
@@ -128,5 +160,9 @@ Tests: `run.sh --build-only` → rc 0 (Debug + UI tests, Release). Kit check on 
   2026-12-27: the boot check on a calm Mac → the numbers of Open; `scripts/cost/dryrun-lane.sh` → 27 of 27 checks (the 24,
   and scenario D: a boot that loads the host, calm within the bound, one device, no false start); the real lane →
   `steady` after 5 min 46 s, `SETTLED … after 0 s`, the lock at 00:36:53, 13 runs in the first 7 min at loads 4–6, none
-  retaken. No library suite run (no library change).
+  retaken. The verdict run → RC 0 in both batches (181 and 180 runs, 131012 and 130087 rows; one run retaken after
+  a 176 s wait under another session's simulator boot; `SETTLED … after 0 s` twice; `HOSTIDLE` median 61 and 63).
+  `phases.py --from` on the saved rows before and after 4f9172e → every line outside down / start / lift identical; on
+  the saved floor rows of 2026-12-23 → reads. The README's "calm run" command → byte-identical to the table the design
+  cites. No library suite run (no library change).
 Usage: not measured
