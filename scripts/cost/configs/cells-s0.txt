@@ -227,3 +227,15 @@ floor3|rel-D-nh300|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShort
 pairs|floor3|rel-NTs-nh300:rel-D-nh300 rel-B1r300:rel-D-nh300
 floor3s|rel-D-nh300|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronShortRows 300 -ZTronCostSample 4000
 pairs|floor3s|rel-NTs-nh300:rel-D-nh300 rel-B1r300:rel-D-nh300
+# Added after the size sweep on 17.5 (design 2.13, R57): the library's start and lift grow faster than the content. The
+# library page and the native page at 300 rows with three drags (does every drag pay it), plain rows and rows with
+# controls, and the content gates' flip alone at 300 rows (BF against BW0: is the flip that cost), with the sampler.
+floor2|rel-NT-nh300|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 300 -ZTronCostSample 4000
+floor2|rel-D-nh300|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronShortRows 300 -ZTronCostSample 4000
+floor2|rel-NT-nhc300|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronCostRowControls 1 -ZTronShortRows 300 -ZTronCostSample 4000
+floor2|rel-D-nhc300|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronCostRowControls 1 -ZTronShortRows 300 -ZTronCostSample 4000
+floor2|rel-BW0r300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBW0 -ZTronShortRows 300 -ZTronCostSample 4000
+floor2|rel-BF300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBF -ZTronShortRows 300 -ZTronCostSample 4000
+floor2|rel-BW0c300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBW0 -ZTronCostRowControls 1 -ZTronShortRows 300 -ZTronCostSample 4000
+floor2|rel-BFc300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBF -ZTronCostRowControls 1 -ZTronShortRows 300 -ZTronCostSample 4000
+pairs|floor2|rel-NT-nh300:rel-D-nh300 rel-NT-nhc300:rel-D-nhc300 rel-BW0r300:rel-BF300 rel-BW0c300:rel-BFc300 rel-BF300:rel-D-nh300 rel-BFc300:rel-D-nhc300
