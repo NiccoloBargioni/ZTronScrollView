@@ -56,6 +56,10 @@ import Observation
 //   floorB1x  B1 moved by a visual effect's offset (17+) in place of the GeometryEffect
 //   floorB23L B23t with everything the library puts around its content that does not change during a drag, in its order
 //             (`FloorLibraryChain`): what is left between it and the library page is the library's own hot leaves and code
+//   floorBFd  BF with the `.disabled` gate only; floorBFh with the hit-testing gate only; floorBFe with a custom
+//             environment value flipped in the `.disabled` gate's place (what a change of ANY environment value over
+//             the rows costs, against what the rows do when `isEnabled` changes): which half of D11's flip grows with
+//             the content (design 2.13, R57)
 // `-ZTronCostRowControls 1` gives every floor page the size sweep's rows (a Button and a Toggle each), as the native page.
 // Counted for the meter's NOTE line: floor.rows (bodies of the rows' container: 1 = never re-evaluated), floor.tick,
 // floor.effect.main / floor.effect.off (effect evaluations on and off the main thread), floor.tap, floor.gate (bodies of
@@ -376,7 +380,8 @@ struct CostFloorScreen: View {
         case "floorB23L":
             pull(observer: true, clock: true, probe: false, transacted: true,
                  moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot)))
-        case "floorBW0", "floorBW1", "floorBW3", "floorBWc", "floorBF": FloorEdgePage(kind: kind, rows: rows)
+        case "floorBW0", "floorBW1", "floorBW3", "floorBWc", "floorBF", "floorBFd", "floorBFh", "floorBFe":
+            FloorEdgePage(kind: kind, rows: rows)
         case "floorB2d": pull(observer: false, clock: true, probe: false).modifier(FloorExtraGesture(kind: kind))
         case "floorB23p", "floorB23q": pull(observer: true, clock: true, probe: false).modifier(FloorExtraGesture(kind: kind))
         default: pull(observer: false, clock: false, probe: false)
@@ -487,7 +492,7 @@ struct FloorNativePage: View {
 }
 
 /// What a leaf of the flag does with it.
-enum FloorGateKind { case disabled, hit, mark }
+enum FloorGateKind { case disabled, hit, mark, env }
 
 struct FloorGateApply: ViewModifier {
     let kind: FloorGateKind
@@ -497,6 +502,7 @@ struct FloorGateApply: ViewModifier {
         switch kind {
         case .disabled: content.disabled(on)
         case .hit: content.allowsHitTesting(!on)
+        case .env: content.environment(\.floorA, on ? 1 : 0)
         case .mark: content.overlay(alignment: .topTrailing) { Color.red.opacity(on ? 1 : 0.4).frame(width: 4, height: 4) }
         }
     }
@@ -609,6 +615,12 @@ struct FloorEdgePage: View {
         switch kind {
         case "floorBF":
             rows.modifier(FloorGate(hot: hot, kind: .disabled)).modifier(FloorLeaf(hot: hot)).modifier(FloorGate(hot: hot, kind: .hit))
+        case "floorBFd":
+            rows.modifier(FloorGate(hot: hot, kind: .disabled)).modifier(FloorLeaf(hot: hot))
+        case "floorBFh":
+            rows.modifier(FloorLeaf(hot: hot)).modifier(FloorGate(hot: hot, kind: .hit))
+        case "floorBFe":
+            rows.modifier(FloorGate(hot: hot, kind: .env)).modifier(FloorLeaf(hot: hot))
         case "floorBWc":
             rows.modifier(FloorQuietLeaf(hot: hot))
         default:
