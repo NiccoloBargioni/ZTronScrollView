@@ -267,3 +267,8 @@ floor4|rel-B23L300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23L -ZTronShor
 floor4|rel-D-nh300|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronShortRows 300 -ZTronCostSample 4000
 pairs|floor4|rel-B1:rel-B1s rel-B1:rel-B1i rel-B1:rel-B1e rel-B1:rel-B1x rel-NTs-nh:rel-B1e rel-NTs-nh:rel-B1x rel-B23:rel-B23t rel-B23t:rel-B23L rel-B23L:rel-D-nh rel-NTs-nh:rel-B23L
 pairs|floor4|rel-B1r300:rel-B1s300 rel-B1r300:rel-B1i300 rel-B1r300:rel-B1e300 rel-B1r300:rel-B1x300 rel-NTs-nh300:rel-B1e300 rel-NTs-nh300:rel-B1x300 rel-B1r300:rel-B23t300 rel-B23t300:rel-B23L300 rel-B23L300:rel-D-nh300 rel-NTs-nh300:rel-B23L300
+# The library's start and lift at 3000 rows, three drags, sampled: where the 3.6 s frame of 17.5's size sweep goes
+# (design 2.13, R57) and whether every drag pays it.
+floor4|rel-NTs-nh3000|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 3000 -ZTronCostNativeSafe 1 -ZTronCostSample 4000
+floor4|rel-D-nh3000|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronShortRows 3000 -ZTronCostSample 4000
+pairs|floor4|rel-NTs-nh3000:rel-D-nh3000
