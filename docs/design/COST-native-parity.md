@@ -101,7 +101,8 @@ pages) answers it before any library change, and Stage 6 puts the options to the
 - The floor (§2.8): the smallest pure-SwiftUI scroller is at native in milliseconds on finger frames and 4–12 % above
   it in instructions (30 % like for like), so the finger rows cannot pass §4's two-unit rule in pure SwiftUI: §5.6's
   gate is reached, with its numbers. The lift, the later touch-downs and starts, and every clock frame have a floor at
-  or below native, so those gaps are the library's own and closable.
+  or below native, so those gaps are the library's own and closable. (All of this at 30 rows. On long content the
+  finger frames' floor is 2.1x native's instructions, and at equal content a stepped clock frame's is 1.71x: §2.15.)
 - Milliseconds on this Mac follow the host's power management: except for 0.1–0.3 s after a burst, an instruction
   costs the main thread four to five times the cycles, on both pages and at constant work. That is F3's rise, and it
   is the efficiency core (§2.9). Instructions are the unit that neither the load nor the host moves, and only a
@@ -744,7 +745,9 @@ leaving SwiftUI: the clock's first start (Stage 1 stops starting it at a touch, 
 library's own 5.5 M. The gesture's first use, 65–76 M, is the platform's; the attribution run says what it is and
 whether anything public warms it.
 
-**R24. Clock frames: the floor is not the obstacle.** A bare stepped spring costs 1.66 ms and 1.61 M a frame, native's
+**R24. Clock frames: the floor is not the obstacle. (Corrected by R68, §2.15: the floor page had 30 rows and native's
+page 60; at equal content the stepped clock costs 1.71x native's instructions and the same milliseconds, and only
+the animated effect is below native.)** A bare stepped spring costs 1.66 ms and 1.61 M a frame, native's
 deceleration frame 1.93 ms and 1.56 M: the floor is at native in instructions (1.03x) and below it in milliseconds
 (0.86x). The library's deceleration frame costs 2.90 ms and 3.87 M, 1.75x and 2.4x its own bare clock, so its excess on
 clock frames is its own work (Stage 2's and Stage 3's subject). One pass (variant C, B5) saves 13 % of the bare frame's
@@ -1658,8 +1661,9 @@ symbols are named there.
 
 **R67. The cost per row of a finger frame on 27.0: native 0.014 M instructions, the bare page 0.039 M, the library
 0.047 M. The floor fails on long content on the current OS too (corrects §5.6's reading for 27.0, which was made at
-30 rows).** At 30 rows the one-gesture page is at native (1.04x). At 300 rows a late frame of it costs 2.10x
-native's instructions, the bare structure's 2.31x and the library's 2.71x (10 pairs of 10 each). In the early
+30 rows).** At 30 rows a late frame of the one-gesture page is at native (1.04x in instructions; an early one 1.19x
+in instructions and 0.94x in cycles). At 300 rows a late frame of it costs 2.10x native's instructions, the bare
+structure's 2.31x and the library's 2.71x (10 pairs of 10 each). In the early
 frames, which every page runs on performance cores, the one-gesture page costs 1.74x native's cycles and 1.57x its
 milliseconds, the bare structure 1.95x and 1.58x, the library 2.63x and 1.66x. A row that SwiftUI moves under an
 effect costs 2.8 times a row that UIKit's scroll view moves, as on 17.5 (3.0 times), and nine tenths of the
@@ -2239,6 +2243,8 @@ one kind of row and only there:
 - **Everything else** has a floor at or below native: the lift (0.79–0.82x for one gesture, 0.88–1.21x for the bare
   structure), the later touch-downs and starts in instructions, the held finger (half of native's milliseconds), and
   the clock frames (0.86x native's deceleration frame). Those gaps are the library's own and Stages 2 to 4 close them.
+  (The clock figure set 30 rows against 60: at equal content the stepped clock is 1.71x native's instructions and
+  equal in milliseconds, R68.)
 
 So the options for the finger rows go to the user with these numbers once Stages 2 and 4 have shown what is left
 (option 2 still needs its own number: a D cell with D60's opt-in pan as the drag source, on the tree that has it; this
