@@ -2355,7 +2355,8 @@ The touch event costs 24–33 M on every page whose rows are in the page's own v
 pan and on the other pages SwiftUI's own; 7.6 M of it under a graph update, 21–30 M on the other pages), and 2.8 M
 where the rows live in a hosting controller of their own (B1u). So a touch event costs about 0.009 M per row
 wherever the rows share the touched view's graph, whoever moves them; no structure of this set changes it, and
-native pays it.
+native pays it. It is 17.5's: on 27.0 the same root at 3000 rows holds 1.6 M on the native page and 5.6 M on the
+bare page (the sixth set's samples, `COST_PARTIAL=1 roots.py … e227p late 2 rel-NTs-nh3000,rel-BW0r3000`).
 The commit is where the pages differ, and it has two parts. Under a graph update: 54.5 M on native, 66–73 M on
 every page whose effect layout sees (B1e, B1y, B1z), 172 M with rows that read the safe area (B1), and nothing where
 layout ignores the effect (B1b, 0.2 M). The rest, which is the display list and the layers: 0.6 M on native and
