@@ -90,6 +90,15 @@ import Observation
 //             accessibility
 //   floorZn   floorZs inside a second scroll view that cannot scroll, of the page's size, which keeps the safe area
 //             from the moved one (B1z's outer scroll view, around the library). floorZna: rows hidden
+//   floorB1zb B1z whose effect is ignored by layout: the two cheap structures together. On 17.5 at 3000 rows B1z's
+//             commit is the rows' graph update (66 of 67 M) and B1b's is everything but one (45 M, none of it a graph
+//             update), so a scroll view moved whole by an effect that layout ignores should pay neither. A bound, as
+//             B1b is: nothing under it sees the move
+//   floorB1zc B1zb whose move becomes a layout offset at the lift (as B1bc is to B1b)
+//   floorB1ue B1u with rows whose background does not read the safe area: the UIKit-moved bound without the rows'
+//             safe-area resolution (B1u's hosting view is told of every move, and its rows resolve again)
+//   floorB1ul B1u moved through the hosting view's LAYER: UIKit tells nobody, so SwiftUI does nothing while the rows
+//             move. The lowest bound there is for a frame of the pull: the gesture and one layer change
 // Every page of this set, and B1e, B1i, B1s, B1x (never run before it), says where its rows are DRAWN after each lift
 // (NOTE floor.drawn.y<lift> = <least window y of a layer of a row's size> of <such layers>, `FloorDrawn`): a page whose
 // rows never moved cannot pass for a cheap one, and neither can one that draws fewer rows.
@@ -431,6 +440,10 @@ struct CostFloorScreen: View {
             pull(observer: false, clock: false, probe: false, moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot)))
         case "floorB1u":
             pull(observer: false, clock: false, probe: false, moved: FloorHosted(rows: rows, mover: mover), mover: mover)
+        case "floorB1ue", "floorB1ul":
+            let _ = mover.layerOnly = kind == "floorB1ul"
+            pull(observer: false, clock: false, probe: false,
+                 moved: FloorHosted(rows: rows, mover: mover, plain: kind == "floorB1ue"), mover: mover)
         case "floorBN":
             pull(observer: false, clock: false, probe: false, moved: FloorScrolled(rows: rows, mover: mover), mover: mover)
         case "floorBNs":
@@ -447,9 +460,9 @@ struct CostFloorScreen: View {
                  mover: mover)
         case "floorBN23":
             pull(observer: true, clock: true, probe: false, moved: FloorScrolled(rows: rows, mover: mover), mover: mover)
-        case "floorB1s", "floorB1i", "floorB1x", "floorB1w", "floorB1y", "floorB1z", "floorB1j", "floorB1b":
+        case "floorB1s", "floorB1i", "floorB1x", "floorB1w", "floorB1y", "floorB1z", "floorB1j", "floorB1b", "floorB1zb":
             pull(observer: false, clock: false, probe: false, moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot)))
-        case "floorB1bc":
+        case "floorB1bc", "floorB1zc":
             pull(observer: false, clock: false, probe: false,
                  moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot, committed: marker)))
         case "floorB1e":
@@ -521,7 +534,7 @@ struct CostFloorScreen: View {
                                    mover: FloorMover? = nil) -> some View {
         let hot = hot, marker = marker, phase = phase
         let drawn = FloorDrawn.kinds.contains(kind)
-        let commits = kind == "floorB1bc"
+        let commits = kind == "floorB1bc" || kind == "floorB1zc"
         let drag = DragGesture(minimumDistance: 10)
             .onChanged { value in
                 if clock, !observer, !phase.ticking { phase.ticking = true }
@@ -872,6 +885,20 @@ struct FloorVariant: ViewModifier {
         case "floorB1bc":
             let _ = CostNotes.set("floor.layout.blind", "committed at the lift")
             content.modifier(FloorGroup()).modifier(FloorCommitLeaf(hot: hot, committed: committed ?? hot))
+        case "floorB1zb", "floorB1zc":
+            // B1z's structure; only the leaf that moves the inner scroll view differs.
+            let count = Int(HeaderDemo.argument("-ZTronShortRows", "30")) ?? 30
+            let commits = kind == "floorB1zc"
+            let _ = CostNotes.set("floor.inert.scroll", "nested \(count)")
+            let _ = CostNotes.set("floor.layout.blind", commits ? "committed at the lift" : "ignoredByLayout")
+            ScrollView(.vertical, showsIndicators: false) {
+                ScrollView(.vertical, showsIndicators: false) { content }
+                    .modifier(FloorScrollOff())
+                    .frame(height: CGFloat(count) * 50)
+                    .modifier(FloorGroup())
+                    .modifier(FloorBlindOrCommitLeaf(hot: hot, committed: commits ? (committed ?? hot) : nil))
+            }
+            .modifier(FloorScrollOff())
         case "floorB23L": content.modifier(FloorLibraryChain(hot: hot))
         default: content.modifier(FloorGroup()).modifier(FloorLeaf(hot: hot))
         }
@@ -883,7 +910,7 @@ struct FloorVariant: ViewModifier {
 /// effect of B1b and of B1x is invisible to SwiftUI's own geometry, so a geometry reader could not say it.
 @MainActor enum FloorDrawn {
     static let kinds: Set<String> = ["floorB1e", "floorB1i", "floorB1s", "floorB1x", "floorB1y", "floorB1w", "floorB1z",
-                                     "floorB1j", "floorB1b", "floorB1bc"]
+                                     "floorB1j", "floorB1b", "floorB1bc", "floorB1zb", "floorB1zc"]
     private static var lifts = 0
 
     /// For a page with no gesture of its own (the library's): ask at every touch's end, through the meter.
@@ -992,6 +1019,19 @@ struct FloorCommitLeaf: ViewModifier {
             content.modifier(FloorCommitLeafO(hot: o, committed: c))
         } else {
             content.modifier(FloorCommitLeafC(hot: hot.c, committed: committed.c))
+        }
+    }
+}
+
+/// B1zb's and B1zc's hot leaf: the blind one, or the one that commits at the lift.
+struct FloorBlindOrCommitLeaf: ViewModifier {
+    let hot: FloorHot
+    let committed: FloorHot?
+    func body(content: Content) -> some View {
+        if let committed {
+            content.modifier(FloorCommitLeaf(hot: hot, committed: committed))
+        } else {
+            content.modifier(FloorBlindLeaf(hot: hot))
         }
     }
 }
@@ -1267,6 +1307,9 @@ struct FloorMaskedChain: ViewModifier {
 /// Where B1u's gesture writes. No SwiftUI view reads it: a frame of the pull is the gesture and one layer transform.
 @MainActor final class FloorMover {
     weak var target: UIView?
+    /// B1ul: the move is made on the target's layer, so UIKit tells nobody that the view moved (a view's geometry
+    /// observers hear of `transform`, not of its layer's) and the hosted SwiftUI graph is not invalidated.
+    var layerOnly = false
     /// BN: the scroll reader's move (the anchor's fraction of the scrollable range) and that range.
     var scroll: ((CGFloat) -> Void)?
     var range: CGFloat = 0
@@ -1294,6 +1337,8 @@ struct FloorMaskedChain: ViewModifier {
                 turnOpen = true
             }
             scroll(min(max(-y / range, 0), 1))
+        } else if layerOnly {
+            target?.layer.setAffineTransform(CGAffineTransform(translationX: 0, y: y))
         } else {
             target?.transform = CGAffineTransform(translationX: 0, y: y)
         }
@@ -1349,10 +1394,11 @@ final class FloorHostController: UIViewController {
     private let mover: FloorMover
     private var fitted = CGSize.zero
 
-    init(rows: Int, mover: FloorMover) {
-        host = UIHostingController(rootView: FloorRows(count: rows))
+    init(rows: Int, mover: FloorMover, plain: Bool = false) {
+        host = UIHostingController(rootView: FloorRows(count: rows, plain: plain))
         self.mover = mover
         super.init(nibName: nil, bundle: nil)
+        CostNotes.set("floor.uikit.move", (mover.layerOnly ? "layer" : "view") + (plain ? ", plain rows" : ""))
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError("not from a nib") }
@@ -1467,7 +1513,11 @@ struct FloorScrollOff: ViewModifier {
 struct FloorHosted: UIViewControllerRepresentable {
     let rows: Int
     let mover: FloorMover
+    /// B1ue: rows whose background does not read the safe area.
+    var plain = false
 
-    func makeUIViewController(context: Context) -> FloorHostController { FloorHostController(rows: rows, mover: mover) }
+    func makeUIViewController(context: Context) -> FloorHostController {
+        FloorHostController(rows: rows, mover: mover, plain: plain)
+    }
     func updateUIViewController(_ controller: FloorHostController, context: Context) {}
 }
