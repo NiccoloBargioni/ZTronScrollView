@@ -1,5 +1,11 @@
 # M8b-d100-cost-stage0-kit handoff · 2026-12-23 · Fable 5.2
-Status: partial. The attribution on 27.0 is IN (04:12, four runs a cell at 4000 Hz, with the meter's new split per kind
+Status: partial. The millisecond verdict on 17.5 is IN (06:12 on 2026-12-27, a calm Mac, two batches, 320 kept runs,
+  16 pairs; design §2.10): the ZTron page fails every moving row and every touch edge in both units, by more than on
+  27.0 (a finger frame 2.6x native's instructions and 1.9–2.4x its milliseconds, a start 5.2–6.1x, a lift 3.2–3.5x,
+  the first lift of a launch 12x and 13–15 ms, deceleration frames 3.3–3.7x), and a held finger fails in milliseconds
+  with equal instructions. Its excess over 27.0 is work per row of content (0.11–0.12 M instructions per row per
+  finger frame; 27.0 0.05; native 0.025), not read yet: an attribution run and a size sweep on 17.5 are queued behind
+  the 17.5 floor run. The attribution on 27.0 is IN (04:12, four runs a cell at 4000 Hz, with the meter's new split per kind
   of core; design §2.9): F3's rise is the efficiency core (the host moves the main thread there about 0.3 s after a
   touch, 5–6x the cycles per instruction, and keeps a heavier page on the fast cores longer, so busy ms compare the
   pages at different cores; at equal cores a finger frame costs D 1.49–1.80x native, its bare structure 1.09–1.27x,
@@ -15,9 +21,10 @@ Status: partial. The attribution on 27.0 is IN (04:12, four runs a cell at 4000 
   kept runs, 16 pairs; design §2.7): the ZTron page fails every row in which something moves or a touch begins or ends, in
   milliseconds and in instructions, and equals native held, at rest and idle. The kit's start and lift rows were cut one
   frame late and are corrected, and a touch-down row is new (4f9172e). Stage 0's remaining suites are RUNNING as a
-  chain since 02:51 (done: floor and attribution on 27.0; running or queued: phases on 17.5, floor on 17.5, the
-  verdict cells on 27.0 again with the split, the size sweep, the forced path; until about 11:30 if the Mac stays
-  calm). Stage 0 has not exited. No library, demo or test file changed. (Resumed on the user's word
+  chain since 02:51 (done: floor and attribution on 27.0, phases on 17.5; running since 06:14: floor on 17.5; queued
+  in this order: attribution on 17.5, the size sweep on 17.5 and on 27.0, the forced path, the verdict cells on 27.0
+  again with the split, then the build of the second set of floor pages and that suite on 27.0 and 17.5; until
+  about 14:00 if the Mac stays calm). Stage 0 has not exited. No library, demo or test file changed. (Resumed on the user's word
   on 2026-12-27: "resume", then "reference COST-native-parity.md"; the stop of 2026-12-24 is lifted.)
 Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only):
 - The user accepted decisions 1, 2 and 7 of `docs/design/COST-native-parity.md` §9 ("Accept. We will run when the machine
@@ -140,8 +147,11 @@ Open:
   `930A447E-FE1A-4F03-A135-E04081F760C7` (the boot check), the verdict run's two and one per batch of the chain (the
   udid is the `CREATED` line of each `raw/*.status`; ten batches in all if the chain completes). The user can remove
   them.
-- The millisecond verdict exists for 27.0 preferred only (design §2.7). Running in the chain, not yet read: lanes `175`
-  and `27f`, the calm `floor`, `size`, `attr` at 4000 Hz.
+- The millisecond verdict exists for 27.0 preferred (design §2.7) and 17.5 (§2.10). Not yet run or read: lane `27f`,
+  the floor, the attribution and the size sweep on 17.5, the size sweep on 27.0.
+- 17.5's open readings (design §2.10): what the per-row work of a frame is (R34), what the first lift of a launch
+  uses for the first time (26 M instructions, R35), why a held frame costs 10–12 % more cycles at equal instructions
+  (R36), what the process does off the main thread at the first touch and start (100–160 M instructions, R37).
 - The floor reading that decides the most: a bare one-gesture page is 0.98–1.10x the full-screen native page per touch
   event and about 1.2–1.3x the native page of its own viewport (one run, two batches, a loaded Mac). If the calm floor
   run confirms it, finger frames cannot reach native in pure SwiftUI and design §5.6's gate is reached. The same run
@@ -181,17 +191,28 @@ Next:
    `floor175` comes `sp27p` = `BATCHMAX=9000 … -S phases -l 27p -r 11 --tag sp` (the verdict cells unsampled, with
    the split, 10 pairs: which kind of core §2.7's frames ran on, and the verdict in performance-core cycles), then
    `size27p`, then `ms27f`.
+   Done at 06:12: `ms175` (rc 0 in both batches, 180 of 180 runs each, `HOSTIDLE` median 68 and 69, lowest 22 and
+   20; read: design §2.10; rows: `scripts/cost/reference/s0-phases-175-2026-12-27-rows.tsv.gz`). Queue changed at
+   06:16 and 06:26, because 17.5's excess is not explained by 27.0's attribution: after `floor175` (started 06:14,
+   measuring since 06:26) come `attr175` = `-S attr -l 175 -r 5 --tag at`, `size175` = `-S size -l 175 -r 11 --tag
+   sz`, `size27p`, `ms27f`, `sp27p`, then `pebuild2` = `bash S/tools/pe-build2.sh` (builds both apps with the second
+   set of floor pages into `S/s0b`, swaps them into `S/s0/apps` only if both carry the pages and the split, the
+   previous ones to `S/s0/apps-old2`; on any failure it stops the chain), `floor2` = `-S floor2 -l 27p -r 5 --tag
+   f2` and `floor2175` = the same with `-l 175`.
 2. As each step ends: `out-<name>/phases-<lane>.txt` (and `attr-<lane>.txt`; its coverage column first), `SETTLED` /
    `HOSTIDLE` / `RC` in `out-<name>/raw/*.status`, the reading into the design (the floor against §2.6's and §5.6's;
    the attribution of the lift, the start, the first touch and of early against late frames, R11 to R14; 17.5 against
    F4 / F5), the rows into `scripts/cost/reference/` in a commit of their own.
 3. `phases.py` reads the split since 04:54 on 2026-12-27 (put in place atomically between two calls; `Pcyc` / `Ecyc`
    columns, rows files with thirteen fields, older files unchanged byte for byte: README). The second set of floor
-   pages is WRITTEN in the overlay (`CostFloorScreens.swift`: floorB0g, B0b, BW0, BW1, BW3, BWc, BF, B2d, B23p,
-   B23q; design appendix B) and NOT YET COMPILED: typecheck it with `swiftc -typecheck` and the stubs between two
-   chain steps, never beside a measured batch, then add the suite `floor2` to `configs/cells-s0.txt` (sampled, `n3`,
-   with `rel-NT-nhc` / `rel-D-nhc` and the references in one batch), build as a chain step and run it last. Also
-   still to add: a second fling in a launch. Then a measured bound for what is still an estimate in
+   pages is in the overlay (`CostFloorScreens.swift`: floorB0g, B0b, BW0, BW1, BW3, BWc, BF, B2d, B23p, B23q; design
+   appendix B; df8e3d7), TYPECHECKED on 2026-12-27 between two chain steps (`swiftc -typecheck -swift-version 6
+   -strict-concurrency=complete -target arm64-apple-ios15.0-simulator` with `S/tc/stubs.swift`: rc 0, no
+   diagnostic) and not yet built into the apps. The suite `floor2` is in `configs/cells-s0.txt` (19 sampled `n3`
+   cells with `rel-NT-nhc` / `rel-D-nhc` and the references in one batch, 17 pairs); its build and its two lanes
+   are the chain's last steps (Next 1). If 17.5's attribution asks for a page of its own, add it to the overlay
+   and typecheck it in a gap between two steps before `pebuild2` starts. Also still to add: a second fling in a
+   launch. Then a measured bound for what is still an estimate in
    the design and Stage 0's exit.
 4. Then Stage 4 (its work list is design §5.4, "Attributed") and Stage 2, after the user's word on it. Decisions 3 to
    6 and 8 to 11 are open (10: the cycles of frames run wholly on a performance core as the time unit; 11: the first

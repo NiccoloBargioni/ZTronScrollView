@@ -107,3 +107,30 @@ smoke|rel-NT-nhc|n|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShor
 smoke|rel-D-nhs|n|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronShortRows 30 -ZTronCostSample 1000
 smoke|rel-NT-nhs|n|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 30 -ZTronCostSample 1000
 pairs|smoke|rel-NT-nhs:rel-D-nhs rel-NT-nh:rel-D-nh rel-NT-nh:rel-NTs-nh rel-NT-short:rel-D-short rel-NT-nh60:rel-D-nh60 rel-NT-nh:rel-B23 dbg-NT-nh:dbg-D-nh rel-NT-nhc:rel-D-nhc rel-B4:rel-B5
+#
+# The second set of floor pages (design 2.9 and appendix B, "Pages to add"; harness/overlay CostFloorScreens.swift), three
+# drags each, with the stack sampler: what a native page with a gesture or a control in its rows pays at its first touch
+# (B0g, B0b, NT-nhc); the library's edge writes in one transaction and in the library's two (BW0, BW1), reordered (BW3) and
+# with the leaf's own transaction (BWc); the content gates' flip on plain rows and on rows with controls (BF, BFc against
+# BW0, BW0c); a gesture disabled by name (B2d against B3, B23q against B23p); the pinch on a page that cannot zoom (B23p
+# against B23). attrw.py reads it (instructions per phase and category; `flushTransactions<.setter`).
+floor2|rel-NTs-nh|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronShortRows 30 -ZTronCostNativeSafe 1 -ZTronCostSample 4000
+floor2|rel-B0g|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB0g -ZTronShortRows 30 -ZTronCostSample 4000
+floor2|rel-B0b|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB0b -ZTronShortRows 30 -ZTronCostSample 4000
+floor2|rel-B1|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB1 -ZTronShortRows 30 -ZTronCostSample 4000
+floor2|rel-BW0|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBW0 -ZTronShortRows 30 -ZTronCostSample 4000
+floor2|rel-BW1|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBW1 -ZTronShortRows 30 -ZTronCostSample 4000
+floor2|rel-BW3|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBW3 -ZTronShortRows 30 -ZTronCostSample 4000
+floor2|rel-BWc|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBWc -ZTronShortRows 30 -ZTronCostSample 4000
+floor2|rel-BF|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBF -ZTronShortRows 30 -ZTronCostSample 4000
+floor2|rel-B3|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB3 -ZTronShortRows 30 -ZTronCostSample 4000
+floor2|rel-B2d|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB2d -ZTronShortRows 30 -ZTronCostSample 4000
+floor2|rel-B23|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23 -ZTronShortRows 30 -ZTronCostSample 4000
+floor2|rel-B23p|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23p -ZTronShortRows 30 -ZTronCostSample 4000
+floor2|rel-B23q|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23q -ZTronShortRows 30 -ZTronCostSample 4000
+floor2|rel-D-nh|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronShortRows 30 -ZTronCostSample 4000
+floor2|rel-NT-nhc|n3|@bid=dev.ztron.cost.R -ZTronShortHost nativeScroll -ZTronShortNoHeader 1 -ZTronCostRowControls 1 -ZTronShortRows 30 -ZTronCostSample 4000
+floor2|rel-D-nhc|n3|@bid=dev.ztron.cost.R -ZTronShortScroll bounce -ZTronShortFitting follows -ZTronCostNoChrome 1 -ZTronShortNoHeader 1 -ZTronCostRowControls 1 -ZTronShortRows 30 -ZTronCostSample 4000
+floor2|rel-BW0c|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBW0 -ZTronCostRowControls 1 -ZTronShortRows 30 -ZTronCostSample 4000
+floor2|rel-BFc|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorBF -ZTronCostRowControls 1 -ZTronShortRows 30 -ZTronCostSample 4000
+pairs|floor2|rel-NTs-nh:rel-B0g rel-NTs-nh:rel-B0b rel-B1:rel-BW0 rel-BW0:rel-BW1 rel-BW0:rel-BW3 rel-BW1:rel-BW3 rel-BW0:rel-BWc rel-BW0:rel-BF rel-B3:rel-B2d rel-B23:rel-B23p rel-B23:rel-B23q rel-B23p:rel-B23q rel-B23:rel-D-nh rel-NT-nhc:rel-D-nhc rel-BW0c:rel-BFc rel-NT-nhc:rel-BFc rel-BFc:rel-D-nhc
