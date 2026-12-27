@@ -16,8 +16,25 @@ import Observation
 //   floorB6   the same spring sampled by `effectValue` under one linear SwiftUI animation of a scalar (variant A)
 //   floorBP   B1 + the flush probe: where a block performed on the run loop from the gesture runs, and whether what it
 //             writes is drawn in the frame of the move (NOTE flush.<marks of one display frame>=<frames>; `FloorProbe`)
+// The second set (design 2.9, appendix B "Pages to add"; suite `floor2`):
+//   floorB0g  the NATIVE page in the floor pages' viewport, a tap gesture on every row
+//   floorB0b  the native page, every row a Button
+//   floorBW0  B1 with the library's edge writes in ONE transaction: a gesture state (set at the start, reset at the lift), a
+//             flag written at the start and at the lift and read by one leaf, one more offset at the lift (the pixel snap)
+//   floorBW1  the same writes with the library's transactions and order: the offsets inside
+//             withTransaction(disablesAnimations), the flag plain; start = [gesture state][flag][offset],
+//             lift = [gesture state reset][offset][flag]  (ZTronScrollState: beginDragging, writeDragOffset, track, endTracking)
+//   floorBW3  BW1 with the lift reordered: [gesture state reset][flag][offset], one change of transaction
+//   floorBWc  BW0 with the leaf's own transaction modifier: animations disabled where the offset is drawn, every write plain
+//   floorBF   BW0 with the flag flipping the library's two content gates: `.disabled` between the geometry group and the
+//             effect, hit-testing above the effect
+//   floorB2d  B3 with the observer gesture attached by name and disabled (18+; before: masked to the subviews)
+//   floorB23p B23 with a simultaneous magnify gesture that does nothing (the library's pinch on a page that cannot zoom)
+//   floorB23q B23p with the magnify gesture attached by name and disabled
+// `-ZTronCostRowControls 1` gives every floor page the size sweep's rows (a Button and a Toggle each), as the native page.
 // Counted for the meter's NOTE line: floor.rows (bodies of the rows' container: 1 = never re-evaluated), floor.tick,
-// floor.effect.main / floor.effect.off (effect evaluations on and off the main thread).
+// floor.effect.main / floor.effect.off (effect evaluations on and off the main thread), floor.tap, floor.gate (bodies of
+// the flag's leaves).
 
 enum CostFloor {
     static let forced = ProcessInfo.processInfo.arguments.contains("-ZTronForceAllFallbacks")
@@ -40,8 +57,14 @@ extension View {
     }
 }
 
-@MainActor final class FloorHotC: ObservableObject { @Published var y: CGFloat = 0 }
-@available(iOS 17.0, *) @MainActor @Observable final class FloorHotO { var y: CGFloat = 0 }
+@MainActor final class FloorHotC: ObservableObject {
+    @Published var y: CGFloat = 0
+    @Published var flag = false
+}
+@available(iOS 17.0, *) @MainActor @Observable final class FloorHotO {
+    var y: CGFloat = 0
+    var flag = false
+}
 
 /// The hot value behind either storage, chosen as the library chooses its own.
 @MainActor struct FloorHot {
@@ -58,6 +81,16 @@ extension View {
         }
         nonmutating set {
             if #available(iOS 17.0, *), let o = o as? FloorHotO { o.y = newValue } else { c.y = newValue }
+        }
+    }
+    /// The second set's edge flag (the library's `isDragging`), in the same object as the offset.
+    var flag: Bool {
+        get {
+            if #available(iOS 17.0, *), let o = o as? FloorHotO { return o.flag }
+            return c.flag
+        }
+        nonmutating set {
+            if #available(iOS 17.0, *), let o = o as? FloorHotO { o.flag = newValue } else { c.flag = newValue }
         }
     }
 }
@@ -155,7 +188,14 @@ struct FloorRows: View {
     let count: Int
     var body: some View {
         let _ = CostNotes.bump("floor.rows")
-        VStack(spacing: 0) { ForEach(0..<count, id: \.self) { HeaderRow(index: $0) } }
+        VStack(spacing: 0) {
+            // As the native page (harness/D.patch): -ZTronCostRowControls 1 = the size sweep's rows.
+            if CostRows.controls {
+                ForEach(0..<count, id: \.self) { CostControlRow(index: $0) }
+            } else {
+                ForEach(0..<count, id: \.self) { HeaderRow(index: $0) }
+            }
+        }
     }
 }
 
@@ -290,6 +330,10 @@ struct CostFloorScreen: View {
         case "floorB3": pull(observer: false, clock: true, probe: false)
         case "floorB23": pull(observer: true, clock: true, probe: false)
         case "floorBP": pull(observer: false, clock: false, probe: true)
+        case "floorB0g", "floorB0b": FloorNativePage(kind: kind, rows: rows)
+        case "floorBW0", "floorBW1", "floorBW3", "floorBWc", "floorBF": FloorEdgePage(kind: kind, rows: rows)
+        case "floorB2d": pull(observer: false, clock: true, probe: false).modifier(FloorExtraGesture(kind: kind))
+        case "floorB23p", "floorB23q": pull(observer: true, clock: true, probe: false).modifier(FloorExtraGesture(kind: kind))
         default: pull(observer: false, clock: false, probe: false)
         }
     }
@@ -342,5 +386,201 @@ struct CostFloorScreen: View {
             }
         })
         .gesture(tap)
+    }
+}
+
+// MARK: The second set (design 2.9)
+
+extension CostFloor {
+    /// The library's `ZTronScrollState.unanimated(_:)`, as it is written there.
+    @MainActor static func unanimated(_ body: () -> Void) {
+        if #available(iOS 17.0, *), !forced {
+            withTransaction(\.disablesAnimations, true, body)
+        } else {
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t, body)
+        }
+    }
+}
+
+/// B0g / B0b: a native ScrollView kept inside the safe area as `-ZTronCostNativeSafe 1` keeps the native page (a ScrollView
+/// whose edge does not touch the safe area's does not extend under it), a SwiftUI gesture in every row.
+struct FloorNativePage: View {
+    let kind: String
+    let rows: Int
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                if kind == "floorB0b" {
+                    ForEach(0..<rows, id: \.self) { i in
+                        Button { CostNotes.bump("floor.tap") } label: { HeaderRow(index: i) }.buttonStyle(.plain)
+                    }
+                } else {
+                    ForEach(0..<rows, id: \.self) { i in
+                        HeaderRow(index: i).onTapGesture { CostNotes.bump("floor.tap") }
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 1)
+    }
+}
+
+/// What a leaf of the flag does with it.
+enum FloorGateKind { case disabled, hit, mark }
+
+struct FloorGateApply: ViewModifier {
+    let kind: FloorGateKind
+    let on: Bool
+    func body(content: Content) -> some View {
+        let _ = CostNotes.bump("floor.gate")
+        switch kind {
+        case .disabled: content.disabled(on)
+        case .hit: content.allowsHitTesting(!on)
+        case .mark: content.overlay(alignment: .topTrailing) { Color.red.opacity(on ? 1 : 0.4).frame(width: 4, height: 4) }
+        }
+    }
+}
+
+struct FloorGateC: ViewModifier {
+    @ObservedObject var hot: FloorHotC
+    let kind: FloorGateKind
+    func body(content: Content) -> some View { content.modifier(FloorGateApply(kind: kind, on: hot.flag)) }
+}
+
+@available(iOS 17.0, *)
+struct FloorGateO: ViewModifier {
+    let hot: FloorHotO
+    let kind: FloorGateKind
+    func body(content: Content) -> some View { content.modifier(FloorGateApply(kind: kind, on: hot.flag)) }
+}
+
+/// A leaf of its own on the flag (the library's `ContentInteractionGate` / `ContentHitGate`: one Bool in, the modifier out).
+struct FloorGate: ViewModifier {
+    let hot: FloorHot
+    let kind: FloorGateKind
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *), let o = hot.o as? FloorHotO {
+            content.modifier(FloorGateO(hot: o, kind: kind))
+        } else {
+            content.modifier(FloorGateC(hot: hot.c, kind: kind))
+        }
+    }
+}
+
+struct FloorQuietLeafC: ViewModifier {
+    @ObservedObject var hot: FloorHotC
+    func body(content: Content) -> some View {
+        content.modifier(FloorEffect(y: hot.y)).transaction { t in
+            t.animation = nil
+            t.disablesAnimations = true
+        }
+    }
+}
+
+@available(iOS 17.0, *)
+struct FloorQuietLeafO: ViewModifier {
+    let hot: FloorHotO
+    func body(content: Content) -> some View {
+        content.modifier(FloorEffect(y: hot.y)).transaction { t in
+            t.animation = nil
+            t.disablesAnimations = true
+        }
+    }
+}
+
+/// BWc: the hot leaf with "never animated by the surroundings" as its own property, so that the writer needs no transaction.
+struct FloorQuietLeaf: ViewModifier {
+    let hot: FloorHot
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *), let o = hot.o as? FloorHotO {
+            content.modifier(FloorQuietLeafO(hot: o))
+        } else {
+            content.modifier(FloorQuietLeafC(hot: hot.c))
+        }
+    }
+}
+
+/// BW0, BW1, BW3, BWc, BF: B1 with the writes the library makes at a drag's edges.
+struct FloorEdgePage: View {
+    let kind: String
+    let rows: Int
+    @State private var hot = FloorHot()
+    @State private var phase = FloorPhase()
+    /// The library's `panActive`: set by the first update of the drag, reset by SwiftUI when the drag ends or is cancelled.
+    @GestureState private var active = false
+
+    var body: some View {
+        let hot = hot, phase = phase, kind = kind
+        let mixed = kind == "floorBW1" || kind == "floorBW3"
+        let drag = DragGesture(minimumDistance: 10)
+            .updating($active) { _, active, _ in active = true }
+            .onChanged { value in
+                let y = phase.base + value.translation.height
+                if !phase.started {                      // `beginDragging()`: the flags, outside any transaction
+                    phase.started = true
+                    hot.flag = true
+                }
+                if mixed { CostFloor.unanimated { hot.y = y } } else { hot.y = y }       // `writeDragOffset(_:)`
+            }
+            .onEnded { _ in
+                phase.started = false
+                let y = ((hot.y * 3).rounded() + 1) / 3  // a pixel snap that always moves: the lift's own offset write
+                switch kind {
+                case "floorBW1":                         // `track(offset:zoom:)`, then `endTracking()`
+                    CostFloor.unanimated { hot.y = y }
+                    hot.flag = false
+                case "floorBW3":
+                    hot.flag = false
+                    CostFloor.unanimated { hot.y = y }
+                default:
+                    hot.y = y
+                    hot.flag = false
+                }
+                phase.base = y
+            }
+        return Color.clear.overlay(alignment: .top) { moved(FloorRows(count: rows).modifier(FloorGroup())) }
+            .clipped().contentShape(Rectangle())
+            .modifier(FloorGate(hot: hot, kind: .mark))
+            .gesture(drag)
+    }
+
+    @ViewBuilder private func moved<V: View>(_ rows: V) -> some View {
+        switch kind {
+        case "floorBF":
+            rows.modifier(FloorGate(hot: hot, kind: .disabled)).modifier(FloorLeaf(hot: hot)).modifier(FloorGate(hot: hot, kind: .hit))
+        case "floorBWc":
+            rows.modifier(FloorQuietLeaf(hot: hot))
+        default:
+            rows.modifier(FloorLeaf(hot: hot))
+        }
+    }
+}
+
+/// B2d, B23p, B23q: one more gesture on a pull page, attached after the page's own as the library attaches its pinch
+/// after its pan (`PinchGestureAttach`), by name from 18 on.
+struct FloorExtraGesture: ViewModifier {
+    let kind: String
+
+    func body(content: Content) -> some View {
+        if kind == "floorB2d" {
+            if #available(iOS 18.0, *), !CostFloor.forced {
+                content.simultaneousGesture(SpatialEventGesture(coordinateSpace: .local).onChanged { _ in }.onEnded { _ in },
+                                            name: "cost.floor.observer", isEnabled: false)
+            } else {
+                content.simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in }.onEnded { _ in }, including: .subviews)
+            }
+        } else {
+            let on = kind == "floorB23p"
+            if #available(iOS 18.0, *), !CostFloor.forced {
+                content.simultaneousGesture(MagnifyGesture().onChanged { _ in }.onEnded { _ in }, name: "cost.floor.pinch", isEnabled: on)
+            } else if #available(iOS 17.0, *) {
+                content.simultaneousGesture(MagnifyGesture().onChanged { _ in }.onEnded { _ in }, including: on ? .all : .subviews)
+            } else {
+                content.simultaneousGesture(MagnificationGesture().onChanged { _ in }.onEnded { _ in }, including: on ? .all : .subviews)
+            }
+        }
     }
 }
