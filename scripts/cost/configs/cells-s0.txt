@@ -152,3 +152,8 @@ size|rel-B23|n|@bid=dev.ztron.cost.R -ZTronShortHost floorB23 -ZTronShortRows 30
 size|rel-B1r300|n|@bid=dev.ztron.cost.R -ZTronShortHost floorB1 -ZTronShortRows 300
 size|rel-B23r300|n|@bid=dev.ztron.cost.R -ZTronShortHost floorB23 -ZTronShortRows 300
 pairs|size|rel-NT-nh:rel-B1 rel-NT-nh:rel-B23 rel-B23:rel-D-nh rel-NT-nh300:rel-B1r300 rel-NT-nh300:rel-B23r300 rel-B23r300:rel-D-nh300 rel-B1:rel-B1r300 rel-NT-nh:rel-NT-nh300 rel-D-nh:rel-D-nh300
+# The bare clock pages at 60 rows: like for like with a deceleration frame of the 60-row fling cells (design 2.11).
+size|rel-B4r60|t|@bid=dev.ztron.cost.R -ZTronShortHost floorB4 -ZTronShortRows 60
+size|rel-B5r60|t|@bid=dev.ztron.cost.R -ZTronShortHost floorB5 -ZTronShortRows 60
+size|rel-B6r60|t|@bid=dev.ztron.cost.R -ZTronShortHost floorB6 -ZTronShortRows 60
+pairs|size|rel-B4r60:rel-B5r60 rel-B4r60:rel-B6r60

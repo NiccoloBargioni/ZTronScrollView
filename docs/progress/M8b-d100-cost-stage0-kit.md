@@ -199,6 +199,17 @@ Next:
    set of floor pages into `S/s0b`, swaps them into `S/s0/apps` only if both carry the pages and the split, the
    previous ones to `S/s0/apps-old2`; on any failure it stops the chain), `floor2` = `-S floor2 -l 27p -r 5 --tag
    f2` and `floor2175` = the same with `-l 175`.
+   Done at 06:58: `floor175` (rc 0, 143 of 143 runs, `HOSTIDLE` median 69; read: design §2.11; rows:
+   `scripts/cost/reference/s0-floor-175-2026-12-27-rows.tsv.gz`). Queue as reordered at 06:31 (the lines of
+   `S/s0/chain.queue`, in order): `attr175` (started 07:00), `size175`, `size27p`, `ms27f`, `pebuild2`, `floor2`,
+   `floor2175`, `fling2` = `bash S/tools/lane-s0b.sh fling2 -S fling2 -l 27p -r 11 --tag f3`, `fling2175` = the same
+   with `-l 175`, `sp27p`. The two-fling program `fl2` is only in the UI tests `pebuild2` builds, and the lanes that
+   need it run from that build's directory: `lane-s0b.sh <name> <run.sh arguments>` = `run.sh … --no-build --keep -o
+   S/s0b`, a TERM passed on to `run.sh`, its `out` moved to `S/s0/out-<name>`. The UI test source with `fl2` was
+   typechecked at 06:59 (`swiftc -typecheck` with XCTest's framework path: rc 0, no diagnostic). The suite `size`
+   grew twice before `size175` started: the bare pages B1 and B23 at 30 and 300 rows (06:31), and the bare clock pages
+   B4, B5, B6 at 60 rows (07:05; like for like with a deceleration frame of the 60-row fling cells): 17 cells, 16
+   pairs, about an hour a lane.
 2. As each step ends: `out-<name>/phases-<lane>.txt` (and `attr-<lane>.txt`; its coverage column first), `SETTLED` /
    `HOSTIDLE` / `RC` in `out-<name>/raw/*.status`, the reading into the design (the floor against §2.6's and §5.6's;
    the attribution of the lift, the start, the first touch and of early against late frames, R11 to R14; 17.5 against
@@ -210,10 +221,11 @@ Next:
    -strict-concurrency=complete -target arm64-apple-ios15.0-simulator` with `S/tc/stubs.swift`: rc 0, no
    diagnostic) and not yet built into the apps. The suite `floor2` is in `configs/cells-s0.txt` (19 sampled `n3`
    cells with `rel-NT-nhc` / `rel-D-nhc` and the references in one batch, 17 pairs); its build and its two lanes
-   are the chain's last steps (Next 1). If 17.5's attribution asks for a page of its own, add it to the overlay
-   and typecheck it in a gap between two steps before `pebuild2` starts. Also still to add: a second fling in a
-   launch. Then a measured bound for what is still an estimate in
-   the design and Stage 0's exit.
+   are among the chain's last steps (Next 1). If 17.5's attribution asks for a page of its own, add it to the
+   overlay and typecheck it in a gap between two steps before `pebuild2` starts (about 11:30). The second fling in a
+   launch is written (program `fl2`, suite `fling2`; `phases.py` reads it: checked on fabricated two-fling runs
+   and byte-identical on the saved rows). Then a measured bound for what is still an estimate in the design and
+   Stage 0's exit.
 4. Then Stage 4 (its work list is design §5.4, "Attributed") and Stage 2, after the user's word on it. Decisions 3 to
    6 and 8 to 11 are open (10: the cycles of frames run wholly on a performance core as the time unit; 11: the first
    touch judged against a native page with a tap gesture).

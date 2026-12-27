@@ -48,7 +48,7 @@ a drag at 30 or more).
 | `dryrun-lane.sh` | `lane.sh`'s gating against a scripted host, about five minutes: no simulator, no Xcode, no real UI lane lock (`simctl`, the load, the idle share and the UI test are stubs). Run it after any change to `lane.sh` or to `lib.sh`'s gates; it can run on a loaded Mac |
 | `phtab.py` | Stage 0: the pair lines of a `phases-<lane>.txt` as a compact table in one unit (`Mmain`, `Mev`, `Mins`, `busy`), one row per pair and gesture |
 | `dsc-extract.sh` | the images of a simulator runtime's dyld shared cache as files (iOS 27.0 keeps SwiftUI, UIKitCore, QuartzCore and CoreFoundation only in the cache), so that `atos` can name them; run once per runtime by `attribute.py --dsc` |
-| `configs/cells-s0.txt` | Stage 0's suites (`phases`, `floor`, `size`, `attr`, `smoke`; since 2026-12-27 `floor2` = the second set of floor pages, sampled, and `fling2` = two flings in one launch; `size` also has the bare pages B1 and B23 at 30 and 300 rows): cells `suite\|label\|program\|args` and their pairs (a suite may have several `pairs` lines) |
+| `configs/cells-s0.txt` | Stage 0's suites (`phases`, `floor`, `size`, `attr`, `smoke`; since 2026-12-27 `floor2` = the second set of floor pages, sampled, and `fling2` = two flings in one launch; `size` also has the bare pages B1 and B23 at 30 and 300 rows and the bare clock pages B4, B5, B6 at 60 rows): cells `suite\|label\|program\|args` and their pairs (a suite may have several `pairs` lines) |
 | `mdtable.py` | the markdown tables of an `analyze.py` output |
 | `configs/cfg-i7.txt` | the six configs: `D-long`, `T-long` (30 rows, `.bounce` header), `D-short`, `T-short` (2 rows), `D-nh`, `T-nh` (30 rows, no header) |
 | `harness/D.patch`, `harness/T.patch` | demo edits per side: `DemoApp.swift` installs `D100BusyMeter` under `-ZTronD100Busy`; `ShortContentScreen.swift` drops `HeaderProbe` under `-ZTronCostNoProbe 1`; T also gets D's `-ZTronShortNoHeader` switch |
@@ -239,6 +239,17 @@ of its own:
     python3 $K/phtab.py /tmp/fl27p.txt busy; python3 $K/phtab.py /tmp/fl27p.txt Mmain; grep '^note rel-BP flush' /tmp/fl27p.txt
 
 One B23 run is void by the host's idle share (18 %), so B23's pairs are 9 and their letters read SHORT.
+
+The same suites on iOS 17.5 that morning (design 2.10 and 2.11; each file a commit of its own): the verdict cells
+(`run.sh -S phases -l 175:2 -r 9`, 320 kept runs, 16 pairs, 3.5 MB) and the floor pages (`run.sh -S floor -l 175 -r 11`,
+130 kept runs, 10 pairs, none void, 1.1 MB). The same commands with the 17.5 files and lanes:
+
+    COST_IDLEMIN=20 python3 $K/phases.py --from $K/reference/s0-phases-175-2026-12-27-rows.tsv.gz --cells --cadence --profile "$(grep '^phases|' $K/configs/cells-s0.txt | cut -d'|' -f2 | paste -sd, -)" x ms175 "$(pairs phases)" 10 > /tmp/ms175.txt
+    COST_IDLEMIN=20 python3 $K/phases.py --from $K/reference/s0-floor-175-2026-12-27-rows.tsv.gz --cells --cadence --profile "$(grep '^floor|' $K/configs/cells-s0.txt | cut -d'|' -f2 | paste -sd, -)" x fl175 "$(pairs floor)" 10 > /tmp/fl175.txt
+    python3 $K/phtab.py /tmp/fl175.txt Ecyc; grep '^note rel-BP flush\|^note rel-B6 floor.effect' /tmp/fl175.txt
+
+On 17.5 both pages run their late, held and lift frames on efficiency cores, so the equal-core column there is `Ecyc`
+(`Pcyc` has only the touch-down, the start and the early frames).
 
 ### The attribution run (2026-12-27): the core each frame ran on, and attribution in instructions
 
