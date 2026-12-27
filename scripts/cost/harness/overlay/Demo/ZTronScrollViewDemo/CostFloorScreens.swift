@@ -56,6 +56,9 @@ import Observation
 //   floorB1x  B1 moved by a visual effect's offset (17+) in place of the GeometryEffect
 //   floorB23L B23t with everything the library puts around its content that does not change during a drag, in its order
 //             (`FloorLibraryChain`): what is left between it and the library page is the library's own hot leaves and code
+//   floorB23c B23 with "never animated by the surroundings" as the hot leaf's own transaction modifier and every write
+//             plain (BWc's leaf under the observer and the clock): Stage 4's candidate (b) on finger frames, against
+//             B23t (the library's transacted write)
 //   floorBFd  BF with the `.disabled` gate only; floorBFh with the hit-testing gate only; floorBFe with a custom
 //             environment value flipped in the `.disabled` gate's place (what a change of ANY environment value over
 //             the rows costs, against what the rows do when `isEnabled` changes): which half of D11's flip grows with
@@ -377,6 +380,9 @@ struct CostFloorScreen: View {
         case "floorB1e":
             pull(observer: false, clock: false, probe: false,
                  moved: FloorRows(count: rows, plain: true).modifier(FloorGroup()).modifier(FloorLeaf(hot: hot)))
+        case "floorB23c":
+            pull(observer: true, clock: true, probe: false,
+                 moved: FloorRows(count: rows).modifier(FloorGroup()).modifier(FloorQuietLeaf(hot: hot)))
         case "floorB23L":
             pull(observer: true, clock: true, probe: false, transacted: true,
                  moved: FloorRows(count: rows).modifier(FloorVariant(kind: kind, hot: hot)))
