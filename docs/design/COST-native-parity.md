@@ -1838,6 +1838,13 @@ first clock motion would pay instead: the stage moves them, it does not remove t
 held frame is 0.12 M of D's 0.58 M (its own code 0.04 M, the clock 0.03 M, bodies 0.05 M), and at equal cores D's
 held frame already costs what native's does (0.86–0.99x). The stage stays last.
 
+**Read on 17.5 (§2.11 R44, §2.12 R55, §2.14 R64).** A held frame there is the clock and nothing else: 0.37 M
+instructions without it (the one-gesture page), 0.54–0.57 M with it (the bare structure and the library), against
+native's 0.57 M. A finger frame's tick has a small update of its own, 0.3 M of the library's 6.0 M; the 1.84 M that
+runs under the display link is mostly the frame's render, which stays wherever the clock goes (R64, correcting
+R50). So on 17.5 the stage is worth 0.2 M a held frame and about 0.3 M a finger frame, and the held row already
+equals native in instructions (it fails in milliseconds by 12–15 %, R36). The stage stays last.
+
 ### 5.2 Stage 2: per-frame work equals what changes on screen
 
 **Mechanisms.**
@@ -1962,6 +1969,14 @@ stays near its drop line and is decided after Stage 2. Variant A's frame is 0.62
 part of it is small: the timeline's filter 3.5 % of the samples, the `onChange` dispatcher 3.2 %. One pass (variant
 C) can take at most those and the second update's share of the graph work. The rest is Stage 2's.
 
+**Read on 17.5 (§2.11 R47, §2.13 R59).** The floor is above native there: at 60 rows a bare stepped spring costs
+4.71 M and 2.61 ms a frame against native's deceleration frame of 2.13 M and 1.79 ms (2.2x and 1.46x), and the
+library's 7.12 M and 3.45 ms. One pass saves nothing (B5 at 1.00x of B4) and the animated effect 3–6 % of the
+instructions and 12 % of the milliseconds, because a SwiftUI-animated effect is evaluated on the main thread on
+17.5 (148 evaluations of 148). So neither variant moves a clock frame on 17.5: what Stages 2 and 5 take from the
+library's 7.1 M brings it towards 4.7 M and no further, and the deceleration and band rows fail there at the floor
+(§5.6, decision 12).
+
 ### 5.4 Stage 4: start, lift and touch-down
 
 Attribution first (Stage 0, items 3 and 7). Then, by finding:
@@ -2036,11 +2051,31 @@ after Stage 3.
 The library's own code is 0.56 M of a lift's 16 M and 0.9 M of a start's 25 M, so no amount of tightening that code
 closes these rows: the gain is in what the writes make SwiftUI do.
 
+**Read on 17.5 (§2.11 R45, R46; §2.12 R53, R54; §2.13 R57; §2.14 R60).** The edges are the library's largest gap
+there, and the only one that grows without bound. At every drag a start costs 1.30 M and a lift 1.17 M instructions
+per row of content: 17 M and 8 M at 30 rows, 370 M and 324 M at 300 rows (31–37 ms each), and the first drag of a
+3000-row page is one frame of 3.6 s; with a `Button` and a `Toggle` in each row the first drag's start and lift
+cost ten times as much per row (273 ms and 291 ms at 300 rows). The bare structure and native stay at a finger
+frame's cost or below. First use adds 11 M to the first start and 26–57 M to the first lift (conformance lookups
+under one traversal of the graph, R54). The candidate is item 2 of the list above, the flip; it is measured alone
+and half by half next (`floor2`: BF against BW0 at 300 rows; `floor4`: BFd, BFh, BFe). If it is the flip, item 2 is
+the first item on 17.5 and its remedy is the user's (decision 5); the order of the other items stands.
+
 ### 5.5 Stage 5: cost independent of content size
 
 Stage 0's sweep decides whether there is anything to do. If the per-frame cost grows with the row count on a lane, the cause is
 named there. For 15–16's missing layer group, a remedy that changes compositing becomes an option at the owning API with
 today's behaviour as the default, per the standing rule for contested behaviour.
+
+**Read on 17.5 (§2.10 R34, §2.12 R51, §2.13 R56, §2.14 R61 to R63).** There is something to do, and most of it is
+out of the library's reach. Per row and finger frame native costs 0.027 M instructions, a SwiftUI effect over plain
+rows 0.082 M and the library 0.107 M (with a `Button` and a `Toggle` in each row, native 0.114 M and the library
+0.243 M). The 0.055 M between the bare structure and native is SwiftUI's on 17.5: no arrangement of the modifiers
+around the rows changes it (R61), and it goes only when the rows are moved by UIKit (R63; decision 12). The
+library's own 0.024 M per row is the stage's reach there. Where it comes from is the fourth set's question: the
+named coordinate spaces, the safe-area modifier, the transaction hooks, the layout host, or the library's own
+per-frame leaves (R51's per-row rules, named on 27.0, are the candidates). 27.0's sweep says what the stage is
+worth on the current OS.
 
 ### 5.6 Stage 6: the decision gate
 
