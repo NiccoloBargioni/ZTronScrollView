@@ -1,7 +1,8 @@
 # M8b-d100-cost-stage0-kit handoff · 2026-12-23 · Fable 5.2
 Status: partial, PAUSED ON THE USER'S WORD (2026-12-27 17:00: "yes pause the handout for the resume"). The chain was
   stopped BETWEEN two steps (stop file found at 16:59:39, before `pebuild7`): no run was lost, no simulator and no
-  UI lock of this session is left, the queue is intact. RESUME = Next 0 (17:05). Bullets marked 17:05 under
+  UI lock of this session is left, the queue is intact. RESUME = Next 0 (17:05). The branch was PUSHED at 17:07 on
+  the user's word, with the three other branches that held unpushed work (Changed, 17:10). Bullets marked 17:05 under
   Changed, Open and Next are the state at the pause.
   LATEST RESULT (17:05): the seventh set on 27.0 is IN (design §2.20, R95 to R98): the scroll view moved whole
   HOLDS on 27.0 (B1z 1.20x native's instructions at 300 rows, 1.28x at 3000, 1.16x its milliseconds), so (d1) is
@@ -93,7 +94,15 @@ Status: partial, PAUSED ON THE USER'S WORD (2026-12-27 17:00: "yes pause the han
   third set sampled, the second and fourth set on 27.0, the two-fling suite on 17.5 and on 27.0, the verdict cells
   on 27.0 again with the split; until after midnight if the Mac stays calm). Stage 0 has not exited. No library, demo or test file changed. (Resumed on the user's word
   on 2026-12-27: "resume", then "reference COST-native-parity.md"; the stop of 2026-12-24 is lifted.)
-Changed (branch `claude/d100-item106`, not pushed; `scripts/cost/` and docs only):
+Changed (branch `claude/d100-item106`, PUSHED 2026-12-27 17:07 on the user's word, see the first bullet; `scripts/cost/` and docs only):
+- (17:10) PUSHED on the user's word ("push everything from every session that needs to, to the remote repo"): `origin` =
+  `github.com/NiccoloBargioni/ZTronScrollView`; four branches held work the remote lacked and went up, none forced:
+  `claude/d100-item106` (new branch there, 117 commits, tip dc20e14), `main` (5 docs commits of ITEM134-s0, 780e6d5 →
+  066fe49), `claude/hungry-rosalind-94fcbd` (14 commits, → 68116f9), `claude/item132-diagonal-offset` (4 commits, →
+  b544e9c); each checked against `git ls-remote` afterwards. The other 92 local branches were already in sync;
+  `claude/elegant-bartik-78256a` has no branch on the remote and no commit the remote lacks (nothing to push). No
+  session's worktree held uncommitted changes. That word covered that push: a later push needs the user's word again
+  (this handoff's own bookkeeping commit went up with it, in the same request).
 - The user accepted decisions 1, 2 and 7 of `docs/design/COST-native-parity.md` §9 ("Accept. We will run when the machine
   load drops"): the per-phase pass rule, Release carries the verdict, the instruction counter in the kit only (55ae767).
 - 299b621 to 8b26750: `phases.py` (a verdict per phase of each gesture; `--cells`, `--profile`, `--cadence`, `--rows` /
