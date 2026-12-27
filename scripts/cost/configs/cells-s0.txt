@@ -292,3 +292,24 @@ pairs|floor4|rel-BW0c300:rel-BFdc300 rel-BW0c300:rel-BFhc300 rel-BW0c300:rel-BFe
 floor4|rel-B23c|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23c -ZTronShortRows 30 -ZTronCostSample 4000
 floor4|rel-B23c300|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23c -ZTronShortRows 300 -ZTronCostSample 4000
 pairs|floor4|rel-B23:rel-B23c rel-B23c:rel-B23t rel-B23c300:rel-B23t300 rel-B1r300:rel-B23c300
+# The library's static chain by mask (floor page B23M, -ZTronCostChainMask: bit 0 slots, 1 environment values, 2 the
+# size measure's transaction hook, 3 its size report, 4 the inner named spaces, 5 the header's reserve, 6 the layout
+# host, 7 .disabled(false), 8 the shape shift, 9 the completion observer's transaction hook, 10 hit-testing, 11 the
+# safe area, 12 the viewport's named space). Groups: H = the two transaction hooks (516), G = size report, reserve,
+# layout host (104), S = the three named spaces (4112), A = the safe area (2048), R = the rest (1411). Each group
+# alone over B23t (mask 0) and each group removed from the whole chain (all = B23L's control). A further bisect is
+# a new cell with another mask: no build.
+floor4|rel-B23M-all|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23M -ZTronShortRows 30 -ZTronCostChainMask 8191 -ZTronCostSample 4000
+floor4|rel-B23M-0|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23M -ZTronShortRows 30 -ZTronCostChainMask 0 -ZTronCostSample 4000
+floor4|rel-B23M-H|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23M -ZTronShortRows 30 -ZTronCostChainMask 516 -ZTronCostSample 4000
+floor4|rel-B23M-G|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23M -ZTronShortRows 30 -ZTronCostChainMask 104 -ZTronCostSample 4000
+floor4|rel-B23M-S|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23M -ZTronShortRows 30 -ZTronCostChainMask 4112 -ZTronCostSample 4000
+floor4|rel-B23M-A|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23M -ZTronShortRows 30 -ZTronCostChainMask 2048 -ZTronCostSample 4000
+floor4|rel-B23M-R|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23M -ZTronShortRows 30 -ZTronCostChainMask 1411 -ZTronCostSample 4000
+floor4|rel-B23M-noH|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23M -ZTronShortRows 30 -ZTronCostChainMask 7675 -ZTronCostSample 4000
+floor4|rel-B23M-noG|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23M -ZTronShortRows 30 -ZTronCostChainMask 8087 -ZTronCostSample 4000
+floor4|rel-B23M-noS|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23M -ZTronShortRows 30 -ZTronCostChainMask 4079 -ZTronCostSample 4000
+floor4|rel-B23M-noA|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23M -ZTronShortRows 30 -ZTronCostChainMask 6143 -ZTronCostSample 4000
+floor4|rel-B23M-noR|n3|@bid=dev.ztron.cost.R -ZTronShortHost floorB23M -ZTronShortRows 30 -ZTronCostChainMask 6780 -ZTronCostSample 4000
+pairs|floor4|rel-B23L:rel-B23M-all rel-B23t:rel-B23M-0 rel-B23M-0:rel-B23M-H rel-B23M-0:rel-B23M-G rel-B23M-0:rel-B23M-S rel-B23M-0:rel-B23M-A rel-B23M-0:rel-B23M-R
+pairs|floor4|rel-B23M-all:rel-B23M-noH rel-B23M-all:rel-B23M-noG rel-B23M-all:rel-B23M-noS rel-B23M-all:rel-B23M-noA rel-B23M-all:rel-B23M-noR

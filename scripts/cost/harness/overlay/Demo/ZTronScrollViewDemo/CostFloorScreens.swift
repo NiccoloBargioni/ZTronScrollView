@@ -56,6 +56,8 @@ import Observation
 //   floorB1x  B1 moved by a visual effect's offset (17+) in place of the GeometryEffect
 //   floorB23L B23t with everything the library puts around its content that does not change during a drag, in its order
 //             (`FloorLibraryChain`): what is left between it and the library page is the library's own hot leaves and code
+//   floorB23M B23L's chain with each wrapper behind a bit of `-ZTronCostChainMask` (`FloorMaskedChain`; every wrapper
+//             when the argument is absent, none at 0 = B23t): a bisect of the chain by launch argument, without a build
 //   floorB23c B23 with "never animated by the surroundings" as the hot leaf's own transaction modifier and every write
 //             plain (BWc's leaf under the observer and the clock): Stage 4's candidate (b) on finger frames, against
 //             B23t (the library's transacted write)
@@ -68,10 +70,12 @@ import Observation
 // floor.effect.main / floor.effect.off (effect evaluations on and off the main thread), floor.tap, floor.gate (bodies of
 // the flag's leaves), floor.variant.body (the third set's wrapper: 1), floor.move (B1u's moves; floor.hosted.size =
 // the hosted rows' size), floor.chain.body (B23L's chain: 1), floor.chain.tx (calls of its two transaction hooks),
-// floor.chain.size (its size measure's reports).
+// floor.chain.size (its size measure's reports), floor.chain.mask (B23M: the mask it ran with).
 
 enum CostFloor {
     static let forced = ProcessInfo.processInfo.arguments.contains("-ZTronForceAllFallbacks")
+    /// B23M: which of the library's static wrappers `FloorMaskedChain` applies (bit i = wrapper i; all without the argument).
+    static let chainMask = Int(HeaderDemo.argument("-ZTronCostChainMask", "8191")) ?? 8191
     static let travel: CGFloat = -300
     static let duration: Double = 1.2
     /// A critically damped spring from 0 to 1 in closed form (omega 8 / s), exactly 1 from `duration` on.
@@ -380,6 +384,9 @@ struct CostFloorScreen: View {
         case "floorB1e":
             pull(observer: false, clock: false, probe: false,
                  moved: FloorRows(count: rows, plain: true).modifier(FloorGroup()).modifier(FloorLeaf(hot: hot)))
+        case "floorB23M":
+            pull(observer: true, clock: true, probe: false, transacted: true,
+                 moved: FloorRows(count: rows).modifier(FloorMaskedChain(hot: hot)))
         case "floorB23c":
             pull(observer: true, clock: true, probe: false,
                  moved: FloorRows(count: rows).modifier(FloorGroup()).modifier(FloorQuietLeaf(hot: hot)))
@@ -858,6 +865,98 @@ struct FloorLibraryChain: ViewModifier {
             .allowsHitTesting(true)
             .modifier(FloorNamedSpace(name: "floor.space.viewport"))
             .ignoresSafeArea(.all, edges: .vertical)
+    }
+}
+
+// MARK: B23M: the chain by mask
+
+/// One wrapper of the masked chain: applied when its bit is set in `CostFloor.chainMask`.
+struct FloorMasked<M: ViewModifier>: ViewModifier {
+    let bit: Int
+    let modifier: M
+    func body(content: Content) -> some View {
+        if CostFloor.chainMask & (1 << bit) != 0 { content.modifier(modifier) } else { content }
+    }
+}
+
+extension View {
+    func floorMasked<M: ViewModifier>(_ bit: Int, _ modifier: M) -> some View { self.modifier(FloorMasked(bit: bit, modifier: modifier)) }
+}
+
+struct FloorSlots: ViewModifier {
+    func body(content: Content) -> some View {
+        content.background { Color.clear }.overlay(alignment: .topLeading) { EmptyView() }
+    }
+}
+
+struct FloorEnvPair: ViewModifier {
+    func body(content: Content) -> some View { content.environment(\.floorA, 1).environment(\.floorB, 2) }
+}
+
+struct FloorTxHook: ViewModifier {
+    func body(content: Content) -> some View { content.transaction { _ in CostNotes.bump("floor.chain.tx") } }
+}
+
+struct FloorSizeReport: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.0, *), !CostFloor.forced {
+            content.onGeometryChange(for: CGSize.self, of: { $0.size }, action: { _ in CostNotes.bump("floor.chain.size") })
+        } else {
+            content
+                .background(GeometryReader { Color.clear.preference(key: FloorSizeKey.self, value: $0.size) })
+                .onPreferenceChange(FloorSizeKey.self) { _ in CostNotes.bump("floor.chain.size") }
+        }
+    }
+}
+
+struct FloorInnerSpaces: ViewModifier {
+    func body(content: Content) -> some View {
+        content.modifier(FloorNamedSpace(name: "floor.space.content")).modifier(FloorNamedSpace(name: "floor.space.nested"))
+    }
+}
+
+struct FloorReserve: ViewModifier {
+    func body(content: Content) -> some View { content.padding(.bottom, 0) }
+}
+
+struct FloorDisabledOff: ViewModifier {
+    func body(content: Content) -> some View { content.disabled(false) }
+}
+
+struct FloorHitOn: ViewModifier {
+    func body(content: Content) -> some View { content.allowsHitTesting(true) }
+}
+
+struct FloorSafe: ViewModifier {
+    func body(content: Content) -> some View { content.ignoresSafeArea(.all, edges: .vertical) }
+}
+
+/// B23M: `FloorLibraryChain` with each wrapper behind a bit of `-ZTronCostChainMask`, in the same order:
+/// 0 the backdrop's and the overlays' slots, 1 the two environment values, 2 the size measure's transaction hook,
+/// 3 its size report, 4 the two inner named spaces, 5 the header's reserve, 6 the layout host, 7 `.disabled(false)`,
+/// 8 the shape shift, 9 the completion observer's transaction hook, 10 `.allowsHitTesting(true)`, 11 the safe area,
+/// 12 the viewport's named space. With every bit it must read as B23L (the control), with none as B23t.
+struct FloorMaskedChain: ViewModifier {
+    let hot: FloorHot
+
+    func body(content: Content) -> some View {
+        let _ = CostNotes.set("floor.chain.mask", String(CostFloor.chainMask))
+        content
+            .floorMasked(0, FloorSlots())
+            .floorMasked(1, FloorEnvPair())
+            .floorMasked(2, FloorTxHook())
+            .floorMasked(3, FloorSizeReport())
+            .floorMasked(4, FloorInnerSpaces())
+            .floorMasked(5, FloorReserve())
+            .floorMasked(6, FloorLayoutHost())
+            .modifier(FloorGroup())
+            .floorMasked(7, FloorDisabledOff())
+            .modifier(FloorLeaf(hot: hot))
+            .floorMasked(8, FloorShiftEffect())
+            .floorMasked(9, FloorTxHook())
+            .floorMasked(10, FloorHitOn())
+            .floorMasked(12, FloorNamedSpace(name: "floor.space.viewport"))
+            .floorMasked(11, FloorSafe())
     }
 }
 
